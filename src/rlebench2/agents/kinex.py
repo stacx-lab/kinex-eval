@@ -62,13 +62,14 @@ class KinexAgent(BaseAgent):
         await self._setup_workspace(environment)
         run_id = uuid.uuid4().hex
         output = str(self.environment_logs_dir)
-        config = {"workspace": "/workspace", "model": self.model_name, "effort": self.effort,
-                  "instruction": adapt_instruction(instruction), "output": output, "models": self.models}
         self.logs_dir.mkdir(parents=True, exist_ok=True)
-        local = self.logs_dir / "kinex-run.json"
-        local.write_text(json.dumps(config))
-        remote = f"/tmp/kinex-{run_id}.json"
+        local = self.logs_dir / "instruction.txt"
+        local.write_text(adapt_instruction(instruction))
+        remote = f"/tmp/kinex-{run_id}.txt"
         await environment.upload_file(local, remote)
+        command = ["kinex", "run", "--auto", "--model", self.model_name]
+        if self.effort is not None:
+            command += ["--effort", self.effort]
         key = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY",
                "moonshot": "MOONSHOT_API_KEY", "moonshot-cn": "MOONSHOT_CN_API_KEY"}.get(
                    self.model_name.split("/", 1)[0])
@@ -91,6 +92,14 @@ class KinexAgent(BaseAgent):
         context.metadata = {"kinex_identity": self.identity, "fresh_session": True,
                             "usage_source": "kinex native messages", "effort": self.effort}
         try:
+            if self.models is not None:
+                directory = variables["KINEX_CONFIG_DIR"]
+                result = await environment.exec(f"mkdir -p {directory}", timeout_sec=10)
+                if result.return_code:
+                    raise RuntimeError("Cannot create Kinex configuration directory")
+                config = self.logs_dir / "kinex.json"
+                config.write_text(json.dumps({"models": self.models}))
+                await environment.upload_file(config, directory + "/kinex.json")
             auth = (subscription_auth(self._get_env, self._auth_cache)
                     if self.subscription else contextlib.nullcontext())
             with auth as local_auth:
@@ -106,8 +115,8 @@ class KinexAgent(BaseAgent):
                         raise RuntimeError("Cannot protect Kinex credentials file")
                 try:
                     result = await environment.exec(
-                        f"bun {self.runtime}/rlebench-runner.ts "
-                        f"{shlex.quote(remote)} > {shlex.quote(output + '/kinex.log')} 2>&1",
+                        f'{shlex.join(command)} -- "$(cat {shlex.quote(remote)})" '
+                        f"> {shlex.quote(output + '/kinex.log')} 2>&1",
                         cwd="/workspace", env=variables,
                     )
                 finally:
@@ -118,6 +127,13 @@ class KinexAgent(BaseAgent):
         finally:
             # Harbor also collects the native log directory on cancellation.
             with contextlib.suppress(Exception):
+                exported = await environment.exec(
+                    f"kinex export > {shlex.quote(output + '/trace.json')} "
+                    f"2>> {shlex.quote(output + '/kinex.log')}",
+                    cwd="/workspace", env=variables, timeout_sec=30,
+                )
+                if exported.return_code:
+                    raise RuntimeError("Kinex trace export failed; inspect kinex.log")
                 await environment.download_file(output + "/trace.json", self.logs_dir / "trace.json")
                 for key, value in usage(json.loads((self.logs_dir / "trace.json").read_text())).items():
                     setattr(context, key, value)

@@ -1,5 +1,6 @@
 import asyncio
 import json
+import shlex
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -46,7 +47,8 @@ def test_cli_discovers_task_family(capsys):
     assert json.loads(capsys.readouterr().out)["families"] == ["task01"]
 
 
-def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkeypatch):
+@pytest.mark.parametrize("models", [None, {"openai/test": {"name": "Test", "contextWindow": 1000}}])
+def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkeypatch, models):
     from rlebench2.agents import kinex
     from rlebench2.agents.instructions import DEVICE_ACCESS, SAVED_RESOURCES
 
@@ -58,11 +60,15 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
         calls = []
         instructions = []
         configs = []
+        models = []
 
         async def upload_file(self, source, destination):
-            assert source.name == "kinex-run.json"
-            self.configs.append(destination)
-            self.instructions.append(json.loads(source.read_text())["instruction"])
+            if source.name == "kinex.json":
+                self.models.append((destination, json.loads(source.read_text())))
+            else:
+                assert source.name == "instruction.txt"
+                self.configs.append(destination)
+                self.instructions.append(source.read_text())
 
         async def exec(self, command, **kwargs):
             self.calls.append((command, kwargs))
@@ -72,14 +78,17 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
             write_json(destination, {"messages": [{"usage": {"inputTokens": 5, "outputTokens": 2}}]})
 
     env = Environment()
-    agent = kinex.KinexAgent(tmp_path / "logs", model_name="openai/test")
+    agent = kinex.KinexAgent(tmp_path / "logs", model_name="openai/test", effort="high", models=models)
     context = SimpleNamespace()
     asyncio.run(agent.setup(env))
     for _ in range(2):
         asyncio.run(agent.run("Follow instruction.md\n" + SAVED_RESOURCES + "\n" + DEVICE_ACCESS,
                               env, context))
-    runs = [options for command, options in env.calls if command.startswith("bun ")]
+    commands = [command for command, _ in env.calls if command.startswith("kinex run ")]
+    runs = [options for command, options in env.calls if command.startswith("kinex run ")]
     assert len(runs) == 2
+    assert all(shlex.split(command)[:8] == ["kinex", "run", "--auto", "--model", "openai/test",
+                                          "--effort", "high", "--"] for command in commands)
     assert agent.version() == "fixture"
     assert context.metadata["kinex_identity"] == "fixture"
     assert all("device-support" not in options["env"]["PYTHONPATH"] for options in runs)
@@ -90,9 +99,13 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
     hook = "/opt/agent-python/bin/python -m rlebench2.agents.kinex_workspace"
     assert env.calls[1][0] == hook  # Kinex's setup hook runs during agent setup.
     assert sum(command == hook for command, _ in env.calls) == 3
-    for index, (command, _) in enumerate(env.calls):
-        if command.startswith("bun "):
-            assert env.calls[index - 1][0] == hook
+    exports = [options for command, options in env.calls if command.startswith("kinex export ")]
+    assert exports == [{**run, "timeout_sec": 30} for run in runs]
+    if models is not None:
+        assert env.models == [(run["env"]["KINEX_CONFIG_DIR"] + "/kinex.json", {"models": models})
+                              for run in runs]
+    else:
+        assert not env.models
     assert runs[0]["env"]["KINEX_DATA_DIR"] != runs[1]["env"]["KINEX_DATA_DIR"]
     assert runs[0]["env"]["OPENAI_API_KEY"] == "test-key"
     assert runs[0]["env"]["OPENAI_BASE_URL"] == "http://gateway.example/v1"

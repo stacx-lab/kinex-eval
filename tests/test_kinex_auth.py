@@ -41,7 +41,7 @@ def test_subscription_refresh_survives_episode_and_failure(tmp_path, monkeypatch
 
     class Environment:
         async def upload_file(self, local, remote):
-            data = json.loads(local.read_text())
+            data = json.loads(local.read_text()) if local.suffix == ".json" else local.read_text()
             remote_files[remote] = data
             if remote.endswith("/auth.json"):
                 assert stat.S_IMODE(local.stat().st_mode) == 0o600
@@ -54,7 +54,7 @@ def test_subscription_refresh_survives_episode_and_failure(tmp_path, monkeypatch
 
         async def exec(self, command, **kwargs):
             calls.append((command, kwargs))
-            if command.startswith("bun "):
+            if command.startswith("kinex run "):
                 env = kwargs["env"]
                 assert not env["OPENAI_API_KEY"] and not env["OPENAI_BASE_URL"]
                 assert "KINEX_AUTH_JSON_PATH" not in env
@@ -75,8 +75,10 @@ def test_subscription_refresh_survives_episode_and_failure(tmp_path, monkeypatch
     assert source.stat().st_mtime_ns == original_stat.st_mtime_ns
     assert source.stat().st_mode == original_stat.st_mode
     assert all(not path.exists() for path in auth_paths)
-    runs = [kwargs["env"]["KINEX_DATA_DIR"] for cmd, kwargs in calls if cmd.startswith("bun ")]
+    runs = [kwargs["env"]["KINEX_DATA_DIR"] for cmd, kwargs in calls if cmd.startswith("kinex run ")]
     assert len(set(runs)) == 2
+    assert [kwargs["env"]["KINEX_DATA_DIR"] for cmd, kwargs in calls
+            if cmd.startswith("kinex export ")] == runs
     assert sum(cmd.startswith("rm -rf ") for cmd, _ in calls) == 2
     logs = "".join(p.read_text() for p in (tmp_path / "logs").rglob("*") if p.is_file())
     assert "private" not in logs and "private" not in repr(calls)

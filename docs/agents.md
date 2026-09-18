@@ -79,3 +79,6 @@ from its built-in catalog. Map each full native provider/model name to its
 `name`, `contextWindow`, `input` (e.g. `["text", "image"]`), and optional `efforts`.
 Only the Kinex adapter invokes the `.kinex` workspace hook. Other agents use
 the default Markdown workspace.
+
+The adapter invokes the native `kinex run --auto` CLI and collects `kinex export`.
+Set reasoning effort with `-- --ak effort=high`; Kinex validates it for the selected model.

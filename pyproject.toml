@@ -21,7 +21,7 @@ rlebench = "rlebench2.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"rlebench2.agents" = ["*.ts", "Dockerfile"]
+"rlebench2.agents" = ["Dockerfile"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

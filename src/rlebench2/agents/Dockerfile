@@ -13,8 +13,7 @@ RUN python3 -m venv --system-site-packages /opt/agent-python \
     && chown -R agent:agent /workspace
 COPY bin/ /usr/local/bin/
 COPY kinex/ /opt/kinex/
-RUN cd /opt/kinex && bun install --frozen-lockfile \
-    && cp /opt/agent-python/lib/python3.12/site-packages/rlebench2/agents/kinex_runner.ts /opt/kinex/rlebench-runner.ts
+RUN cd /opt/kinex && bun install --frozen-lockfile
 ENV PATH=/opt/kinex/bin:/opt/agent-python/bin:$PATH \
     ROBOENV_ENDPOINT=http://sim:8123 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /workspace
