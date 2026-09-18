@@ -1,0 +1,12 @@
+id: robocasa/CloseCabinet
+backend: robocasa
+backend_task: robocasa.CloseCabinet
+robot: robocasa/robocasa-panda-omron
+instruction: Close the cabinet door. Inspect the live environment goal for the target
+  and fixture details.
+backend_kwargs:
+  realtime: false
+  task_name: CloseCabinet
+seed: 0
+budget_mode: official
+action_abstraction: devices

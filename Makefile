@@ -1,0 +1,30 @@
+PYTHON ?= .venv/bin/python
+
+.PHONY: install test lint
+install:
+	uv venv --python 3.12
+	PYTHONPATH=src $(PYTHON) -m rlebench2.vendor
+	uv pip install --python $(PYTHON) -e '.[dev,harbor]' -e third_party/RoboEnv -e third_party/RoboEnv/runtime
+
+test:
+	$(PYTHON) -m pytest -q
+
+lint:
+	$(PYTHON) -m ruff check src tasks tests
+
+# Build the heavy simulator base explicitly; task builds never rebuild it.
+.PHONY: sim-robocasa sim-robocasa-clean task01 task01-assets task01-clean
+sim-robocasa:
+	$(PYTHON) -m rlebench2 prepare-sim task01 $(ARGS)
+
+sim-robocasa-clean:
+	$(PYTHON) -m rlebench2 clean-sim task01 $(ARGS)
+
+task01:
+	$(PYTHON) -m rlebench2 prepare task01 $(ARGS)
+
+task01-assets:
+	$(PYTHON) -m rlebench2 generate task01 --prepared .local/prepared/task01/prepared.json $(ARGS)
+
+task01-clean:
+	$(PYTHON) -m rlebench2 clean task01 $(ARGS)

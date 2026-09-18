@@ -1,0 +1,578 @@
+import io
+import zipfile
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from rlebench2 import prepare as preparation
+from rlebench2 import vendor
+from rlebench2.cli import parser
+from rlebench2.io import read_json, write_json
+
+
+@pytest.fixture
+def pipeline(tmp_path, monkeypatch, family):
+    root, project, kinex = (tmp_path / name for name in ("bench", "roboenv", "kinex"))
+    for directory in (root, project, kinex):
+        directory.mkdir()
+        (directory / "pyproject.toml").write_text("# fixture\n")
+    task = root / "tasks/task01"
+    task.mkdir(parents=True)
+    (task / "build.py").write_text("# family\n")
+    (task / "manifest.yaml").write_text("# family\n")
+    write_json(kinex / "package.json", {"packageManager": "bun@1.4.0"})
+    (kinex / "bun.lock").write_text("fixture")
+    (project / "runtime").mkdir()
+    (project / "runtime/pyproject.toml").write_text("# runtime\n")
+    (project / "upstreams.lock.json").write_text("{}")
+    uv = tmp_path / "uv"
+    uv.write_text("fixture")
+    monkeypatch.setattr(preparation.shutil, "which", lambda _: str(uv))
+    monkeypatch.setattr(preparation, "ensure_bun", lambda *_: uv)
+    monkeypatch.setattr(preparation, "revision", lambda _: "revision")
+    monkeypatch.setattr(preparation, "image_available", lambda _: True)
+    monkeypatch.setattr(vendor, "revision", lambda _: "revision")
+    calls = []
+
+    def command(argv, **kwargs):
+        argv = list(map(str, argv))
+        calls.append(argv)
+        if "build" in argv and "--wheel" in argv:
+            source = Path(argv[-1])
+            name = "roboenv_runtime" if source.name == "runtime" else (
+                "roboenv" if source.name == "RoboEnv" else "rlebench2")
+            destination = Path(argv[argv.index("--outdir") + 1])
+            config = source / "pyproject.toml"
+            (destination / f"{name}-0.1.0-py3-none-any.whl").write_text(
+                name + (config.read_text() if config.exists() else ""))
+    def simulator(directory, **kwargs):
+        calls.append(["build-simulator"])
+        assert kwargs["project"] == root / "third_party/RoboEnv"
+        write_json(directory / "deployment.json", {"image": "sha256:sim", "mounts": []})
+        (directory / "source/tasks").mkdir(parents=True)
+        (directory / "catalog").mkdir()
+        return {"deployment": str(directory / "deployment.json"),
+                "source": str(directory / "source/tasks"), "catalog": str(directory / "catalog")}
+
+    def task_image(directory, **kwargs):
+        calls.append(["build-task"])
+        assert read_json(kwargs["deployment"])["image"] == "sha256:sim"
+        write_json(directory / "deployment.json", {"image": "sha256:task", "mounts": []})
+        return {"deployment": str(directory / "deployment.json")}
+
+    def agent(directory, **kwargs):
+        calls.append(["build-agent"])
+        assert kwargs["kinex"] == root / "third_party/kinex"
+        assert "device_support" not in kwargs
+        return {"agent_image": "sha256:agent"}
+
+    def generate(config, source, catalog, deployment, destination, **kwargs):
+        calls.append(["generate"])
+        assert kwargs["agent_image"] == "sha256:agent"
+        task = destination / "01-fixture"
+        (task / "environment").mkdir(parents=True)
+        (task / "tests").mkdir()
+        (task / "task.toml").write_text('schema_version = "1.4"\n')
+        (task / "instruction.md").write_text("fixture")
+        (task / "tests/test.sh").write_text("#!/bin/sh\n")
+
+    monkeypatch.setattr(preparation, "command", command)
+    monkeypatch.setattr(preparation, "prepare_agent", agent)
+    def definitions(directory, **kwargs):
+        import shutil
+
+        shutil.copytree(family.task_source(), directory / "source/tasks")
+        return {"source": str(directory / "source/tasks")}
+
+    module = SimpleNamespace(__file__=str(task / "build.py"),
+                             configuration=family.configuration,
+                             task_source=family.task_source, prepare_tasks=definitions,
+                             prepare_simulator=simulator,
+                             prepare_task_image=task_image, generate=generate)
+    return SimpleNamespace(root=root, project=project, kinex=kinex, family=module,
+                           calls=calls, out=root / ".local/prepared/task01")
+
+
+def run_pipeline(pipeline, **kwargs):
+    p = pipeline
+    if not preparation.simulator_receipt(p.root, p.family).exists():
+        preparation.prepare_simulator(p.root, p.family, p.project)
+    return preparation.prepare(p.root, p.family, p.project, p.kinex, **kwargs)
+
+
+def test_prepare_finishes_every_stage_and_family_runs_without_extra_paths(pipeline):
+    value = run_pipeline(pipeline)
+    assert value["ready"] is True
+    assert not any("roboenv.cli.main" in call for call in pipeline.calls)
+    for name in ("deployment", "sdk_wheel"):
+        assert Path(value[name]).is_relative_to(pipeline.out)
+    for name in ("catalog", "source"):
+        assert Path(value[name]).is_relative_to(pipeline.root / ".local/simulators")
+    assert Path(value["taskset"]) == pipeline.root / "tasks/task01"
+    assert not (pipeline.project / ".cache").exists()
+    assert not Path(value["taskset"], "taskset.json").exists()
+    assert ["build-agent"] in pipeline.calls
+    target = preparation.resolve_target(pipeline.root, "task01")
+    assert target == Path(value["taskset"])
+    assert preparation.resolve_target(pipeline.root, pipeline.out) == target
+    args = parser().parse_args(["prepare", "task01"])
+    assert args.out is None
+
+
+def test_prepare_reuses_builds_and_regenerates_selection(pipeline):
+    first = run_pipeline(pipeline)
+    pipeline.calls.clear()
+    assert run_pipeline(pipeline) == first
+    assert not any(a in pipeline.calls for a in (["build-simulator"], ["build-agent"]))
+    assert not any("--wheel" in call for call in pipeline.calls)
+    second = run_pipeline(pipeline, identifiers=["robocasa/OpenFridge"])
+    assert second["taskset"] == first["taskset"]
+    assert ["generate"] in pipeline.calls
+    assert second["deployment"] == first["deployment"]
+    assert second["agent_image"] == first["agent_image"]
+    assert Path(first["taskset"]).is_dir()
+
+
+def test_failed_prepare_is_not_ready_and_retry_reuses_completed_stages(pipeline):
+    generate = pipeline.family.generate
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("generation failed")
+
+    pipeline.family.generate = fail
+    with pytest.raises(RuntimeError, match="generation failed"):
+        run_pipeline(pipeline)
+    assert not (pipeline.out / "prepared.json").exists()
+    pipeline.family.generate = generate
+    pipeline.calls.clear()
+    assert run_pipeline(pipeline)["ready"]
+    assert pipeline.calls.count(["generate"]) == 1
+    assert ["build-agent"] not in pipeline.calls
+
+
+def test_missing_cached_agent_image_is_rebuilt(pipeline, monkeypatch):
+    run_pipeline(pipeline)
+    pipeline.calls.clear()
+    checks = iter([True, True, False, True])  # base present, task reuse, agent missing, replacement ready
+    monkeypatch.setattr(preparation, "image_available", lambda _: next(checks))
+    run_pipeline(pipeline)
+    assert ["build-agent"] in pipeline.calls
+
+
+def test_missing_task_artifacts_are_regenerated(pipeline):
+    value = run_pipeline(pipeline)
+    (Path(value["taskset"]) / "01-fixture/instruction.md").unlink()
+    pipeline.calls.clear()
+    updated = run_pipeline(pipeline)
+    assert (Path(updated["taskset"]) / "01-fixture/instruction.md").is_file()
+    assert updated["taskset"] == value["taskset"]
+    assert ["generate"] in pipeline.calls
+    assert ["build-agent"] not in pipeline.calls
+
+
+def test_generator_changes_do_not_rebuild_shared_agent_image(pipeline):
+    run_pipeline(pipeline)
+    (pipeline.root / "tasks/task01/build.py").write_text("# updated generator")
+    pipeline.calls.clear()
+    run_pipeline(pipeline)
+    assert ["generate"] in pipeline.calls
+    assert ["build-agent"] not in pipeline.calls
+    assert ["build-simulator"] not in pipeline.calls
+
+
+def test_benchmark_changes_do_not_rebuild_the_native_simulator(pipeline):
+    run_pipeline(pipeline)
+    (pipeline.root / "pyproject.toml").write_text("# changed benchmark\n")
+    pipeline.calls.clear()
+    run_pipeline(pipeline)
+    builds = [call for call in pipeline.calls if "--wheel" in call]
+    assert len(builds) == 1 and Path(builds[0][-1]).name == pipeline.root.name
+    assert ["build-simulator"] not in pipeline.calls
+    assert ["build-agent"] in pipeline.calls
+
+
+def test_bun_bootstrap_extracts_only_the_pinned_binary(tmp_path, monkeypatch):
+    kinex = tmp_path / "kinex"
+    kinex.mkdir()
+    write_json(kinex / "package.json", {"packageManager": "bun@1.4.0"})
+    payload = io.BytesIO()
+    with zipfile.ZipFile(payload, "w") as archive:
+        archive.writestr("bun-linux-x64-baseline/bun", b"binary")
+        archive.writestr("../unexpected", b"do not extract")
+    monkeypatch.setattr(preparation.shutil, "which", lambda _: None)
+    monkeypatch.setattr(preparation.platform, "machine", lambda: "x86_64")
+    monkeypatch.setattr(preparation.platform, "system", lambda: "Linux")
+    urls = []
+
+    def download(url, **kwargs):
+        urls.append(url)
+        return io.BytesIO(payload.getvalue())
+
+    monkeypatch.setattr(preparation.urllib.request, "urlopen", download)
+    monkeypatch.setattr(preparation.subprocess, "run", lambda *a, **kw: SimpleNamespace(
+        returncode=0, stdout="1.4.0\n"))
+    binary = preparation.ensure_bun(kinex, tmp_path / "prepared")
+    assert binary.read_bytes() == b"binary" and binary.stat().st_mode & 0o111
+    assert "bun-v1.4.0/bun-linux-x64-baseline.zip" in urls[0]
+    assert not list(tmp_path.rglob("unexpected"))
+
+
+def test_existing_companions_are_reused_even_if_original_is_missing(pipeline):
+    value = run_pipeline(pipeline)
+    import shutil
+
+    shutil.rmtree(pipeline.project)
+    shutil.rmtree(pipeline.kinex)
+    pipeline.calls.clear()
+    assert run_pipeline(pipeline) == value
+    assert ["build-simulator"] not in pipeline.calls
+
+
+def test_staged_roboenv_edit_rebuilds_simulator_only_when_explicit(pipeline):
+    run_pipeline(pipeline)
+    (pipeline.root / "third_party/RoboEnv/upstreams.lock.json").write_text('{"changed": true}')
+    pipeline.calls.clear()
+    run_pipeline(pipeline)
+    assert ["build-simulator"] not in pipeline.calls
+    preparation.prepare_simulator(pipeline.root, pipeline.family, pipeline.project)
+    assert ["build-simulator"] in pipeline.calls
+
+
+def test_prepare_after_clean_reuses_companions_and_recreates_outputs(pipeline, monkeypatch):
+    from rlebench2 import artifacts
+
+    first = run_pipeline(pipeline)
+    persistent = pipeline.root / "third_party/RoboEnv/upstreams.lock.json"
+    before = (persistent.read_bytes(), persistent.stat().st_mtime_ns)
+    monkeypatch.setattr(artifacts, "docker", lambda *args: "")
+    artifacts.clean(pipeline.root, "task01")
+    assert not pipeline.out.exists()
+    assert (persistent.read_bytes(), persistent.stat().st_mtime_ns) == before
+    pipeline.calls.clear()
+    second = run_pipeline(pipeline)
+    assert second["ready"] and second["taskset"] == first["taskset"]
+    assert ["build-simulator"] not in pipeline.calls
+    assert preparation.simulator_receipt(pipeline.root, pipeline.family).is_file()
+
+
+def test_companion_snapshot_excludes_native_sources_and_secrets(tmp_path, monkeypatch):
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "pyproject.toml").write_text("local edit")
+    (source / ".env").write_text("secret")
+    (source / "third_party/robocasa").mkdir(parents=True)
+    (source / "third_party/robocasa/asset").write_text("large native asset")
+    monkeypatch.setattr(vendor, "revision", lambda _: "revision")
+    staged = vendor.stage_source(source, tmp_path / "third_party/RoboEnv",
+                                vendor.ROBOENV_INPUTS, ("pyproject.toml",))
+    assert (staged / "pyproject.toml").read_text() == "local edit"
+    assert not (staged / ".env").exists()
+    assert not (staged / "third_party/robocasa").exists()
+    (source / "pyproject.toml").write_text("later change")
+    assert vendor.stage_source(source, staged, vendor.ROBOENV_INPUTS,
+                               ("pyproject.toml",)) == staged
+    assert (staged / "pyproject.toml").read_text() == "local edit"
+
+
+def test_populated_companion_symlinks_skip_staging_and_track_local_edits(pipeline, monkeypatch):
+    third_party = pipeline.root / "third_party"
+    third_party.mkdir()
+    (third_party / "RoboEnv").symlink_to(pipeline.project, target_is_directory=True)
+    (third_party / "kinex").symlink_to(pipeline.kinex, target_is_directory=True)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Populated companion links must not stage copies")
+
+    monkeypatch.setattr(vendor, "copy_inputs", forbidden)
+    value = run_pipeline(pipeline)
+    # Existing populated destinations win even if the proposed source is unavailable.
+    assert vendor.companions(pipeline.root, pipeline.root / "missing-roboenv",
+                             pipeline.root / "missing-kinex") == (
+                                 third_party / "RoboEnv", third_party / "kinex")
+    assert (third_party / "RoboEnv").is_symlink()
+    assert (third_party / "kinex").is_symlink()
+    assert not (pipeline.project / ".rlebench-source.json").exists()
+    pipeline.calls.clear()
+    assert run_pipeline(pipeline) == value
+    assert ["build-simulator"] not in pipeline.calls
+    (pipeline.project / "upstreams.lock.json").write_text('{"changed": true}')
+    pipeline.calls.clear()
+    run_pipeline(pipeline)
+    assert ["build-simulator"] not in pipeline.calls
+    preparation.prepare_simulator(pipeline.root, pipeline.family, pipeline.project)
+    assert ["build-simulator"] in pipeline.calls
+
+
+def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch, family):
+    from importlib import import_module
+
+    simulator = import_module(family.__package__ + ".simulator")
+    project = tmp_path / "RoboEnv"
+    project.mkdir()
+    (project / "upstreams.lock.json").write_text("{}")
+    uv = tmp_path / "uv"
+    uv.write_bytes(b"fixture")
+    output = tmp_path / "output"
+    output.mkdir()
+    image = "sha256:" + "a" * 64
+    calls = []
+
+    def command(argv):
+        argv = list(map(str, argv))
+        calls.append(argv)
+        if argv[1] == "build":
+            Path(argv[argv.index("--iidfile") + 1]).write_text(image)
+        if argv[1] == "cp":
+            export = Path(argv[-1])
+            write_json(export / "source/inventory.json", {"source_revisions": {"robocasa": "pin"}})
+            write_json(export / "preparation.json", {"downloaded_assets_verified": True})
+            (export / "source/tasks").mkdir()
+            (export / "catalog").mkdir()
+
+    def create(argv, **kwargs):
+        assert argv == ["docker", "create", image]
+        return "container\n"
+
+    assets, receipts = tmp_path / "assets", tmp_path / "receipts"
+    assets.mkdir()
+    receipts.mkdir()
+    write_json(receipts / "fixtures.json", {"files": []})
+    (receipts / "fixtures.private.log").write_text("private")
+    monkeypatch.setattr(simulator, "prepare_assets", lambda _: (assets, receipts))
+    monkeypatch.setattr(simulator, "command", command)
+    monkeypatch.setattr(simulator.subprocess, "check_output", create)
+    value = simulator.prepare_simulator(output, project=project, uv=uv, tag="fixture")
+    build = next(call for call in calls if call[1] == "build")
+    assert build[build.index("--build-context") + 1] == f"robocasa-assets={assets}"
+    assert (output / "context/asset-receipts/fixtures.json").is_file()
+    assert not (output / "context/asset-receipts/fixtures.private.log").exists()
+    assert not (output / "context/RoboEnv/third_party/robocasa").exists()
+    spec = read_json(value["deployment"])
+    assert spec["image"] == image and spec["mounts"] == []
+    assert spec["legacy_tree_required"] is False
+    assert spec["source_revisions"] == {"robocasa": "pin"}
+    assert calls[-1] == ["docker", "rm", "container"]
+
+    def fail(argv):
+        if argv[1] == "cp":
+            raise RuntimeError("export failed")
+        command(argv)
+
+    monkeypatch.setattr(simulator, "command", fail)
+    other = tmp_path / "failed"
+    other.mkdir()
+    with pytest.raises(RuntimeError, match="export failed"):
+        simulator.prepare_simulator(other, project=project, uv=uv, tag="fixture")
+    assert calls[-1] == ["docker", "rm", "container"]
+    assert not (other / "deployment.json").exists()
+
+
+@pytest.mark.parametrize("verified", [False, True])
+def test_image_metadata_exports_only_public_robocasa_catalog(
+    tmp_path, family, roboenv_project, monkeypatch, verified,
+):
+    import runpy
+    import shutil
+
+    script = Path(family.__file__).parent / "_template/simulator/export.py"
+    export_metadata = runpy.run_path(str(script))["export_metadata"]
+    project = tmp_path / "source"
+    shutil.copytree(roboenv_project / "catalog/robots/robocasa",
+                    project / "catalog/robots/robocasa")
+    for name in ("bindings", "deployments", "tasks", "robots/libero"):
+        directory = project / "catalog" / name
+        directory.mkdir(parents=True)
+        (directory / "excluded.yaml").write_text("internal or unrelated")
+    preparation = tmp_path / "preparation.json"
+    write_json(preparation, {"downloaded_assets_verified": verified})
+
+    def discover(root, destination, *, backends):
+        assert root == project and backends == ("robocasa",)
+        shutil.copytree(family.task_source(), destination / "tasks")
+
+    monkeypatch.setitem(export_metadata.__globals__, "discover", discover)
+    output = tmp_path / "export"
+    if not verified:
+        with pytest.raises(RuntimeError, match="asset preparation"):
+            export_metadata(project, output, preparation)
+        assert not output.exists()
+        return
+    export_metadata(project, output, preparation)
+    assert {p.name for p in (output / "catalog").iterdir()} == {"robots"}
+    assert {p.name for p in (output / "catalog/robots").iterdir()} == {"robocasa"}
+    assert len(list((output / "source/tasks").rglob("task.yaml"))) == 5
+    assert not list((output / "catalog").rglob("bindings.yaml"))
+    assert read_json(output / "preparation.json")["downloaded_assets_verified"] is True
+
+
+def test_kinex_edits_rebuild_only_shared_agent_image(pipeline):
+    run_pipeline(pipeline)
+    (pipeline.root / "third_party/kinex/bun.lock").write_text("updated dependencies")
+    pipeline.calls.clear()
+    run_pipeline(pipeline)
+    assert ["build-agent"] in pipeline.calls
+    assert ["build-simulator"] not in pipeline.calls
+    assert not any("--wheel" in call for call in pipeline.calls)
+
+
+def test_kinex_image_staging_follows_companion_link_without_copying_user_state(tmp_path):
+    from rlebench2.agents.install import stage_kinex
+
+    source = tmp_path / "checkout"
+    source.mkdir()
+    for name in vendor.KINEX_INPUTS:
+        path = source / name
+        if path.suffix or name == "bun.lock":
+            path.write_text("fixture")
+        else:
+            path.mkdir()
+            (path / "fixture.py").write_text("local edit")
+    write_json(source / ".rlebench-source.json", {"revision": "fixture"})
+    (source / ".env").write_text("private")
+    (source / "node_modules").mkdir()
+    (source / "node_modules/private").write_text("host dependency")
+    (source / "python/__pycache__").mkdir()
+    (source / "python/__pycache__/cached.pyc").write_bytes(b"cache")
+    link = tmp_path / "third_party/kinex"
+    link.parent.mkdir()
+    link.symlink_to(source, target_is_directory=True)
+    binary = tmp_path / "binary"
+    binary.write_bytes(b"fixture")
+    binary.chmod(0o755)
+    out = tmp_path / "context"
+    stage_kinex(link, out, bun=binary, uv=binary)
+    assert (out / "kinex/python/fixture.py").read_text() == "local edit"
+    assert not (out / "kinex/.env").exists()
+    assert not (out / "kinex/node_modules").exists()
+    assert not (out / "kinex/python/__pycache__").exists()
+    assert (out / "bin/bun").stat().st_mode & 0o111
+    before = read_json(out / "kinex/installation.json")["identity"]
+    (source / "python/fixture.py").write_text("updated local edit")
+    stage_kinex(link, tmp_path / "updated", bun=binary, uv=binary)
+    assert read_json(tmp_path / "updated/kinex/installation.json")["identity"] != before
+    (source / "bun.lock").unlink()
+    with pytest.raises(ValueError, match="Missing Kinex source input"):
+        stage_kinex(link, tmp_path / "invalid", bun=binary, uv=binary)
+    assert not (tmp_path / "invalid").exists()
+
+
+def test_wheel_build_excludes_deleted_modules_from_old_build_tree(tmp_path, monkeypatch):
+    project = tmp_path / "project"
+    (project / "src/example").mkdir(parents=True)
+    (project / "src/example/__init__.py").write_text("current")
+    (project / "pyproject.toml").write_text("fixture")
+    (project / "build/lib/example").mkdir(parents=True)
+    (project / "build/lib/example/removed.py").write_text("stale")
+    out = tmp_path / "wheels"
+    calls = []
+
+    def build(argv):
+        snapshot = Path(argv[-1])
+        assert snapshot != project
+        assert (snapshot / "src/example/__init__.py").read_text() == "current"
+        assert not (snapshot / "build").exists()
+        assert not list(snapshot.rglob("removed.py"))
+        calls.append(snapshot)
+        (out / "example.whl").write_bytes(b"wheel")
+
+    monkeypatch.setattr(preparation, "command", build)
+    preparation.build_wheel(project, out)
+    assert (out / "example.whl").is_file()
+    assert len(calls) == 1 and not calls[0].exists()
+
+
+def test_protocol_source_changes_regenerate_tasks_without_rebuilding_images(pipeline):
+    run_pipeline(pipeline)
+    (pipeline.root / "tasks/task01/manifest.yaml").write_text("# updated protocol")
+    pipeline.calls.clear()
+    run_pipeline(pipeline)
+    assert ["generate"] in pipeline.calls
+    assert ["build-agent"] not in pipeline.calls
+    assert ["build-simulator"] not in pipeline.calls
+
+
+def test_task_preparation_requires_base_and_never_builds_it_implicitly(pipeline):
+    p = pipeline
+    with pytest.raises(ValueError, match="Build the simulator first"):
+        preparation.prepare(p.root, p.family, p.project, p.kinex)
+    assert ["build-simulator"] not in p.calls
+    assert ["build-agent"] not in p.calls
+    assert not p.out.exists()
+
+
+def test_missing_simulator_image_requires_explicit_rebuild(pipeline, monkeypatch):
+    run_pipeline(pipeline)
+    pipeline.calls.clear()
+    monkeypatch.setattr(preparation, "image_available", lambda _: False)
+    with pytest.raises(ValueError, match="Simulator image or exports are missing"):
+        run_pipeline(pipeline)
+    assert ["build-simulator"] not in pipeline.calls
+    assert ["build-task"] not in pipeline.calls
+
+
+def test_coordinator_changes_rebuild_only_task_layer(pipeline):
+    run_pipeline(pipeline)
+    coordinator = pipeline.root / "tasks/task01/harness/coordinator.py"
+    coordinator.parent.mkdir()
+    coordinator.write_text("# updated coordinator")
+    pipeline.calls.clear()
+    run_pipeline(pipeline)
+    assert ["build-task"] in pipeline.calls
+    assert ["build-agent"] not in pipeline.calls
+    assert ["build-simulator"] not in pipeline.calls
+
+
+def test_simulator_cleanup_preserves_task_outputs(pipeline, monkeypatch):
+    from rlebench2 import artifacts
+
+    value = run_pipeline(pipeline)
+    monkeypatch.setattr(artifacts, "docker", lambda *args: "")
+    artifacts.clean(pipeline.root, preparation.simulator_owner(pipeline.family))
+    assert not preparation.simulator_receipt(pipeline.root, pipeline.family).exists()
+    assert (Path(value["taskset"]) / "01-fixture/task.toml").is_file()
+    assert (pipeline.out / "prepared.json").is_file()
+
+
+def test_task_image_uses_named_base_and_installs_only_small_task_inputs(tmp_path, family, monkeypatch):
+    from importlib import import_module
+
+    image = import_module(family.__package__ + ".image")
+    deployment = tmp_path / "base.json"
+    write_json(deployment, {"image": "sha256:base", "mounts": [], "backend": "robocasa"})
+    sdk, bench = tmp_path / "sdk.whl", tmp_path / "bench.whl"
+    sdk.write_bytes(b"sdk")
+    bench.write_bytes(b"benchmark")
+    monkeypatch.setattr(image.subprocess, "check_output", lambda *a, **kw: '["simulator:fixed"]')
+    calls = []
+
+    def build(argv):
+        calls.append(list(map(str, argv)))
+        Path(argv[argv.index("--iidfile") + 1]).write_text("sha256:task")
+
+    monkeypatch.setattr(image, "command", build)
+    output = tmp_path / "task"
+    value = image.prepare_task_image(output, deployment=deployment, sdk_wheel=sdk, bench_wheel=bench)
+    assert "SIM_IMAGE=simulator:fixed" in calls[0]
+    assert read_json(value["deployment"])["image"] == "sha256:task"
+    assert (output / "harness/coordinator.py").is_file()
+    assert not (output / "harness/verify.py").exists()
+    assert not (output / "RoboEnv").exists()
+    assert not (output / "assets").exists()
+    monkeypatch.setattr(image.subprocess, "check_output", lambda *a, **kw: '[]')
+    with pytest.raises(ValueError, match="local image tag"):
+        image.prepare_task_image(tmp_path / "invalid", deployment=deployment,
+                                 sdk_wheel=sdk, bench_wheel=bench)
+    assert not (tmp_path / "invalid").exists()
+
+
+def test_invalid_simulator_receipt_fails_before_task_outputs(pipeline):
+    p = pipeline
+    write_json(preparation.simulator_receipt(p.root, p.family), {
+        "schema": "rlebench/simulator/1", "ready": True, "backend": "robocasa",
+    })
+    with pytest.raises(ValueError, match="Invalid simulator receipt"):
+        preparation.prepare(p.root, p.family, p.project, p.kinex)
+    assert not p.out.exists()
+    assert ["build-simulator"] not in p.calls
+    assert ["build-task"] not in p.calls

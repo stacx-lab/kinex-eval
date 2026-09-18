@@ -1,0 +1,12 @@
+id: robocasa/TurnOnStove
+backend: robocasa
+backend_task: robocasa.TurnOnStove
+robot: robocasa/robocasa-panda-omron
+instruction: Turn on the stove burner. Inspect the live environment goal for the target
+  and fixture details.
+backend_kwargs:
+  realtime: false
+  task_name: TurnOnStove
+seed: 0
+budget_mode: official
+action_abstraction: devices

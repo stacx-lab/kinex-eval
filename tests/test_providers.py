@@ -1,0 +1,219 @@
+"""Endpoint recipes must reach the intended harness without exposing credentials."""
+
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from harbor.utils.env import resolve_env_vars
+
+from rlebench2 import runner
+from rlebench2.cli import main, parser
+from rlebench2.providers import COMPAT, resolve
+
+
+@pytest.mark.parametrize("endpoint", COMPAT)
+def test_claude_compatible_endpoints(endpoint):
+    url, keys, target = COMPAT[endpoint]
+    result = resolve("cc", endpoint.split("/")[0] + "/model", endpoint,
+                     environ={keys[0]: "private-key"})
+    assert result.agent == "claude-code" and result.model == "model"
+    assert result.env[target] == "${" + keys[0] + "}"
+    assert result.env["ANTHROPIC_BASE_URL"] == url
+    assert "CLAUDE_CODE_OAUTH_TOKEN" in result.unsets
+    assert target not in result.unsets
+    assert "private-key" not in repr(result)
+
+
+@pytest.mark.parametrize("agent,endpoint,credential,expected", [
+    ("cc", "anthropic/api", "ANTHROPIC_API_KEY", "claude-code"),
+    ("cc", "anthropic/claude-code", "CLAUDE_CODE_OAUTH_TOKEN", "claude-code"),
+    ("codex-cli", "openai/api", "OPENAI_API_KEY", "codex"),
+    ("codex", "openai/codex", "CODEX_FORCE_AUTH_JSON", "codex"),
+    ("agy", "gemini/api", "GEMINI_API_KEY", "antigravity-cli"),
+    ("grok", "xai/api", "XAI_API_KEY", "rlebench2.agents.grok:GrokAgent"),
+    ("grok", "xai/grok-build", "GROK_FORCE_AUTH_JSON", "rlebench2.agents.grok:SubscriptionGrokAgent"),
+    ("kinex", "openai/api", "OPENAI_API_KEY", "rlebench2.agents.kinex:KinexAgent"),
+    ("kinex", "anthropic/api", "ANTHROPIC_API_KEY", "rlebench2.agents.kinex:KinexAgent"),
+    ("kinex", "kimi/api", "MOONSHOT_API_KEY", "rlebench2.agents.kinex:KinexAgent"),
+    ("kinex", "kimi/api-cn", "MOONSHOT_API_KEY", "rlebench2.agents.kinex:KinexAgent"),
+])
+def test_builtin_endpoint_matrix(agent, endpoint, credential, expected):
+    result = resolve(agent, "vendor/model", endpoint, environ={credential: "1"})
+    assert result.agent == expected
+    assert result.endpoint == endpoint
+    assert "${" + credential + "}" in result.env.values()
+
+
+def test_custom_urls_model_aliases_and_auth_isolation():
+    codex = resolve("codex", "served-model", environ={
+        "OPENAI_API_KEY": "secret", "OPENAI_API_BASE": "http://localhost:8000/v1",
+        "CODEX_FORCE_AUTH_JSON": "1"})
+    assert codex.env["OPENAI_BASE_URL"] == "http://localhost:8000/v1"
+    assert "CODEX_FORCE_AUTH_JSON" in codex.unsets
+    claude = resolve("cc", "served-model", environ={
+        "ANTHROPIC_AUTH_TOKEN": "secret", "ANTHROPIC_BASE_URL": "https://gateway.example/anthropic"})
+    assert claude.env["ANTHROPIC_AUTH_TOKEN"] == "${ANTHROPIC_AUTH_TOKEN}"
+    assert "ANTHROPIC_API_KEY" not in claude.env
+    assert resolve("agy", "gemini-test", environ={"GEMINI_API_KEY": "secret"}).model == "google/gemini-test"
+    assert resolve("kinex", "kimi/model", "kimi/api-cn", environ={"MOONSHOT_API_KEY": "secret"}).model == "moonshot-cn/model"
+
+
+@pytest.mark.parametrize("url", ["file:///tmp/key", "https://key@host/v1", "https://host:bad/v1",
+                                 "https://host/v1?token=secret", "https://host/v1#fragment"])
+def test_invalid_base_urls_are_rejected_without_echoing_secrets(url):
+    with pytest.raises(ValueError, match="API base URL") as error:
+        resolve("codex", "openai/test", environ={"OPENAI_API_KEY": "private", "OPENAI_BASE_URL": url})
+    assert url not in str(error.value)
+
+
+def test_unknown_endpoints_missing_keys_and_oracle():
+    with pytest.raises(ValueError, match="Unsupported endpoint"):
+        resolve("codex", "openai/test", "kimi/api", environ={})
+    with pytest.raises(ValueError, match="OPENAI_API_KEY"):
+        resolve("codex", "openai/test", environ={})
+    with pytest.raises(ValueError, match="required"):
+        resolve("kinex", environ={})
+    assert resolve("oracle", environ={}).model is None
+    with pytest.raises(ValueError, match="oracle takes no"):
+        resolve("oracle", endpoint="openai/api", environ={})
+    for agent in ("opencode", "gemini-cli", "example.agent:CustomAgent"):
+        assert resolve(agent, "vendor/model", environ={}).agent == agent
+
+
+@pytest.fixture
+def tasks(tmp_path):
+    root = tmp_path / "tasks"
+    for index in range(4):
+        directory = root / f"0{index + 1}-task"
+        directory.mkdir(parents=True)
+        (directory / "task.toml").write_text(f'[metadata]\ntask_id = "task/{index}"\n')
+    return root
+
+
+def options(tmp_path, **changes):
+    return {"agent": "oracle", "model": None, "gpu": "0", "jobs": tmp_path / "jobs",
+            "name": "test", **changes}
+
+
+def test_endpoint_configuration_survives_harbor_serialization(tasks, tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "oauth-secret")
+    config, _, unsets = runner.job_config(tasks, **options(tmp_path,
+        agent="cc", model="anthropic/test", endpoint="anthropic/claude-code"))
+    assert config["agents"][0]["env"]["CLAUDE_FORCE_OAUTH"] == "1"
+    assert "oauth-secret" not in json.dumps(config)
+    assert "ANTHROPIC_API_KEY" in unsets
+    assert resolve_env_vars(config["agents"][0]["env"])["CLAUDE_CODE_OAUTH_TOKEN"] == "oauth-secret"
+
+
+def test_device_pool_and_overlapping_targets(tasks, tmp_path):
+    result = runner.run([tasks, tasks / "01-task"], devices=["cuda:2", "cuda:5"],
+                        dry_run=True, **options(tmp_path))
+    runs = result["runs"]
+    assert [r["environment"]["RLEBENCH_GPU"] for r in runs] == ["2", "5"]
+    paths = [task["path"] for r in runs for task in r["job"]["tasks"]]
+    assert len(paths) == len(set(paths)) == 4
+    assert all(r["job"]["n_concurrent_trials"] == 1 for r in runs)
+    assert len({r["job"]["job_name"] for r in runs}) == 2
+    cpu = runner.run(tasks, devices=["cpu"], concurrency=3, dry_run=True, **options(tmp_path))
+    assert cpu["job"]["n_concurrent_trials"] == 3
+
+
+def test_cpu_selection_rejects_gpu_task_and_invalid_pools(tasks, tmp_path):
+    environment = tasks / "01-task/environment"
+    environment.mkdir()
+    (environment / "docker-compose.yaml").write_text(
+        "services:\n  sim:\n    deploy:\n      resources:\n        reservations:\n"
+        "          devices:\n            - capabilities: [gpu]\n")
+    with pytest.raises(ValueError, match="requires a GPU"):
+        runner.run(tasks, devices=["cpu"], dry_run=True, **options(tmp_path))
+    for devices in (["cuda:0", "cuda:0"], ["cpu", "cuda:0"], ["cuda:invalid"]):
+        with pytest.raises(ValueError):
+            runner.run(tasks, devices=devices, dry_run=True, **options(tmp_path))
+
+
+@pytest.mark.parametrize("agent,model,credential,class_name", [
+    ("cc", "anthropic/test", "ANTHROPIC_API_KEY", "ClaudeCode"),
+    ("codex", "openai/test", "OPENAI_API_KEY", "Codex"),
+    ("agy", "google/test", "GEMINI_API_KEY", "AntigravityCli"),
+    ("grok", "xai/test", "XAI_API_KEY", "GrokAgent"),
+    ("kinex", "openai/test", "OPENAI_API_KEY", "KinexAgent"),
+])
+def test_resolved_configuration_creates_real_harbor_adapter(
+    tasks, tmp_path, monkeypatch, agent, model, credential, class_name,
+):
+    from harbor.agents.factory import AgentFactory
+    from harbor.models.trial.config import AgentConfig
+
+    monkeypatch.setenv(credential, "test-provider-key")
+    config, _, _ = runner.job_config(tasks, **options(tmp_path, agent=agent, model=model))
+    installed = AgentFactory.create_agent_from_config(
+        AgentConfig.model_validate(config["agents"][0]), logs_dir=tmp_path / "logs")
+    assert type(installed).__name__ == class_name
+    assert installed.extra_env[credential] == "test-provider-key"
+
+
+def test_runtime_unsets_conflicting_auth_and_forwards_harbor_args(tasks, tmp_path, monkeypatch):
+    monkeypatch.setenv("ZAI_API_KEY", "private-key")
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "old-subscription")
+    seen = []
+
+    def launch(command, *, env):
+        config = json.loads(Path(command[command.index("-c") + 1]).read_text())
+        assert "private-key" not in json.dumps(config)
+        assert "CLAUDE_CODE_OAUTH_TOKEN" not in env
+        assert env["ZAI_API_KEY"] == "private-key"
+        assert config["agents"][0]["env"]["ANTHROPIC_AUTH_TOKEN"] == "${ZAI_API_KEY}"
+        assert command[-2:] == ["--ak", "reasoning_effort=medium"]
+        seen.append(config)
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(runner.subprocess, "run", launch)
+    assert runner.run(tasks, extra=["--ak", "reasoning_effort=medium"],
+                      **options(tmp_path, agent="cc", model="zai/model", endpoint="zai/api"))["returncode"] == 0
+    assert len(seen) == 1
+    assert "CLAUDE_CODE_OAUTH_TOKEN" in __import__("os").environ
+
+
+def test_cli_matches_reference_selectors_and_rejects_duplicate_agent(tmp_path, capsys):
+    args = parser().parse_args(["run", "task01/01-task", "task01/02-task", "-a", "cc",
+        "-m", "kimi/model", "-e", "kimi/kimi-code", "--device", "cuda:0", "cuda:1",
+        "-o", str(tmp_path), "--jobs", "2"])
+    assert len(args.taskset) == 2 and args.endpoint == "kimi/kimi-code"
+    assert args.device == ["cuda:0", "cuda:1"] and args.jobs_dir == tmp_path
+    assert args.jobs == 2
+    for argv in (["run", "task01", "-a", "cc", "-a", "codex"],
+                 ["run", "task01", "-a", "cc", "--", "-acodex"],
+                 ["run", "task01", "-a", "cc", "--", "--agent=codex"]):
+        with pytest.raises(SystemExit):
+            main(argv)
+    capsys.readouterr()
+
+
+def test_dry_run_redacts_inline_harbor_credentials(tasks, tmp_path):
+    preview = runner.run(tasks, dry_run=True, extra=["--ae", "CUSTOM_API_KEY=private-value"],
+                         **options(tmp_path))
+    assert "private-value" not in json.dumps(preview)
+    assert preview["command"][-1] == "CUSTOM_API_KEY=<redacted>"
+
+
+def test_acp_registry_agent_passes_through_as_a_harbor_name(tasks, tmp_path):
+    config, _, _ = runner.job_config(tasks, **options(tmp_path, agent="acp:example", model="vendor/model"))
+    assert config["agents"][0]["name"] == "acp:example"
+    assert "import_path" not in config["agents"][0]
+
+
+def test_grok_starts_fresh_sessions_and_subscription_requires_file(tmp_path):
+    from rlebench2.agents.grok import GrokAgent, SubscriptionGrokAgent
+
+    agent = GrokAgent(tmp_path / "logs", model_name="xai/test")
+    first = agent._build_run_script("'first'")
+    session = agent._session_id
+    second = agent._build_run_script("'second'")
+    assert agent._session_id != session
+    assert f"--session-id {session}" in first
+    assert f"--session-id {agent._session_id}" in second
+    subscribed = SubscriptionGrokAgent(tmp_path / "logs", model_name="xai/test",
+                                      extra_env={"GROK_AUTH_JSON_PATH": str(tmp_path / "missing")})
+    with pytest.raises(ValueError, match="not found"):
+        subscribed._auth_json_path()

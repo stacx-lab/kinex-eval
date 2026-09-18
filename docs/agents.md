@@ -1,0 +1,81 @@
+# Agents and endpoints
+
+```sh
+rlebench run TARGET... -a AGENT -m PROVIDER/MODEL -e VENDOR/LANE --device cuda:0
+```
+
+Agent aliases and endpoint names match `../RLE-Bench`. Endpoint selection is
+independent of the agent: `cc -e kimi/kimi-code` runs Claude Code against Kimi.
+`-e` configures the model server, not the RoboEnv simulation service.
+
+| Agent | Endpoint | Credential environment variables |
+|---|---|---|
+| `claude-code` / `cc` | `anthropic/api` (default) | `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` |
+| `claude-code` / `cc` | `anthropic/claude-code` | `CLAUDE_CODE_OAUTH_TOKEN` |
+| `claude-code` / `cc` | `zai/api`, `zai/api-cn` | `ZAI_API_KEY` or `GLM_API_KEY` |
+| `claude-code` / `cc` | `kimi/kimi-code` | `KIMI_API_KEY` |
+| `claude-code` / `cc` | `kimi/api`, `kimi/api-cn` | `MOONSHOT_API_KEY` |
+| `claude-code` / `cc` | `deepseek/api` | `DEEPSEEK_API_KEY` |
+| `codex` / `codex-cli` | `openai/api` (default) | `OPENAI_API_KEY` |
+| `codex` / `codex-cli` | `openai/codex` | `CODEX_FORCE_AUTH_JSON=1`; run `codex login` first |
+| `antigravity-cli` / `agy` | `gemini/api` (default) | `GEMINI_API_KEY` |
+| `grok-build` / `grok` | `xai/api` (default) | `XAI_API_KEY` |
+| `grok-build` / `grok` | `xai/grok-build` | `GROK_FORCE_AUTH_JSON=1` or `GROK_AUTH_JSON_PATH` |
+| `kinex` | `openai/api`, `anthropic/api` | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, respectively |
+| `kinex` | `openai/codex` | Run `kinex auth login --provider openai` and choose ChatGPT |
+| `kinex` | `kimi/api`, `kimi/api-cn` | `MOONSHOT_API_KEY`; China also accepts `MOONSHOT_CN_API_KEY` |
+
+Kinex infers its endpoint from the model provider when `-e` is omitted.
+Other Harbor agents (such as `opencode`, `gemini-cli`, or `aider`) and
+`module:Class` adapters pass through with their own credential conventions;
+omit `-e`. `oracle` needs no model, but the task must provide a solution script.
+The curated RoboCasa tasks do not ship oracle solutions.
+
+Kinex uses its native subscription login (not Codex CLI's `auth.json`):
+
+```sh
+kinex auth login --provider openai --method chatgpt-headless
+rlebench run task01/01-open-fridge -a kinex -m openai/gpt-6-astra -e openai/codex --device cuda:0
+```
+
+It reads `auth.json` from Kinex's data directory (`KINEX_DATA_DIR`, otherwise
+`${XDG_DATA_HOME:-~/.local/share}/kinex`); `KINEX_AUTH_JSON_PATH` overrides the file.
+Only the OpenAI OAuth record enters the container. Refreshed credentials are
+kept in memory for subsequent episodes; the host login file is read-only.
+Sessions remain fresh for every episode.
+
+## Custom servers
+
+```sh
+export OPENAI_API_KEY=...
+export OPENAI_BASE_URL=https://gateway.example/v1
+rlebench run task01 -a codex -m served-model -e openai/api --device cuda:0
+```
+
+Codex and Kinex also accept `OPENAI_API_BASE`. Claude Code and Kinex use
+`ANTHROPIC_BASE_URL`; Antigravity uses `GOOGLE_GEMINI_BASE_URL`. Kinex's Moonshot
+providers accept `MOONSHOT_BASE_URL` and `MOONSHOT_CN_BASE_URL`.
+OpenAI endpoints must implement the Responses API for Codex/Kinex.
+
+Bare served-model aliases work with a custom OpenAI/Anthropic base URL;
+Antigravity also accepts bare model names. For other cases, use `provider/model`.
+URLs and credentials must be reachable from the agent container; `localhost`
+inside that container is not the host machine.
+
+Endpoint recipes clear conflicting inherited authentication settings. Job files
+reference credential environment variables instead of embedding their values.
+
+## Agent options
+
+Pass Harbor flags after `--`, or use `--agent-config PATH` for a JSON object of
+agent kwargs. Explicit kwargs override endpoint defaults. For example:
+
+```sh
+rlebench run task01 -a cc -m zai/MODEL -e zai/api -- --ak reasoning_effort=medium
+```
+
+Kinex accepts `effort` and a `models` map in that JSON file for models absent
+from its built-in catalog. Map each full native provider/model name to its
+`name`, `contextWindow`, `input` (e.g. `["text", "image"]`), and optional `efforts`.
+Only the Kinex adapter invokes the `.kinex` workspace hook. Other agents use
+the default Markdown workspace.

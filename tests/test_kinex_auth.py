@@ -1,0 +1,106 @@
+"""Subscription transport uses native Kinex credentials without retaining secrets in logs."""
+
+import asyncio
+import json
+import stat
+from types import SimpleNamespace
+
+import pytest
+
+from rlebench2.agents.kinex import KinexAgent
+from rlebench2.agents.kinex_auth import subscription_auth
+from rlebench2.io import write_json
+from rlebench2.providers import resolve
+
+ORIGINAL = {"type": "oauth", "access": "private-access", "refresh": "private-refresh",
+            "expires": 1, "accountId": "account"}
+REFRESHED = {**ORIGINAL, "access": "new-private-access", "refresh": "new-private-refresh",
+             "expires": 9999999999999}
+
+
+def test_subscription_endpoint_uses_native_login_without_api_key():
+    result = resolve("kinex", "openai/gpt-6-astra", "openai/codex", environ={
+        "KINEX_DATA_DIR": "/host/kinex", "OPENAI_API_KEY": "ignored"})
+    assert result.agent == "rlebench2.agents.kinex:KinexAgent"
+    assert result.model == "openai/gpt-6-astra"
+    assert result.kwargs == {"subscription": True}
+    assert result.env == {"KINEX_DATA_DIR": "/host/kinex"}
+    assert set(result.unsets) == {"OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_API_BASE"}
+
+
+@pytest.mark.parametrize("failed", [False, True])
+def test_subscription_refresh_survives_episode_and_failure(tmp_path, monkeypatch, failed):
+    source = tmp_path / "host/auth.json"
+    other = {"type": "api", "key": "unrelated-private-key"}
+    write_json(source, {"openai": ORIGINAL, "anthropic": other})
+    original_bytes = source.read_bytes()
+    original_stat = source.stat()
+    monkeypatch.setenv("OPENAI_API_KEY", "ignored-api-key")
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://ignored.example/v1")
+    calls, uploads, auth_paths, remote_files = [], [], [], {}
+
+    class Environment:
+        async def upload_file(self, local, remote):
+            data = json.loads(local.read_text())
+            remote_files[remote] = data
+            if remote.endswith("/auth.json"):
+                assert stat.S_IMODE(local.stat().st_mode) == 0o600
+                assert set(data) == {"openai"}
+                uploads.append(data["openai"])
+                auth_paths.append(local)
+
+        async def download_file(self, remote, local):
+            write_json(local, remote_files[remote] if remote.endswith("/auth.json") else {"messages": []})
+
+        async def exec(self, command, **kwargs):
+            calls.append((command, kwargs))
+            if command.startswith("bun "):
+                env = kwargs["env"]
+                assert not env["OPENAI_API_KEY"] and not env["OPENAI_BASE_URL"]
+                assert "KINEX_AUTH_JSON_PATH" not in env
+                remote_files[env["KINEX_DATA_DIR"] + "/auth.json"] = {"openai": REFRESHED}
+                return SimpleNamespace(return_code=int(failed))
+            return SimpleNamespace(return_code=0)
+
+    agent = KinexAgent(tmp_path / "logs", model_name="openai/gpt-6-astra", subscription=True,
+                       extra_env={"KINEX_AUTH_JSON_PATH": str(source)})
+    for _ in range(2):
+        if failed:
+            with pytest.raises(RuntimeError, match="Kinex exited"):
+                asyncio.run(agent.run("solve task", Environment(), SimpleNamespace()))
+        else:
+            asyncio.run(agent.run("solve task", Environment(), SimpleNamespace()))
+    assert uploads == [ORIGINAL, REFRESHED]
+    assert source.read_bytes() == original_bytes
+    assert source.stat().st_mtime_ns == original_stat.st_mtime_ns
+    assert source.stat().st_mode == original_stat.st_mode
+    assert all(not path.exists() for path in auth_paths)
+    runs = [kwargs["env"]["KINEX_DATA_DIR"] for cmd, kwargs in calls if cmd.startswith("bun ")]
+    assert len(set(runs)) == 2
+    assert sum(cmd.startswith("rm -rf ") for cmd, _ in calls) == 2
+    logs = "".join(p.read_text() for p in (tmp_path / "logs").rglob("*") if p.is_file())
+    assert "private" not in logs and "private" not in repr(calls)
+
+
+@pytest.mark.parametrize("variable,suffix", [("KINEX_DATA_DIR", ""), ("XDG_DATA_HOME", "kinex")])
+def test_native_auth_paths_leave_host_login_untouched(tmp_path, variable, suffix):
+    source = tmp_path / suffix / "auth.json"
+    write_json(source, {"openai": ORIGINAL})
+    cache = {}
+    with subscription_auth({variable: str(tmp_path)}.get, cache) as local:
+        write_json(local, {"openai": REFRESHED})
+        write_json(source, {"openai": {**REFRESHED, "accountId": "different-login"}})
+    assert cache == REFRESHED
+    assert json.loads(source.read_text())["openai"]["accountId"] == "different-login"
+    assert not local.exists()
+
+
+@pytest.mark.parametrize("record", [None, {"type": "api", "key": "private"}, {"type": "oauth"}])
+def test_missing_or_non_subscription_auth_has_actionable_error(tmp_path, record):
+    source = tmp_path / "auth.json"
+    if record:
+        write_json(source, {"openai": record})
+    with pytest.raises(ValueError, match="kinex auth login"):
+        with subscription_auth({"KINEX_AUTH_JSON_PATH": str(source)}.get, {}):
+            pytest.fail("invalid login accepted")
+    assert not list(tmp_path.glob("rlebench-kinex-auth-*"))
