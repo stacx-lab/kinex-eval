@@ -1,5 +1,3 @@
-import io
-import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -21,15 +19,17 @@ def pipeline(tmp_path, monkeypatch, family):
     task.mkdir(parents=True)
     (task / "build.py").write_text("# family\n")
     (task / "manifest.yaml").write_text("# family\n")
-    write_json(kinex / "package.json", {"packageManager": "bun@1.4.0"})
-    (kinex / "bun.lock").write_text("fixture")
+    write_json(kinex / "package.json", {"engines": {"node": ">=22.19.0"}})
+    (kinex / ".nvmrc").write_text("26.4.0\n")
+    (kinex / "packages/core").mkdir(parents=True)
+    write_json(kinex / "packages/core/package.json", {"name": "@kinex/core"})
+    (kinex / "package-lock.json").write_text("fixture")
     (project / "runtime").mkdir()
     (project / "runtime/pyproject.toml").write_text("# runtime\n")
     (project / "upstreams.lock.json").write_text("{}")
     uv = tmp_path / "uv"
     uv.write_text("fixture")
     monkeypatch.setattr(preparation.shutil, "which", lambda _: str(uv))
-    monkeypatch.setattr(preparation, "ensure_bun", lambda *_: uv)
     monkeypatch.setattr(preparation, "revision", lambda _: "revision")
     monkeypatch.setattr(preparation, "image_available", lambda _: True)
     monkeypatch.setattr(vendor, "revision", lambda _: "revision")
@@ -109,13 +109,15 @@ def test_prepare_finishes_every_stage_and_family_runs_without_extra_paths(pipeli
         assert Path(value[name]).is_relative_to(pipeline.out)
     for name in ("catalog", "source"):
         assert Path(value[name]).is_relative_to(pipeline.root / ".local/simulators")
-    assert Path(value["taskset"]) == pipeline.root / "tasks/task01"
+    assert Path(value["taskset"]) == pipeline.root / "generated/task01"
     assert not (pipeline.project / ".cache").exists()
     assert not Path(value["taskset"], "taskset.json").exists()
     assert ["build-agent"] in pipeline.calls
     target = preparation.resolve_target(pipeline.root, "task01")
     assert target == Path(value["taskset"])
     assert preparation.resolve_target(pipeline.root, pipeline.out) == target
+    assert preparation.resolve_target(pipeline.root, "task01/01-fixture") == target / "01-fixture"
+    assert preparation.resolve_target(pipeline.root, target) == target
     args = parser().parse_args(["prepare", "task01"])
     assert args.out is None
 
@@ -132,6 +134,18 @@ def test_prepare_reuses_builds_and_regenerates_selection(pipeline):
     assert second["deployment"] == first["deployment"]
     assert second["agent_image"] == first["agent_image"]
     assert Path(first["taskset"]).is_dir()
+
+
+def test_runtime_update_rebuilds_owner_without_rebuilding_simulator_or_agent(pipeline):
+    first = run_pipeline(pipeline)
+    pipeline.calls.clear()
+    runtime = pipeline.root / "third_party/RoboEnv/runtime/pyproject.toml"
+    runtime.write_text("# updated runtime\n")
+    second = run_pipeline(pipeline)
+    assert second["runtime_wheel"] != first["runtime_wheel"]
+    assert ["build-task"] in pipeline.calls
+    assert ["build-simulator"] not in pipeline.calls
+    assert ["build-agent"] not in pipeline.calls
 
 
 def test_failed_prepare_is_not_ready_and_retry_reuses_completed_stages(pipeline):
@@ -192,30 +206,16 @@ def test_benchmark_changes_do_not_rebuild_the_native_simulator(pipeline):
     assert ["build-agent"] in pipeline.calls
 
 
-def test_bun_bootstrap_extracts_only_the_pinned_binary(tmp_path, monkeypatch):
-    kinex = tmp_path / "kinex"
-    kinex.mkdir()
-    write_json(kinex / "package.json", {"packageManager": "bun@1.4.0"})
-    payload = io.BytesIO()
-    with zipfile.ZipFile(payload, "w") as archive:
-        archive.writestr("bun-linux-x64-baseline/bun", b"binary")
-        archive.writestr("../unexpected", b"do not extract")
-    monkeypatch.setattr(preparation.shutil, "which", lambda _: None)
-    monkeypatch.setattr(preparation.platform, "machine", lambda: "x86_64")
-    monkeypatch.setattr(preparation.platform, "system", lambda: "Linux")
-    urls = []
+@pytest.mark.parametrize("version", ["26.4.0", "v26.4.0", "lts/*", "26", "26.4.0;echo bad"])
+def test_node_build_requires_an_exact_version(tmp_path, version):
+    from rlebench2.agents.install import node_version
 
-    def download(url, **kwargs):
-        urls.append(url)
-        return io.BytesIO(payload.getvalue())
-
-    monkeypatch.setattr(preparation.urllib.request, "urlopen", download)
-    monkeypatch.setattr(preparation.subprocess, "run", lambda *a, **kw: SimpleNamespace(
-        returncode=0, stdout="1.4.0\n"))
-    binary = preparation.ensure_bun(kinex, tmp_path / "prepared")
-    assert binary.read_bytes() == b"binary" and binary.stat().st_mode & 0o111
-    assert "bun-v1.4.0/bun-linux-x64-baseline.zip" in urls[0]
-    assert not list(tmp_path.rglob("unexpected"))
+    (tmp_path / ".nvmrc").write_text(version + "\n")
+    if version in {"26.4.0", "v26.4.0"}:
+        assert node_version(tmp_path) == "26.4.0"
+    else:
+        with pytest.raises(ValueError, match="exact Node version"):
+            node_version(tmp_path)
 
 
 def test_existing_companions_are_reused_even_if_original_is_missing(pipeline):
@@ -406,9 +406,13 @@ def test_image_metadata_exports_only_public_robocasa_catalog(
     assert read_json(output / "preparation.json")["downloaded_assets_verified"] is True
 
 
-def test_kinex_edits_rebuild_only_shared_agent_image(pipeline):
+@pytest.mark.parametrize("relative", ["package-lock.json", "packages/core/package.json",
+                                    "packages/core/assets/fixture.py", "script/build-node.mjs"])
+def test_kinex_edits_rebuild_only_shared_agent_image(pipeline, relative):
     run_pipeline(pipeline)
-    (pipeline.root / "third_party/kinex/bun.lock").write_text("updated dependencies")
+    source = pipeline.root / "third_party/kinex" / relative
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_text("updated build input")
     pipeline.calls.clear()
     run_pipeline(pipeline)
     assert ["build-agent"] in pipeline.calls
@@ -423,17 +427,23 @@ def test_kinex_image_staging_follows_companion_link_without_copying_user_state(t
     source.mkdir()
     for name in vendor.KINEX_INPUTS:
         path = source / name
-        if path.suffix or name == "bun.lock":
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.suffix or name == ".nvmrc":
             path.write_text("fixture")
         else:
             path.mkdir()
             (path / "fixture.py").write_text("local edit")
+    (source / ".nvmrc").write_text("26.4.0\n")
+    write_json(source / "package.json", {"name": "kinex", "version": "0.4.0"})
     write_json(source / ".rlebench-source.json", {"revision": "fixture"})
     (source / ".env").write_text("private")
     (source / "node_modules").mkdir()
     (source / "node_modules/private").write_text("host dependency")
-    (source / "python/__pycache__").mkdir()
-    (source / "python/__pycache__/cached.pyc").write_bytes(b"cache")
+    (source / "packages/core/__pycache__").mkdir()
+    (source / "packages/core/__pycache__/cached.pyc").write_bytes(b"cache")
+    for name in ("dist", "node_modules"):
+        (source / "packages/core" / name).mkdir()
+        (source / "packages/core" / name / "generated.js").write_text("stale output")
     link = tmp_path / "third_party/kinex"
     link.parent.mkdir()
     link.symlink_to(source, target_is_directory=True)
@@ -441,19 +451,21 @@ def test_kinex_image_staging_follows_companion_link_without_copying_user_state(t
     binary.write_bytes(b"fixture")
     binary.chmod(0o755)
     out = tmp_path / "context"
-    stage_kinex(link, out, bun=binary, uv=binary)
-    assert (out / "kinex/python/fixture.py").read_text() == "local edit"
+    stage_kinex(link, out, uv=binary)
+    assert (out / "kinex/packages/core/fixture.py").read_text() == "local edit"
     assert not (out / "kinex/.env").exists()
     assert not (out / "kinex/node_modules").exists()
-    assert not (out / "kinex/python/__pycache__").exists()
-    assert (out / "bin/bun").stat().st_mode & 0o111
+    assert not (out / "kinex/packages/core/__pycache__").exists()
+    assert not (out / "kinex/packages/core/dist").exists()
+    assert not (out / "kinex/packages/core/node_modules").exists()
+    assert (out / "bin/uv").stat().st_mode & 0o111
     before = read_json(out / "kinex/installation.json")["identity"]
-    (source / "python/fixture.py").write_text("updated local edit")
-    stage_kinex(link, tmp_path / "updated", bun=binary, uv=binary)
+    (source / "packages/core/fixture.py").write_text("updated local edit")
+    stage_kinex(link, tmp_path / "updated", uv=binary)
     assert read_json(tmp_path / "updated/kinex/installation.json")["identity"] != before
-    (source / "bun.lock").unlink()
+    (source / "package-lock.json").unlink()
     with pytest.raises(ValueError, match="Missing Kinex source input"):
-        stage_kinex(link, tmp_path / "invalid", bun=binary, uv=binary)
+        stage_kinex(link, tmp_path / "invalid", uv=binary)
     assert not (tmp_path / "invalid").exists()
 
 
@@ -576,3 +588,19 @@ def test_invalid_simulator_receipt_fails_before_task_outputs(pipeline):
     assert not p.out.exists()
     assert ["build-simulator"] not in p.calls
     assert ["build-task"] not in p.calls
+
+
+def test_required_kinex_version_checks_effective_staged_companion(pipeline):
+    p = pipeline
+    p.family.required_kinex_version = "0.4.0"
+    write_json(p.kinex / "package.json", {"version": "0.3.0"})
+    with pytest.raises(ValueError, match="requires Kinex 0.4.0"):
+        run_pipeline(p)
+    assert ["build-task"] not in p.calls and ["build-agent"] not in p.calls
+    # A changed --kinex argument does not replace a populated companion snapshot.
+    write_json(p.kinex / "package.json", {"version": "0.4.0"})
+    with pytest.raises(ValueError, match="staged companion is 0.3.0"):
+        run_pipeline(p)
+    write_json(p.root / "third_party/kinex/package.json", {"version": "0.4.0"})
+    value = run_pipeline(p)
+    assert value["kinex_version"] == "0.4.0" and value["ready"]

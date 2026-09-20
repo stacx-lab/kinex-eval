@@ -82,3 +82,24 @@ the default Markdown workspace.
 
 The adapter invokes the native `kinex run --auto` CLI and collects `kinex export`.
 Set reasoning effort with `-- --ak effort=high`; Kinex validates it for the selected model.
+`reasoning_effort` is also accepted, matching Harbor's Codex option. Conflicting
+values fail before execution. Omission preserves the provider's native default.
+
+Kinex has no outer model-loop cap; finite `max_steps` agent options are
+rejected. The task's native control budget and Harbor safety timeout still apply.
+Automatic compaction keeps Kinex's native threshold. Model-controlled recording
+remains disabled by default; Task 01's owner recording covers both harnesses.
+The adapter records these settings in `effective-model.json` alongside the model,
+effort, and requested service tier. For OpenAI, optional `service_tier` accepts
+`default`, `fast`, or `priority`; omission leaves native provider selection intact.
+The local Kinex provider patch writes returned model/tier/usage metadata to
+`provider-requests.jsonl`, separately from the requested settings.
+
+The shared agent image builds the selected local Kinex source using npm and the
+exact Node version in `.nvmrc`. Its input identity includes the npm lockfile,
+core package, assets and build scripts, including local provider patches.
+Kinex's robotics Python environment lives under `.kinex/python/`; ordinary
+shell commands keep the image's `/opt/agent-python` environment. The managed
+interpreter is selected from that same Python installation. Rebuild with
+`rlebench prepare` after changing these inputs; existing images do not update
+when the companion checkout changes.

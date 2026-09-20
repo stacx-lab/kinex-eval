@@ -14,7 +14,8 @@ ROBOENV_INPUTS = (
     "upstreams.lock.json", "third_party/patches", "docs/validation",
 )
 KINEX_INPUTS = (
-    "package.json", "bun.lock", "tsconfig.json", "src", "python", "builtin", "bin", "patches",
+    "package.json", "package-lock.json", ".nvmrc", "tsconfig.json", "tsconfig.node.json",
+    "src", "packages/core", "script", "assets", "bin",
 )
 
 
@@ -28,7 +29,8 @@ def copy_inputs(source, destination, names):
         entries = sorted(origin.rglob("*")) if origin.is_dir() else [origin]
         for entry in entries:
             relative = entry.relative_to(source)
-            if any(p in {"__pycache__", "build", ".venv", ".git"} or p.endswith(".egg-info")
+            if any(p in {"__pycache__", "build", "dist", "node_modules", ".venv", ".git"}
+                   or p.endswith(".egg-info")
                    for p in relative.parts) or entry.suffix == ".pyc":
                 continue
             if entry.is_symlink():
@@ -68,7 +70,8 @@ def companions(root, roboenv, kinex):
     return (
         stage_source(roboenv, root / "RoboEnv", ROBOENV_INPUTS,
                      ("pyproject.toml", "runtime/pyproject.toml", "upstreams.lock.json")),
-        stage_source(kinex, root / "kinex", KINEX_INPUTS, ("package.json", "bun.lock")),
+        stage_source(kinex, root / "kinex", KINEX_INPUTS,
+                     ("package.json", "package-lock.json", ".nvmrc", "packages/core/package.json")),
     )
 
 

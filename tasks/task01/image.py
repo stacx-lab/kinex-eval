@@ -9,7 +9,8 @@ from rlebench2.io import read_json, write_json
 from rlebench2.prepare import command
 
 
-def prepare_task_image(directory, *, deployment, sdk_wheel, bench_wheel, tag=None, labels=None):
+def prepare_task_image(directory, *, deployment, sdk_wheel, bench_wheel, runtime_wheel=None,
+                       tag=None, labels=None):
     """Layer frequently changed benchmark code over the prepared simulator image."""
     base = read_json(deployment)
     # BuildKit needs a named FROM reference; a bare sha256 is parsed as a repository.
@@ -22,6 +23,8 @@ def prepare_task_image(directory, *, deployment, sdk_wheel, bench_wheel, tag=Non
     wheels.mkdir(parents=True)
     for wheel in (sdk_wheel, bench_wheel):
         shutil.copy2(wheel, wheels / Path(wheel).name)
+    if runtime_wheel is not None:
+        shutil.copy2(runtime_wheel, wheels / Path(runtime_wheel).name)
     harness = directory / "harness"
     harness.mkdir()
     for name in ("__init__.py", "coordinator.py"):

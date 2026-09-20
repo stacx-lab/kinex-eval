@@ -2,6 +2,7 @@
 
 import argparse
 import shutil
+import tempfile
 from pathlib import Path
 
 from roboenv.devices.export import export_devices
@@ -17,7 +18,9 @@ def move_resources(source, target):
     if not source.exists():
         return
     if not target.exists():
-        source.rename(target)
+        # Overlay-backed container images may reject renaming a lower-layer
+        # directory with EXDEV. Preserve the same move semantics across mounts.
+        shutil.move(source, target)
     elif source.is_dir() and target.is_dir() and not source.is_symlink() and not target.is_symlink():
         for child in source.iterdir():
             move_resources(child, target / child.name)
@@ -49,7 +52,13 @@ def prepare(public="/run/rlebench/public", workspace="/workspace"):
     shutil.copy2(source / "workspace.yaml", root / "workspace.yaml")
     instruction = workspace / "instruction.md"
     if instruction.is_file():
-        instruction.write_text(adapt_instruction(instruction.read_text()))
+        adapted = adapt_instruction(instruction.read_text())
+        # Harbor uploads public files with the host UID. Replace the generated
+        # instruction from our writable workspace instead of opening it in place.
+        with tempfile.TemporaryDirectory(prefix=".kinex-instruction-", dir=workspace) as temporary:
+            replacement = Path(temporary) / "instruction.md"
+            replacement.write_text(adapted)
+            replacement.replace(instruction)
     return info
 
 

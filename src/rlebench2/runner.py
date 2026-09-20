@@ -46,7 +46,7 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
             "agents": [configured], "n_attempts": 1, "n_concurrent_trials": concurrency,
             "retry": {"max_retries": 0}, "environment": {"type": "docker"}}
     validated = JobConfig.model_validate(data)
-    env = {"RLEBENCH_GPU": str(gpu)}
+    env = {**resolved.host_env, "RLEBENCH_GPU": str(gpu)}
     # Credentials are already host-variable references; retain literal auth switches.
     return validated.model_dump(mode="json", exclude_none=True,
                                 context={"redact_sensitive_env": False}), env, resolved.unsets
@@ -80,7 +80,7 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, **kwargs):
             shard["n_concurrent_trials"] = 1
         if len(selected) > 1:
             shard["job_name"] += "-" + device.replace(":", "")
-        plans.append((shard, {"RLEBENCH_GPU": "" if device == "cpu" else device[5:]}))
+        plans.append((shard, {**variables, "RLEBENCH_GPU": "" if device == "cpu" else device[5:]}))
     if dry_run:
         previews = [_launch(config, env, unsets, extra, dry_run=True) for config, env in plans]
         return previews[0] if len(previews) == 1 else {"runs": previews}

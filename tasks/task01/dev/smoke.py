@@ -14,7 +14,7 @@ import yaml
 from rlebench2.agents.install import prepare_agent
 from rlebench2.families import load
 from rlebench2.io import read_json, write_json
-from rlebench2.prepare import build_wheel, ensure_bun
+from rlebench2.prepare import build_wheel
 from rlebench2.report import summarize
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -63,7 +63,7 @@ RUN /opt/sim-env/bin/pip install --no-deps /opt/wheels/roboenv_runtime-*.whl && 
     agent_image = prepare_agent(out / "agent-image",
                                       sdk_wheel=next(wheels.glob("roboenv-*.whl")),
                                       bench_wheel=next(wheels.glob("rlebench2-*.whl")),
-                                      kinex=kinex, bun=ensure_bun(kinex, ROOT / "third_party"),
+                                      kinex=kinex,
                                       uv=shutil.which("uv"))
     task_image = family.prepare_task_image(out / "task-image", deployment=deployment,
                                           sdk_wheel=next(wheels.glob("roboenv-*.whl")),

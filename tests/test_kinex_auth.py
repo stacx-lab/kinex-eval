@@ -40,6 +40,8 @@ def test_subscription_refresh_survives_episode_and_failure(tmp_path, monkeypatch
     calls, uploads, auth_paths, remote_files = [], [], [], {}
 
     class Environment:
+        default_user = "agent"
+
         async def upload_file(self, local, remote):
             data = json.loads(local.read_text()) if local.suffix == ".json" else local.read_text()
             remote_files[remote] = data
@@ -71,6 +73,9 @@ def test_subscription_refresh_survives_episode_and_failure(tmp_path, monkeypatch
         else:
             asyncio.run(agent.run("solve task", Environment(), SimpleNamespace()))
     assert uploads == [ORIGINAL, REFRESHED]
+    protected = [(cmd, kwargs) for cmd, kwargs in calls if cmd.startswith("chown agent ")]
+    assert len(protected) == 2
+    assert all(kwargs["user"] == "root" and "chmod 600" in cmd for cmd, kwargs in protected)
     assert source.read_bytes() == original_bytes
     assert source.stat().st_mtime_ns == original_stat.st_mtime_ns
     assert source.stat().st_mode == original_stat.st_mode

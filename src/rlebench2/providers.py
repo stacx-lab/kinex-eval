@@ -34,6 +34,7 @@ class Resolved:
     model: str | None
     endpoint: str | None = None
     env: dict[str, str] = field(default_factory=dict)
+    host_env: dict[str, str] = field(default_factory=dict)
     kwargs: dict[str, object] = field(default_factory=dict)
     unsets: list[str] = field(default_factory=list)
 
@@ -116,9 +117,14 @@ def resolve(agent, model=None, endpoint=None, *, environ=None):
             result.unsets = [key for key in CLAUDE_AUTH if key != target]
     elif agent == "codex":
         if endpoint == "openai/codex":
-            credential("CODEX_FORCE_AUTH_JSON", "CODEX_FORCE_AUTH_JSON")
+            if not env.get("CODEX_FORCE_AUTH_JSON"):
+                raise ValueError("Set CODEX_FORCE_AUTH_JSON")
+            # Harbor treats agent AUTH variables as secrets and scrubs their values
+            # from every output. A boolean '1' would corrupt numbers and JSON.
+            # Codex also reads host env, so keep these selectors out of extra_env.
+            result.host_env["CODEX_FORCE_AUTH_JSON"] = env["CODEX_FORCE_AUTH_JSON"]
             if env.get("CODEX_AUTH_JSON_PATH"):
-                result.env["CODEX_AUTH_JSON_PATH"] = env["CODEX_AUTH_JSON_PATH"]
+                result.host_env["CODEX_AUTH_JSON_PATH"] = env["CODEX_AUTH_JSON_PATH"]
             result.unsets = ["OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_API_BASE"]
         else:
             credential("OPENAI_API_KEY", "OPENAI_API_KEY")

@@ -57,6 +57,7 @@ def test_real_service_episode_cycle_and_workspace_carryover(family, roboenv_proj
         kinex_only = tmp_path / "kinex-only"
         prepare(owner.public, kinex_only)
         (kinex_only / "instruction.md").write_text(SAVED_RESOURCES + "\n\n" + DEVICE_ACCESS)
+        (kinex_only / "instruction.md").chmod(0o444)
         (kinex_only / "tools/controller.py").write_text("# Learned controller\n")
         prepare_kinex(owner.public, kinex_only)
         assert (kinex_only / ".kinex/devices/controller/driver.py").is_file()
@@ -130,6 +131,26 @@ def test_kinex_resource_migration_does_not_replace_learned_files(tmp_path):
         move_resources(previous, native)
     assert (previous / "controller.py").read_text() == "previous controller"
     assert (native / "controller.py").read_text() == "native controller"
+
+
+def test_kinex_resource_migration_handles_overlay_rename(tmp_path, monkeypatch):
+    import errno
+    import os
+
+    from rlebench2.agents.kinex_workspace import move_resources
+
+    previous, native = tmp_path / "tools", tmp_path / ".kinex/tool"
+    previous.mkdir()
+    native.parent.mkdir()
+    (previous / "controller.py").write_text("retained controller")
+
+    def cross_device(*args, **kwargs):
+        raise OSError(errno.EXDEV, "Invalid cross-device link")
+
+    monkeypatch.setattr(os, "rename", cross_device)
+    move_resources(previous, native)
+    assert (native / "controller.py").read_text() == "retained controller"
+    assert not previous.exists()
 
 
 def test_default_workspace_does_not_invoke_kinex_hook(tmp_path):

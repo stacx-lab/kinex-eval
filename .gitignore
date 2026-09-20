@@ -7,13 +7,11 @@ __pycache__/
 .coverage
 build/
 dist/
-generated/
+# Generated Harbor packages, grouped by task family.
+/generated/
 jobs/
 .local/
 third_party/
 .env
 .env.*
 !.env.example
-
-# Generated Harbor tasks share their authored family directory.
-tasks/task[0-9][0-9]/[0-9][0-9]-*/

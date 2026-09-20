@@ -19,15 +19,24 @@ def usage(trace):
 
 
 class KinexAgent(BaseAgent):
-    def __init__(self, logs_dir, model_name=None, *, effort=None, models=None,
-                 subscription=False, **kwargs):
+    def __init__(self, logs_dir, model_name=None, *, effort=None, reasoning_effort=None, models=None,
+                 subscription=False, service_tier=None, max_steps=None, **kwargs):
         super().__init__(logs_dir=logs_dir, model_name=model_name, **kwargs)
         if not model_name:
             raise ValueError("Kinex requires an explicit model")
         self.identity = None
-        self.effort = effort
+        if effort is not None and reasoning_effort is not None and effort != reasoning_effort:
+            raise ValueError("effort and reasoning_effort must agree")
+        if max_steps is not None:
+            raise ValueError("Kinex has no model-loop cap; use the task safety timeout")
+        self.effort = effort if effort is not None else reasoning_effort
         self.models = models
         self.subscription = subscription
+        if service_tier not in (None, "default", "fast", "priority"):
+            raise ValueError("Unsupported service tier")
+        if service_tier is not None and not model_name.startswith("openai/"):
+            raise ValueError("service_tier requires an openai model")
+        self.service_tier = service_tier
         self._auth_cache = {}
         if subscription and not model_name.startswith("openai/"):
             raise ValueError("Kinex Codex subscription requires an openai model")
@@ -54,7 +63,7 @@ class KinexAgent(BaseAgent):
             cwd="/workspace", timeout_sec=120,
         )
         if result.return_code:
-            raise RuntimeError(result.stderr)
+            raise RuntimeError(result.stderr or result.stdout or "Kinex workspace setup failed")
 
     async def run(self, instruction, environment, context):
         # Harbor's per-step setup restores the default files after agent setup.
@@ -84,13 +93,25 @@ class KinexAgent(BaseAgent):
                      "KINEX_DATA_DIR": f"/tmp/kinex-{run_id}/data",
                      "PATH": "/opt/kinex/bin:/opt/agent-python/bin:/usr/local/bin:/usr/bin:/bin",
                      "UV_PYTHON_DOWNLOADS": "never",
+                     "UV_PYTHON": "/opt/agent-python/bin/python",
                      "PYTHONPATH": "/opt/agent-python/lib/python3.12/site-packages"}
         if self.subscription:
             for variable in ("OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_API_BASE"):
                 variables[variable] = ""
             variables.pop("KINEX_AUTH_JSON_PATH", None)
+        if self.service_tier:
+            variables["KINEX_OPENAI_SERVICE_TIER"] = self.service_tier
+        tier = variables.get("KINEX_OPENAI_SERVICE_TIER") or None
+        variables["KINEX_PROVIDER_AUDIT"] = output + "/provider-requests.jsonl"
         context.metadata = {"kinex_identity": self.identity, "fresh_session": True,
-                            "usage_source": "kinex native messages", "effort": self.effort}
+                            "usage_source": "kinex native messages", "effort": self.effort,
+                            "service_tier": tier, "max_steps": None,
+                            "model_recording": False, "compaction": "native"}
+        (self.logs_dir / "effective-model.json").write_text(json.dumps({
+            "model": self.model_name, "effort": self.effort, "service_tier": tier,
+            "fresh_session": True, "max_steps": None,
+            "model_recording": False, "compaction": "native",
+        }, indent=2))
         try:
             if self.models is not None:
                 directory = variables["KINEX_CONFIG_DIR"]
@@ -110,7 +131,11 @@ class KinexAgent(BaseAgent):
                     if result.return_code:
                         raise RuntimeError("Cannot create Kinex credentials directory")
                     await environment.upload_file(local_auth, remote_auth)
-                    result = await environment.exec(f"chmod 600 {remote_auth}", timeout_sec=10)
+                    owner = getattr(environment, "default_user", None)
+                    protection = f"chmod 600 {remote_auth}"
+                    if owner is not None:
+                        protection = f"chown {shlex.quote(str(owner))} {remote_auth} && " + protection
+                    result = await environment.exec(protection, user="root", timeout_sec=10)
                     if result.return_code:
                         raise RuntimeError("Cannot protect Kinex credentials file")
                 try:
@@ -126,6 +151,7 @@ class KinexAgent(BaseAgent):
                 raise RuntimeError(f"Kinex exited {result.return_code}; inspect kinex.log")
         finally:
             # Harbor also collects the native log directory on cancellation.
+            receipt = {"complete": False}
             with contextlib.suppress(Exception):
                 exported = await environment.exec(
                     f"kinex export > {shlex.quote(output + '/trace.json')} "
@@ -135,7 +161,9 @@ class KinexAgent(BaseAgent):
                 if exported.return_code:
                     raise RuntimeError("Kinex trace export failed; inspect kinex.log")
                 await environment.download_file(output + "/trace.json", self.logs_dir / "trace.json")
+                receipt = {"complete": True, "trace": "trace.json"}
                 for key, value in usage(json.loads((self.logs_dir / "trace.json").read_text())).items():
                     setattr(context, key, value)
+            (self.logs_dir / "session-export.json").write_text(json.dumps(receipt))
             with contextlib.suppress(Exception):
                 await environment.exec(f"rm -rf /tmp/kinex-{run_id} {remote}", timeout_sec=10)

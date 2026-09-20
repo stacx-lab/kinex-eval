@@ -42,7 +42,11 @@ def test_builtin_endpoint_matrix(agent, endpoint, credential, expected):
     result = resolve(agent, "vendor/model", endpoint, environ={credential: "1"})
     assert result.agent == expected
     assert result.endpoint == endpoint
-    assert "${" + credential + "}" in result.env.values()
+    if credential == "CODEX_FORCE_AUTH_JSON":
+        assert result.host_env[credential] == "1"
+        assert credential not in result.env
+    else:
+        assert "${" + credential + "}" in result.env.values()
 
 
 def test_custom_urls_model_aliases_and_auth_isolation():
@@ -217,3 +221,32 @@ def test_grok_starts_fresh_sessions_and_subscription_requires_file(tmp_path):
                                       extra_env={"GROK_AUTH_JSON_PATH": str(tmp_path / "missing")})
     with pytest.raises(ValueError, match="not found"):
         subscribed._auth_json_path()
+
+
+def test_codex_auth_selector_does_not_corrupt_harbor_reports(tasks, tmp_path, monkeypatch):
+    from harbor.agents.factory import AgentFactory
+    from harbor.models.trial.config import AgentConfig
+    from harbor.trial.trial import Trial
+
+    auth = tmp_path / "auth.json"
+    auth.write_text("{}")
+    monkeypatch.setenv("CODEX_FORCE_AUTH_JSON", "1")
+    monkeypatch.setenv("CODEX_AUTH_JSON_PATH", str(auth))
+    config, variables, _ = runner.job_config(tasks, **options(
+        tmp_path, agent="codex", model="openai/test", endpoint="openai/codex"))
+    assert variables["CODEX_FORCE_AUTH_JSON"] == "1"
+    installed = AgentFactory.create_agent_from_config(
+        AgentConfig.model_validate(config["agents"][0]), logs_dir=tmp_path / "logs")
+    assert installed._resolve_auth_json_path() == auth
+    trial = SimpleNamespace()
+    trial.agent = installed
+    trial.user_agent = None
+    trial.task = SimpleNamespace(config=SimpleNamespace(verifier=SimpleNamespace(env={})))
+    trial.config = SimpleNamespace(verifier=SimpleNamespace(env={}))
+    trial.paths = SimpleNamespace(trial_dir=tmp_path / "output")
+    trial.paths.trial_dir.mkdir()
+    report = trial.paths.trial_dir / "result.json"
+    original = '{"episode": 1, "steps": 1949, "version": "0.155.0"}'
+    report.write_text(original)
+    Trial._scrub_jobs_dir(trial)
+    assert report.read_text() == original

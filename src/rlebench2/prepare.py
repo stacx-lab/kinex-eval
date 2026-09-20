@@ -1,13 +1,10 @@
 """Build simulator bases explicitly, then prepare task images using those bases."""
 
-import platform
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
-import urllib.request
-import zipfile
 from pathlib import Path
 
 from .agents.install import prepare_agent
@@ -24,7 +21,7 @@ def source_identity(root, names):
     for name in names:
         path = root / name
         for item in sorted(path.rglob("*")) if path.is_dir() else [path]:
-            generated = any(p in {"__pycache__", "build", ".venv", ".git"}
+            generated = any(p in {"__pycache__", "build", "dist", "node_modules", ".venv", ".git"}
                             or p.endswith(".egg-info") for p in item.relative_to(root).parts)
             if item.is_file() and not generated and item.suffix != ".pyc":
                 files[item.relative_to(root).as_posix()] = digest(item)
@@ -57,10 +54,10 @@ def files_available(value):
 
 
 def generate_tasks(root, family, prepared, benchmark, *, identifiers=None):
-    """Render the shared task set into its family directory using prepared images."""
+    """Render the shared task set under generated/ using prepared images."""
     root = Path(root)
     family_name = Path(family.__file__).parent.name
-    temporary_root = root / ".local"
+    temporary_root = root / "generated"
     temporary_root.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".task-generation-", dir=temporary_root) as temporary:
         destination = Path(temporary) / "taskset"
@@ -88,41 +85,6 @@ def stage(out, name, inputs, build, valid=files_available):
         raise ValueError(f"{name} did not produce all required artifacts; inspect {directory}")
     write_json(receipt, result)
     return result
-
-
-def ensure_bun(kinex, out):
-    manager = read_json(kinex / "package.json").get("packageManager", "")
-    if not re.fullmatch(r"bun@\d+\.\d+\.\d+", manager):
-        raise ValueError("Kinex must pin its Bun version in packageManager")
-    version = manager.split("@", 1)[1]
-    local = out / "tools" / manager / "bin/bun"
-    for candidate in (shutil.which("bun"), local):
-        if candidate and Path(candidate).is_file():
-            probe = subprocess.run([str(candidate), "--version"], capture_output=True, text=True)
-            if probe.returncode == 0 and probe.stdout.strip() == version:
-                return Path(candidate).resolve()
-    machine = {"x86_64": "x64-baseline", "aarch64": "aarch64"}.get(platform.machine())
-    if platform.system() != "Linux" or machine is None:
-        raise ValueError("Preparation requires Linux x86_64 or aarch64")
-    # Official release layout: https://bun.sh/install. Extract only the binary;
-    # don't run an installer that changes the user's shell configuration.
-    directory = local.parent.parent
-    directory.mkdir(parents=True, exist_ok=True)
-    target = f"bun-linux-{machine}"
-    url = f"https://github.com/oven-sh/bun/releases/download/bun-v{version}/{target}.zip"
-    archive_path = directory / "download.zip"
-    with urllib.request.urlopen(url, timeout=60) as response, archive_path.open("wb") as output:
-        shutil.copyfileobj(response, output)
-    local.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(archive_path) as archive, archive.open(f"{target}/bun") as source:
-        with local.open("wb") as output:
-            shutil.copyfileobj(source, output)
-    local.chmod(0o755)
-    archive_path.unlink()
-    probe = subprocess.run([str(local), "--version"], capture_output=True, text=True, check=True)
-    if probe.stdout.strip() != version:
-        raise ValueError("Installed Bun version differs from Kinex's pin")
-    return local
 
 
 def simulator_ready(value):
@@ -200,7 +162,6 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
         raise ValueError("Install uv (also required by make install)")
     command(["docker", "info", "--format", "{{.ServerVersion}}"])
     command(["docker", "compose", "version"])
-    scratch = root / "third_party"
     labels = image_labels(root, family_name)
     prefix = image_prefix(root, family_name)
     with operation_lock(root):
@@ -210,15 +171,21 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
         out = track_output(root, family_name, out)
         cache = out / "builds"
         project, kinex = companions(root, project, kinex)
-        bun = ensure_bun(kinex, scratch)
+        kinex_version = read_json(kinex / "package.json").get("version")
+        required_version = getattr(family, "required_kinex_version", None)
+        if required_version is not None and kinex_version != required_version:
+            raise ValueError(f"{family_name} requires Kinex {required_version}; "
+                             f"staged companion is {kinex_version}. Check third_party/kinex.")
         inputs = {
             "sdk": source_identity(project, ["pyproject.toml", "src", "README.md"]),
+            "runtime": source_identity(project / "runtime", ["pyproject.toml", "src", "README.md"]),
             "benchmark": source_identity(root, ["pyproject.toml", "src", "README.md"]),
         }
 
         wheels = {}
         for name, source, pattern, key in (
             ("sdk", project, "roboenv-*.whl", "sdk_wheel"),
+            ("runtime", project / "runtime", "roboenv_runtime-*.whl", "runtime_wheel"),
             ("benchmark", root, "rlebench2-*.whl", "bench_wheel"),
         ):
             def wheel(directory):
@@ -235,20 +202,23 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
         task = stage(cache, "task-image", task_inputs,
                      lambda directory: family.prepare_task_image(directory, deployment=base["deployment"],
                          sdk_wheel=wheels["sdk_wheel"], bench_wheel=wheels["bench_wheel"],
+                         runtime_wheel=wheels["runtime_wheel"],
                          tag=f"{prefix}task:{identity(task_inputs)[:16]}", labels=labels),
                      lambda value: files_available(value)
                          and image_available(read_json(value["deployment"])["image"]))
-        agent_inputs = {"labels": labels, "wheels": {k: digest(v) for k, v in wheels.items()},
+        agent_inputs = {"labels": labels, "wheels": {k: digest(wheels[k])
+                                                   for k in ("sdk_wheel", "bench_wheel")},
                         "kinex": source_identity(kinex, KINEX_INPUTS),
-                        "bun": digest(bun), "uv": digest(uv),
+                        "uv": digest(uv),
                         "recipe": source_identity(root, ["src/rlebench2/agents"])}
         agent = stage(cache, "agent-image", agent_inputs,
                       lambda directory: prepare_agent(directory, sdk_wheel=wheels["sdk_wheel"],
-                          bench_wheel=wheels["bench_wheel"], kinex=kinex, bun=bun, uv=uv,
+                          bench_wheel=wheels["bench_wheel"], kinex=kinex, uv=uv,
                           tag=f"{prefix}agent:{identity(agent_inputs)[:16]}", labels=labels),
                       lambda value: image_available(value["agent_image"]))
         value = {"schema": "rlebench/prepared/1", "roboenv_revision": revision(project),
                  "kinex_revision": revision(kinex),
+                 "kinex_version": kinex_version,
                  "simulator_image": read_json(base["deployment"])["image"],
                  "simulator_revision": base["roboenv_revision"],
                  **{key: base[key] for key in ("source", "catalog")}, **task, **wheels, **agent}
@@ -262,8 +232,10 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
 def resolve_target(root, target):
     """Accept a family name, prepared directory, or directory of Harbor tasks."""
     target = Path(target)
-    if not target.is_absolute() and (root / "tasks" / target).is_dir():
-        return root / "tasks" / target
+    if (not target.is_absolute() and 1 <= len(target.parts) <= 2
+            and re.fullmatch(r"task[0-9]{2}", target.parts[0])
+            and (root / "tasks" / target.parts[0] / "build.py").is_file()):
+        return root / "generated" / target
     receipt = target / "prepared.json"
     if receipt.is_file():
         prepared = read_json(receipt)
