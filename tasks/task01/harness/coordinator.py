@@ -41,6 +41,7 @@ class Coordinator:
             interpreter=self.config["interpreter"], runtime_root=self.config["runtime_root"],
             run_dir=self.private / "runs", host="0.0.0.0", port=self.config.get("port", 8123),
             advertise_host=self.config.get("advertise_host", "sim"), allow_stop=True,
+            record_episode=True,
             python_path=self.config.get("python_path", []),
         )
         self.running = running

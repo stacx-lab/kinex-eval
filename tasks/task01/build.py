@@ -68,7 +68,7 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
             private = env / "sim"
             verifier = directory / "tests/harness"
             verifier.mkdir(parents=True)
-            for name in ("__init__.py", "verify.py"):
+            for name in ("__init__.py", "verify.py", "recording.py"):
                 shutil.copy2(Path(__file__).parent / "harness" / name, verifier / name)
             robot = private / "catalog/robots" / task["robot"]
             copy_public(resolved.robot, robot)

@@ -11,6 +11,8 @@ from pathlib import Path
 
 from rlebench2.io import read_json, write_json
 
+from .recording import recording_status, snapshot
+
 
 def owner_command(root, op, episode):
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
@@ -104,9 +106,19 @@ def main():
         else:
             shutil.rmtree(entry)
     report = {"episode": args.episode, "planned_episodes": settings["episodes"], "valid": False}
+    artifacts = {"schema": "rlebench/episode-artifacts/1", "workspace_complete": False}
+    try:
+        snapshot("/workspace", args.out, args.root / "private/workspace-previous.json")
+        artifacts["workspace_complete"] = True
+    except (OSError, ValueError) as exc:
+        artifacts["workspace_error"] = f"{type(exc).__name__}: {exc}"
     try:
         record = owner_command(args.root, "finish", args.episode)
         evidence = args.root / "private" / f"episode_{args.episode:02d}"
+        try:
+            artifacts["recording"] = recording_status(evidence / "evidence")
+        except (OSError, ValueError, KeyError) as exc:
+            artifacts["recording"] = {"complete": False, "error": f"{type(exc).__name__}: {exc}"}
         with tarfile.open(args.out / "evidence.tar.gz", "w:gz") as archive:
             archive.add(evidence, arcname="episode")
         report.update(validate_episode(
@@ -122,6 +134,7 @@ def main():
     records.append(report)
     write_json(ledger, records)
     write_json(args.out / "episode.json", report)
+    write_json(args.out / "artifacts.json", artifacts)
     write_json(args.out / "episodes.json", records)
     write_json(args.out / "reward.json", {
         "reward": sum(r.get("success", False) and r["valid"] for r in records) / settings["episodes"],
