@@ -25,6 +25,8 @@ Generate each step's `instruction.md` from the task template and shared access
 guidance; copy it into the workspace. Set `metadata.task_id` in `task.toml`.
 The runner reads these files directly, without a generated task index.
 Use Harbor's loader to validate every generated task.
+Shared preparation publishes these packages under `generated/taskNN/`, which is
+ignored by Git; keep authored files under `tasks/taskNN/`.
 
 Publish public facts through RoboEnv's `export_documentation`. Common workspace
 setup uses `harness.md`; the Kinex adapter alone provides its native projection.
@@ -35,3 +37,18 @@ public reference, and scoring in the private verifier.
 Provide CPU lifecycle and verifier tests, then separate container and native
 validation. A toy oracle validates the protocol, not robotics task solvability.
 See [Task 01](../tasks/task01/README.md) as the working example.
+
+## Repository skill and deterministic scaffold
+
+Use [add-rlebench-task](../.agents/skills/add-rlebench-task/SKILL.md) with a simulator
+and ordered native task IDs. Its helper supports the existing RoboCasa (task01)
+and LIBERO (task02) recipes, creates an authored family atomically, and refuses
+to replace a family. It never downloads assets or launches evaluation. Family
+listing, preparation, generation, running and cleanup already discover taskNN
+modules; a new CLI registry entry is unnecessary. Add a Make shortcut if useful.
+
+[Task 02](../tasks/task02/README.md) demonstrates explicit official fixed-state
+selection and unlimited native horizons. Copying task01's finite-budget verifier
+without adapting these semantics is insufficient. A backend absent from the
+helper's recipe map needs native lifecycle/image/recording hooks and tests before
+it becomes an automatic recipe.
