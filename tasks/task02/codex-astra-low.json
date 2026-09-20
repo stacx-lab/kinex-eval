@@ -1,0 +1,10 @@
+{
+  "version": "0.155.0",
+  "reasoning_effort": "low",
+  "config": {
+    "service_tier": "default",
+    "features": {
+      "fast_mode": false
+    }
+  }
+}

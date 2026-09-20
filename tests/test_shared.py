@@ -19,6 +19,28 @@ def test_kinex_usage_keeps_unavailable_cost_unknown():
     assert counts == {"n_input_tokens": 30, "n_output_tokens": 10, "cost_usd": None}
 
 
+@pytest.mark.parametrize("options", [
+    {"effort": "low", "reasoning_effort": "high"}, {"max_steps": 100},
+    {"max_steps": False}, {"service_tier": "invalid"},
+])
+def test_kinex_rejects_ambiguous_or_obsolete_settings(tmp_path, options):
+    from rlebench2.agents.kinex import KinexAgent
+
+    with pytest.raises(ValueError):
+        KinexAgent(tmp_path, model_name="openai/test", **options)
+
+
+def test_kinex_native_defaults_and_effort_alias(tmp_path):
+    from rlebench2.agents.kinex import KinexAgent
+
+    native = KinexAgent(tmp_path, model_name="openai/test")
+    assert native.effort is None and native.service_tier is None
+    aliased = KinexAgent(tmp_path, model_name="openai/test", reasoning_effort="low")
+    assert aliased.effort == "low"
+    with pytest.raises(ValueError, match="openai"):
+        KinexAgent(tmp_path, model_name="anthropic/test", service_tier="default")
+
+
 def test_report_joins_episode_evidence_and_harbor_usage(tmp_path):
     trial = tmp_path / "job/trial"
     write_json(trial / "result.json", {
@@ -44,7 +66,7 @@ def test_report_joins_episode_evidence_and_harbor_usage(tmp_path):
 
 def test_cli_discovers_task_family(capsys):
     assert main(["--repo", str(Path(__file__).resolve().parents[1]), "list"]) == 0
-    assert json.loads(capsys.readouterr().out)["families"] == ["task01"]
+    assert json.loads(capsys.readouterr().out)["families"] == ["task01", "task02"]
 
 
 @pytest.mark.parametrize("models", [None, {"openai/test": {"name": "Test", "contextWindow": 1000}}])

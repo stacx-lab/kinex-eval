@@ -10,7 +10,7 @@ test:
 	$(PYTHON) -m pytest -q
 
 lint:
-	$(PYTHON) -m ruff check src tasks tests
+	$(PYTHON) -m ruff check src tasks tests .agents/skills
 
 # Build the heavy simulator base explicitly; task builds never rebuild it.
 .PHONY: sim-robocasa sim-robocasa-clean task01 task01-assets task01-clean
@@ -28,3 +28,19 @@ task01-assets:
 
 task01-clean:
 	$(PYTHON) -m rlebench2 clean task01 $(ARGS)
+
+.PHONY: sim-libero sim-libero-clean task02 task02-assets task02-clean
+sim-libero:
+	$(PYTHON) -m rlebench2 prepare-sim task02 $(ARGS)
+
+sim-libero-clean:
+	$(PYTHON) -m rlebench2 clean-sim task02 $(ARGS)
+
+task02:
+	$(PYTHON) -m rlebench2 prepare task02 $(ARGS)
+
+task02-assets:
+	$(PYTHON) -m rlebench2 generate task02 --prepared .local/prepared/task02/prepared.json $(ARGS)
+
+task02-clean:
+	$(PYTHON) -m rlebench2 clean task02 $(ARGS)

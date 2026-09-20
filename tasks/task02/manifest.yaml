@@ -1,0 +1,19 @@
+name: libero-long
+version: 0.2.0
+backend: libero
+selection: all
+protocol:
+  episodes: 3
+  seeds:
+  - 0
+  - 1
+  - 2
+  initial_state_indices:
+  - 0
+  - 1
+  - 2
+  safety_timeout_sec: 28800
+environment:
+  realtime: false
+  max_steps: 5000
+  stop_on_success: true

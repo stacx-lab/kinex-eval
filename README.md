@@ -6,7 +6,7 @@ and native verdicts; `rlebench2` owns task protocols, workspaces, and reporting.
 ## Setup
 
 Requires Linux, Python 3.12, uv, Docker Compose, and NVIDIA Container Toolkit
-for RoboCasa. Companion sources default to `../harness/RoboEnv` and
+for RoboCasa and LIBERO. Companion sources default to `../harness/RoboEnv` and
 `../harness/kinex`; populated `third_party/` copies or symlinks are reused.
 
 ```sh
@@ -64,10 +64,18 @@ It removes only owned outputs and never forces deletion of images in use.
 ## Development
 
 - `src/rlebench2/`: shared CLI, adapters, image/workspace setup, and reporting.
-- `tasks/task01/`: task definitions, protocol, generation, and private verifier.
+- `tasks/task01/`: RoboCasa definitions, protocol, generation, and private verifier.
+- `tasks/task02/`: five curated LIBERO Long subtasks and official initial-state protocol.
+- `.agents/skills/add-rlebench-task/`: simulator/subtask authoring skill and scaffold helper.
 - `third_party/`: companion sources and persistent assets.
+- `generated/taskNN/`: generated Harbor packages, ignored by Git.
 - `.local/`: preparation outputs; `jobs/`: execution evidence.
 
 Run `make test` and `make lint`. GPU and model evaluations are separate checks.
 See [Task 01](tasks/task01/README.md), [architecture](docs/architecture.md),
 [task authoring](docs/task-authoring.md), and [validation](docs/validation.md).
+
+For LIBERO Long, see [Task 02](tasks/task02/README.md): `make sim-libero`, then
+`make task02`. These prepare images and tasks without launching evaluation.
+Use the [task integration skill](.agents/skills/add-rlebench-task/SKILL.md) to add
+a family from an existing simulator recipe and ordered native task IDs.
