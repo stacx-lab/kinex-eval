@@ -11,8 +11,9 @@ import tarfile
 from pathlib import Path
 
 from rlebench2.io import read_json, write_json
+from rlebench2.recording import recording_status, snapshot
 
-from .recording import recording_status, snapshot
+from .feedback import publish_previous_result, reset_generated_workspace
 
 
 def owner_command(root, op, episode):
@@ -108,6 +109,13 @@ def main():
     parser.add_argument("--out", type=Path, default=Path("/logs/verifier"))
     args = parser.parse_args()
     settings = read_json(args.config)
+    version = settings.get("version", "episodic-learning-v1")
+    feedback = settings.get("previous_episode_feedback", False)
+    retention = settings.get("memory_retention", "retain")
+    if (version not in {"episodic-learning-v1", "episodic-learning-v2"}
+            or type(feedback) is not bool or retention not in {"retain", "reset"}
+            or (version == "episodic-learning-v1" and (feedback or retention != "retain"))):
+        raise ValueError("Invalid versioned episode learning policy")
     stop_agent_processes()
     args.out.mkdir(parents=True, exist_ok=True)
     # Harbor archives this bind mount before the next agent starts. Remove
@@ -149,18 +157,30 @@ def main():
     if len(records) != args.episode - 1:
         raise ValueError("Verifier episode order mismatch")
     records.append(report)
+    transition_valid = True
+    if report["valid"] and args.episode < settings["episodes"]:
+        try:
+            if retention == "reset":
+                reset_generated_workspace("/workspace", "/etc/rlebench/generated-workspace.json",
+                                          args.out / "workspace-full.tar.gz")
+            owner_command(args.root, "advance", args.episode)
+            if feedback:
+                publish_previous_result(args.root, report)
+        except (OSError, ValueError, RuntimeError) as exc:
+            transition_valid = False
+            report["transition_error"] = f"{type(exc).__name__}: {exc}"
+    if version == "episodic-learning-v2" or not transition_valid:
+        report["transition_valid"] = transition_valid
     write_json(ledger, records)
     write_json(args.out / "episode.json", report)
     write_json(args.out / "artifacts.json", artifacts)
     write_json(args.out / "episodes.json", records)
     write_json(args.out / "reward.json", {
         "reward": sum(r.get("success", False) and r["valid"] for r in records) / settings["episodes"],
-        "valid": float(all(r["valid"] for r in records)),
+        "valid": float(all(r["valid"] and r.get("transition_valid", True) for r in records)),
     })
-    if report["valid"] and args.episode < settings["episodes"]:
-        owner_command(args.root, "advance", args.episode)
     # Invalid evidence must abort later steps; min_reward gates the valid metric.
-    return 0 if report["valid"] else 1
+    return 0 if report["valid"] and transition_valid else 1
 
 
 if __name__ == "__main__":

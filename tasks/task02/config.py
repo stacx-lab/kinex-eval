@@ -14,8 +14,20 @@ class Protocol:
     seeds: tuple[int, ...] = (0, 1, 2)
     safety_timeout_sec: int = 28800
     initial_state_indices: tuple[int, ...] = (0, 1, 2)
+    version: str = "episodic-learning-v1"
+    previous_episode_feedback: bool = False
+    memory_retention: str = "retain"
 
     def __post_init__(self):
+        if self.version not in {"episodic-learning-v1", "episodic-learning-v2"}:
+            raise ValueError("Unknown learning protocol version")
+        if type(self.previous_episode_feedback) is not bool:
+            raise ValueError("previous_episode_feedback must be boolean")
+        if self.memory_retention not in {"retain", "reset"}:
+            raise ValueError("memory_retention must be retain or reset")
+        if self.version == "episodic-learning-v1" and (
+                self.previous_episode_feedback or self.memory_retention != "retain"):
+            raise ValueError("Feedback and memory reset require episodic-learning-v2")
         if type(self.episodes) is not int or self.episodes <= 0:
             raise ValueError("episodes must be a positive integer")
         if len(self.seeds) != self.episodes or any(type(s) is not int or s < 0 for s in self.seeds):
@@ -55,6 +67,8 @@ class Benchmark:
             raise ValueError("Provide an explicit initial_state_indices list")
         raw["initial_state_indices"] = tuple(raw["initial_state_indices"])
         data["protocol"] = Protocol(**raw)
+        if data["protocol"].version == "episodic-learning-v2" and data["version"] == "0.2.0":
+            raise ValueError("The new learning protocol requires a new benchmark version")
         env = data["environment"]
         if not isinstance(env, dict) or env.get("realtime") is not False:
             raise ValueError("The v1 protocol requires synchronous simulation")
@@ -77,4 +91,7 @@ class Benchmark:
         data = asdict(self)
         data["protocol"]["seeds"] = list(self.protocol.seeds)
         data["protocol"]["initial_state_indices"] = list(self.protocol.initial_state_indices)
+        if self.protocol.version == "episodic-learning-v1":
+            for key in ("version", "previous_episode_feedback", "memory_retention"):
+                data["protocol"].pop(key)
         return data

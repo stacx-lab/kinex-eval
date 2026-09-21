@@ -69,7 +69,7 @@ def test_cli_discovers_task_family(capsys):
     assert json.loads(capsys.readouterr().out)["families"] == ["task01", "task02"]
 
 
-@pytest.mark.parametrize("models", [None, {"openai/test": {"name": "Test", "contextWindow": 1000}}])
+@pytest.mark.parametrize("models", [None, {"providers": {"openai": {"models": [{"id": "test", "contextWindow": 1000}]}}}])
 def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkeypatch, models):
     from rlebench2.agents import kinex
     from rlebench2.agents.instructions import DEVICE_ACCESS, SAVED_RESOURCES
@@ -85,7 +85,7 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
         models = []
 
         async def upload_file(self, source, destination):
-            if source.name == "kinex.json":
+            if source.name == "models.json":
                 self.models.append((destination, json.loads(source.read_text())))
             else:
                 assert source.name == "instruction.txt"
@@ -121,13 +121,12 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
     hook = "/opt/agent-python/bin/python -m rlebench2.agents.kinex_workspace"
     assert env.calls[1][0] == hook  # Kinex's setup hook runs during agent setup.
     assert sum(command == hook for command, _ in env.calls) == 3
-    exports = [options for command, options in env.calls if command.startswith("kinex export ")]
+    exports = [options for command, options in env.calls if "-m rlebench2.agents.kinex_trace " in command]
     assert exports == [{**run, "timeout_sec": 30} for run in runs]
-    if models is not None:
-        assert env.models == [(run["env"]["KINEX_CONFIG_DIR"] + "/kinex.json", {"models": models})
-                              for run in runs]
-    else:
-        assert not env.models
+    expected_models = json.loads(json.dumps(models or {"providers": {}}))
+    expected_models["providers"].setdefault("openai", {})["baseUrl"] = "http://gateway.example/v1"
+    assert env.models == [(run["env"]["KINEX_CONFIG_DIR"] + "/agent/models.json", expected_models)
+                          for run in runs]
     assert runs[0]["env"]["KINEX_DATA_DIR"] != runs[1]["env"]["KINEX_DATA_DIR"]
     assert runs[0]["env"]["OPENAI_API_KEY"] == "test-key"
     assert runs[0]["env"]["OPENAI_BASE_URL"] == "http://gateway.example/v1"

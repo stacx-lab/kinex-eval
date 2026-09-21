@@ -1,11 +1,11 @@
 """Archive only protocol resources and reject incomplete recording evidence."""
 
-import importlib
 import json
 
+from rlebench2 import recording as module
 
-def test_workspace_versions_do_not_follow_links(family, tmp_path):
-    module = importlib.import_module(family.__package__ + ".harness.recording")
+
+def test_workspace_versions_do_not_follow_links(tmp_path):
     workspace = tmp_path / "workspace"
     (workspace / "tools").mkdir(parents=True)
     tool = workspace / "tools/controller.py"
@@ -25,8 +25,7 @@ def test_workspace_versions_do_not_follow_links(family, tmp_path):
     assert tool.read_text() == "second"
 
 
-def test_recording_completeness_is_separate_from_reward(family, tmp_path):
-    module = importlib.import_module(family.__package__ + ".harness.recording")
+def test_recording_completeness_is_separate_from_reward(tmp_path):
     assert module.recording_status(tmp_path)["complete"] is False
     directory = tmp_path / "recording"
     directory.mkdir()

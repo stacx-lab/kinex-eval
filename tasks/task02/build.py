@@ -18,7 +18,7 @@ from .config import Benchmark
 from .image import prepare_task_image  # noqa: F401 -- family hook
 from .simulator import prepare_simulator  # noqa: F401 -- family hook
 
-required_kinex_version = "0.4.0"
+required_kinex_version = "0.6.0"
 
 
 def configuration(path=None):
@@ -70,7 +70,7 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
             private = env / "sim"
             verifier = directory / "tests/harness"
             verifier.mkdir(parents=True)
-            for name in ("__init__.py", "verify.py", "recording.py"):
+            for name in ("__init__.py", "verify.py", "feedback.py"):
                 shutil.copy2(Path(__file__).parent / "harness" / name, verifier / name)
             robot = private / "catalog/robots" / task["robot"]
             copy_public(resolved.robot, robot)
@@ -99,6 +99,18 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                     saved_resources=SAVED_RESOURCES,
                     environment_description=environment_description(robot_facts, profiles),
                 )
+                if benchmark.protocol.version == "episodic-learning-v2":
+                    if benchmark.protocol.memory_retention == "reset":
+                        instruction = instruction.replace(SAVED_RESOURCES,
+                            "You may create tools, skills, and memos for this episode. "
+                            "The entire generated workspace is cleared before the next episode.")
+                    if benchmark.protocol.previous_episode_feedback and index > 1:
+                        instruction += ("\n## Previous episode feedback\n\n"
+                            "Before acting, read the owner-verified result at "
+                            f"`/run/rlebench/public/{episode}/previous-result.json`. "
+                            "It describes the previous attempt, not the current scene. "
+                            "Reconcile retained claims with that result; do not infer a physical "
+                            "failure cause from a failed native verdict alone.\n")
                 (step / "instruction.md").write_text(instruction)
                 (step / "workdir/instruction.md").write_text(instruction)
                 setup = step / "workdir/setup.sh"
@@ -118,13 +130,18 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
             (directory / "tests/verify.py").write_text(
                 "import sys\nsys.path.insert(0, '/tests')\nfrom harness.verify import main\nraise SystemExit(main())\n"
             )
-            write_json(directory / "tests/protocol.json", {
+            protocol = {
                 "episodes": benchmark.protocol.episodes, "seeds": list(benchmark.protocol.seeds),
                 "initial_state_indices": list(benchmark.protocol.initial_state_indices),
                 "suite": task["backend_kwargs"]["suite_name"],
                 "task_id": task["backend_kwargs"]["task_id"],
                 "max_steps": benchmark.environment["max_steps"],
-            })
+            }
+            if benchmark.protocol.version == "episodic-learning-v2":
+                protocol.update(version=benchmark.protocol.version,
+                    previous_episode_feedback=benchmark.protocol.previous_episode_feedback,
+                    memory_retention=benchmark.protocol.memory_retention)
+            write_json(directory / "tests/protocol.json", protocol)
             artifacts = ["/workspace/memos", "/workspace/tools", "/workspace/skills",
                          "/workspace/.kinex/memos", "/workspace/.kinex/tool", "/workspace/.kinex/skill"]
             toml = f'''schema_version = "1.4"
@@ -138,7 +155,7 @@ keywords = ["robotics", "libero", "harbor", "interactive-control"]
 [metadata]
 backend = {json.dumps(benchmark.backend)}
 task_id = {json.dumps(task['id'])}
-protocol = "episodic-learning"
+protocol = {json.dumps(benchmark.protocol.version if benchmark.protocol.version != 'episodic-learning-v1' else 'episodic-learning')}
 [agent]
 user = "agent"
 timeout_sec = {benchmark.protocol.safety_timeout_sec}
@@ -179,11 +196,19 @@ build_timeout_sec = 1800
                             "device_ids": ["${RLEBENCH_GPU:?select GPU}"],
                         }]}}}},
             }, "volumes": {"state": {}}}
+            if benchmark.protocol.memory_retention == "reset":
+                write_json(env / "workspace-ownership.json", {
+                    "schema": "rlebench/generated-workspace/1", "path": "/workspace"})
+                compose["services"]["main"]["volumes"].append(
+                    "./workspace-ownership.json:/etc/rlebench/generated-workspace.json:ro")
             (env / "docker-compose.yaml").write_text(yaml.safe_dump(compose, sort_keys=False))
             (directory / "README.md").write_text(
                 f"# {task['id']}\n\n{benchmark.protocol.episodes} episodes, "
                 f"Native step limit: {benchmark.environment['max_steps']}; null means unlimited. "
-                "Fresh conversations retain workspace artifacts. Native success is graded by the owner.\n"
+                + ("Fresh conversations retain workspace artifacts. "
+                   if benchmark.protocol.memory_retention == "retain" else
+                   "The generated workspace is archived and cleared between fresh conversations. ")
+                + "Native success is graded by the owner.\n"
             )
             validate_task(directory)
             tasks.append({"id": task["id"], "path": slug})

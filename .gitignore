@@ -15,3 +15,8 @@ third_party/
 .env
 .env.*
 !.env.example
+# Local authoring, experiment planning, and publication tools.
+/.agents/skills/
+/tasks/task*/dev/
+/tasks/task02/experiments.py
+/tasks/task02/experiments/

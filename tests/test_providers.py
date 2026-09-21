@@ -60,7 +60,7 @@ def test_custom_urls_model_aliases_and_auth_isolation():
     assert claude.env["ANTHROPIC_AUTH_TOKEN"] == "${ANTHROPIC_AUTH_TOKEN}"
     assert "ANTHROPIC_API_KEY" not in claude.env
     assert resolve("agy", "gemini-test", environ={"GEMINI_API_KEY": "secret"}).model == "google/gemini-test"
-    assert resolve("kinex", "kimi/model", "kimi/api-cn", environ={"MOONSHOT_API_KEY": "secret"}).model == "moonshot-cn/model"
+    assert resolve("kinex", "kimi/model", "kimi/api-cn", environ={"MOONSHOT_API_KEY": "secret"}).model == "moonshotai-cn/model"
 
 
 @pytest.mark.parametrize("url", ["file:///tmp/key", "https://key@host/v1", "https://host:bad/v1",
@@ -108,6 +108,46 @@ def test_endpoint_configuration_survives_harbor_serialization(tasks, tmp_path, m
     assert "oauth-secret" not in json.dumps(config)
     assert "ANTHROPIC_API_KEY" in unsets
     assert resolve_env_vars(config["agents"][0]["env"])["CLAUDE_CODE_OAUTH_TOKEN"] == "oauth-secret"
+
+
+@pytest.mark.parametrize("agent", ["codex", "codex-cli", "kinex"])
+@pytest.mark.parametrize("tier", ["default", "priority"])
+def test_cli_model_options_override_local_config(tasks, tmp_path, monkeypatch, capsys, agent, tier):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    original = {"reasoning_effort": "high", "version": "fixture"}
+    if agent == "kinex":
+        original.update(effort="high", service_tier="priority")
+    else:
+        original["config"] = {"service_tier": "priority", "features": {
+            "fast_mode": True, "shell_tool": True}}
+    path = tmp_path / "agent.json"
+    path.write_text(json.dumps(original))
+    assert main(["run", str(tasks), "-a", agent, "-m", "openai/test",
+                 "--agent-config", str(path), "--reasoning-effort", "low",
+                 "--service-tier", tier, "--dry-run"]) == 0
+    options = json.loads(capsys.readouterr().out)["job"]["agents"][0]["kwargs"]
+    assert options["reasoning_effort"] == "low" and options["version"] == "fixture"
+    if agent == "kinex":
+        assert options["service_tier"] == tier and "effort" not in options
+    else:
+        assert options["config"] == {"service_tier": tier, "features": {
+            "fast_mode": tier == "priority", "shell_tool": True}}
+    assert json.loads(path.read_text()) == original
+
+
+def test_service_tier_rejects_unsupported_agents_and_config(tasks, tmp_path, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    for agent in ("cc", "kinex"):
+        with pytest.raises(ValueError, match="OpenAI endpoint"):
+            runner.job_config(tasks, **options(tmp_path, agent=agent, model="anthropic/test",
+                                              service_tier="default"))
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    path = tmp_path / "invalid.json"
+    for config in ([], {"features": []}):
+        path.write_text(json.dumps({"config": config}))
+        with pytest.raises(ValueError, match="JSON objects"):
+            runner.job_config(tasks, **options(tmp_path, agent="codex", model="openai/test",
+                                              agent_config=path, service_tier="default"))
 
 
 def test_device_pool_and_overlapping_targets(tasks, tmp_path):

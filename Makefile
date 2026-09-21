@@ -10,7 +10,7 @@ test:
 	$(PYTHON) -m pytest -q
 
 lint:
-	$(PYTHON) -m ruff check src tasks tests .agents/skills
+	$(PYTHON) -m ruff check src tasks tests
 
 # Build the heavy simulator base explicitly; task builds never rebuild it.
 .PHONY: sim-robocasa sim-robocasa-clean task01 task01-assets task01-clean

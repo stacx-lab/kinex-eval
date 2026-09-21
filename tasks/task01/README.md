@@ -22,8 +22,8 @@ bind-mounts `environment/sim`. On NFS homes with root-squash or restricted paren
 directories, copy the generated numbered task directories to a daemon-readable
 evaluation directory and run that snapshot. Put the job output there as well.
 Keep the snapshot with its preparation receipt so later source changes cannot
-silently change a running evaluation. CPU smoke output (`--out`) needs the same
-mount visibility. A successful image build alone does not validate bind mounts.
+silently change a running evaluation. A successful image build alone does not
+validate bind mounts.
 
 ## Protocol
 
@@ -64,7 +64,7 @@ Each step retains `verifier/episode.json` and private `evidence.tar.gz`;
 Harbor records usage. `rlebench summarize jobs` combines these results.
 There is no supplied RoboCasa oracle controller.
 
-### Supplementary recording and review
+### Supplementary recording
 
 The owner records two native camera streams, every control-interval MuJoCo
 integration state, the initial binary model, and command timestamps in its
@@ -75,38 +75,3 @@ their observations, step budgets, or native success predicates.
 the existing tools/skills/memos resources, with hashes and changes since the
 previous episode. They do not introduce additional shared resource directories.
 Sessions remain in Harbor's per-step `agent/` directory.
-
-For the OpenFridge two-harness acceptance campaign, build a local review after
-the jobs finish:
-
-```sh
-python tasks/task01/dev/review.py --jobs PATH_TO_JOBS --out PATH_TO_REVIEW \
-    --image PREPARED_OWNER_IMAGE --gpu 0 --include-jobs KINEX_JOB CODEX_JOB
-```
-
-The review restores every saved integration state in the matching native
-MuJoCo version, checks the restored vector, and renders each camera at 768 ×
-768 with the original rendering options. This is native state playback, not
-independent command resimulation. Use the owner image from the prepared task's
-deployment receipt; task preparation refreshes the small RoboEnv runtime wheel
-without rebuilding native dependencies. Changes to native dependencies still
-require `prepare-sim`.
-Edited videos combine both views at 4× simulation speed, omit synchronous
-model waiting, and retain initial/final holds and a source timestamp map.
-The site links edited and original videos, native verdicts, sessions, workspace
-versions, text diffs, and private owner evidence. Explicit job selection keeps
-setup-only failures separate; preserve and document those failures alongside
-the formal jobs. It is a local inspection artifact; review
-its evidence and session contents before any separate publication.
-
-## CPU acceptance
-
-```sh
-python tasks/task01/dev/smoke.py --out .local/oracle-smoke
-python tasks/task01/dev/smoke.py --out .local/kinex-smoke --kinex-scripted
-```
-
-These build Docker images and exercise a CPU toy world with two episodes.
-The Kinex variant uses an offline scripted provider. They validate lifecycle,
-workspace persistence, privacy, and scoring, not RoboCasa task competence.
-GPU kitchen and paid-model evaluations are separate checks.

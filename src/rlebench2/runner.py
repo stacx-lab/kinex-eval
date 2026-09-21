@@ -16,7 +16,8 @@ from .tasksets import discover
 
 
 def job_config(taskset, *, agent, model, gpu, jobs, name,
-               agent_config=None, identifiers=None, endpoint=None, concurrency=1):
+               agent_config=None, identifiers=None, endpoint=None, concurrency=1,
+               reasoning_effort=None, service_tier=None):
     from harbor.agents.installed.acp_registry import is_acp_registry_shorthand
     from harbor.models.job.config import JobConfig
 
@@ -36,6 +37,25 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
     if not isinstance(options, dict):
         raise ValueError("Agent configuration must be a JSON object of Harbor kwargs")
     resolved = resolve(agent, model, endpoint)
+    if reasoning_effort is not None:
+        options["reasoning_effort"] = reasoning_effort
+        if resolved.agent == "rlebench2.agents.kinex:KinexAgent":
+            options.pop("effort", None)
+    if service_tier is not None:
+        if (service_tier not in {"default", "priority"}
+                or resolved.endpoint not in {"openai/api", "openai/codex"}):
+            raise ValueError("--service-tier requires a Codex or Kinex OpenAI endpoint")
+        if resolved.agent == "codex":
+            native = options.get("config", {})
+            if not isinstance(native, dict) or not isinstance(native.get("features", {}), dict):
+                raise ValueError("Codex config and config.features must be JSON objects")
+            options["config"] = {**native, "service_tier": service_tier,
+                                 "features": {**native.get("features", {}),
+                                              "fast_mode": service_tier == "priority"}}
+        elif resolved.agent == "rlebench2.agents.kinex:KinexAgent":
+            options["service_tier"] = service_tier
+        else:
+            raise ValueError("--service-tier is supported only by Codex and Kinex")
     name_or_path = resolved.agent
     custom = ":" in name_or_path and not is_acp_registry_shorthand(name_or_path)
     configured = {"import_path" if custom else "name": name_or_path,

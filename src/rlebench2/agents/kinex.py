@@ -1,21 +1,26 @@
 """Independent Kinex adapter for Harbor's normal multi-step execution."""
 
 import contextlib
+import copy
 import json
 import shlex
 import uuid
 
 from harbor.agents.base import BaseAgent
 
+from rlebench2.usage import native_usage
+
 from .kinex_auth import subscription_auth
 from .kinex_instructions import adapt_instruction
 
 
 def usage(trace):
-    values = [m["usage"] for m in trace.get("messages", []) if m.get("usage")]
-    return {"n_input_tokens": sum(v["inputTokens"] for v in values) if values else None,
-            "n_output_tokens": sum(v["outputTokens"] for v in values) if values else None,
-            "cost_usd": None}
+    values = native_usage(trace)
+    result = {"n_input_tokens": values["input_tokens"],
+              "n_output_tokens": values["output_tokens"], "cost_usd": None}
+    if values["cached_input_tokens"] is not None:
+        result["n_cache_tokens"] = values["cached_input_tokens"]
+    return result
 
 
 class KinexAgent(BaseAgent):
@@ -34,12 +39,12 @@ class KinexAgent(BaseAgent):
         self.subscription = subscription
         if service_tier not in (None, "default", "fast", "priority"):
             raise ValueError("Unsupported service tier")
-        if service_tier is not None and not model_name.startswith("openai/"):
+        if service_tier is not None and model_name.split("/", 1)[0] not in {"openai", "openai-codex"}:
             raise ValueError("service_tier requires an openai model")
         self.service_tier = service_tier
         self._auth_cache = {}
-        if subscription and not model_name.startswith("openai/"):
-            raise ValueError("Kinex Codex subscription requires an openai model")
+        if subscription and not model_name.startswith("openai-codex/"):
+            raise ValueError("Kinex Codex subscription requires an openai-codex model")
         self.runtime = "/opt/kinex"
 
     @staticmethod
@@ -79,12 +84,14 @@ class KinexAgent(BaseAgent):
         command = ["kinex", "run", "--auto", "--model", self.model_name]
         if self.effort is not None:
             command += ["--effort", self.effort]
+        if self.service_tier:
+            command += ["--service-tier", "priority" if self.service_tier == "fast" else self.service_tier]
         key = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY",
-               "moonshot": "MOONSHOT_API_KEY", "moonshot-cn": "MOONSHOT_CN_API_KEY"}.get(
+               "moonshotai": "MOONSHOT_API_KEY", "moonshotai-cn": "MOONSHOT_API_KEY"}.get(
                    self.model_name.split("/", 1)[0])
         credentials = {key: value} if key and (value := self._get_env(key)) else {}
         endpoint = {"openai": "OPENAI_BASE_URL", "anthropic": "ANTHROPIC_BASE_URL",
-                    "moonshot": "MOONSHOT_BASE_URL", "moonshot-cn": "MOONSHOT_CN_BASE_URL"}.get(
+                    "moonshotai": "MOONSHOT_BASE_URL", "moonshotai-cn": "MOONSHOT_CN_BASE_URL"}.get(
                         self.model_name.split("/", 1)[0])
         if endpoint and (value := self._get_env(endpoint)):
             credentials[endpoint] = value
@@ -99,12 +106,9 @@ class KinexAgent(BaseAgent):
             for variable in ("OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_API_BASE"):
                 variables[variable] = ""
             variables.pop("KINEX_AUTH_JSON_PATH", None)
-        if self.service_tier:
-            variables["KINEX_OPENAI_SERVICE_TIER"] = self.service_tier
-        tier = variables.get("KINEX_OPENAI_SERVICE_TIER") or None
-        variables["KINEX_PROVIDER_AUDIT"] = output + "/provider-requests.jsonl"
+        tier = "priority" if self.service_tier == "fast" else self.service_tier
         context.metadata = {"kinex_identity": self.identity, "fresh_session": True,
-                            "usage_source": "kinex native messages", "effort": self.effort,
+                            "usage_source": "Pi native session", "effort": self.effort,
                             "service_tier": tier, "max_steps": None,
                             "model_recording": False, "compaction": "native"}
         (self.logs_dir / "effective-model.json").write_text(json.dumps({
@@ -113,21 +117,25 @@ class KinexAgent(BaseAgent):
             "model_recording": False, "compaction": "native",
         }, indent=2))
         try:
-            if self.models is not None:
-                directory = variables["KINEX_CONFIG_DIR"]
+            provider = self.model_name.split("/", 1)[0]
+            models = copy.deepcopy(self.models or {"providers": {}})
+            if endpoint and credentials.get(endpoint):
+                models["providers"].setdefault(provider, {})["baseUrl"] = credentials[endpoint]
+            if models["providers"]:
+                directory = variables["KINEX_CONFIG_DIR"] + "/agent"
                 result = await environment.exec(f"mkdir -p {directory}", timeout_sec=10)
                 if result.return_code:
                     raise RuntimeError("Cannot create Kinex configuration directory")
-                config = self.logs_dir / "kinex.json"
-                config.write_text(json.dumps({"models": self.models}))
-                await environment.upload_file(config, directory + "/kinex.json")
+                config = self.logs_dir / "models.json"
+                config.write_text(json.dumps(models))
+                await environment.upload_file(config, directory + "/models.json")
             auth = (subscription_auth(self._get_env, self._auth_cache)
                     if self.subscription else contextlib.nullcontext())
             with auth as local_auth:
-                remote_auth = variables["KINEX_DATA_DIR"] + "/auth.json"
+                remote_auth = variables["KINEX_DATA_DIR"] + "/agent/auth.json"
                 if local_auth:
                     result = await environment.exec(
-                        f"mkdir -p -m 700 {variables['KINEX_DATA_DIR']}", timeout_sec=10)
+                        f"mkdir -p -m 700 {variables['KINEX_DATA_DIR']}/agent", timeout_sec=10)
                     if result.return_code:
                         raise RuntimeError("Cannot create Kinex credentials directory")
                     await environment.upload_file(local_auth, remote_auth)
@@ -154,16 +162,23 @@ class KinexAgent(BaseAgent):
             receipt = {"complete": False}
             with contextlib.suppress(Exception):
                 exported = await environment.exec(
-                    f"kinex export > {shlex.quote(output + '/trace.json')} "
+                    f"/opt/agent-python/bin/python -m rlebench2.agents.kinex_trace "
+                    f"{shlex.quote(variables['KINEX_DATA_DIR'])} {shlex.quote(output)} "
                     f"2>> {shlex.quote(output + '/kinex.log')}",
                     cwd="/workspace", env=variables, timeout_sec=30,
                 )
                 if exported.return_code:
                     raise RuntimeError("Kinex trace export failed; inspect kinex.log")
+                await environment.download_file(output + "/session.jsonl", self.logs_dir / "session.jsonl")
                 await environment.download_file(output + "/trace.json", self.logs_dir / "trace.json")
-                receipt = {"complete": True, "trace": "trace.json"}
-                for key, value in usage(json.loads((self.logs_dir / "trace.json").read_text())).items():
+                trace = json.loads((self.logs_dir / "trace.json").read_text())
+                context.metadata["token_usage"] = native_usage(trace)
+                for key, value in usage(trace).items():
                     setattr(context, key, value)
+                receipt = {"complete": True, "trace": "trace.json", "native": "session.jsonl"}
             (self.logs_dir / "session-export.json").write_text(json.dumps(receipt))
-            with contextlib.suppress(Exception):
-                await environment.exec(f"rm -rf /tmp/kinex-{run_id} {remote}", timeout_sec=10)
+            if receipt["complete"]:
+                with contextlib.suppress(Exception):
+                    await environment.exec(f"rm -rf /tmp/kinex-{run_id} {remote}", timeout_sec=10)
+        if not receipt["complete"]:
+            raise RuntimeError("Kinex session collection failed; temporary session data was retained")

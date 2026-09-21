@@ -1,8 +1,8 @@
 # Adding a task family
 
 Create `tasks/taskNN/` with `__init__.py`, `manifest.yaml`, and `build.py`.
-Keep its protocol, catalog, templates, coordinator, verifier, and development
-helpers there. Shared agent/workspace code belongs in `src/rlebench2/`.
+Keep its protocol, catalog, templates, coordinator, and verifier there. Shared
+agent/workspace and recording code belongs in `src/rlebench2/`.
 
 The family module exposes:
 
@@ -38,17 +38,6 @@ Provide CPU lifecycle and verifier tests, then separate container and native
 validation. A toy oracle validates the protocol, not robotics task solvability.
 See [Task 01](../tasks/task01/README.md) as the working example.
 
-## Repository skill and deterministic scaffold
-
-Use [add-rlebench-task](../.agents/skills/add-rlebench-task/SKILL.md) with a simulator
-and ordered native task IDs. Its helper supports the existing RoboCasa (task01)
-and LIBERO (task02) recipes, creates an authored family atomically, and refuses
-to replace a family. It never downloads assets or launches evaluation. Family
-listing, preparation, generation, running and cleanup already discover taskNN
-modules; a new CLI registry entry is unnecessary. Add a Make shortcut if useful.
-
-[Task 02](../tasks/task02/README.md) demonstrates explicit official fixed-state
-selection and unlimited native horizons. Copying task01's finite-budget verifier
-without adapting these semantics is insufficient. A backend absent from the
-helper's recipe map needs native lifecycle/image/recording hooks and tests before
-it becomes an automatic recipe.
+Task 02 demonstrates explicit official fixed-state selection and finite or
+unlimited native horizons. A new backend needs native lifecycle, image and
+recording hooks before it can use the same preparation pipeline.

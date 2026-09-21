@@ -63,13 +63,14 @@ def resolve(agent, model=None, endpoint=None, *, environ=None):
         raise ValueError(f"-m/--model is required for {agent}")
     if agent == "kinex" and endpoint is None:
         endpoint = {"openai": "openai/api", "anthropic": "anthropic/api",
-                    "moonshot": "kimi/api", "moonshot-cn": "kimi/api-cn",
+                    "moonshotai": "kimi/api", "moonshotai-cn": "kimi/api-cn",
+                    "openai-codex": "openai/codex",
                     "kimi": "kimi/api"}.get(model.split("/", 1)[0])
     endpoint = endpoint or DEFAULTS.get(agent)
     result = Resolved(agent, model, endpoint)
     if endpoint is None:
         if agent == "kinex":
-            raise ValueError("Kinex requires an openai, anthropic, moonshot, or moonshot-cn model")
+            raise ValueError("Kinex requires an openai, openai-codex, anthropic, moonshotai, or moonshotai-cn model")
         return result  # Other Harbor names and module:Class adapters pass through.
     if endpoint not in ENDPOINTS.get(agent, ()):
         raise ValueError(f"Unsupported endpoint {endpoint!r} for {agent}; choices: "
@@ -147,8 +148,8 @@ def resolve(agent, model=None, endpoint=None, *, environ=None):
             credential("XAI_API_KEY", "XAI_API_KEY")
     else:  # Kinex's native providers; endpoint selection also chooses the transport.
         result.agent = "rlebench2.agents.kinex:KinexAgent"
-        provider = {"openai/api": "openai", "openai/codex": "openai", "anthropic/api": "anthropic",
-                    "kimi/api": "moonshot", "kimi/api-cn": "moonshot-cn"}[endpoint]
+        provider = {"openai/api": "openai", "openai/codex": "openai-codex", "anthropic/api": "anthropic",
+                    "kimi/api": "moonshotai", "kimi/api-cn": "moonshotai-cn"}[endpoint]
         result.model = provider + "/" + model.split("/", 1)[-1]
         if endpoint == "openai/codex":
             result.kwargs["subscription"] = True
@@ -158,14 +159,14 @@ def resolve(agent, model=None, endpoint=None, *, environ=None):
             result.unsets = ["OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_API_BASE"]
             return result
         key = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY",
-               "moonshot": "MOONSHOT_API_KEY", "moonshot-cn": "MOONSHOT_CN_API_KEY"}[provider]
-        keys = (key, "MOONSHOT_API_KEY") if provider == "moonshot-cn" else (key,)
+               "moonshotai": "MOONSHOT_API_KEY", "moonshotai-cn": "MOONSHOT_API_KEY"}[provider]
+        keys = ("MOONSHOT_CN_API_KEY", key) if provider == "moonshotai-cn" else (key,)
         credential(key, *keys)
         if provider == "openai":
             base("OPENAI_BASE_URL", "OPENAI_BASE_URL", "OPENAI_API_BASE")
         elif provider == "anthropic":
             base("ANTHROPIC_BASE_URL", "ANTHROPIC_BASE_URL")
         else:
-            variable = "MOONSHOT_CN_BASE_URL" if provider == "moonshot-cn" else "MOONSHOT_BASE_URL"
+            variable = "MOONSHOT_CN_BASE_URL" if provider == "moonshotai-cn" else "MOONSHOT_BASE_URL"
             base(variable, variable)
     return result

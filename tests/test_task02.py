@@ -32,7 +32,7 @@ def test_catalog_and_protocol(libero):
     assert config.environment == {"realtime": False, "max_steps": 5000, "stop_on_success": True}
     assert execute(parser().parse_args(["list", "task02"]))["tasks"] == list(tasks)
     assert "task02" in execute(parser().parse_args(["list"]))["families"]
-    assert libero.required_kinex_version == "0.4.0"
+    assert libero.required_kinex_version == "0.6.0"
 
 
 @pytest.mark.parametrize("change", [

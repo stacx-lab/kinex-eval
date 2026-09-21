@@ -407,7 +407,9 @@ def test_image_metadata_exports_only_public_robocasa_catalog(
 
 
 @pytest.mark.parametrize("relative", ["package-lock.json", "packages/core/package.json",
-                                    "packages/core/assets/fixture.py", "script/build-node.mjs"])
+                                    "packages/core/assets/fixture.py", "script/build.mjs",
+                                    "packages/pi/src/index.ts", "packages/opencode/package.json",
+                                    "packages/codex/src/index.ts"])
 def test_kinex_edits_rebuild_only_shared_agent_image(pipeline, relative):
     run_pipeline(pipeline)
     source = pipeline.root / "third_party/kinex" / relative

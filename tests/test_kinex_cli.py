@@ -5,6 +5,9 @@ import json
 import os
 import shutil
 import subprocess
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -12,22 +15,53 @@ import pytest
 
 from rlebench2.agents.kinex import KinexAgent
 from rlebench2.agents.kinex_instructions import adapt_instruction
-from rlebench2.io import write_json
 
 
-def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp_path):
+def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp_path, request):
     kinex = Path(__file__).resolve().parents[1] / "third_party/kinex"
     node = shutil.which("node")
-    if not node or not (kinex / "dist/node/src/index.js").is_file():
-        pytest.skip("requires Node and a built Kinex companion (npm ci && npm run build:node)")
+    if not node or not (kinex / "dist/cli.js").is_file():
+        pytest.skip("requires Node and a built Kinex companion (npm ci && npm run build)")
     workspace, remote_logs = tmp_path / "workspace", tmp_path / "remote-logs"
     workspace.mkdir()
     remote_logs.mkdir()
-    script = tmp_path / "provider.json"
-    write_json(script, [[{"type": "finish", "reason": "tool_use"}]] * 101 +
-                      [[{"type": "text-delta", "text": "done"},
-                         {"type": "usage", "inputTokens": 4, "outputTokens": 3},
-                         {"type": "finish", "reason": "end_turn"}]])
+    requests = []
+
+    class Provider(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def do_POST(self):
+            request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            requests.append(request)
+            step = (len(requests) - 1) % 102
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            base = {"id": f"reply-{len(requests)}", "object": "chat.completion.chunk",
+                    "created": 1, "model": "offline-model"}
+            if step < 101:
+                delta = {"role": "assistant", "tool_calls": [{"index": 0, "id": f"call-{step}",
+                    "type": "function", "function": {"name": "read", "arguments":
+                        json.dumps({"path": "input.txt"})}}]}
+                finish = "tool_calls"
+            else:
+                delta, finish = {"role": "assistant", "content": "done"}, "stop"
+            rows = [{**base, "choices": [{"index": 0, "delta": delta, "finish_reason": None}]},
+                    {**base, "choices": [{"index": 0, "delta": {}, "finish_reason": finish}]},
+                    {**base, "choices": [], "usage": {
+                        "prompt_tokens": 4 if step == 101 else 0,
+                        "completion_tokens": 3 if step == 101 else 0,
+                        "prompt_tokens_details": {"cached_tokens": 1 if step == 101 else 0}}}]
+            self.wfile.write(("".join("data: " + json.dumps(row) + "\n\n" for row in rows)
+                              + "data: [DONE]\n\n").encode())
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    request.addfinalizer(server.server_close)
+    request.addfinalizer(server.shutdown)
+    (workspace / "input.txt").write_text("offline tool fixture")
     calls = []
 
     class Environment:
@@ -44,24 +78,33 @@ def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp
                 return SimpleNamespace(return_code=0)
             variables = {**os.environ, **(env or {})}
             variables["PATH"] = os.pathsep.join((str(kinex / "bin"), str(Path(node).parent), os.environ["PATH"]))
+            command = command.replace("kinex run ", f"{node} {kinex / 'bin/kinex.mjs'} run ", 1)
+            command = command.replace("/opt/agent-python/bin/python", sys.executable)
+            variables["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
             result = subprocess.run(command, shell=True, cwd=workspace, env=variables,
                                     capture_output=True, text=True, timeout=timeout_sec)
             return SimpleNamespace(return_code=result.returncode, stdout=result.stdout, stderr=result.stderr)
 
     agent = KinexAgent(tmp_path / "logs", model_name="openai/offline-model", reasoning_effort="high",
-                       models={"openai/offline-model": {"name": "Offline", "contextWindow": 64000,
-                                                       "input": ["text"], "efforts": ["high"]}},
-                       environment_logs_dir=remote_logs,
-                       extra_env={"KINEX_PROVIDER": "fake", "KINEX_FAKE_SCRIPT": str(script)})
+                       service_tier="default",
+                       models={"providers": {"openai": {
+                           "api": "openai-completions", "apiKey": "offline",
+                           "baseUrl": f"http://127.0.0.1:{server.server_port}/v1",
+                           "models": [{"id": "offline-model", "name": "Offline",
+                                       "contextWindow": 64000, "maxTokens": 1024,
+                                       "input": ["text"], "reasoning": True}]}}},
+                       environment_logs_dir=remote_logs)
     sessions = set()
     marker = tmp_path / "unexpected-shell-expansion"
     for index in range(2):
+        agent.service_tier = ("default", "priority")[index]
         instruction = f'--literal "quotes" $HOME $(touch {marker})\nEpisode {index}'
         context = SimpleNamespace()
         asyncio.run(agent.run(instruction, Environment(), context))
         trace = json.loads((agent.logs_dir / "trace.json").read_text())
         sessions.add(trace["info"]["id"])
-        users = [message for message in trace["messages"] if message["role"] == "user"]
+        users = [message for message in trace["messages"]
+                 if message["role"] == "user" and not message.get("context")]
         assert len(users) == 1
         assert users[0]["parts"][0]["text"] == adapt_instruction(instruction).rstrip("\n")
         assert context.n_input_tokens == 4 and context.n_output_tokens == 3
@@ -69,7 +112,9 @@ def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp
         assert context.metadata["max_steps"] is None
         assert context.metadata["model_recording"] is False
         assert context.metadata["compaction"] == "native"
-        assert context.metadata["service_tier"] is None
+        assert context.metadata["service_tier"] == agent.service_tier
+        assert context.n_cache_tokens == 1
+        assert (agent.logs_dir / "session.jsonl").is_file()
     assert len(sessions) == 2
     assert not marker.exists()
     assert all("--enable-recording" not in command and "--record " not in command
@@ -77,3 +122,7 @@ def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp
                if command.startswith("kinex run "))
     assert all(not Path(env["KINEX_DATA_DIR"]).exists() for command, env in calls
                if command.startswith("kinex run "))
+    assert len(requests) == 204
+    assert all(row["model"] == "offline-model" and row["reasoning_effort"] == "high" for row in requests)
+    assert {row["service_tier"] for row in requests[:102]} == {"default"}
+    assert {row["service_tier"] for row in requests[102:]} == {"priority"}

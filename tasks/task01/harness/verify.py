@@ -10,8 +10,7 @@ import tarfile
 from pathlib import Path
 
 from rlebench2.io import read_json, write_json
-
-from .recording import recording_status, snapshot
+from rlebench2.recording import recording_status, snapshot
 
 
 def owner_command(root, op, episode):

@@ -6,8 +6,8 @@ and native verdicts; `rlebench2` owns task protocols, workspaces, and reporting.
 ## Setup
 
 Requires Linux, Python 3.12, uv, Docker Compose, and NVIDIA Container Toolkit
-for RoboCasa and LIBERO. Companion sources default to `../harness/RoboEnv` and
-`../harness/kinex`; populated `third_party/` copies or symlinks are reused.
+for RoboCasa and LIBERO. Companion sources default to `../RoboEnv` and
+`../kinex`; populated `third_party/` copies or symlinks are reused.
 
 ```sh
 make install
@@ -31,6 +31,7 @@ rlebench list task01
 rlebench run task01 -a cc -m anthropic/MODEL --device cuda:0
 rlebench run task01 -a codex -m openai/MODEL -e openai/api --device cuda:0
 rlebench run task01 -a kinex -m openai/MODEL --device cuda:0
+rlebench run task02 -a kinex -m openai/MODEL --reasoning-effort low --service-tier default
 rlebench run task01/01-open-fridge -a cc -m kimi/MODEL -e kimi/kimi-code
 rlebench run task01 -a agy -m google/MODEL --device cuda:0 cuda:1 -o jobs
 rlebench summarize jobs
@@ -44,7 +45,8 @@ is `cuda:0`; `--gpu N` remains an alias.
 
 Use `--dry-run` to inspect configuration without launching containers or models.
 `--name NAME` names the job. Extra Harbor options follow `--`, for example
-`-- --ak reasoning_effort=high`. Episodes always start with fresh conversations.
+`-- --ak version=VERSION`. Use `--reasoning-effort` and `--service-tier` for
+per-run model settings. Episodes always start with fresh conversations.
 See [agents and endpoints](docs/agents.md) for credentials and custom servers.
 
 ## Prepare and clean
@@ -66,7 +68,6 @@ It removes only owned outputs and never forces deletion of images in use.
 - `src/rlebench2/`: shared CLI, adapters, image/workspace setup, and reporting.
 - `tasks/task01/`: RoboCasa definitions, protocol, generation, and private verifier.
 - `tasks/task02/`: five curated LIBERO Long subtasks and official initial-state protocol.
-- `.agents/skills/add-rlebench-task/`: simulator/subtask authoring skill and scaffold helper.
 - `third_party/`: companion sources and persistent assets.
 - `generated/taskNN/`: generated Harbor packages, ignored by Git.
 - `.local/`: preparation outputs; `jobs/`: execution evidence.
@@ -77,5 +78,3 @@ See [Task 01](tasks/task01/README.md), [architecture](docs/architecture.md),
 
 For LIBERO Long, see [Task 02](tasks/task02/README.md): `make sim-libero`, then
 `make task02`. These prepare images and tasks without launching evaluation.
-Use the [task integration skill](.agents/skills/add-rlebench-task/SKILL.md) to add
-a family from an existing simulator recipe and ordered native task IDs.

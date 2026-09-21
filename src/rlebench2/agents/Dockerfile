@@ -2,7 +2,7 @@ ARG NODE_VERSION
 FROM node:${NODE_VERSION}-bookworm-slim AS kinex-build
 COPY kinex/ /opt/kinex/
 WORKDIR /opt/kinex
-RUN npm ci --no-audit --no-fund && npm run build:node
+RUN npm ci --no-audit --no-fund && npm run build
 
 FROM ubuntu:24.04
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -20,7 +20,8 @@ RUN python3 -m venv --system-site-packages /opt/agent-python \
 COPY bin/ /usr/local/bin/
 COPY --from=kinex-build /usr/local/bin/node /usr/local/bin/node
 COPY --from=kinex-build /opt/kinex/ /opt/kinex/
-RUN /opt/kinex/bin/kinex --help >/dev/null
+RUN ln -s /opt/kinex/bin/kinex.mjs /opt/kinex/bin/kinex \
+    && /opt/kinex/bin/kinex --help >/dev/null
 ENV PATH=/opt/kinex/bin:/opt/agent-python/bin:$PATH \
     ROBOENV_ENDPOINT=http://sim:8123 PYTHONDONTWRITEBYTECODE=1 \
     UV_PYTHON=/opt/agent-python/bin/python

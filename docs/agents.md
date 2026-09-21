@@ -22,7 +22,7 @@ independent of the agent: `cc -e kimi/kimi-code` runs Claude Code against Kimi.
 | `grok-build` / `grok` | `xai/api` (default) | `XAI_API_KEY` |
 | `grok-build` / `grok` | `xai/grok-build` | `GROK_FORCE_AUTH_JSON=1` or `GROK_AUTH_JSON_PATH` |
 | `kinex` | `openai/api`, `anthropic/api` | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, respectively |
-| `kinex` | `openai/codex` | Run `kinex auth login --provider openai` and choose ChatGPT |
+| `kinex` | `openai/codex` | Run `kinex`, then `/login` and select OpenAI Codex |
 | `kinex` | `kimi/api`, `kimi/api-cn` | `MOONSHOT_API_KEY`; China also accepts `MOONSHOT_CN_API_KEY` |
 
 Kinex infers its endpoint from the model provider when `-e` is omitted.
@@ -34,13 +34,14 @@ The curated RoboCasa tasks do not ship oracle solutions.
 Kinex uses its native subscription login (not Codex CLI's `auth.json`):
 
 ```sh
-kinex auth login --provider openai --method chatgpt-headless
+kinex  # In the TUI: /login, then select OpenAI Codex
 rlebench run task01/01-open-fridge -a kinex -m openai/gpt-6-astra -e openai/codex --device cuda:0
 ```
 
-It reads `auth.json` from Kinex's data directory (`KINEX_DATA_DIR`, otherwise
+It reads `agent/auth.json` from Kinex's data directory (`KINEX_DATA_DIR`, otherwise
 `${XDG_DATA_HOME:-~/.local/share}/kinex`); `KINEX_AUTH_JSON_PATH` overrides the file.
-Only the OpenAI OAuth record enters the container. Refreshed credentials are
+Only the `openai-codex` OAuth record enters the container. The endpoint recipe
+selects Pi's `openai-codex/MODEL` provider; API-key runs use `openai/MODEL`. Refreshed credentials are
 kept in memory for subsequent episodes; the host login file is read-only.
 Sessions remain fresh for every episode.
 
@@ -55,7 +56,9 @@ rlebench run task01 -a codex -m served-model -e openai/api --device cuda:0
 Codex and Kinex also accept `OPENAI_API_BASE`. Claude Code and Kinex use
 `ANTHROPIC_BASE_URL`; Antigravity uses `GOOGLE_GEMINI_BASE_URL`. Kinex's Moonshot
 providers accept `MOONSHOT_BASE_URL` and `MOONSHOT_CN_BASE_URL`.
-OpenAI endpoints must implement the Responses API for Codex/Kinex.
+OpenAI endpoints use the Responses API by default; Kinex custom model definitions
+can select Pi's other supported APIs. Moonshot uses Pi's `moonshotai` and
+`moonshotai-cn` provider IDs.
 
 Bare served-model aliases work with a custom OpenAI/Anthropic base URL;
 Antigravity also accepts bare model names. For other cases, use `provider/model`.
@@ -67,21 +70,32 @@ reference credential environment variables instead of embedding their values.
 
 ## Agent options
 
-Pass Harbor flags after `--`, or use `--agent-config PATH` for a JSON object of
-agent kwargs. Explicit kwargs override endpoint defaults. For example:
+Set reasoning effort directly for each job. Codex and Kinex OpenAI endpoints
+also accept an explicit service tier:
 
 ```sh
-rlebench run task01 -a cc -m zai/MODEL -e zai/api -- --ak reasoning_effort=medium
+rlebench run task02 -a kinex -m openai/MODEL --reasoning-effort low --service-tier default
+rlebench run task02 -a codex -m openai/MODEL --reasoning-effort low --service-tier default
 ```
 
-Kinex accepts `effort` and a `models` map in that JSON file for models absent
-from its built-in catalog. Map each full native provider/model name to its
-`name`, `contextWindow`, `input` (e.g. `["text", "image"]`), and optional `efforts`.
+`--service-tier default` disables Codex fast mode; `priority` enables it.
+Omitted options keep the agent's defaults. These flags override corresponding
+values in `--agent-config PATH`, an optional local JSON object of Harbor kwargs.
+Use `-- --ak KEY=VALUE` for other Harbor options. Do not commit per-run configs.
+
+Kinex accepts `effort` and `models` in that JSON file. `models` is a native Pi
+models document: `{"providers": {"PROVIDER": {"api": "openai-responses",
+"baseUrl": "https://gateway.example/v1", "models": [{"id": "MODEL",
+"reasoning": true, "input": ["text", "image"]}]}}}`. It is written to
+`agent/models.json`; no legacy Kinex model-map conversion is performed.
 Only the Kinex adapter invokes the `.kinex` workspace hook. Other agents use
 the default Markdown workspace.
 
-The adapter invokes the native `kinex run --auto` CLI and collects `kinex export`.
-Set reasoning effort with `-- --ak effort=high`; Kinex validates it for the selected model.
+The adapter invokes the native `kinex run --auto` CLI and retains the Pi session
+as `session.jsonl`. It projects messages, tools and usage into `trace.json` for
+RLE reporting. Pi cache-read/write tokens are included once in total input;
+reasoning-token counts are unknown when Pi does not report them separately.
+Kinex validates the requested reasoning effort for the selected model.
 `reasoning_effort` is also accepted, matching Harbor's Codex option. Conflicting
 values fail before execution. Omission preserves the provider's native default.
 
@@ -92,12 +106,13 @@ remains disabled by default; Task 01's owner recording covers both harnesses.
 The adapter records these settings in `effective-model.json` alongside the model,
 effort, and requested service tier. For OpenAI, optional `service_tier` accepts
 `default`, `fast`, or `priority`; omission leaves native provider selection intact.
-The local Kinex provider patch writes returned model/tier/usage metadata to
-`provider-requests.jsonl`, separately from the requested settings.
+The standalone `--service-tier` option sets this through Pi's request hook
+(`fast` selects `priority`). Session usage is retained; the old provider-audit
+patch is not part of the Pi harness and no provider audit file is promised.
 
 The shared agent image builds the selected local Kinex source using npm and the
 exact Node version in `.nvmrc`. Its input identity includes the npm lockfile,
-core package, assets and build scripts, including local provider patches.
+all four workspace packages, assets and build scripts, including local changes.
 Kinex's robotics Python environment lives under `.kinex/python/`; ordinary
 shell commands keep the image's `/opt/agent-python` environment. The managed
 interpreter is selected from that same Python installation. Rebuild with

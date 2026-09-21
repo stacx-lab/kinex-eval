@@ -14,8 +14,9 @@ ROBOENV_INPUTS = (
     "upstreams.lock.json", "third_party/patches", "docs/validation",
 )
 KINEX_INPUTS = (
-    "package.json", "package-lock.json", ".nvmrc", "tsconfig.json", "tsconfig.node.json",
-    "src", "packages/core", "script", "assets", "bin",
+    "package.json", "package-lock.json", ".nvmrc", "tsconfig.json",
+    "src", "packages/core", "packages/pi", "packages/opencode", "packages/codex",
+    "script", "assets", "bin",
 )
 
 
@@ -78,7 +79,7 @@ def companions(root, roboenv, kinex):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path.cwd())
-    parser.add_argument("--roboenv", type=Path, default=Path("../harness/RoboEnv"))
-    parser.add_argument("--kinex", type=Path, default=Path("../harness/kinex"))
+    parser.add_argument("--roboenv", type=Path, default=Path("../RoboEnv"))
+    parser.add_argument("--kinex", type=Path, default=Path("../kinex"))
     args = parser.parse_args()
     companions(args.repo, args.roboenv, args.kinex)
