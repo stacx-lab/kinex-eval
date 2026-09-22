@@ -40,13 +40,16 @@ def parser():
     prep.add_argument("--roboenv", type=Path, default=Path("../RoboEnv"),
                       help="Initial source for third_party/RoboEnv; populated staging is reused")
     prep.add_argument("--kinex", type=Path, default=Path("../kinex"),
-                      help="Initial source for third_party/kinex; populated staging is reused")
+                      help="With --variant: source to freeze; otherwise initial companion source")
+    prep.add_argument("--variant", help="Isolate prepared directory, generated tasks, images and source")
+    prep.add_argument("--kinex-ref", help="Freeze this Git revision; requires --variant; default freezes workspace")
     prep.add_argument("--out", type=Path, help="Default: .local/prepared/FAMILY")
     prep.add_argument("--config", type=Path)
     prep.add_argument("--ids", nargs="+")
     prep.add_argument("--simulator", type=Path, help="Explicit simulator.json receipt")
     cleaning = commands.add_parser("clean", help="Remove task outputs/images; preserve simulator base and third_party")
     cleaning.add_argument("family")
+    cleaning.add_argument("--variant")
     cleaning.add_argument("--dry-run", action="store_true", help="List cleanup targets without removing them")
     generation = commands.add_parser("generate")
     generation.add_argument("family")
@@ -127,7 +130,10 @@ def execute(args):
     if args.command == "clean":
         from .artifacts import clean
 
-        return clean(root, args.family, dry_run=args.dry_run)
+        if args.variant and ("/" in args.variant or ".." in args.variant):
+            raise ValueError("Invalid variant")
+        return clean(root, f"{args.family}-{args.variant}" if args.variant else args.family,
+                     dry_run=args.dry_run)
     if args.command == "list":
         config = family.configuration()
         from .roboenv import catalog
@@ -141,7 +147,8 @@ def execute(args):
         project = args.roboenv if args.roboenv.is_absolute() else root / args.roboenv
         kinex = args.kinex if args.kinex.is_absolute() else root / args.kinex
         return prepare(root, family, project, kinex, args.out,
-                       config=args.config, identifiers=args.ids, simulator=args.simulator)
+                       config=args.config, identifiers=args.ids, simulator=args.simulator,
+                       variant=args.variant, kinex_ref=args.kinex_ref)
     prepared = read_json(args.prepared)
     from .artifacts import operation_lock
     from .prepare import generate_tasks

@@ -127,3 +127,21 @@ shell commands keep the image's `/opt/agent-python` environment. The managed
 interpreter is selected from that same Python installation. Rebuild with
 `rlebench prepare` after changing these inputs; existing images do not update
 when the companion checkout changes.
+
+## Isolated source variants
+
+Use `prepare FAMILY --variant LABEL --kinex SOURCE --kinex-ref REF` for a clean
+Git revision, or omit `--kinex-ref` to freeze the current workspace, including
+local edits. Neither operation switches branches or changes the companion.
+Each variant owns `.local/prepared/FAMILY-LABEL`, `generated/FAMILY-LABEL` and
+separate image tags/cleanup records. Source receipts include the commit, selection
+mode and hashes of actual build files; images use immutable Docker identities.
+Without `--variant`, the existing populated `third_party/kinex` staging is reused.
+
+Pass the variant's prepared directory to `run`, still using `-a kinex`. Labels
+identify experimental variants; they are not new Harbor agent implementations.
+Use distinct job names/directories and preserve the prepared receipt and generated
+task inputs with each campaign. Do not regenerate a taskset while jobs use it.
+`clean FAMILY --variant LABEL` affects only that variant's managed outputs.
+Models/effort belong to run options; task selection, episode seeds, initial states
+and native budgets belong to `prepare --config PATH` / `--ids`.

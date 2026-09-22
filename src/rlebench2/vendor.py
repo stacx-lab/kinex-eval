@@ -2,11 +2,13 @@
 
 import argparse
 import shutil
+import subprocess
 import sys
+import tarfile
 import tempfile
 from pathlib import Path
 
-from .io import revision, write_json
+from .io import digest, identity, read_json, revision, write_json
 
 ROBOENV_INPUTS = (
     "pyproject.toml", "README.md", "src", "runtime/pyproject.toml", "runtime/README.md",
@@ -74,6 +76,44 @@ def companions(root, roboenv, kinex):
         stage_source(kinex, root / "kinex", KINEX_INPUTS,
                      ("package.json", "package-lock.json", ".nvmrc", "packages/core/package.json")),
     )
+
+
+def freeze_kinex(source, directory, *, ref=None):
+    """Freeze a Git revision or the current workspace without switching branches."""
+    source, directory = Path(source).resolve(), Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    commit = (subprocess.check_output(
+        ["git", "-C", str(source), "rev-parse", "--verify", f"{ref}^{{commit}}"], text=True
+    ).strip() if ref else revision(source))
+    with tempfile.TemporaryDirectory(prefix=".freeze-", dir=directory) as temporary:
+        temporary = Path(temporary)
+        origin = source
+        if ref:
+            archive = temporary / "source.tar"
+            with archive.open("wb") as stream:
+                subprocess.run(["git", "-C", str(source), "archive", commit], stdout=stream, check=True)
+            origin = temporary / "checkout"
+            with tarfile.open(archive) as stream:
+                stream.extractall(origin, filter="data")
+        snapshot = temporary / "snapshot"
+        copy_inputs(origin, snapshot, KINEX_INPUTS)
+        files = {p.relative_to(snapshot).as_posix(): digest(p)
+                 for p in sorted(snapshot.rglob("*")) if p.is_file()}
+        provenance = {"revision": commit, "ref": ref, "mode": "git" if ref else "workspace",
+                      "content_sha256": identity(files), "files": files}
+        target = directory / identity(provenance)
+        if target.exists():
+            verified = temporary / "verified"
+            copy_inputs(target, verified, KINEX_INPUTS)
+            actual = {p.relative_to(verified).as_posix(): digest(p)
+                      for p in sorted(verified.rglob("*")) if p.is_file()}
+            if (read_json(target / ".rlebench-source.json") != provenance
+                    or actual != files):
+                raise ValueError(f"Frozen source changed: {target}")
+        else:
+            write_json(snapshot / ".rlebench-source.json", provenance)
+            snapshot.rename(target)
+        return target
 
 
 if __name__ == "__main__":

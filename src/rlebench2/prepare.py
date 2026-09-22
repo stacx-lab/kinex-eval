@@ -11,7 +11,14 @@ from .agents.install import prepare_agent
 from .artifacts import image_labels, image_prefix, operation_lock, track_output
 from .io import digest, identity, read_json, revision, write_json
 from .tasksets import publish
-from .vendor import KINEX_INPUTS, ROBOENV_INPUTS, companions, copy_inputs, stage_source
+from .vendor import (
+    KINEX_INPUTS,
+    ROBOENV_INPUTS,
+    companions,
+    copy_inputs,
+    freeze_kinex,
+    stage_source,
+)
 
 
 def source_identity(root, names):
@@ -65,7 +72,7 @@ def generate_tasks(root, family, prepared, benchmark, *, identifiers=None):
         family.generate(benchmark, definitions["source"], prepared["catalog"], prepared["deployment"],
                         destination, identifiers=identifiers,
                         agent_image=prepared["agent_image"])
-        return publish(root, family_name, destination)
+        return publish(root, prepared.get("artifact_family", family_name), destination)
 
 
 def stage(out, name, inputs, build, valid=files_available):
@@ -149,10 +156,16 @@ def load_simulator(root, family, path=None, *, config=None):
     return value
 
 
-def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=None, simulator=None):
+def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=None, simulator=None,
+            variant=None, kinex_ref=None):
     root, project, kinex = (Path(p).resolve() for p in (root, project, kinex))
     family_name = Path(family.__file__).parent.name
-    out = Path(out or root / ".local/prepared" / family_name)
+    if variant is not None and not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", variant):
+        raise ValueError("Variant must be a lowercase name without path separators")
+    if kinex_ref and not variant:
+        raise ValueError("--kinex-ref requires --variant to isolate generated tasks and images")
+    ownership = f"{family_name}-{variant}" if variant else family_name
+    out = Path(out or root / ".local/prepared" / ownership)
     benchmark = family.configuration(config)
     from .roboenv import catalog
 
@@ -162,15 +175,20 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
         raise ValueError("Install uv (also required by make install)")
     command(["docker", "info", "--format", "{{.ServerVersion}}"])
     command(["docker", "compose", "version"])
-    labels = image_labels(root, family_name)
-    prefix = image_prefix(root, family_name)
+    labels = image_labels(root, ownership)
+    prefix = image_prefix(root, ownership)
     with operation_lock(root):
         base = load_simulator(root, family, simulator, config=config)
         print(f"[prepare] Using simulator base {read_json(base['deployment'])['image']}",
               file=sys.stderr, flush=True)
-        out = track_output(root, family_name, out)
+        out = track_output(root, ownership, out)
         cache = out / "builds"
-        project, kinex = companions(root, project, kinex)
+        if variant:
+            project = stage_source(project, root / "third_party/RoboEnv", ROBOENV_INPUTS,
+                                   ("pyproject.toml", "runtime/pyproject.toml", "upstreams.lock.json"))
+            kinex = freeze_kinex(kinex, out / "sources", ref=kinex_ref)
+        else:
+            project, kinex = companions(root, project, kinex)
         kinex_version = read_json(kinex / "package.json").get("version")
         inputs = {
             "sdk": source_identity(project, ["pyproject.toml", "src", "README.md"]),
@@ -213,7 +231,13 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
                           tag=f"{prefix}agent:{identity(agent_inputs)[:16]}", labels=labels),
                       lambda value: image_available(value["agent_image"]))
         value = {"schema": "rlebench/prepared/1", "roboenv_revision": revision(project),
+                 "variant": variant, "artifact_family": ownership,
+                 "benchmark_config": benchmark.as_dict(), "selected_ids": identifiers,
+                 "build_inputs": {**inputs, "kinex": agent_inputs["kinex"]},
                  "kinex_revision": revision(kinex),
+                 "kinex_source": read_json(kinex / ".rlebench-source.json") if variant else {
+                     "revision": revision(kinex), "mode": "companion",
+                     "content_sha256": source_identity(kinex, KINEX_INPUTS)},
                  "kinex_version": kinex_version,
                  "simulator_image": read_json(base["deployment"])["image"],
                  "simulator_revision": base["roboenv_revision"],

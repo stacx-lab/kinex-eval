@@ -1,3 +1,4 @@
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -7,6 +8,46 @@ from rlebench2 import prepare as preparation
 from rlebench2 import vendor
 from rlebench2.cli import parser
 from rlebench2.io import read_json, write_json
+
+
+def test_kinex_git_and_workspace_snapshots_keep_dirty_branch_untouched(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    subprocess.run(["git", "init", "-q", str(source)], check=True)
+    write_json(source / "package.json", {"version": "test"})
+    (source / "src").mkdir()
+    tracked = source / "src/runtime.ts"
+    tracked.write_text("baseline")
+    subprocess.run(["git", "-C", str(source), "add", "."], check=True)
+    subprocess.run(["git", "-C", str(source), "-c", "user.name=Fixture", "-c",
+                    "user.email=fixture@example.invalid", "commit", "-qm", "fixture"], check=True)
+    tracked.write_text("improved")
+    (source / "src/local.ts").write_text("untracked improvement")
+    baseline = vendor.freeze_kinex(source, tmp_path / "frozen", ref="HEAD")
+    improved = vendor.freeze_kinex(source, tmp_path / "frozen")
+    assert (baseline / "src/runtime.ts").read_text() == "baseline"
+    assert not (baseline / "src/local.ts").exists()
+    assert (improved / "src/runtime.ts").read_text() == "improved"
+    assert (improved / "src/local.ts").read_text() == "untracked improvement"
+    assert tracked.read_text() == "improved"
+    assert baseline != improved
+    assert vendor.freeze_kinex(source, tmp_path / "frozen") == improved
+    (improved / "src/runtime.ts").write_text("tampered")
+    with pytest.raises(ValueError, match="Frozen source changed"):
+        vendor.freeze_kinex(source, tmp_path / "frozen")
+
+
+def test_prepared_variants_keep_separate_tasksets_and_cleanup(pipeline):
+    from rlebench2.artifacts import clean
+
+    first = run_pipeline(pipeline, variant="baseline")
+    second = run_pipeline(pipeline, variant="improved")
+    assert first["taskset"] != second["taskset"]
+    assert first["kinex_source"]["mode"] == "workspace"
+    assert (Path(first["taskset"]) / "01-fixture/task.toml").is_file()
+    removed = clean(pipeline.root, "task01-baseline", dry_run=True)
+    assert str(Path(second["taskset"])) not in str(removed)
+    assert (pipeline.root / ".local/prepared/task01-improved/prepared.json").is_file()
 
 
 @pytest.fixture
@@ -64,7 +105,7 @@ def pipeline(tmp_path, monkeypatch, family):
 
     def agent(directory, **kwargs):
         calls.append(["build-agent"])
-        assert kwargs["kinex"] == root / "third_party/kinex"
+        assert (kwargs["kinex"] / "package.json").is_file()
         assert "device_support" not in kwargs
         return {"agent_image": "sha256:agent"}
 
