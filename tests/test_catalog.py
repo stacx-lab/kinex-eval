@@ -1,5 +1,6 @@
 import shutil
 from dataclasses import asdict
+from pathlib import Path
 
 import pytest
 import yaml
@@ -7,6 +8,7 @@ from roboenv.tasks.catalog import load_catalog
 from roboenv.tasks.model import Task
 
 from rlebench2.cli import execute, parser
+from rlebench2.families import load
 from rlebench2.roboenv import catalog
 
 EXPECTED = {"OpenFridge", "CloseCabinet", "TurnOnStove", "PickPlaceCounterToDrawer",
@@ -44,10 +46,24 @@ def test_discovery_cannot_expand_or_rewrite_curated_tasks(family, tmp_path):
         catalog(prepared["source"], family.configuration(), ["robocasa/Extra"])
 
 
-def test_unavailable_curated_task_fails_preparation(family, tmp_path):
+@pytest.mark.parametrize("name", ["task01", "task02", "task03", "task04", "task05"])
+def test_unavailable_curated_task_fails_preparation(name, tmp_path):
+    family = load(Path(__file__).resolve().parents[1], name)
     available = tmp_path / "available"
     shutil.copytree(family.task_source(), available)
     next(available.rglob("task.yaml")).unlink()
     with pytest.raises(ValueError, match="does not support curated tasks"):
         family.prepare_tasks(tmp_path / "prepared", available=available)
     assert not (tmp_path / "prepared").exists()
+
+
+def test_libero_catalog_and_protocol():
+    libero = load(Path(__file__).resolve().parents[1], "task02")
+    config = libero.configuration()
+    tasks = load_catalog(libero.task_source())
+    assert list(tasks) == [f"libero/10_{i}" for i in (5, 6, 9, 3, 0)]
+    assert config.protocol.seeds == config.protocol.initial_state_indices == tuple(range(3))
+    assert config.protocol.safety_timeout_sec == 28800
+    assert config.environment == {"realtime": False, "max_steps": 20000, "stop_on_success": True}
+    assert execute(parser().parse_args(["list", "task02"]))["tasks"] == list(tasks)
+    assert "task02" in execute(parser().parse_args(["list"]))["families"]

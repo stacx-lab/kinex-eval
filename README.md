@@ -54,6 +54,13 @@ See [agents and endpoints](docs/agents.md) for credentials and custom servers.
 `prepare --ids ID ...` selects a subset; `--config PATH` overrides the family
 protocol. `--out PATH` selects an empty preparation directory.
 
+Keep per-run manifests, agent configs, variant labels, and campaign matrices
+under ignored `.local/`; they are not runtime defaults. Copy a family manifest
+there and set `selection`, `protocol.episodes`, and `protocol.seeds` for the run.
+LIBERO also requires matching `initial_state_indices`; BEHAVIOR requires matching
+`activity_instance_ids`. Pass that file to `prepare` or `generate` with `--config`.
+Changing these inputs requires regenerating tasks before launch.
+
 ```sh
 make task01-clean ARGS=--dry-run
 make task01-clean       # Remove generated tasks and task/agent images.
@@ -66,8 +73,12 @@ It removes only owned outputs and never forces deletion of images in use.
 ## Development
 
 - `src/rlebench2/`: shared CLI, adapters, image/workspace setup, and reporting.
-- `tasks/task01/`: RoboCasa definitions, protocol, generation, and private verifier.
+- `src/rlebench2/native_tasks/`: common runtime and generation for all five simulator families.
+- `tasks/task01/`: RoboCasa definitions, protocol, and shared-runtime build hooks.
 - `tasks/task02/`: five curated LIBERO Long subtasks and official initial-state protocol.
+- `tasks/task03/`: five RoboTwin tasks with the Aloha-AgileX rig.
+- `tasks/task04/`: five RoboDojo tasks with native ARX X5 layouts and generous task-specific practice budgets.
+- `tasks/task05/`: five BEHAVIOR activities with explicit R1Pro training instances.
 - `third_party/`: companion sources and persistent assets.
 - `generated/taskNN/`: generated Harbor packages, ignored by Git.
 - `.local/`: preparation outputs; `jobs/`: execution evidence.
@@ -78,3 +89,11 @@ See [Task 01](tasks/task01/README.md), [architecture](docs/architecture.md),
 
 For LIBERO Long, see [Task 02](tasks/task02/README.md): `make sim-libero`, then
 `make task02`. These prepare images and tasks without launching evaluation.
+
+For the native-device families, see [Task 03](tasks/task03/README.md),
+[Task 04](tasks/task04/README.md), and [Task 05](tasks/task05/README.md).
+Use `make sim-robotwin`, `make sim-robodojo`, or `make sim-behavior`, then the
+corresponding `make taskNN`. Isaac/BEHAVIOR preparation requires explicit license
+acceptance and substantial image/asset storage; CPU generation does not launch it.
+
+See [native episode budgets](docs/task-budgets.md) for backend-specific horizons and their rationale.

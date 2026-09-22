@@ -44,3 +44,51 @@ task02-assets:
 
 task02-clean:
 	$(PYTHON) -m rlebench2 clean task02 $(ARGS)
+
+.PHONY: sim-robotwin sim-robotwin-clean task03 task03-assets task03-clean
+sim-robotwin:
+	$(PYTHON) -m rlebench2 prepare-sim task03 $(ARGS)
+
+sim-robotwin-clean:
+	$(PYTHON) -m rlebench2 clean-sim task03 $(ARGS)
+
+task03:
+	$(PYTHON) -m rlebench2 prepare task03 $(ARGS)
+
+task03-assets:
+	$(PYTHON) -m rlebench2 generate task03 --prepared .local/prepared/task03/prepared.json $(ARGS)
+
+task03-clean:
+	$(PYTHON) -m rlebench2 clean task03 $(ARGS)
+
+.PHONY: sim-robodojo sim-robodojo-clean task04 task04-assets task04-clean
+sim-robodojo:
+	$(PYTHON) -m rlebench2 prepare-sim task04 $(ARGS)
+
+sim-robodojo-clean:
+	$(PYTHON) -m rlebench2 clean-sim task04 $(ARGS)
+
+task04:
+	$(PYTHON) -m rlebench2 prepare task04 $(ARGS)
+
+task04-assets:
+	$(PYTHON) -m rlebench2 generate task04 --prepared .local/prepared/task04/prepared.json $(ARGS)
+
+task04-clean:
+	$(PYTHON) -m rlebench2 clean task04 $(ARGS)
+
+.PHONY: sim-behavior sim-behavior-clean task05 task05-assets task05-clean
+sim-behavior:
+	$(PYTHON) -m rlebench2 prepare-sim task05 $(ARGS)
+
+sim-behavior-clean:
+	$(PYTHON) -m rlebench2 clean-sim task05 $(ARGS)
+
+task05:
+	$(PYTHON) -m rlebench2 prepare task05 $(ARGS)
+
+task05-assets:
+	$(PYTHON) -m rlebench2 generate task05 --prepared .local/prepared/task05/prepared.json $(ARGS)
+
+task05-clean:
+	$(PYTHON) -m rlebench2 clean task05 $(ARGS)

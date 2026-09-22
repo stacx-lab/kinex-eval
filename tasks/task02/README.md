@@ -29,11 +29,14 @@ The authored catalog defines membership; historical results are not agent inputs
 |---|---|
 | Episodes / seeds / official state indices | 3 / `[0, 1, 2]` / `[0, 1, 2]` |
 | Physics clock | Synchronous, 20 Hz control |
-| Native action horizon | 5,000 frames, including five initialization frames |
+| Native action horizon | 20,000 frames, including five initialization frames |
 | Agent wall time per episode | 28,800 seconds |
 | Attempts / infrastructure retries | 1 / 0 |
 | Model-loop cap | None |
 | Reward | Successful valid episodes divided by 3 |
+
+The budget allows 1,000 seconds at 20 Hz; see [budget rationale](../../docs/task-budgets.md).
+The family uses the shared `rlebench2.native_tasks` generator and episode lifecycle.
 
 The verifier checks the owner verdict, action journal and native initialization
 identity (suite, task, state index, seed, controller and asset hashes). Missing
@@ -53,9 +56,11 @@ feedback.
 
 ## Prepare and run
 
-The family requires Kinex 0.6.0 from the current companion checkout. Populated
-`third_party/` sources are reused. Rebuild task images after source changes;
-existing deployments retain their original code and protocol.
+Preparation records the selected Kinex version and source identity without
+pinning the task family to a release number. Populated `third_party/` sources
+are reused. Rebuild task images after source changes; existing deployments
+retain their original code and protocol. Validate compatibility when changing
+the selected Kinex revision.
 
 ```sh
 rlebench list task02

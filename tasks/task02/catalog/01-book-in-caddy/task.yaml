@@ -8,7 +8,7 @@ backend_kwargs:
   task_id: 5
   init_state_index: 0
   realtime: false
-  max_steps: 5000
+  max_steps: 20000
   stop_on_success: true
 seed: 0
 budget_mode: practice

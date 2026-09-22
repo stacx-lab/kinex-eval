@@ -7,6 +7,7 @@ instruction: Move the target object from the microwave onto the counter. Inspect
 backend_kwargs:
   realtime: false
   task_name: PickPlaceMicrowaveToCounter
+  max_steps: 20000
 seed: 0
 budget_mode: official
 action_abstraction: devices

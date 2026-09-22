@@ -1,0 +1,18 @@
+name: task03
+version: 0.1.0
+backend: robotwin
+selection: all
+protocol:
+  episodes: 3
+  seeds:
+  - 0
+  - 1
+  - 2
+  safety_timeout_sec: 28800
+  task_step_limits:
+    robotwin/robotwin-aloha.stack_blocks_three: 12000
+    robotwin/robotwin-aloha.stack_bowls_three: 12000
+environment:
+  realtime: false
+  max_steps: 10000
+  stop_on_success: true

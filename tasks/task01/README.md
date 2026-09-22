@@ -1,7 +1,8 @@
 # Task 01 — RoboCasa
 
-Solve one kitchen task across five episodes. Each episode starts a fresh
-conversation and initialization while retaining tools, skills, and memos.
+Solve one kitchen task across a configurable sequence of episodes (three by
+default). Each episode starts a fresh conversation and initialization while
+retaining tools, skills, and memos.
 Only owner-verified native success determines the reward.
 
 ## Run
@@ -28,16 +29,22 @@ validate bind mounts.
 ## Protocol
 
 [manifest.yaml](manifest.yaml) defines the protocol. Use `--config PATH` on
-`prepare` or `generate` to override it.
+`prepare` or `generate` to override it. Keep per-run copies under ignored `.local/`.
+Set `protocol.episodes` and an equally sized `protocol.seeds` list together.
+Select subtasks with `selection: [NATIVE_TASK_ID, ...]` in that config or `--ids`
+on `prepare`, `generate`, or `run`; the curated catalog does not fix the run size.
 
 | Setting | Default |
 |---|---|
-| Episodes / seeds | 5 / `[0, 1, 2, 3, 4]` |
-| Step budget | 5,000 native control intervals per episode |
+| Episodes / seeds | 3 / `[0, 1, 2]` |
+| Step budget | 20,000 native control intervals per episode |
 | Clock | Synchronous |
 | Terminal condition | Native success, step exhaustion, or explicit stop |
 | Safety timeout | 8 hours per episode |
-| Reward | Successful episodes / 5 |
+| Reward | Successful episodes / configured episode count |
+
+The budget allows 1,000 seconds of simulated action at 20 Hz; see
+[budget rationale](../../docs/task-budgets.md).
 
 Reads and local IK/FK are free; writes consume native control steps. Success on
 the final allowed step counts. Terminal worlds reject further motion.
@@ -59,7 +66,7 @@ See [architecture](../../docs/architecture.md) for the setup sequence.
 
 Generated numbered task directories live in `generated/task01/` at the repository
 root, which is ignored by Git. Authored family files stay in `tasks/task01/`.
-`build.py` generates them; `harness/` owns lifecycle and verification.
+`build.py` binds the shared `rlebench2.native_tasks` generator, coordinator and verifier.
 Each step retains `verifier/episode.json` and private `evidence.tar.gz`;
 Harbor records usage. `rlebench summarize jobs` combines these results.
 There is no supplied RoboCasa oracle controller.

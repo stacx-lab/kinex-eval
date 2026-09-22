@@ -1,0 +1,20 @@
+id: behavior/canning_food
+backend: behavior
+backend_task: behavior.canning_food
+robot: behavior/behavior-r1pro
+instruction: In the kitchen, open the refrigerator and the cabinet. Take the steak
+  and the pineapple out of the refrigerator and take two bowls from the cabinet. On
+  the chopping board on the countertop, use the carving knife to dice the steak and
+  to dice the pineapple. Put only the diced steak into one bowl and only the diced
+  pineapple into the other bowl - do not mix them. Place both bowls back inside the
+  cabinet, then close the refrigerator and close the cabinet.
+backend_kwargs:
+  activity_name: canning_food
+  scene_model: house_single_floor
+  realtime: false
+  max_steps: 120000
+  stop_on_success: true
+seed: 0
+budget_mode: practice
+action_abstraction: devices
+device_bindings: null

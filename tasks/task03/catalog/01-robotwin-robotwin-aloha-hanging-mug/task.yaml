@@ -1,0 +1,19 @@
+id: robotwin/robotwin-aloha.hanging_mug
+backend: robotwin
+backend_task: robotwin-aloha.hanging_mug
+robot: robotwin/robotwin-aloha-agilex
+instruction: Use left arm to pick the mug on the table, rotate the mug and put the
+  mug down in the middle of the table, use the right arm to pick the mug and hang
+  it onto the rack.
+backend_kwargs:
+  task_name: hanging_mug
+  embodiment: aloha_agilex
+  realtime: false
+  max_steps: 10000
+  stop_on_success: true
+  task_config: demo_clean
+  allow_seed_substitution: false
+seed: 0
+budget_mode: practice
+action_abstraction: devices
+device_bindings: null

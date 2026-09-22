@@ -1,0 +1,15 @@
+id: robodojo/store_laptop_and_headphones
+backend: robodojo
+backend_task: robodojo.store_laptop_and_headphones
+robot: robodojo/robodojo-arx-x5
+instruction: 'Complete the benchmark task: store laptop and headphones.'
+backend_kwargs:
+  task_name: store_laptop_and_headphones
+  env_cfg_type: arx_x5
+  realtime: false
+  max_steps: 10000
+  stop_on_success: true
+seed: 0
+budget_mode: practice
+action_abstraction: devices
+device_bindings: null

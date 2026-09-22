@@ -1,8 +1,9 @@
 # Adding a task family
 
 Create `tasks/taskNN/` with `__init__.py`, `manifest.yaml`, and `build.py`.
-Keep its protocol, catalog, templates, coordinator, and verifier there. Shared
-agent/workspace and recording code belongs in `src/rlebench2/`.
+Keep its protocol and catalog there. Use `src/rlebench2/native_tasks/` for
+generation, coordinator, verifier, image hooks and templates; declare backend
+differences in the shared runtime instead of copying a family-local harness.
 
 The family module exposes:
 
@@ -41,3 +42,23 @@ See [Task 01](../tasks/task01/README.md) as the working example.
 Task 02 demonstrates explicit official fixed-state selection and finite or
 unlimited native horizons. A new backend needs native lifecycle, image and
 recording hooks before it can use the same preparation pipeline.
+
+All five families use `rlebench2.native_tasks` for common generation, image hooks and
+private episode verification. Their family modules select a backend; authored
+manifests carry episode budgets and instance IDs. Shared owner modules are
+root-only in the agent image. New image hooks outside `tasks/taskNN/` must declare
+`simulator_inputs` so changes invalidate the simulator build cache.
+
+Family directories contain a manifest, authored catalog, small `build.py` hooks
+and concise documentation. `native_tasks/backends.py` declares metadata identity,
+initialization selectors and recording format; native control remains in RoboEnv.
+The shared coordinator and verifier preserve MuJoCo recording checks for
+RoboCasa/LIBERO, native state records for other backends, and the versioned
+feedback/workspace policy. Avoid another family-local copy of this lifecycle.
+See [native budgets](task-budgets.md) for current values and their rationale.
+
+Keep runtime code, authored task definitions, concise docs and tests protecting
+lifecycle, native identity, scoring or privacy contracts in Git. Keep task review
+and publication tools in ignored `tasks/taskNN/dev/`, selection research and
+one-off configs in `.local/taskNN/`, and their tests in `.local/tests/`. Local
+skills belong under ignored `.agents/`. Tracked tests must not depend on them.

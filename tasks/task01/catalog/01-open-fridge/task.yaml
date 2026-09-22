@@ -7,6 +7,7 @@ instruction: Open the fridge door. Inspect the live environment goal for the tar
 backend_kwargs:
   realtime: false
   task_name: OpenFridge
+  max_steps: 20000
 seed: 0
 budget_mode: official
 action_abstraction: devices

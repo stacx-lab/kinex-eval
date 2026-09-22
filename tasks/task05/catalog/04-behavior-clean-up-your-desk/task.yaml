@@ -1,0 +1,18 @@
+id: behavior/clean_up_your_desk
+backend: behavior
+backend_task: behavior.clean_up_your_desk
+robot: behavior/behavior-r1pro
+instruction: 'In the child''s room, clean up the desk: put both folders and both paperback
+  books into the bookcase; put the pencil and both pens into the pencil case and leave
+  the case on the desk; take the stapler out of the bookcase and place it on the desk;
+  move the laptop from the bed onto the desk and close it.'
+backend_kwargs:
+  activity_name: clean_up_your_desk
+  scene_model: house_single_floor
+  realtime: false
+  max_steps: 110000
+  stop_on_success: true
+seed: 0
+budget_mode: practice
+action_abstraction: devices
+device_bindings: null

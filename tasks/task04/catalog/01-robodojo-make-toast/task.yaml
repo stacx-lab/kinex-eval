@@ -1,0 +1,15 @@
+id: robodojo/make_toast
+backend: robodojo
+backend_task: robodojo.make_toast
+robot: robodojo/robodojo-arx-x5
+instruction: 'Complete the benchmark task: make toast.'
+backend_kwargs:
+  task_name: make_toast
+  env_cfg_type: arx_x5
+  realtime: false
+  max_steps: 14000
+  stop_on_success: true
+seed: 0
+budget_mode: practice
+action_abstraction: devices
+device_bindings: null

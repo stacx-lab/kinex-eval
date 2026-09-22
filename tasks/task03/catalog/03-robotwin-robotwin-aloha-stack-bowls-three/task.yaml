@@ -1,0 +1,17 @@
+id: robotwin/robotwin-aloha.stack_bowls_three
+backend: robotwin
+backend_task: robotwin-aloha.stack_bowls_three
+robot: robotwin/robotwin-aloha-agilex
+instruction: stack the three bowls on top of each other
+backend_kwargs:
+  task_name: stack_bowls_three
+  embodiment: aloha_agilex
+  realtime: false
+  max_steps: 12000
+  stop_on_success: true
+  task_config: demo_clean
+  allow_seed_substitution: false
+seed: 0
+budget_mode: practice
+action_abstraction: devices
+device_bindings: null

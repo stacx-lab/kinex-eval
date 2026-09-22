@@ -120,8 +120,8 @@ def prepare_simulator(root, family, project, out=None, *, config=None):
         labels = image_labels(root, ownership)
         inputs = {"backend": benchmark.backend, "labels": labels,
                   "sources": source_identity(project, ROBOENV_INPUTS), "uv": digest(uv),
-                  "builder": source_identity(root, [f"tasks/{family_name}/simulator.py",
-                      f"tasks/{family_name}/assets.py", f"tasks/{family_name}/_template/simulator"])}
+                  "builder": source_identity(root, getattr(family, "simulator_inputs", [
+                      f"tasks/{family_name}/build.py"]))}
         value = stage(out / "builds", "simulator", inputs,
                       lambda directory: family.prepare_simulator(directory, project=project, uv=uv,
                           tag=f"{image_prefix(root, ownership)}base:{identity(inputs)[:16]}",
@@ -172,10 +172,6 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
         cache = out / "builds"
         project, kinex = companions(root, project, kinex)
         kinex_version = read_json(kinex / "package.json").get("version")
-        required_version = getattr(family, "required_kinex_version", None)
-        if required_version is not None and kinex_version != required_version:
-            raise ValueError(f"{family_name} requires Kinex {required_version}; "
-                             f"staged companion is {kinex_version}. Check third_party/kinex.")
         inputs = {
             "sdk": source_identity(project, ["pyproject.toml", "src", "README.md"]),
             "runtime": source_identity(project / "runtime", ["pyproject.toml", "src", "README.md"]),
@@ -198,7 +194,7 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
         task_inputs = {"base": read_json(base["deployment"]), "labels": labels,
                        "wheels": {key: digest(value) for key, value in wheels.items()},
                        "recipe": source_identity(root / "tasks" / family_name,
-                           ["image.py", "harness/coordinator.py", "_template/task"])}
+                           ["build.py"])}
         task = stage(cache, "task-image", task_inputs,
                      lambda directory: family.prepare_task_image(directory, deployment=base["deployment"],
                          sdk_wheel=wheels["sdk_wheel"], bench_wheel=wheels["bench_wheel"],

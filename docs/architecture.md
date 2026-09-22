@@ -6,6 +6,22 @@ RoboEnv's Harbor or Kinex integrations.
 
 ## Images and tasks
 
+All task families use `src/rlebench2/native_tasks/`: configuration and catalog
+validation, Harbor generation, image preparation, episode coordination and
+verification each have one implementation. `backends.py` declares the small
+metadata/selector/recording differences. Family folders retain their manifest,
+curated catalog, build entry point and README. Simulator control and predicates
+remain in RoboEnv; the shared layer does not create another agent or world loop.
+
+The benchmark wheel carries the coordinator, verifier and templates. Owner
+modules are root-only in the agent image. Updating shared runtime code rebuilds
+both images that consume that wheel; simulator recipe changes invalidate the
+base through explicit `simulator_inputs`. Generated packages invoke the installed
+modules rather than copying family-specific harnesses.
+Task-image deployment receipts declare the shared runtime schema. Generating
+against an older receipt fails with an instruction to rerun `rlebench prepare`;
+frozen historical tasks and images retain their original runtime.
+
 `prepare-sim` builds the simulator and exports its public catalog. `prepare`
 reuses that base, builds the task owner layer and shared agent image, then
 renders Harbor task directories under `generated/taskNN/`, separate from authored

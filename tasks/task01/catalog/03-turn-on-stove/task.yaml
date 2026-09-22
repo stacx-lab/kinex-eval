@@ -7,6 +7,7 @@ instruction: Turn on the stove burner. Inspect the live environment goal for the
 backend_kwargs:
   realtime: false
   task_name: TurnOnStove
+  max_steps: 20000
 seed: 0
 budget_mode: official
 action_abstraction: devices

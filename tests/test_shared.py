@@ -1,15 +1,21 @@
 import asyncio
 import json
 import shlex
+import sys
+from importlib import import_module
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import yaml
 
+from rlebench2.agents.instructions import DEVICE_ACCESS, SAVED_RESOURCES
 from rlebench2.agents.kinex import usage
+from rlebench2.agents.kinex_workspace import prepare as prepare_kinex
 from rlebench2.cli import main
-from rlebench2.io import write_json
+from rlebench2.io import read_json, write_json
 from rlebench2.report import summarize
+from rlebench2.workspace import prepare
 
 
 def test_kinex_usage_keeps_unavailable_cost_unknown():
@@ -66,7 +72,7 @@ def test_report_joins_episode_evidence_and_harbor_usage(tmp_path):
 
 def test_cli_discovers_task_family(capsys):
     assert main(["--repo", str(Path(__file__).resolve().parents[1]), "list"]) == 0
-    assert json.loads(capsys.readouterr().out)["families"] == ["task01", "task02"]
+    assert json.loads(capsys.readouterr().out)["families"] == ["task01", "task02", "task03", "task04", "task05"]
 
 
 @pytest.mark.parametrize("models", [None, {"providers": {"openai": {"models": [{"id": "test", "contextWindow": 1000}]}}}])
@@ -178,3 +184,148 @@ def test_deployment_requires_image_contained_runtime(tmp_path, extra):
                       "legacy_tree_required": False, "image": "sha256:" + "a" * 64, **extra})
     with pytest.raises(ValueError, match="runtime and assets in the image"):
         deployment(path, "robocasa")
+
+
+def test_real_service_episode_cycle_and_workspace_carryover(roboenv_project, tmp_path):
+    import roboenv
+
+    coordinator_module = import_module("rlebench2.native_tasks.coordinator")
+    verifier = import_module("rlebench2.native_tasks.verify")
+    fixture = roboenv_project / "tests/fixtures/native-toy"
+    task = yaml.safe_load((fixture / "task.yaml").read_text())
+    task["backend_kwargs"] = {"max_steps": 100, "stop_on_success": True}
+    episodes = []
+    for index, seed in enumerate((2, 7)):
+        path = tmp_path / f"task-{index}.yaml"
+        path.write_text(yaml.safe_dump({**task, "seed": seed}))
+        episodes.append({"yaml": str(path), "seed": seed, "max_steps": 100, "task": {"backend": "robocasa"}})
+    owner = coordinator_module.Coordinator({
+        "episodes": episodes, "catalog": str(fixture / "catalog"),
+        "runtime_root": str(tmp_path), "interpreter": sys.executable,
+        "advertise_host": "127.0.0.1", "port": 0,
+    }, tmp_path / "state")
+    try:
+        owner.start_next()
+        first_session = owner.running.record["session"]
+        workspace = tmp_path / "workspace"
+        prepare(owner.public, workspace)
+        assert (workspace / "harness.md").is_file()
+        assert not (workspace / "devices").exists()
+        assert not (workspace / ".environment.json").exists()
+        assert "controller" in (workspace / "harness.md").read_text()
+        assert not (workspace / "AGENTS.md").exists()
+        assert not (workspace / "CLAUDE.md").exists()
+        assert not (workspace / "TASK.md").exists()
+        assert not (workspace / "ENVIRONMENT.md").exists()
+        assert not (workspace / ".kinex").exists()
+        kinex_only = tmp_path / "kinex-only"
+        prepare(owner.public, kinex_only)
+        (kinex_only / "instruction.md").write_text(SAVED_RESOURCES + "\n\n" + DEVICE_ACCESS)
+        (kinex_only / "instruction.md").chmod(0o444)
+        (kinex_only / "tools/controller.py").write_text("# Learned controller\n")
+        prepare_kinex(owner.public, kinex_only)
+        assert (kinex_only / ".kinex/devices/controller/driver.py").is_file()
+        for name in ("harness.md", "devices", ".environment.json", "tools", "skills", "memos"):
+            assert not (kinex_only / name).exists()
+        prompt = (kinex_only / "instruction.md").read_text()
+        assert "harness.md" not in prompt
+        assert ".kinex/skill/" in prompt and ".kinex/tool/" in prompt
+        assert (kinex_only / ".kinex/tool/controller.py").read_text() == "# Learned controller\n"
+        assert (kinex_only / ".kinex/devices/_roboenv.py").is_file()
+        assert not list((kinex_only / ".kinex/devices").glob("*/_roboenv.py"))
+        with roboenv.connect(owner.running.endpoint) as env:
+            feedback = env.device("controller").write([0.3])["simulation"]
+            assert feedback["terminal"] and "success" not in feedback and "reason" not in feedback
+            assert "success" not in env.status()
+            assert env.stop()["success"]
+            assert "success" not in env.status()
+        assert not (workspace / "reflections").exists()
+        (workspace / "memos/controller.md").write_text("A single push worked. Reuse it.")
+        (kinex_only / ".kinex/skill/learned.md").write_text("agent-authored skill")
+        (kinex_only / ".kinex/memos/controller.md").write_text("Reuse the controller.")
+        report = owner.finish(1)
+        assert owner.finish(1) == report
+        result = verifier.validate_episode(report, spec={"seed": 2, "max_steps": 100, "task": {"backend": "robocasa"}},
+            journal=owner.private / "episode_01/evidence/journal/actions.jsonl")
+        assert result["success"] and result["steps"] == 50
+        owner.start_next()
+        assert owner.running.record["session"] != first_session
+        prepare(owner.public, workspace)
+        assert (workspace / "harness.md").is_file()
+        assert not (workspace / "devices").exists()
+        assert not (workspace / ".environment.json").exists()
+        assert not (workspace / "AGENTS.md").exists()
+        assert not (workspace / "CLAUDE.md").exists()
+        assert not (workspace / "TASK.md").exists()
+        assert not (workspace / "ENVIRONMENT.md").exists()
+        # Shared task setup runs first; the Kinex adapter then selects its own layout.
+        prepare(owner.public, kinex_only)
+        assert (kinex_only / "harness.md").is_file()
+        assert (kinex_only / "tools").is_dir()
+        prepare_kinex(owner.public, kinex_only)
+        assert not (kinex_only / "harness.md").exists()
+        assert not (kinex_only / "tools").exists()
+        assert (kinex_only / "instruction.md").read_text() == prompt
+        assert "Reuse it" in (workspace / "memos/controller.md").read_text()
+        (workspace / "memos/controller.md").write_text("Updated controller notes.")
+        prepare(owner.public, workspace)
+        assert (workspace / "memos/controller.md").read_text() == "Updated controller notes."
+        assert (kinex_only / ".kinex/skill/learned.md").read_text() == "agent-authored skill"
+        assert (kinex_only / ".kinex/memos/controller.md").read_text() == "Reuse the controller."
+        assert (kinex_only / ".kinex/tool/controller.py").is_file()
+        connection = read_json(kinex_only / ".kinex/devices/controller/connection.json")
+        assert connection["session"] == owner.running.record["session"]
+        second = owner.finish(2)
+        result = verifier.validate_episode(second, spec={"seed": 7, "max_steps": 100, "task": {"backend": "robocasa"}},
+            journal=owner.private / "episode_02/evidence/journal/actions.jsonl")
+        assert not result["success"] and result["steps"] == 0
+    finally:
+        owner.close()
+
+
+def test_kinex_resource_migration_does_not_replace_learned_files(tmp_path):
+    from rlebench2.agents.kinex_workspace import move_resources
+
+    previous, native = tmp_path / "tools", tmp_path / ".kinex/tool"
+    previous.mkdir()
+    native.mkdir(parents=True)
+    (previous / "controller.py").write_text("previous controller")
+    (native / "controller.py").write_text("native controller")
+    with pytest.raises(FileExistsError, match="already exists"):
+        move_resources(previous, native)
+    assert (previous / "controller.py").read_text() == "previous controller"
+    assert (native / "controller.py").read_text() == "native controller"
+
+
+def test_kinex_resource_migration_handles_overlay_rename(tmp_path, monkeypatch):
+    import errno
+    import os
+
+    from rlebench2.agents.kinex_workspace import move_resources
+
+    previous, native = tmp_path / "tools", tmp_path / ".kinex/tool"
+    previous.mkdir()
+    native.parent.mkdir()
+    (previous / "controller.py").write_text("retained controller")
+
+    def cross_device(*args, **kwargs):
+        raise OSError(errno.EXDEV, "Invalid cross-device link")
+
+    monkeypatch.setattr(os, "rename", cross_device)
+    move_resources(previous, native)
+    assert (native / "controller.py").read_text() == "retained controller"
+    assert not previous.exists()
+
+
+def test_default_workspace_does_not_invoke_kinex_hook(tmp_path):
+    public, workspace = tmp_path / "public", tmp_path / "workspace"
+    write_json(public / "current.json", {"directory": "episode_01"})
+    (public / "episode_01").mkdir()
+    (public / "episode_01/harness.md").write_text("Public robot facts")
+    (workspace / ".kinex").mkdir(parents=True)
+    (workspace / ".kinex/keep.md").write_text("An existing agent file")
+    prepare(public, workspace)
+    assert (workspace / "harness.md").read_text() == "Public robot facts"
+    assert (workspace / "tools").is_dir()
+    assert (workspace / ".kinex/keep.md").read_text() == "An existing agent file"
+    assert not (workspace / ".kinex/devices").exists()

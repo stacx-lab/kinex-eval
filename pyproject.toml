@@ -22,6 +22,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "rlebench2.agents" = ["Dockerfile", "*.mjs"]
+"rlebench2.native_tasks" = ["templates/*", "templates/simulator/*", "templates/robocasa/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

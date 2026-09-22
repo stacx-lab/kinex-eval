@@ -1,0 +1,113 @@
+"""Explicit budgets and initialization selectors for native device families."""
+
+import math
+import re
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+import yaml
+
+from .backends import BACKENDS
+
+
+@dataclass(frozen=True)
+class Protocol:
+    episodes: int
+    seeds: tuple[int, ...]
+    safety_timeout_sec: int
+    task_step_limits: dict[str, int] = field(default_factory=dict)
+    activity_instance_ids: tuple[int, ...] = ()
+    initial_state_indices: tuple[int, ...] = ()
+    version: str = "episodic-learning-v1"
+    previous_episode_feedback: bool = False
+    memory_retention: str = "retain"
+
+    def __post_init__(self):
+        if type(self.episodes) is not int or self.episodes < 1:
+            raise ValueError("episodes must be a positive integer")
+        selectors = [self.seeds]
+        selectors.extend(values for values in (self.activity_instance_ids, self.initial_state_indices) if values)
+        for values in selectors:
+            if (len(values) != self.episodes or len(set(values)) != self.episodes
+                    or any(type(v) is not int or v < 0 for v in values)):
+                raise ValueError("Provide one distinct nonnegative selector per episode")
+        if (type(self.safety_timeout_sec) not in (int, float)
+                or not math.isfinite(self.safety_timeout_sec) or self.safety_timeout_sec <= 0):
+            raise ValueError("safety_timeout_sec must be positive and finite")
+        if not isinstance(self.task_step_limits, dict) or any(
+            not isinstance(k, str) or type(v) is not int or v <= 0
+            for k, v in self.task_step_limits.items()
+        ):
+            raise ValueError("task_step_limits must map native task IDs to positive frame counts")
+        if self.version not in {"episodic-learning-v1", "episodic-learning-v2"}:
+            raise ValueError("Unknown learning protocol version")
+        if type(self.previous_episode_feedback) is not bool or self.memory_retention not in {"retain", "reset"}:
+            raise ValueError("Invalid episode feedback or memory retention policy")
+        if self.version == "episodic-learning-v1" and (
+                self.previous_episode_feedback or self.memory_retention != "retain"):
+            raise ValueError("Feedback and memory reset require episodic-learning-v2")
+
+
+@dataclass(frozen=True)
+class Benchmark:
+    name: str
+    version: str
+    backend: str
+    selection: str | list[str]
+    protocol: Protocol
+    environment: dict
+
+    @classmethod
+    def load(cls, path, backend=None):
+        data = yaml.safe_load(Path(path).read_text())
+        if not isinstance(data, dict) or set(data) != {
+            "name", "version", "backend", "selection", "protocol", "environment"
+        }:
+            raise ValueError("Invalid benchmark fields")
+        backend = backend or data["backend"]
+        if (not re.fullmatch(r"[a-z][a-z0-9-]*", data["name"])
+                or data["backend"] != backend or backend not in BACKENDS):
+            raise ValueError("Invalid benchmark name or backend")
+        raw = dict(data["protocol"])
+        for name in ("seeds", "activity_instance_ids", "initial_state_indices"):
+            raw[name] = tuple(raw.get(name, ()))
+        data["protocol"] = Protocol(**raw)
+        for name in ("activity_instance_ids", "initial_state_indices"):
+            if bool(raw[name]) != (BACKENDS[backend].selector == name):
+                raise ValueError(f"Backend {backend} requires its explicit initialization selector: {name}")
+        if backend == "libero" and data["protocol"].version == "episodic-learning-v2" and data["version"] == "0.2.0":
+            raise ValueError("The new learning protocol requires a new benchmark version")
+        env = data["environment"]
+        if (not isinstance(env, dict) or set(env) != {"realtime", "max_steps", "stop_on_success"}
+                or env["realtime"] is not False or env["stop_on_success"] is not True):
+            raise ValueError("Use synchronous bounded episodes with native stop-on-success")
+        for limit in (env["max_steps"], *data["protocol"].task_step_limits.values()):
+            if limit is None and backend == "libero":
+                continue
+            if type(limit) is not int or limit <= (5 if backend == "libero" else 0):
+                raise ValueError("Native step limit must exceed the backend's initialization frames")
+        selection = data["selection"]
+        if selection != "all" and (not isinstance(selection, list) or not selection
+                                   or any(not isinstance(v, str) for v in selection)):
+            raise ValueError("selection must be all or a nonempty task ID list")
+        return cls(**data)
+
+    def as_dict(self):
+        value = asdict(self)
+        for key in ("seeds", "activity_instance_ids", "initial_state_indices"):
+            value["protocol"][key] = list(value["protocol"][key])
+        for key in ("activity_instance_ids", "initial_state_indices", "task_step_limits"):
+            if not value["protocol"][key]:
+                value["protocol"].pop(key)
+        if self.protocol.version == "episodic-learning-v1":
+            for key in ("version", "previous_episode_feedback", "memory_retention"):
+                value["protocol"].pop(key)
+        return value
+
+    def episode(self, task, index):
+        kwargs = {**task["backend_kwargs"], **self.environment}
+        kwargs["max_steps"] = self.protocol.task_step_limits.get(task["id"], kwargs["max_steps"])
+        backend = BACKENDS[self.backend]
+        if backend.selector:
+            kwargs[backend.task_selector] = getattr(self.protocol, backend.selector)[index]
+        return {**task, "seed": self.protocol.seeds[index], "backend_kwargs": kwargs}

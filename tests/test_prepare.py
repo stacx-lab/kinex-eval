@@ -45,7 +45,8 @@ def pipeline(tmp_path, monkeypatch, family):
             destination = Path(argv[argv.index("--outdir") + 1])
             config = source / "pyproject.toml"
             (destination / f"{name}-0.1.0-py3-none-any.whl").write_text(
-                name + (config.read_text() if config.exists() else ""))
+                name + (config.read_text() if config.exists() else "")
+                + str(preparation.source_identity(source, ["src"])))
     def simulator(directory, **kwargs):
         calls.append(["build-simulator"])
         assert kwargs["project"] == root / "third_party/RoboEnv"
@@ -307,7 +308,7 @@ def test_populated_companion_symlinks_skip_staging_and_track_local_edits(pipelin
 def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch, family):
     from importlib import import_module
 
-    simulator = import_module(family.__package__ + ".simulator")
+    simulator = import_module("rlebench2.native_tasks.images")
     project = tmp_path / "RoboEnv"
     project.mkdir()
     (project / "upstreams.lock.json").write_text("{}")
@@ -342,7 +343,7 @@ def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch,
     monkeypatch.setattr(simulator, "prepare_assets", lambda _: (assets, receipts))
     monkeypatch.setattr(simulator, "command", command)
     monkeypatch.setattr(simulator.subprocess, "check_output", create)
-    value = simulator.prepare_simulator(output, project=project, uv=uv, tag="fixture")
+    value = simulator.prepare_simulator(output, backend="robocasa", project=project, uv=uv, tag="fixture")
     build = next(call for call in calls if call[1] == "build")
     assert build[build.index("--build-context") + 1] == f"robocasa-assets={assets}"
     assert (output / "context/asset-receipts/fixtures.json").is_file()
@@ -363,7 +364,7 @@ def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch,
     other = tmp_path / "failed"
     other.mkdir()
     with pytest.raises(RuntimeError, match="export failed"):
-        simulator.prepare_simulator(other, project=project, uv=uv, tag="fixture")
+        simulator.prepare_simulator(other, backend="robocasa", project=project, uv=uv, tag="fixture")
     assert calls[-1] == ["docker", "rm", "container"]
     assert not (other / "deployment.json").exists()
 
@@ -375,7 +376,7 @@ def test_image_metadata_exports_only_public_robocasa_catalog(
     import runpy
     import shutil
 
-    script = Path(family.__file__).parent / "_template/simulator/export.py"
+    script = Path(__file__).resolve().parents[1] / "src/rlebench2/native_tasks/templates/simulator/export.py"
     export_metadata = runpy.run_path(str(script))["export_metadata"]
     project = tmp_path / "source"
     shutil.copytree(roboenv_project / "catalog/robots/robocasa",
@@ -395,10 +396,10 @@ def test_image_metadata_exports_only_public_robocasa_catalog(
     output = tmp_path / "export"
     if not verified:
         with pytest.raises(RuntimeError, match="asset preparation"):
-            export_metadata(project, output, preparation)
+            export_metadata(project, output, preparation, backend="robocasa")
         assert not output.exists()
         return
-    export_metadata(project, output, preparation)
+    export_metadata(project, output, preparation, backend="robocasa")
     assert {p.name for p in (output / "catalog").iterdir()} == {"robots"}
     assert {p.name for p in (output / "catalog/robots").iterdir()} == {"robocasa"}
     assert len(list((output / "source/tasks").rglob("task.yaml"))) == 5
@@ -525,15 +526,15 @@ def test_missing_simulator_image_requires_explicit_rebuild(pipeline, monkeypatch
     assert ["build-task"] not in pipeline.calls
 
 
-def test_coordinator_changes_rebuild_only_task_layer(pipeline):
+def test_shared_owner_changes_rebuild_both_consuming_images_but_not_simulator(pipeline):
     run_pipeline(pipeline)
-    coordinator = pipeline.root / "tasks/task01/harness/coordinator.py"
-    coordinator.parent.mkdir()
+    coordinator = pipeline.root / "src/rlebench2/native_tasks/coordinator.py"
+    coordinator.parent.mkdir(parents=True)
     coordinator.write_text("# updated coordinator")
     pipeline.calls.clear()
     run_pipeline(pipeline)
     assert ["build-task"] in pipeline.calls
-    assert ["build-agent"] not in pipeline.calls
+    assert ["build-agent"] in pipeline.calls
     assert ["build-simulator"] not in pipeline.calls
 
 
@@ -551,7 +552,7 @@ def test_simulator_cleanup_preserves_task_outputs(pipeline, monkeypatch):
 def test_task_image_uses_named_base_and_installs_only_small_task_inputs(tmp_path, family, monkeypatch):
     from importlib import import_module
 
-    image = import_module(family.__package__ + ".image")
+    image = import_module("rlebench2.native_tasks.images")
     deployment = tmp_path / "base.json"
     write_json(deployment, {"image": "sha256:base", "mounts": [], "backend": "robocasa"})
     sdk, bench = tmp_path / "sdk.whl", tmp_path / "bench.whl"
@@ -569,7 +570,9 @@ def test_task_image_uses_named_base_and_installs_only_small_task_inputs(tmp_path
     value = image.prepare_task_image(output, deployment=deployment, sdk_wheel=sdk, bench_wheel=bench)
     assert "SIM_IMAGE=simulator:fixed" in calls[0]
     assert read_json(value["deployment"])["image"] == "sha256:task"
-    assert (output / "harness/coordinator.py").is_file()
+    assert read_json(value["deployment"])["benchmark_runtime"] == "rlebench/native-tasks/1"
+    assert "benchmark-wheels" in (output / "Dockerfile").read_text()
+    assert not (output / "harness").exists()
     assert not (output / "harness/verify.py").exists()
     assert not (output / "RoboEnv").exists()
     assert not (output / "assets").exists()
@@ -592,17 +595,72 @@ def test_invalid_simulator_receipt_fails_before_task_outputs(pipeline):
     assert ["build-task"] not in p.calls
 
 
-def test_required_kinex_version_checks_effective_staged_companion(pipeline):
+def test_preparation_records_effective_staged_kinex_version(pipeline):
     p = pipeline
-    p.family.required_kinex_version = "0.4.0"
-    write_json(p.kinex / "package.json", {"version": "0.3.0"})
-    with pytest.raises(ValueError, match="requires Kinex 0.4.0"):
-        run_pipeline(p)
-    assert ["build-task"] not in p.calls and ["build-agent"] not in p.calls
+    write_json(p.kinex / "package.json", {"version": "0.6.0"})
+    assert run_pipeline(p)["kinex_version"] == "0.6.0"
     # A changed --kinex argument does not replace a populated companion snapshot.
-    write_json(p.kinex / "package.json", {"version": "0.4.0"})
-    with pytest.raises(ValueError, match="staged companion is 0.3.0"):
-        run_pipeline(p)
-    write_json(p.root / "third_party/kinex/package.json", {"version": "0.4.0"})
+    write_json(p.kinex / "package.json", {"version": "0.6.1"})
+    assert run_pipeline(p)["kinex_version"] == "0.6.0"
+    p.calls.clear()
+    write_json(p.root / "third_party/kinex/package.json", {"version": "0.6.1"})
     value = run_pipeline(p)
-    assert value["kinex_version"] == "0.4.0" and value["ready"]
+    assert value["kinex_version"] == "0.6.1" and value["ready"]
+    assert ["build-agent"] in p.calls
+
+
+def test_shared_simulator_recipe_changes_invalidate_cached_image(pipeline):
+    p = pipeline
+    recipe = p.root / "src/shared-image.py"
+    recipe.parent.mkdir()
+    recipe.write_text("recipe = 1\n")
+    p.family.simulator_inputs = ["src/shared-image.py"]
+    preparation.prepare_simulator(p.root, p.family, p.project)
+    preparation.prepare_simulator(p.root, p.family, p.project)
+    assert p.calls.count(["build-simulator"]) == 1
+    recipe.write_text("recipe = 2\n")
+    preparation.prepare_simulator(p.root, p.family, p.project)
+    assert p.calls.count(["build-simulator"]) == 2
+
+
+@pytest.mark.parametrize("verified", [False, True])
+def test_image_export_requires_verified_assets(tmp_path, monkeypatch, verified):
+    import runpy
+
+    export = runpy.run_path(str(Path(__file__).resolve().parents[1] / "src/rlebench2/native_tasks/templates/simulator/export.py"))[
+        "export_metadata"]
+    project = tmp_path / "project"
+    (project / "catalog/robots/libero/fixture").mkdir(parents=True)
+    (project / "catalog/robots/libero/fixture/workspace.yaml").write_text("public facts")
+    (project / "catalog/tasks").mkdir()
+    (project / "catalog/tasks/private.txt").write_text("must not be copied")
+    preparation = tmp_path / "preparation.json"
+    write_json(preparation, {"installed": True})
+    if verified:
+        import hashlib
+
+        files = {}
+        for index in range(260):
+            path = project / "assets" / str(index)
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(str(index))
+            files[str(path.relative_to(project))] = hashlib.sha256(path.read_bytes()).hexdigest()
+        write_json(project / ".cache/roboenv/libero-assets.json", {
+            "schema": "roboenv/libero-assets/1", "tasks": 130, "files": files})
+
+    def discover(root, out, *, backends):
+        assert root == project and backends == ("libero",)
+        (out / "tasks").mkdir(parents=True)
+        write_json(out / "inventory.json", {"source_revisions": {"LIBERO": "fixture"}})
+
+    monkeypatch.setitem(export.__globals__, "discover", discover)
+    output = tmp_path / "export"
+    if not verified:
+        with pytest.raises(RuntimeError, match="asset preparation"):
+            export(project, output, preparation, backend="libero")
+        assert not output.exists()
+    else:
+        export(project, output, preparation, backend="libero")
+        assert (output / "catalog/robots/libero/fixture/workspace.yaml").is_file()
+        assert not (output / "catalog/tasks").exists()
+        assert read_json(output / "preparation.json")["environment_assets_verified"]
