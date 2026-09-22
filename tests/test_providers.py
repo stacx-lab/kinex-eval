@@ -20,6 +20,8 @@ def test_claude_compatible_endpoints(endpoint):
     assert result.agent == "claude-code" and result.model == "model"
     assert result.env[target] == "${" + keys[0] + "}"
     assert result.env["ANTHROPIC_BASE_URL"] == url
+    assert "reasoning_effort" not in result.kwargs
+    assert "CLAUDE_CODE_MAX_CONTEXT_TOKENS" not in result.env
     assert "CLAUDE_CODE_OAUTH_TOKEN" in result.unsets
     assert target not in result.unsets
     assert "private-key" not in repr(result)
@@ -290,3 +292,18 @@ def test_codex_auth_selector_does_not_corrupt_harbor_reports(tasks, tmp_path, mo
     report.write_text(original)
     Trial._scrub_jobs_dir(trial)
     assert report.read_text() == original
+
+
+@pytest.mark.parametrize("endpoint", COMPAT)
+def test_compatible_claude_effort_and_context_are_explicit_run_options(tasks, tmp_path, monkeypatch, endpoint):
+    _, keys, _ = COMPAT[endpoint]
+    monkeypatch.setenv(keys[0], "offline")
+    configuration = tmp_path / "agent.json"
+    configuration.write_text(json.dumps({"reasoning_effort": "low",
+                                        "extra_env": {"CLAUDE_CODE_MAX_CONTEXT_TOKENS": "64000"}}))
+    config, _, _ = runner.job_config(tasks, **options(tmp_path, agent="cc", model="vendor/model",
+        endpoint=endpoint, agent_config=configuration, reasoning_effort="medium"))
+    agent = config["agents"][0]
+    assert agent["kwargs"]["reasoning_effort"] == "medium"
+    assert agent["kwargs"]["extra_env"]["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] == "64000"
+    assert "CLAUDE_CODE_MAX_CONTEXT_TOKENS" not in agent["env"]

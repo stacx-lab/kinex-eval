@@ -52,11 +52,14 @@ def test_subscription_refresh_survives_episode_and_failure(tmp_path, monkeypatch
                 auth_paths.append(local)
 
         async def download_file(self, remote, local):
+            if local.name == "provider-requests.jsonl":
+                local.write_text("")
+                return
             write_json(local, remote_files[remote] if remote.endswith("/auth.json") else {"messages": []})
 
         async def exec(self, command, **kwargs):
             calls.append((command, kwargs))
-            if command.startswith("kinex run "):
+            if command.startswith("node "):
                 env = kwargs["env"]
                 assert not env["OPENAI_API_KEY"] and not env["OPENAI_BASE_URL"]
                 assert "KINEX_AUTH_JSON_PATH" not in env
@@ -80,7 +83,7 @@ def test_subscription_refresh_survives_episode_and_failure(tmp_path, monkeypatch
     assert source.stat().st_mtime_ns == original_stat.st_mtime_ns
     assert source.stat().st_mode == original_stat.st_mode
     assert all(not path.exists() for path in auth_paths)
-    runs = [kwargs["env"]["KINEX_DATA_DIR"] for cmd, kwargs in calls if cmd.startswith("kinex run ")]
+    runs = [kwargs["env"]["KINEX_DATA_DIR"] for cmd, kwargs in calls if cmd.startswith("node ")]
     assert len(set(runs)) == 2
     assert [kwargs["env"]["KINEX_DATA_DIR"] for cmd, kwargs in calls
             if "-m rlebench2.agents.kinex_trace " in cmd] == runs

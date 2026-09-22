@@ -1,4 +1,4 @@
-"""Exercise the Harbor adapter against Kinex's real CLI with an offline provider."""
+"""Exercise the Harbor adapter against Kinex's real application with an offline provider."""
 
 import asyncio
 import json
@@ -18,7 +18,7 @@ from rlebench2.agents.kinex_instructions import adapt_instruction
 
 
 def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp_path, request):
-    kinex = Path(__file__).resolve().parents[1] / "third_party/kinex"
+    kinex = Path(os.environ.get("RLEBENCH_TEST_KINEX", Path(__file__).resolve().parents[1] / "third_party/kinex"))
     node = shutil.which("node")
     if not node or not (kinex / "dist/cli.js").is_file():
         pytest.skip("requires Node and a built Kinex companion (npm ci && npm run build)")
@@ -34,6 +34,12 @@ def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp
         def do_POST(self):
             request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             requests.append(request)
+            if getattr(server, "fail", False):
+                self.send_response(400)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"error":{"message":"offline provider failure","type":"invalid_request_error"}}')
+                return
             step = (len(requests) - 1) % 102
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -50,9 +56,9 @@ def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp
             rows = [{**base, "choices": [{"index": 0, "delta": delta, "finish_reason": None}]},
                     {**base, "choices": [{"index": 0, "delta": {}, "finish_reason": finish}]},
                     {**base, "choices": [], "usage": {
-                        "prompt_tokens": 4 if step == 101 else 0,
-                        "completion_tokens": 3 if step == 101 else 0,
-                        "prompt_tokens_details": {"cached_tokens": 1 if step == 101 else 0}}}]
+                        "prompt_tokens": 4, "completion_tokens": 3,
+                        "prompt_tokens_details": {"cached_tokens": 1},
+                        "completion_tokens_details": {"reasoning_tokens": 2}}}]
             self.wfile.write(("".join("data: " + json.dumps(row) + "\n\n" for row in rows)
                               + "data: [DONE]\n\n").encode())
 
@@ -74,11 +80,11 @@ def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp
         async def exec(self, command, *, cwd=None, env=None, timeout_sec=30):
             calls.append((command, env))
             if command == "/opt/agent-python/bin/python -m rlebench2.agents.kinex_workspace":
-                # Workspace projection has separate tests; this fixture exercises CLI transport.
+                # Workspace projection has separate tests; this exercises the native application.
                 return SimpleNamespace(return_code=0)
             variables = {**os.environ, **(env or {})}
             variables["PATH"] = os.pathsep.join((str(kinex / "bin"), str(Path(node).parent), os.environ["PATH"]))
-            command = command.replace("kinex run ", f"{node} {kinex / 'bin/kinex.mjs'} run ", 1)
+            command = command.replace("/opt/kinex", str(kinex))
             command = command.replace("/opt/agent-python/bin/python", sys.executable)
             variables["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
             result = subprocess.run(command, shell=True, cwd=workspace, env=variables,
@@ -107,22 +113,35 @@ def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp
                  if message["role"] == "user" and not message.get("context")]
         assert len(users) == 1
         assert users[0]["parts"][0]["text"] == adapt_instruction(instruction).rstrip("\n")
-        assert context.n_input_tokens == 4 and context.n_output_tokens == 3
+        assert context.n_input_tokens == 408 and context.n_output_tokens == 306
         assert len([m for m in trace["messages"] if m["role"] == "assistant"]) == 102
         assert context.metadata["max_steps"] is None
         assert context.metadata["model_recording"] is False
         assert context.metadata["compaction"] == "native"
         assert context.metadata["service_tier"] == agent.service_tier
-        assert context.n_cache_tokens == 1
+        assert context.n_cache_tokens == 102
+        assert context.metadata["token_usage"]["reasoning_output_tokens"] == 204
+        assert context.metadata["token_usage"]["cache_write_input_tokens"] is None
+        assert context.metadata["usage_source"] == "Pi normalized session usage"
         assert (agent.logs_dir / "session.jsonl").is_file()
+        audit = [json.loads(line) for line in (agent.logs_dir / "provider-requests.jsonl").read_text().splitlines()]
+        assert sum(row["event"] == "response.completed" for row in audit) == 102
     assert len(sessions) == 2
     assert not marker.exists()
     assert all("--enable-recording" not in command and "--record " not in command
                and "KINEX_OPENAI_SERVICE_TIER" not in env for command, env in calls
-               if command.startswith("kinex run "))
+               if command.startswith("node "))
     assert all(not Path(env["KINEX_DATA_DIR"]).exists() for command, env in calls
-               if command.startswith("kinex run "))
+               if command.startswith("node "))
     assert len(requests) == 204
     assert all(row["model"] == "offline-model" and row["reasoning_effort"] == "high" for row in requests)
     assert {row["service_tier"] for row in requests[:102]} == {"default"}
     assert {row["service_tier"] for row in requests[102:]} == {"priority"}
+    server.fail = True
+    with pytest.raises(RuntimeError, match="Kinex exited"):
+        asyncio.run(agent.run("Offline failure", Environment(), SimpleNamespace()))
+    trace = json.loads((agent.logs_dir / "trace.json").read_text())
+    assert any(message.get("stopReason") == "error" for message in trace["messages"])
+    assert json.loads((agent.logs_dir / "session-export.json").read_text())["complete"]
+    audit = [json.loads(line) for line in (agent.logs_dir / "provider-requests.jsonl").read_text().splitlines()]
+    assert any(row["event"] == "response.failed" for row in audit)

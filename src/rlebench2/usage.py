@@ -27,7 +27,7 @@ def aggregate(records, source):
                   "reasoning_reported_output_tokens"):
         known = [r[field] for r in records if r.get(field) is not None]
         result[field] = sum(known) if known else None
-    for field in ("cache_write_input_tokens", "reasoning_output_tokens"):
+    for field in ("input_tokens", "output_tokens", "cache_write_input_tokens", "reasoning_output_tokens"):
         known = [r[field] for r in records if r.get(field) is not None]
         result["known_" + field] = sum(known) if known else None
     if result["cache_reported_input_tokens"] != result["input_tokens"]:
@@ -60,14 +60,17 @@ def native_usage(trace):
             ("reasoningReportedOutputTokens", "reasoning_reported_output_tokens"))}
         # Historical individual messages predate coverage fields. A present numeric
         # subset then reports the message's whole usage; absence remains unknown.
-        for coverage, subset, base in (
-            ("cache_reported_input_tokens", "cached_input_tokens", "input_tokens"),
-            ("cache_write_reported_input_tokens", "cache_write_input_tokens", "input_tokens"),
-            ("reasoning_reported_output_tokens", "reasoning_output_tokens", "output_tokens")):
-            if record[coverage] is None and record[subset] is not None:
+        for source, coverage, subset, base in (
+            ("cacheReportedInputTokens", "cache_reported_input_tokens", "cached_input_tokens", "input_tokens"),
+            ("cacheWriteReportedInputTokens", "cache_write_reported_input_tokens", "cache_write_input_tokens", "input_tokens"),
+            ("reasoningReportedOutputTokens", "reasoning_reported_output_tokens", "reasoning_output_tokens", "output_tokens")):
+            if source not in usage and record[subset] is not None:
                 record[coverage] = record[base]
         records.append(record)
     result = aggregate(records, "Kinex native trace")
+    if trace.get("usage_source") == "pi-normalized":
+        result.update(source="Pi normalized session usage", usage_source="pi-normalized",
+                      cache_coverage="positive-values-only", reasoning_coverage="positive-values-only")
     # Native messages can combine retries. They do not identify provider responses.
     result["usage_message_count"] = result.pop("response_count")
     result["response_count"] = None
@@ -75,7 +78,7 @@ def native_usage(trace):
 
 
 def provider_usage(events):
-    records, seen = [], {}
+    records, seen, sources = [], {}, set()
     for event in events:
         if event.get("event") not in {"response.completed", "response.incomplete", "response.failed"}:
             continue
@@ -83,6 +86,7 @@ def provider_usage(events):
         usage = response.get("usage")
         if not isinstance(usage, dict):
             continue
+        sources.add(event.get("usage_source"))
         identifier = response.get("id")
         if identifier:
             if identifier in seen:
@@ -102,6 +106,11 @@ def provider_usage(events):
                         "cache_reported_input_tokens": input_tokens if cached is not None else None,
                         "reasoning_reported_output_tokens": output_tokens if reasoning is not None else None})
     result = aggregate(records, "Provider terminal response usage")
+    if sources == {"pi-normalized"}:
+        result.update(source="Pi normalized terminal message usage", usage_source="pi-normalized",
+                      cache_coverage="positive-values-only", reasoning_coverage="positive-values-only")
+        result["usage_message_count"] = result["response_count"]
+        result["response_count"] = None
     result["response_ids_complete"] = len(seen) == len(records)
     return result
 
@@ -134,13 +143,19 @@ def codex_usage(rows):
 
 def load_usage(directory):
     directory = Path(directory)
+    trace = directory / "trace.json"
     audit = directory / "provider-requests.jsonl"
     if audit.is_file():
         rows = [json.loads(line) for line in audit.read_text().splitlines() if line.strip()]
         result = provider_usage(rows)
+        # Pi hooks expose normalized messages, not raw terminal usage, and can
+        # omit SDK-internal compaction messages. The native session covers those.
+        if result.get("usage_source") == "pi-normalized" and trace.is_file():
+            return native_usage(json.loads(trace.read_text()))
+        if result.get("usage_message_count"):
+            return result
         if result["response_count"]:
             return result
-    trace = directory / "trace.json"
     if trace.is_file():
         return native_usage(json.loads(trace.read_text()))
     rows = [json.loads(line) for path in sorted((directory / "sessions").rglob("*.jsonl"))

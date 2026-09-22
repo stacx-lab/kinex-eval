@@ -44,16 +44,28 @@ def trace(rows):
         if usage := native.get("usage"):
             # Pi input excludes cache reads/writes; RLE input is the inclusive total.
             total = usage["input"] + usage["cacheRead"] + usage["cacheWrite"]
-            message["usage"] = {"inputTokens": total, "outputTokens": usage["output"],
-                                "cachedInputTokens": usage["cacheRead"],
-                                "cacheWriteInputTokens": usage["cacheWrite"],
-                                "cacheReportedInputTokens": total,
-                                "cacheWriteReportedInputTokens": total}
+            measured = total > 0 or usage["output"] > 0
+            projected = {"inputTokens": total if measured else None,
+                         "outputTokens": usage["output"] if measured else None}
+            # Pi defaults absent token breakdowns to zero. Only positive values
+            # establish coverage; the original normalized values remain in session.jsonl.
+            for source, subset, coverage, denominator in (
+                ("cacheRead", "cachedInputTokens", "cacheReportedInputTokens", projected["inputTokens"]),
+                ("cacheWrite", "cacheWriteInputTokens", "cacheWriteReportedInputTokens", projected["inputTokens"]),
+                ("reasoning", "reasoningOutputTokens", "reasoningReportedOutputTokens", projected["outputTokens"]),
+            ):
+                value = usage.get(source)
+                known = type(value) is int and value > 0
+                projected[subset] = value if known else None
+                projected[coverage] = denominator if known else None
+            message["usage"] = projected
         for key in ("provider", "model", "stopReason", "errorMessage"):
             if key in native:
                 message[key] = native[key]
         messages.append(message)
     return {"schema": "rlebench/kinex-trace/1", "source": "Pi native session",
+            "usage_source": "pi-normalized", "cache_coverage": "positive-values-only",
+            "reasoning_coverage": "positive-values-only",
             "info": header, "messages": messages}
 
 
@@ -63,6 +75,11 @@ def collect(data, output):
         raise ValueError(f"Expected one fresh Kinex session, found {len(sessions)}")
     output = Path(output)
     shutil.copy2(sessions[0], output / "session.jsonl")
+    audit = Path(data) / "provider-requests.jsonl"
+    if audit.is_file():
+        shutil.copy2(audit, output / "provider-requests.jsonl")
+    else:
+        (output / "provider-requests.jsonl").write_text("")
     rows = [json.loads(line) for line in sessions[0].read_text().splitlines() if line.strip()]
     (output / "trace.json").write_text(json.dumps(trace(rows), ensure_ascii=False) + "\n")
 

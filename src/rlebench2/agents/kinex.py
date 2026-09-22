@@ -5,17 +5,21 @@ import copy
 import json
 import shlex
 import uuid
+from pathlib import Path
 
 from harbor.agents.base import BaseAgent
 
-from rlebench2.usage import native_usage
+from rlebench2.usage import load_usage, native_usage
 
 from .kinex_auth import subscription_auth
 from .kinex_instructions import adapt_instruction
 
 
 def usage(trace):
-    values = native_usage(trace)
+    return _harbor_usage(native_usage(trace))
+
+
+def _harbor_usage(values):
     result = {"n_input_tokens": values["input_tokens"],
               "n_output_tokens": values["output_tokens"], "cost_usd": None}
     if values["cached_input_tokens"] is not None:
@@ -30,6 +34,7 @@ class KinexAgent(BaseAgent):
         if not model_name:
             raise ValueError("Kinex requires an explicit model")
         self.identity = None
+        self.installation = {}
         if effort is not None and reasoning_effort is not None and effort != reasoning_effort:
             raise ValueError("effort and reasoning_effort must agree")
         if max_steps is not None:
@@ -58,7 +63,8 @@ class KinexAgent(BaseAgent):
         result = await environment.exec(f"cat {self.runtime}/installation.json", timeout_sec=30)
         if result.return_code:
             raise RuntimeError("Kinex is not installed in the development image; rerun rlebench prepare")
-        self.identity = json.loads(result.stdout)["identity"]
+        self.installation = json.loads(result.stdout)
+        self.identity = self.installation["identity"]
         await self._setup_workspace(environment)
 
     async def _setup_workspace(self, environment):
@@ -81,11 +87,10 @@ class KinexAgent(BaseAgent):
         local.write_text(adapt_instruction(instruction))
         remote = f"/tmp/kinex-{run_id}.txt"
         await environment.upload_file(local, remote)
-        command = ["kinex", "run", "--auto", "--model", self.model_name]
-        if self.effort is not None:
-            command += ["--effort", self.effort]
-        if self.service_tier:
-            command += ["--service-tier", "priority" if self.service_tier == "fast" else self.service_tier]
+        launcher = f"/tmp/kinex-{run_id}.mjs"
+        remote_config = f"/tmp/kinex-{run_id}.json"
+        await environment.upload_file(Path(__file__).with_name("kinex_run.mjs"), launcher)
+        command = ["node", launcher, self.runtime, remote_config, remote]
         key = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY",
                "moonshotai": "MOONSHOT_API_KEY", "moonshotai-cn": "MOONSHOT_API_KEY"}.get(
                    self.model_name.split("/", 1)[0])
@@ -98,6 +103,7 @@ class KinexAgent(BaseAgent):
         variables = {**credentials, **self._extra_env,
                      "KINEX_CONFIG_DIR": f"/tmp/kinex-{run_id}/config",
                      "KINEX_DATA_DIR": f"/tmp/kinex-{run_id}/data",
+                     "RLEBENCH_PROVIDER_AUDIT": f"/tmp/kinex-{run_id}/data/provider-requests.jsonl",
                      "PATH": "/opt/kinex/bin:/opt/agent-python/bin:/usr/local/bin:/usr/bin:/bin",
                      "UV_PYTHON_DOWNLOADS": "never",
                      "UV_PYTHON": "/opt/agent-python/bin/python",
@@ -112,10 +118,13 @@ class KinexAgent(BaseAgent):
                             "service_tier": tier, "max_steps": None,
                             "model_recording": False, "compaction": "native"}
         (self.logs_dir / "effective-model.json").write_text(json.dumps({
+            "kinex_identity": self.identity, "kinex_version": self.installation.get("version"),
+            "kinex_source": self.installation.get("source"),
             "model": self.model_name, "effort": self.effort, "service_tier": tier,
             "fresh_session": True, "max_steps": None,
             "model_recording": False, "compaction": "native",
         }, indent=2))
+        await environment.upload_file(self.logs_dir / "effective-model.json", remote_config)
         try:
             provider = self.model_name.split("/", 1)[0]
             models = copy.deepcopy(self.models or {"providers": {}})
@@ -148,7 +157,7 @@ class KinexAgent(BaseAgent):
                         raise RuntimeError("Cannot protect Kinex credentials file")
                 try:
                     result = await environment.exec(
-                        f'{shlex.join(command)} -- "$(cat {shlex.quote(remote)})" '
+                        f'{shlex.join(command)} '
                         f"> {shlex.quote(output + '/kinex.log')} 2>&1",
                         cwd="/workspace", env=variables,
                     )
@@ -171,14 +180,19 @@ class KinexAgent(BaseAgent):
                     raise RuntimeError("Kinex trace export failed; inspect kinex.log")
                 await environment.download_file(output + "/session.jsonl", self.logs_dir / "session.jsonl")
                 await environment.download_file(output + "/trace.json", self.logs_dir / "trace.json")
-                trace = json.loads((self.logs_dir / "trace.json").read_text())
-                context.metadata["token_usage"] = native_usage(trace)
-                for key, value in usage(trace).items():
+                await environment.download_file(output + "/provider-requests.jsonl",
+                                                self.logs_dir / "provider-requests.jsonl")
+                values = load_usage(self.logs_dir)
+                context.metadata["token_usage"] = values
+                context.metadata["usage_source"] = values["source"]
+                for key, value in _harbor_usage(values).items():
                     setattr(context, key, value)
-                receipt = {"complete": True, "trace": "trace.json", "native": "session.jsonl"}
+                receipt = {"complete": True, "trace": "trace.json", "native": "session.jsonl",
+                           "provider_audit": "provider-requests.jsonl"}
             (self.logs_dir / "session-export.json").write_text(json.dumps(receipt))
             if receipt["complete"]:
                 with contextlib.suppress(Exception):
-                    await environment.exec(f"rm -rf /tmp/kinex-{run_id} {remote}", timeout_sec=10)
+                    await environment.exec(
+                        f"rm -rf /tmp/kinex-{run_id} {remote} {launcher} {remote_config}", timeout_sec=10)
         if not receipt["complete"]:
             raise RuntimeError("Kinex session collection failed; temporary session data was retained")

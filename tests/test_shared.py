@@ -87,8 +87,7 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
         async def upload_file(self, source, destination):
             if source.name == "models.json":
                 self.models.append((destination, json.loads(source.read_text())))
-            else:
-                assert source.name == "instruction.txt"
+            elif source.name == "instruction.txt":
                 self.configs.append(destination)
                 self.instructions.append(source.read_text())
 
@@ -97,6 +96,9 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
             return SimpleNamespace(return_code=0, stdout='{"identity": "fixture"}')
 
         async def download_file(self, _, destination):
+            if destination.name == "provider-requests.jsonl":
+                destination.write_text("")
+                return
             write_json(destination, {"messages": [{"usage": {"inputTokens": 5, "outputTokens": 2}}]})
 
     env = Environment()
@@ -106,11 +108,11 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
     for _ in range(2):
         asyncio.run(agent.run("Follow instruction.md\n" + SAVED_RESOURCES + "\n" + DEVICE_ACCESS,
                               env, context))
-    commands = [command for command, _ in env.calls if command.startswith("kinex run ")]
-    runs = [options for command, options in env.calls if command.startswith("kinex run ")]
+    commands = [command for command, _ in env.calls if command.startswith("node ")]
+    runs = [options for command, options in env.calls if command.startswith("node ")]
     assert len(runs) == 2
-    assert all(shlex.split(command)[:8] == ["kinex", "run", "--auto", "--model", "openai/test",
-                                          "--effort", "high", "--"] for command in commands)
+    assert all(shlex.split(command)[0] == "node" and shlex.split(command)[2] == "/opt/kinex"
+               for command in commands)
     assert agent.version() == "fixture"
     assert context.metadata["kinex_identity"] == "fixture"
     assert all("device-support" not in options["env"]["PYTHONPATH"] for options in runs)

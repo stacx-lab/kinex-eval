@@ -1,10 +1,12 @@
 """Accounting and reporting distinguish unknown measurements and interruptions."""
 
+import json
+
 from rlebench2.activity import trace_activity
 from rlebench2.agents.kinex import usage
 from rlebench2.io import write_json
 from rlebench2.report import summarize
-from rlebench2.usage import codex_usage, native_usage, provider_usage
+from rlebench2.usage import codex_usage, load_usage, native_usage, provider_usage
 
 
 def test_usage_preserves_unknown_cache_and_reasoning_coverage():
@@ -25,6 +27,13 @@ def test_usage_preserves_unknown_cache_and_reasoning_coverage():
     assert partial["cached_input_tokens"] is partial["cache_hit_rate"] is None
     assert partial["cache_write_input_tokens"] is partial["reasoning_output_tokens"] is None
     assert partial["response_count"] is None  # Messages may combine retries.
+    trace["messages"].append({"usage": {"inputTokens": None, "outputTokens": None}})
+    incomplete = native_usage(trace)
+    assert incomplete["input_tokens"] is incomplete["output_tokens"] is None
+    assert incomplete["known_input_tokens"] == 150
+    assert incomplete["known_output_tokens"] == 30
+    assert incomplete["reported_responses"]["input_tokens"] == 2
+    assert incomplete["usage_message_count"] == 3
 
 
 def test_provider_usage_deduplicates_responses_and_does_not_add_reasoning():
@@ -38,6 +47,12 @@ def test_provider_usage_deduplicates_responses_and_does_not_add_reasoning():
     assert result["reasoning_output_tokens"] == 10
     assert result["uncached_input_tokens"] == 25
     assert result["cost_usd"] is None
+    response["usage"]["input_tokens_details"] = {"cached_tokens": 0, "cache_write_tokens": 0}
+    response["usage"]["output_tokens_details"] = {"reasoning_tokens": 0}
+    zero = provider_usage([event])
+    assert zero["cached_input_tokens"] == zero["reasoning_output_tokens"] == 0
+    assert zero["cache_reported_input_tokens"] == 100
+    assert zero["reasoning_reported_output_tokens"] == 25
 
 
 def test_activity_separates_nested_tools_rpc_attempts_and_missing_instrumentation():
@@ -113,24 +128,106 @@ def test_report_keeps_valid_native_failure_separate_from_quota_interruption(tmp_
 def test_pi_trace_preserves_usage_tools_and_compaction_without_double_counting():
     from rlebench2.agents.kinex_trace import trace
 
-    native_usage_record = {"input": 10, "output": 7, "cacheRead": 20, "cacheWrite": 5}
+    native_usage_record = {"input": 10, "output": 7, "cacheRead": 20, "cacheWrite": 5, "reasoning": 3}
+    metadata = {"pythonCalls": [
+        {"callID": "parent", "parentCallID": "call", "source": {"origin": "workspace"},
+         "deviceCalls": {"attempts": {"read": 2}, "errors": 0}},
+        {"callID": "child", "parentCallID": "parent", "source": {"origin": "builtin"},
+         "deviceCalls": {"attempts": {"write": 3}, "errors": 0}}]}
     rows = [{"type": "session", "id": "fresh"},
             {"type": "message", "id": "a", "message": {"role": "assistant",
                 "content": [{"type": "toolCall", "id": "call", "name": "probe", "arguments": {}}],
                 "usage": native_usage_record}},
             {"type": "message", "id": "b", "message": {"role": "toolResult", "toolCallId": "call",
                 "content": [{"type": "text", "text": "result"}],
-                "details": {"kinex": {"isError": True, "metadata": {"source": "fixture"}}}}},
+                "details": {"kinex": {"isError": True, "metadata": metadata}}}},
             {"type": "custom_message", "id": "c", "customType": "kinex-context", "content": "robot facts"},
             {"type": "compaction", "id": "d", "summary": "summary", "usage": native_usage_record}]
     projected = trace(rows)
     assert projected["info"]["id"] == "fresh"
     tool = projected["messages"][0]["parts"][0]
     assert tool["output"] == "result" and tool["isError"]
-    assert tool["metadata"] == {"source": "fixture"}
+    assert tool["metadata"] == metadata
     assert projected["messages"][2]["context"] and projected["messages"][3]["context"]
     counts = native_usage(projected)
     assert counts["input_tokens"] == 70 and counts["output_tokens"] == 14
     assert counts["cached_input_tokens"] == 40 and counts["cache_write_input_tokens"] == 10
-    assert counts["reasoning_output_tokens"] is None
-    assert trace_activity(projected)["model_tool_calls"] == 1
+    assert counts["reasoning_output_tokens"] == 6
+    assert counts["reasoning_reported_output_tokens"] == 14
+    activity = trace_activity(projected)
+    assert activity["model_tool_calls"] == 1
+    assert activity["python_tool_invocations"] == 2
+    assert activity["nested_python_tool_invocations"] == 1
+    assert activity["python_device_rpc_attempts"] == {"read": 2, "write": 3, "stop": 0}
+
+
+def test_pi_normalized_zero_breakdowns_preserve_unknown_coverage():
+    from rlebench2.agents.kinex_trace import trace
+
+    rows = [{"type": "session", "id": "fresh"},
+            {"type": "message", "id": "a", "message": {"role": "assistant", "content": [],
+                "usage": {"input": 35, "output": 7, "cacheRead": 0, "cacheWrite": 0, "reasoning": 0}}}]
+    projected = trace(rows)
+    values = native_usage(projected)
+    assert values["input_tokens"] == 35 and values["output_tokens"] == 7
+    assert values["cached_input_tokens"] is values["cache_write_input_tokens"] is None
+    assert values["cache_hit_rate"] is values["cache_reported_input_tokens"] is None
+    assert values["reasoning_output_tokens"] is values["reasoning_reported_output_tokens"] is None
+    assert values["cache_coverage"] == "positive-values-only"
+    assert values["reasoning_coverage"] == "positive-values-only"
+    assert "n_cache_tokens" not in usage(projected)
+    # A successful stream can omit usage entirely; Pi still initializes zeros.
+    rows[1]["message"]["usage"] = {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0}
+    values = native_usage(trace(rows))
+    assert values["input_tokens"] is values["output_tokens"] is None
+    assert values["reasoning_output_tokens"] is None
+
+
+def test_explicit_unknown_coverage_is_not_replaced_by_historical_inference():
+    values = native_usage({"messages": [{"usage": {
+        "inputTokens": 100, "outputTokens": 20, "cachedInputTokens": 0,
+        "cacheReportedInputTokens": None, "reasoningOutputTokens": 0,
+        "reasoningReportedOutputTokens": None}}]})
+    assert values["cached_input_tokens"] is values["reasoning_output_tokens"] is None
+    assert values["cache_reported_input_tokens"] is None
+
+
+def test_pi_collection_keeps_native_evidence_and_normalized_audit_distinct(tmp_path):
+    from rlebench2.agents.kinex_trace import collect
+
+    data, output = tmp_path / "data", tmp_path / "logs"
+    session = data / "agent/sessions/fresh/session.jsonl"
+    session.parent.mkdir(parents=True)
+    output.mkdir()
+    native = "\n".join(json.dumps(row) for row in [
+        {"type": "session", "id": "fresh"},
+        {"type": "message", "id": "a", "message": {"role": "assistant", "content": [],
+         "usage": {"input": 35, "output": 7, "cacheRead": 0, "cacheWrite": 0, "reasoning": 3}}},
+        {"type": "compaction", "id": "b", "summary": "short", "usage": {
+            "input": 10, "output": 2, "cacheRead": 0, "cacheWrite": 0, "reasoning": 1}},
+    ]) + "\n"
+    session.write_text(native)
+    event = {"event": "response.completed", "usage_source": "pi-normalized",
+             "cache_coverage": "positive-values-only", "response": {"id": "r1", "usage": {
+                 "input_tokens": 35, "output_tokens": 7,
+                 "input_tokens_details": {"cached_tokens": None, "cache_write_tokens": None},
+                 "output_tokens_details": {"reasoning_tokens": 3}}}}
+    audit = json.dumps(event) + "\n"
+    (data / "provider-requests.jsonl").write_text(audit)
+    collect(data, output)
+    assert (output / "session.jsonl").read_bytes() == native.encode()
+    assert (output / "provider-requests.jsonl").read_bytes() == audit.encode()
+    audited = provider_usage([event])
+    assert audited["source"] == "Pi normalized terminal message usage"
+    assert audited["response_count"] is None and audited["usage_message_count"] == 1
+    values = load_usage(output)
+    assert values["source"] == "Pi normalized session usage"
+    assert values["response_count"] is None and values["usage_message_count"] == 2
+    assert values["cache_coverage"] == "positive-values-only"
+    assert values["cached_input_tokens"] is values["cache_reported_input_tokens"] is None
+    assert values["reasoning_output_tokens"] == 4 and values["output_tokens"] == 9
+    assert values["input_tokens"] == 45
+    (data / "provider-requests.jsonl").unlink()
+    collect(data, output)
+    assert (output / "provider-requests.jsonl").read_text() == ""
+    assert load_usage(output)["input_tokens"] == 45

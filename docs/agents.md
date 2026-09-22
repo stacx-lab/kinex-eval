@@ -35,7 +35,7 @@ Kinex uses its native subscription login (not Codex CLI's `auth.json`):
 
 ```sh
 kinex  # In the TUI: /login, then select OpenAI Codex
-rlebench run task01/01-open-fridge -a kinex -m openai/gpt-6-astra -e openai/codex --device cuda:0
+rlebench run task01/01-open-fridge -a kinex -m openai/MODEL -e openai/codex --device cuda:0
 ```
 
 It reads `agent/auth.json` from Kinex's data directory (`KINEX_DATA_DIR`, otherwise
@@ -83,6 +83,13 @@ Omitted options keep the agent's defaults. These flags override corresponding
 values in `--agent-config PATH`, an optional local JSON object of Harbor kwargs.
 Use `-- --ak KEY=VALUE` for other Harbor options. Do not commit per-run configs.
 
+Claude Code compatible endpoints do not select a reasoning effort or override
+the context window implicitly. Set effort with `--reasoning-effort` when supported
+by the chosen model. A provider-specific context override can be supplied explicitly
+in local agent JSON, for example
+`{"extra_env": {"CLAUDE_CODE_MAX_CONTEXT_TOKENS": "64000"}}`.
+That value is an operator declaration; RLE does not infer the endpoint's capacity.
+
 Kinex accepts `effort` and `models` in that JSON file. `models` is a native Pi
 models document: `{"providers": {"PROVIDER": {"api": "openai-responses",
 "baseUrl": "https://gateway.example/v1", "models": [{"id": "MODEL",
@@ -91,7 +98,8 @@ models document: `{"providers": {"PROVIDER": {"api": "openai-responses",
 Only the Kinex adapter invokes the `.kinex` workspace hook. Other agents use
 the default Markdown workspace.
 
-The adapter invokes the native `kinex run --auto` CLI and retains the Pi session
+The adapter invokes Kinex's `createApplication` and Pi's `runPrintMode` in auto
+mode, retaining Kinex application policies and Pi's model loop. It retains the Pi session
 as `session.jsonl`. It projects messages, tools and usage into `trace.json` for
 RLE reporting. Pi cache-read/write tokens are included once in total input;
 reasoning-token counts are unknown when Pi does not report them separately.
@@ -106,9 +114,10 @@ remains disabled by default; Task 01's owner recording covers both harnesses.
 The adapter records these settings in `effective-model.json` alongside the model,
 effort, and requested service tier. For OpenAI, optional `service_tier` accepts
 `default`, `fast`, or `priority`; omission leaves native provider selection intact.
-The standalone `--service-tier` option sets this through Pi's request hook
-(`fast` selects `priority`). Session usage is retained; the old provider-audit
-patch is not part of the Pi harness and no provider audit file is promised.
+RLE sets service tier through Pi's public payload hook (`fast` selects `priority`)
+and writes `provider-requests.jsonl` with payload hashes and normalized terminal
+usage. This is an observation of Pi stream calls, not raw HTTP billing evidence.
+It does not depend on branch-specific Kinex CLI flags or provider-audit patches.
 
 The shared agent image builds the selected local Kinex source using npm and the
 exact Node version in `.nvmrc`. Its input identity includes the npm lockfile,

@@ -1,6 +1,7 @@
 """Combine Harbor usage with owner-verified per-episode outcomes."""
 
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -28,7 +29,12 @@ def execution_status(step, directory):
             stream.seek(max(0, log.stat().st_size - 65536))
             output = stream.read().decode("utf-8", errors="replace")
             text += "\n".join(line for line in output.splitlines()
-                              if line.startswith("error: openai request failed"))
+                              if line.startswith(("error:", "Error:", "RLE Kinex:"))
+                              or re.match(r"^[45][0-9]{2}:", line))
+    trace = directory / "agent/trace.json"
+    if trace.is_file():
+        text += "\n".join(str(message.get("errorMessage", ""))
+                          for message in read_json(trace).get("messages", []))
     reason = "process_error"
     if "usage_limit_reached" in text:
         reason = "provider_usage_limit"

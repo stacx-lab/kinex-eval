@@ -112,9 +112,7 @@ def resolve(agent, model=None, endpoint=None, *, environ=None):
             url, keys, target = COMPAT[endpoint]
             credential(target, *keys)
             result.model = model.removeprefix(endpoint.split("/", 1)[0] + "/")
-            result.env.update(ANTHROPIC_BASE_URL=url, ANTHROPIC_DEFAULT_FABLE_MODEL=result.model,
-                              CLAUDE_CODE_MAX_CONTEXT_TOKENS="1000000")
-            result.kwargs["reasoning_effort"] = "high"
+            result.env.update(ANTHROPIC_BASE_URL=url, ANTHROPIC_DEFAULT_FABLE_MODEL=result.model)
             result.unsets = [key for key in CLAUDE_AUTH if key != target]
     elif agent == "codex":
         if endpoint == "openai/codex":
