@@ -5,7 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 python3-venv build-essential ca-certificates git ffmpeg \
     libgl1 libegl1 libglib2.0-0 libsm6 libxext6 libxrender1 libgomp1 \
     libvulkan1 libx11-6 libxi6 libxrandr2 libxcursor1 libxinerama1 \
-    libasound2t64 libnss3 libdbus-1-3 \
+    libasound2t64 libnss3 libdbus-1-3 libxt6t64 libglu1-mesa \
     && rm -rf /var/lib/apt/lists/*
 COPY uv /usr/local/bin/uv
 ENV UV_PYTHON_INSTALL_DIR=/opt/python UV_LINK_MODE=copy \

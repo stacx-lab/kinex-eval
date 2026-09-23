@@ -15,6 +15,57 @@ import pytest
 
 from rlebench2.agents.kinex import KinexAgent
 from rlebench2.agents.kinex_instructions import adapt_instruction
+from rlebench2.usage import load_usage, require_complete_usage
+
+
+def test_strict_sse_stops_after_a_response_without_terminal_usage(tmp_path, request):
+    kinex = Path(os.environ.get("RLEBENCH_TEST_KINEX", Path(__file__).resolve().parents[1] / "third_party/kinex"))
+    node = shutil.which("node")
+    if not node or not (kinex / "dist/cli.js").is_file():
+        pytest.skip("requires Node and a built Kinex companion")
+    calls = []
+
+    class Provider(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            calls.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            events = [{"type": "response.created", "response": {"id": "dropped-response"}},
+                      {"type": "response.failed", "response": {"id": "dropped-response",
+                          "status": "failed", "error": {"message": "stream disconnected"}}}]
+            self.wfile.write("".join("data: " + json.dumps(e) + "\n\n" for e in events).encode())
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    request.addfinalizer(server.server_close)
+    request.addfinalizer(server.shutdown)
+    configuration = tmp_path / "config/agent"
+    configuration.mkdir(parents=True)
+    (configuration / "models.json").write_text(json.dumps({"providers": {"openai": {
+        "api": "openai-responses", "apiKey": "offline", "baseUrl": f"http://127.0.0.1:{server.server_port}/v1",
+        "models": [{"id": "offline-model", "name": "Offline", "contextWindow": 64000,
+                    "maxTokens": 1024, "input": ["text"], "reasoning": True}]}}}))
+    config, prompt = tmp_path / "run.json", tmp_path / "prompt.txt"
+    config.write_text(json.dumps({"model": "openai/offline-model", "effort": "medium",
+                                 "transport": "sse", "strict_usage": True}))
+    prompt.write_text("Reply briefly without tools.")
+    launcher = Path(__file__).resolve().parents[1] / "src/rlebench2/agents/kinex_run.mjs"
+    env = {**os.environ, "KINEX_CONFIG_DIR": str(configuration.parent),
+           "KINEX_DATA_DIR": str(tmp_path / "data"), "OPENAI_API_KEY": "offline",
+           "RLEBENCH_PROVIDER_AUDIT": str(tmp_path / "provider-requests.jsonl")}
+    result = subprocess.run([node, str(launcher), str(kinex.resolve()), str(config), str(prompt)],
+                            cwd=tmp_path, env=env, text=True, capture_output=True, timeout=30)
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert len(calls) == 1
+    values = load_usage(tmp_path)
+    assert values["unresolved_attempts"]
+    assert values["input_tokens"] is None
+    with pytest.raises(RuntimeError, match="incomplete"):
+        require_complete_usage(values)
 
 
 def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp_path, request):

@@ -3,10 +3,10 @@ backend: robodojo
 backend_task: robodojo.fold_clothes
 robot: robodojo/robodojo-arx-x5
 instruction: 'Complete the benchmark task: fold clothes.'
+execution_mode: stepped
 backend_kwargs:
   task_name: fold_clothes
   env_cfg_type: arx_x5
-  realtime: false
   max_steps: 10000
   stop_on_success: true
 seed: 0

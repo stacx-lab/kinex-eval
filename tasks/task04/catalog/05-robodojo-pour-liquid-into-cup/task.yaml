@@ -3,10 +3,10 @@ backend: robodojo
 backend_task: robodojo.pour_liquid_into_cup
 robot: robodojo/robodojo-arx-x5
 instruction: 'Complete the benchmark task: pour liquid into cup.'
+execution_mode: stepped
 backend_kwargs:
   task_name: pour_liquid_into_cup
   env_cfg_type: arx_x5
-  realtime: false
   max_steps: 10000
   stop_on_success: true
 seed: 0

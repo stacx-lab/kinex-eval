@@ -8,10 +8,10 @@ instruction: In the kitchen, open the refrigerator and the cabinet. Take the ste
   to dice the pineapple. Put only the diced steak into one bowl and only the diced
   pineapple into the other bowl - do not mix them. Place both bowls back inside the
   cabinet, then close the refrigerator and close the cabinet.
+execution_mode: stepped
 backend_kwargs:
   activity_name: canning_food
   scene_model: house_single_floor
-  realtime: false
   max_steps: 120000
   stop_on_success: true
 seed: 0

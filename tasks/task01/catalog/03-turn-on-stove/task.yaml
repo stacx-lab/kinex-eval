@@ -4,8 +4,8 @@ backend_task: robocasa.TurnOnStove
 robot: robocasa/robocasa-panda-omron
 instruction: Turn on the stove burner. Inspect the live environment goal for the target
   and fixture details.
+execution_mode: stepped
 backend_kwargs:
-  realtime: false
   task_name: TurnOnStove
   max_steps: 20000
 seed: 0

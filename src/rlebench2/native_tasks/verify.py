@@ -12,6 +12,7 @@ from pathlib import Path
 
 from rlebench2.io import read_json, write_json
 from rlebench2.recording import recording_status, snapshot
+from rlebench2.usage import load_usage, require_complete_usage
 
 from .backends import BACKENDS
 from .evidence import validate_initialization, validate_libero_initialization
@@ -62,7 +63,7 @@ def validate_episode(record, *, spec, journal, observation=None):
             or type(reward) not in (int, float) or not math.isfinite(reward)
             or not 0 <= reward <= 1 or not native_record and reward != float(success)):
         raise ValueError("Success and native verdict disagree")
-    if native_record and (terminal.get("task") != spec["task"]["id"]
+    if native_record and (terminal.get("task") != spec["task"]["backend_task"]
             or observation.get("native_success") != success
             or observation.get("budget") != budget
             or observation.get("submitted") is not True
@@ -120,6 +121,9 @@ def main():
     parser.add_argument("--config", type=Path, default=Path("/tests/protocol.json"))
     parser.add_argument("--root", type=Path, default=Path("/run/rlebench"))
     parser.add_argument("--out", type=Path, default=Path("/logs/verifier"))
+    parser.add_argument("--require-complete-usage", action="store_true")
+    parser.add_argument("--agent-logs", type=Path, default=Path("/logs/agent"))
+    parser.add_argument("--usage-pause-file", type=Path)
     args = parser.parse_args()
     settings = read_json(args.config)
     version = settings.get("version", "episodic-learning-v1")
@@ -140,6 +144,7 @@ def main():
         else:
             shutil.rmtree(entry)
     report = {"episode": args.episode, "planned_episodes": settings["episodes"], "valid": False}
+    spec = settings["episode_specs"][args.episode - 1]
     write_json(args.out / "protocol.json", settings)
     artifacts = {"schema": "rlebench/episode-artifacts/1", "workspace_complete": False}
     try:
@@ -150,7 +155,6 @@ def main():
     try:
         record = owner_command(args.root, "finish", args.episode)
         evidence = args.root / "private" / f"episode_{args.episode:02d}"
-        spec = settings["episode_specs"][args.episode - 1]
         observation = None
         if BACKENDS[spec["task"]["backend"]].recording == "native":
             observation = read_json(evidence / "evidence/native-episode.json")
@@ -189,7 +193,27 @@ def main():
             report.update(valid=False, error="Native saved layout repeated across episodes")
     records.append(report)
     transition_valid = True
-    if report["valid"] and args.episode < settings["episodes"]:
+    if args.require_complete_usage:
+        try:
+            usage = load_usage(args.agent_logs)
+            write_json(args.out / "usage.json", usage)
+            require_complete_usage(usage)
+            report["usage_complete"] = True
+        except (OSError, ValueError, RuntimeError) as exc:
+            transition_valid = False
+            report.update(usage_complete=False, usage_error=f"{type(exc).__name__}: {exc}")
+            if args.usage_pause_file:
+                args.usage_pause_file.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    with args.usage_pause_file.open("x") as stream:
+                        json.dump({"task": spec["task"]["id"], "episode": args.episode,
+                                   "error": report["usage_error"]}, stream)
+                except FileExistsError:
+                    pass
+    if args.usage_pause_file and args.usage_pause_file.exists():
+        transition_valid = False
+        report["campaign_paused"] = True
+    if report["valid"] and transition_valid and args.episode < settings["episodes"]:
         try:
             if retention == "reset":
                 reset_generated_workspace("/workspace", "/etc/rlebench/generated-workspace.json",

@@ -1,12 +1,24 @@
 """Accounting and reporting distinguish unknown measurements and interruptions."""
 
 import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
 
 from rlebench2.activity import trace_activity
 from rlebench2.agents.kinex import usage
 from rlebench2.io import write_json
 from rlebench2.report import summarize
-from rlebench2.usage import codex_usage, load_usage, native_usage, provider_usage
+from rlebench2.usage import (
+    audited_usage,
+    codex_usage,
+    load_usage,
+    native_usage,
+    provider_usage,
+    require_complete_usage,
+)
 
 
 def test_usage_preserves_unknown_cache_and_reasoning_coverage():
@@ -53,6 +65,88 @@ def test_provider_usage_deduplicates_responses_and_does_not_add_reasoning():
     assert zero["cached_input_tokens"] == zero["reasoning_output_tokens"] == 0
     assert zero["cache_reported_input_tokens"] == 100
     assert zero["reasoning_reported_output_tokens"] == 25
+
+
+def test_raw_sse_audit_preserves_bytes_zero_usage_and_http_attempts(tmp_path):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("requires Node")
+    module = Path(__file__).resolve().parents[1] / "src/rlebench2/agents/kinex_run.mjs"
+    script = r'''
+import assert from 'node:assert/strict';
+import { auditFetch } from MODULE;
+const events = [{event: 'audit.started'}], attempts = [];
+const raw = {type: 'response.completed', response: {id: 'r1', status: 'completed', usage: {
+  input_tokens: 100, output_tokens: 8, input_tokens_details: {cached_tokens: 0},
+  output_tokens_details: {reasoning_tokens: 0}}}};
+const text = 'data: '+JSON.stringify({type: 'response.created', response: {id: 'r1'}})+'\r\n\r\n'
+  + 'data: '+JSON.stringify(raw)+'\r\n\r\ndata: [DONE]\r\n\r\n';
+const bytes = new TextEncoder().encode(text);
+const fetch = auditFetch(async () => new Response(new ReadableStream({start(controller) {
+  for (let i=0; i<bytes.length; i+=7) controller.enqueue(bytes.slice(i,i+7));
+  controller.close();
+}})), async event => events.push(event), 'request', attempts);
+assert.equal(await (await fetch('http://fixture')).text(), text);
+assert.equal(attempts[0].terminal, true);
+const reject = auditFetch(async () => new Response('', {status: 429}),
+  async event => events.push(event), 'retry-request', attempts);
+await reject('http://fixture');
+assert.equal(attempts[1].rejected, true);
+console.log(JSON.stringify(events));
+'''.replace("MODULE", json.dumps(module.as_uri()))
+    result = subprocess.run([node, "--input-type=module", "-e", script],
+                            check=True, text=True, capture_output=True)
+    events = json.loads(result.stdout)
+    values = audited_usage(events)
+    require_complete_usage(values)
+    assert values["request_attempts"] == 2 and values["rejected_attempts"] == 1
+    assert values["input_tokens"] == 100 and values["cached_input_tokens"] == 0
+    assert values["reasoning_output_tokens"] == 0
+    # The raw source must remain authoritative even when a normalized trace exists.
+    (tmp_path / "provider-requests.jsonl").write_text(
+        "\n".join(json.dumps(e) for e in events))
+    (tmp_path / "trace.json").write_text(json.dumps({"messages": []}))
+    assert load_usage(tmp_path) == values
+
+
+def test_raw_usage_gate_rejects_unresolved_retries_and_missing_terminal_usage():
+    terminal = {"event": "response.completed", "attempt_id": "ok", "usage_source": "provider-raw",
+                "response": {"id": "r1", "usage": {"input_tokens": 10, "output_tokens": 2,
+                    "input_tokens_details": {"cached_tokens": 0},
+                    "output_tokens_details": {"reasoning_tokens": 0}}}}
+    events = [{"event": "request.started", "attempt_id": "ok"}, terminal, terminal]
+    values = audited_usage(events)
+    require_complete_usage(values)
+    assert values["response_count"] == 1 and values["input_tokens"] == 10
+    events.append({"event": "request.started", "attempt_id": "dropped"})
+    with pytest.raises(RuntimeError, match="incomplete"):
+        require_complete_usage(audited_usage(events))
+    events.append({"event": "response.failed", "attempt_id": "dropped",
+                   "usage_source": "provider-raw", "response": {"id": "r2", "usage": None}})
+    values = audited_usage(events)
+    assert values["input_tokens"] is None and values["known_input_tokens"] == 10
+    with pytest.raises(RuntimeError, match="incomplete"):
+        require_complete_usage(values)
+
+
+def test_codex_gate_reconciles_cli_totals_and_blocks_recovered_stream_errors(tmp_path):
+    values = {"input_tokens": 100, "cached_input_tokens": 80, "output_tokens": 8,
+              "reasoning_output_tokens": 0}
+    sessions = tmp_path / "sessions"
+    sessions.mkdir()
+    row = {"type": "token_usage_record", "payload": {"response_id": "r1", "usage": values}}
+    (sessions / "session.jsonl").write_text(json.dumps(row) + "\n")
+    output = tmp_path / "codex.txt"
+    terminal = json.dumps({"type": "turn.completed", "usage": values}) + "\n"
+    output.write_text(terminal)
+    require_complete_usage(load_usage(tmp_path))
+    output.write_text(json.dumps({"type": "error", "message": "stream disconnected"}) + "\n" + terminal)
+    assert load_usage(tmp_path)["cli_error_events"] == 1
+    with pytest.raises(RuntimeError, match="incomplete"):
+        require_complete_usage(load_usage(tmp_path))
+    output.write_text(json.dumps({"type": "turn.completed", "usage": {**values, "input_tokens": 101}}))
+    with pytest.raises(RuntimeError, match="incomplete"):
+        require_complete_usage(load_usage(tmp_path))
 
 
 def test_activity_separates_nested_tools_rpc_attempts_and_missing_instrumentation():

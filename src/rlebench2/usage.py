@@ -83,9 +83,7 @@ def provider_usage(events):
         if event.get("event") not in {"response.completed", "response.incomplete", "response.failed"}:
             continue
         response = event.get("response") or {}
-        usage = response.get("usage")
-        if not isinstance(usage, dict):
-            continue
+        usage = response.get("usage") or {}
         sources.add(event.get("usage_source"))
         identifier = response.get("id")
         if identifier:
@@ -113,6 +111,30 @@ def provider_usage(events):
         result["response_count"] = None
     result["response_ids_complete"] = len(seen) == len(records)
     return result
+
+
+def audited_usage(events):
+    """Reconcile actual HTTP attempts with raw terminal usage, including retries."""
+    result = provider_usage(events)
+    started = {e["attempt_id"] for e in events if e.get("event") == "request.started"}
+    rejected = {e["attempt_id"] for e in events if e.get("event") == "request.rejected"}
+    terminals = {e["attempt_id"] for e in events if e.get("usage_source") == "provider-raw"
+                 and e.get("event") in {"response.completed", "response.failed", "response.incomplete"}}
+    unresolved = started - rejected - terminals
+    unresolved.update(e["attempt_id"] for e in events if e.get("event") == "request.unresolved")
+    result.update(usage_source="provider-raw", request_attempts=len(started),
+                  rejected_attempts=len(rejected), unresolved_attempts=sorted(unresolved),
+                  audit_complete=bool(started) and not unresolved and terminals | rejected == started
+                  and result["response_ids_complete"])
+    return result
+
+
+def require_complete_usage(values):
+    fields = ("input_tokens", "output_tokens", "cached_input_tokens", "reasoning_output_tokens")
+    if (not values or not values.get("response_ids_complete")
+            or values.get("audit_complete") is not True
+            or any(values.get(field) is None for field in fields)):
+        raise RuntimeError("Provider token usage is incomplete; pause evaluation and retain this attempt")
 
 
 def codex_usage(rows):
@@ -147,6 +169,8 @@ def load_usage(directory):
     audit = directory / "provider-requests.jsonl"
     if audit.is_file():
         rows = [json.loads(line) for line in audit.read_text().splitlines() if line.strip()]
+        if any(row.get("event") == "audit.started" for row in rows):
+            return audited_usage(rows)
         result = provider_usage(rows)
         # Pi hooks expose normalized messages, not raw terminal usage, and can
         # omit SDK-internal compaction messages. The native session covers those.
@@ -160,4 +184,24 @@ def load_usage(directory):
         return native_usage(json.loads(trace.read_text()))
     rows = [json.loads(line) for path in sorted((directory / "sessions").rglob("*.jsonl"))
             for line in path.read_text().splitlines() if line.strip()]
-    return codex_usage(rows)
+    result = codex_usage(rows)
+    if result is None:
+        return None
+    output = directory / "codex.txt"
+    events = []
+    if output.is_file():
+        for line in output.read_text().splitlines():
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(event, dict):
+                events.append(event)
+    completed = [event.get("usage", {}) for event in events if event.get("type") == "turn.completed"]
+    fields = ("input_tokens", "output_tokens", "cached_input_tokens", "reasoning_output_tokens")
+    totals = {field: total([count(row.get(field)) for row in completed]) for field in fields}
+    errors = sum(event.get("type") in {"error", "turn.failed"} for event in events)
+    result.update(completed_turns=len(completed), cli_error_events=errors,
+                  audit_complete=bool(completed) and not errors
+                  and all(totals[field] is not None and totals[field] == result[field] for field in fields))
+    return result

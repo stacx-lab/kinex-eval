@@ -5,10 +5,10 @@ robot: behavior/behavior-r1pro
 instruction: Place one candle, one butter cookie, one piece of Swiss cheese, and one
   bow from the table into each of the four wicker baskets on the floor in the living
   room.
+execution_mode: stepped
 backend_kwargs:
   activity_name: assembling_gift_baskets
   scene_model: house_double_floor_lower
-  realtime: false
   max_steps: 140000
   stop_on_success: true
 seed: 0

@@ -4,11 +4,11 @@ backend_task: libero.10_6
 robot: libero/libero-panda-living-room
 instruction: put the white mug on the plate and put the chocolate pudding to the right
   of the plate
+execution_mode: stepped
 backend_kwargs:
   suite_name: libero_10
   task_id: 6
   init_state_index: 0
-  realtime: false
   max_steps: 20000
   stop_on_success: true
 seed: 0

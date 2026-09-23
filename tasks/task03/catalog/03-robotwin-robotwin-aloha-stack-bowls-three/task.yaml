@@ -3,10 +3,10 @@ backend: robotwin
 backend_task: robotwin-aloha.stack_bowls_three
 robot: robotwin/robotwin-aloha-agilex
 instruction: stack the three bowls on top of each other
+execution_mode: stepped
 backend_kwargs:
   task_name: stack_bowls_three
   embodiment: aloha_agilex
-  realtime: false
   max_steps: 12000
   stop_on_success: true
   task_config: demo_clean

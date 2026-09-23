@@ -9,7 +9,7 @@ from pathlib import Path
 
 from harbor.agents.base import BaseAgent
 
-from rlebench2.usage import load_usage, native_usage
+from rlebench2.usage import load_usage, native_usage, require_complete_usage
 
 from .kinex_auth import subscription_auth
 from .kinex_instructions import adapt_instruction
@@ -29,7 +29,8 @@ def _harbor_usage(values):
 
 class KinexAgent(BaseAgent):
     def __init__(self, logs_dir, model_name=None, *, effort=None, reasoning_effort=None, models=None,
-                 subscription=False, service_tier=None, max_steps=None, **kwargs):
+                 subscription=False, service_tier=None, max_steps=None, transport=None,
+                 strict_usage=False, **kwargs):
         super().__init__(logs_dir=logs_dir, model_name=model_name, **kwargs)
         if not model_name:
             raise ValueError("Kinex requires an explicit model")
@@ -47,6 +48,11 @@ class KinexAgent(BaseAgent):
         if service_tier is not None and model_name.split("/", 1)[0] not in {"openai", "openai-codex"}:
             raise ValueError("service_tier requires an openai model")
         self.service_tier = service_tier
+        if transport not in (None, "sse", "auto") or type(strict_usage) is not bool:
+            raise ValueError("Invalid transport or strict_usage setting")
+        if strict_usage and transport != "sse":
+            raise ValueError("Strict usage requires SSE")
+        self.transport, self.strict_usage = transport, strict_usage
         self._auth_cache = {}
         if subscription and not model_name.startswith("openai-codex/"):
             raise ValueError("Kinex Codex subscription requires an openai-codex model")
@@ -123,6 +129,7 @@ class KinexAgent(BaseAgent):
             "model": self.model_name, "effort": self.effort, "service_tier": tier,
             "fresh_session": True, "max_steps": None,
             "model_recording": False, "compaction": "native",
+            "transport": self.transport, "strict_usage": self.strict_usage,
         }, indent=2))
         await environment.upload_file(self.logs_dir / "effective-model.json", remote_config)
         try:
@@ -196,3 +203,5 @@ class KinexAgent(BaseAgent):
                         f"rm -rf /tmp/kinex-{run_id} {remote} {launcher} {remote_config}", timeout_sec=10)
         if not receipt["complete"]:
             raise RuntimeError("Kinex session collection failed; temporary session data was retained")
+        if self.strict_usage:
+            require_complete_usage(load_usage(self.logs_dir))

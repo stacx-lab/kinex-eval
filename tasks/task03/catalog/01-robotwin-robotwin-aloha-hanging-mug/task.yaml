@@ -5,10 +5,10 @@ robot: robotwin/robotwin-aloha-agilex
 instruction: Use left arm to pick the mug on the table, rotate the mug and put the
   mug down in the middle of the table, use the right arm to pick the mug and hang
   it onto the rack.
+execution_mode: stepped
 backend_kwargs:
   task_name: hanging_mug
   embodiment: aloha_agilex
-  realtime: false
   max_steps: 10000
   stop_on_success: true
   task_config: demo_clean

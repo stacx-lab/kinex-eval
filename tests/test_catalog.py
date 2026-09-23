@@ -22,7 +22,8 @@ def test_curated_tasks_match_public_task01_and_have_complete_configs(family):
         assert Task.from_dict(yaml.safe_load(path.read_text())) == task
         assert task.backend_task == "robocasa." + task.backend_kwargs["task_name"]
         assert task.robot == "robocasa/robocasa-panda-omron"
-        assert task.backend_kwargs["realtime"] is False
+        assert task.execution_mode == "stepped"
+        assert "realtime" not in task.backend_kwargs
         assert task.action_abstraction == "devices"
     result = execute(parser().parse_args(["list", "task01"]))
     assert set(result["tasks"]) == set(tasks)

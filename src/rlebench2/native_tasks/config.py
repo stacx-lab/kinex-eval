@@ -106,8 +106,10 @@ class Benchmark:
 
     def episode(self, task, index):
         kwargs = {**task["backend_kwargs"], **self.environment}
+        kwargs.pop("realtime")
         kwargs["max_steps"] = self.protocol.task_step_limits.get(task["id"], kwargs["max_steps"])
         backend = BACKENDS[self.backend]
         if backend.selector:
             kwargs[backend.task_selector] = getattr(self.protocol, backend.selector)[index]
-        return {**task, "seed": self.protocol.seeds[index], "backend_kwargs": kwargs}
+        return {**task, "execution_mode": "stepped", "seed": self.protocol.seeds[index],
+                "backend_kwargs": kwargs}

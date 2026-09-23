@@ -4,10 +4,10 @@ backend_task: robotwin-aloha.handover_mic
 robot: robotwin/robotwin-aloha-agilex
 instruction: Use one arm to grasp the microphone on the table and handover it to the
   other arm
+execution_mode: stepped
 backend_kwargs:
   task_name: handover_mic
   embodiment: aloha_agilex
-  realtime: false
   max_steps: 10000
   stop_on_success: true
   task_config: demo_clean

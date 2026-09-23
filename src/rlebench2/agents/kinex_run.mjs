@@ -2,10 +2,75 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const digest = value => createHash('sha256').update(JSON.stringify(value) ?? 'null').digest('hex');
 const count = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
+
+// Observe the bytes delivered to Pi without storing prompts, images or credentials.
+// Pi also uses the agent's stream function for compaction and branch summaries.
+export function auditFetch(fetch, emit, request, attempts) {
+  return async (...args) => {
+    const attempt = { id: randomUUID(), terminal: false, rejected: false };
+    attempts.push(attempt);
+    const record = event => emit({ request_id: request, attempt_id: attempt.id, ...event });
+    await record({ event: 'request.started', observation: 'http-fetch' });
+    let response;
+    try { response = await fetch(...args); }
+    catch (error) {
+      await record({ event: 'request.unresolved', reason: 'fetch_failed', error_type: error.name });
+      throw error;
+    }
+    if (!response.ok) {
+      // An HTTP rejection has no accepted streamed response. Server errors remain uncertain.
+      attempt.rejected = response.status >= 400 && response.status < 500;
+      await record({ event: attempt.rejected ? 'request.rejected' : 'request.unresolved',
+        status: response.status });
+      return response;
+    }
+    if (!response.body) {
+      await record({ event: 'request.unresolved', reason: 'missing_response_body' });
+      return response;
+    }
+    const decoder = new TextDecoder();
+    let buffer = '';
+    const parse = async final => {
+      if (final) buffer += '\n\n';
+      let boundary;
+      while ((boundary = /\r?\n\r?\n/.exec(buffer))) {
+        const frame = buffer.slice(0, boundary.index);
+        buffer = buffer.slice(boundary.index + boundary[0].length);
+        const data = frame.split(/\r?\n/).filter(line => line.startsWith('data:'))
+          .map(line => line.slice(5).trimStart()).join('\n');
+        if (!data || data === '[DONE]') continue;
+        const event = JSON.parse(data);
+        const value = event.response;
+        if (event.type === 'response.created' && value?.id) {
+          await record({ event: 'response.created', response: { id: value.id } });
+        }
+        if (!['response.completed', 'response.done', 'response.incomplete', 'response.failed'].includes(event.type)) continue;
+        await record({ event: event.type === 'response.done' ? 'response.completed' : event.type,
+          usage_source: 'provider-raw', observation: 'http-sse', response: {
+            id: value?.id ?? null, model: value?.model ?? null, status: value?.status ?? null,
+            service_tier: value?.service_tier ?? null, usage: value?.usage ?? null } });
+        attempt.terminal = Boolean(value?.id && count(value?.usage?.input_tokens) !== null
+          && count(value?.usage?.output_tokens) !== null
+          && count(value?.usage?.input_tokens_details?.cached_tokens) !== null
+          && count(value?.usage?.output_tokens_details?.reasoning_tokens) !== null);
+      }
+    };
+    const body = response.body.pipeThrough(new TransformStream({
+      async transform(chunk, controller) {
+        buffer += decoder.decode(chunk, { stream: true });
+        await parse(false);
+        controller.enqueue(chunk);
+      },
+      async flush() { buffer += decoder.decode(); await parse(true); },
+    }));
+    return new Response(body, { status: response.status, statusText: response.statusText,
+      headers: response.headers });
+  };
+}
 
 function usage(message) {
   const value = message.usage ?? {};
@@ -24,6 +89,8 @@ async function main() {
   const [runtime, configuration, promptFile] = process.argv.slice(2);
   if (!runtime || !configuration || !promptFile) throw new Error('Expected runtime, configuration and prompt file');
   const config = JSON.parse(await readFile(configuration, 'utf8'));
+  if (config.transport != null && !['sse', 'auto'].includes(config.transport)) throw new Error('Invalid transport');
+  if (config.strict_usage && config.transport !== 'sse') throw new Error('Strict usage requires SSE');
   const tier = config.service_tier;
   if (tier != null && !['default', 'priority'].includes(tier)) throw new Error('Invalid service tier');
   const pi = path.join(runtime, 'node_modules/@earendil-works/pi-coding-agent');
@@ -46,10 +113,20 @@ async function main() {
     timestamp: new Date().toISOString(), sequence: ++sequence, ...event }) + '\n', { mode: 0o600 });
   const agent = app.host.session.agent;
   const stream = agent.streamFunction;
+  if (config.transport === 'sse') await emit({ event: 'audit.started', usage_source: 'provider-raw', transport: 'sse' });
   agent.streamFunction = async (model, context, options = {}) => {
+    await Promise.all(pending);
+    if (config.strict_usage && auditErrors.length) throw auditErrors[0];
     const request = randomUUID();
+    const attempts = [];
     let preparedCount = 0;
-    const result = await stream(model, context, { ...options, onPayload: async (payload, ...args) => {
+    if (config.transport === 'sse' && !['openai-responses', 'openai-codex-responses'].includes(model.api)) {
+      throw new Error('Raw usage audit requires an OpenAI Responses provider');
+    }
+    const result = await stream(model, context, { ...options,
+      ...(config.transport ? { transport: config.transport } : {}),
+      ...(config.transport === 'sse' ? { fetch: auditFetch(options.fetch ?? globalThis.fetch, emit, request, attempts) } : {}),
+      onPayload: async (payload, ...args) => {
       let effective = await options.onPayload?.(payload, ...args) ?? payload;
       if (tier != null) {
         if (!['openai', 'openai-codex'].includes(model.provider)) throw new Error('Service tier requires OpenAI');
@@ -58,18 +135,30 @@ async function main() {
       preparedCount++;
       await emit({ event: 'request.prepared', request_id: request, observation: 'pi-on-payload',
         provider: model.provider, model: model.id, service_tier: effective.service_tier ?? null,
+        reasoning_effort: effective.reasoning?.effort ?? null,
         payload_sha256: digest(effective), request_identity: 'local-stream-call' });
       return effective;
     } });
     // result() observes the terminal message without consuming the SDK's stream.
-    pending.push(result.result().then(message => emit({
-      event: `response.${message.stopReason === 'error' ? 'failed' : ['aborted', 'length'].includes(message.stopReason) ? 'incomplete' : 'completed'}`,
+    pending.push(result.result().then(async message => {
+      await emit({
+      event: `${config.transport === 'sse' ? 'message' : 'response'}.${message.stopReason === 'error' ? 'failed' : ['aborted', 'length'].includes(message.stopReason) ? 'incomplete' : 'completed'}`,
       request_id: request, prepared_count: preparedCount, observation: 'pi-stream-result',
       usage_source: 'pi-normalized', cache_coverage: 'positive-values-only',
       reasoning_coverage: 'positive-values-only',
       response: { id: message.responseId ?? null, model: message.responseModel ?? message.model,
         provider: message.provider, status: message.stopReason, usage: usage(message) },
-    })).catch(error => { auditErrors.push(error); }));
+      });
+      if (config.transport === 'sse') {
+        const unresolved = attempts.filter(attempt => !attempt.terminal && !attempt.rejected);
+        for (const attempt of unresolved) await emit({ event: 'request.unresolved',
+          request_id: request, attempt_id: attempt.id, reason: 'terminal_usage_missing' });
+        if (!attempts.length || unresolved.length) throw new Error('Provider usage incomplete; evaluation must pause');
+      }
+    }).catch(error => {
+      auditErrors.push(error);
+      if (config.strict_usage) void app.host.session.abort();
+    }));
     return result;
   };
   const shutdown = () => { void app.host.session.abort(); };
@@ -89,5 +178,7 @@ async function main() {
   }
 }
 
-try { await main(); }
-catch (error) { console.error(`RLE Kinex: ${error.message}`); process.exitCode = 1; }
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { await main(); }
+  catch (error) { console.error(`RLE Kinex: ${error.message}`); process.exitCode = 1; }
+}

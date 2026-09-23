@@ -9,7 +9,7 @@ def validate_libero_initialization(initialization, spec):
     kwargs = spec["task"]["backend_kwargs"]
     expected = {"suite": kwargs["suite_name"], "task_id": kwargs["task_id"],
                 "init_state_index": kwargs["init_state_index"], "seed": spec["seed"],
-                "task_order_index": 0, "realtime": False, "max_steps": spec["max_steps"],
+                "task_order_index": 0, "control_frequency_hz": 20, "max_steps": spec["max_steps"],
                 "controller": "JOINT_POSITION/set_qpos", "initialization_frames": 5}
     if any(initialization.get(key) != value for key, value in expected.items()):
         raise ValueError("Official LIBERO initialization differs from the protocol")
@@ -29,7 +29,7 @@ def validate_initialization(observation, spec):
     task = spec["task"]
     backend, seed, kwargs = task["backend"], spec["seed"], task["backend_kwargs"]
     if (observation.get("schema") != "roboenv/native-device-episode/1"
-            or observation.get("backend") != backend or observation.get("task") != task["id"]
+            or observation.get("backend") != backend or observation.get("task") != task["backend_task"]
             or observation.get("seed") != seed
             or observation.get("budget", {}).get("max") != spec["max_steps"]):
         raise ValueError("Native task, seed or frame limit differs from the protocol")

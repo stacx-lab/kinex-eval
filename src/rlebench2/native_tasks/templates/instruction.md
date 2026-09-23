@@ -10,9 +10,13 @@ tools, skills, and memos.
 
 ## Limits
 
-You have ${max_steps} ${step_unit}. Simulation is synchronous: each
-accepted device write advances one control interval, while other devices retain
-their active commands. Reads do not advance physics. Device stop holds that device without ending the episode. The safety timeout is
+You have ${max_steps} ${step_unit}. Execution mode is `stepped`: idle simulation
+is frozen. A device write can execute multiple control intervals; buffered joint
+writes use `actions` and `freq_hz`, with optional `for_s` to limit execution time.
+Concurrent writes share the simulation clock. Reads do not request physics steps,
+but active writes can still advance the world. Sequence completion does not prove
+arrival; inspect measured feedback. Device stop affects only its declared scope
+without ending the episode. The safety timeout is
 ${timeout_seconds} seconds, including updates to saved resources.
 Do not launch or reset a simulation.
 

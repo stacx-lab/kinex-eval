@@ -60,7 +60,8 @@ def test_native_families_generate_all_steps_and_private_selectors(tmp_path, robo
             assert spec["max_steps"] == config.protocol.task_step_limits.get(
                 resolved.task.id, config.environment["max_steps"])
             assert resolved.task.backend_kwargs["stop_on_success"] is True
-            assert resolved.task.backend_kwargs["realtime"] is False
+            assert resolved.task.execution_mode == "stepped"
+            assert "realtime" not in resolved.task.backend_kwargs
             expected_devices = ({"arm", "gripper", "camera", "camera_wrist"} if backend == "libero"
                                 else {"left_arm", "right_arm"})
             assert {device.name for device in resolved.bindings.devices} >= expected_devices
@@ -75,6 +76,9 @@ def test_native_families_generate_all_steps_and_private_selectors(tmp_path, robo
             step_unit = "native control steps" if backend == "libero" else "native action frames"
             assert f'{spec["max_steps"]} {step_unit}' in prompt
             assert f"{config.protocol.safety_timeout_sec} seconds" in prompt
+            assert "Execution mode is `stepped`" in prompt
+            assert "`actions` and `freq_hz`" in prompt
+            assert "each\naccepted device write advances one control interval" not in prompt
             if backend == "libero":
                 assert "Gripper stop" in prompt and "roboenv stop" in prompt
             prompts.append(prompt)
@@ -126,11 +130,11 @@ def evidence(name, tmp_path):
                         instance={"split": "train", "sha256": "a" * 64}, loaded_state_sha256=digest)
     budget = {"used": 2, "max": spec["max_steps"], "unit": "action_frames"}
     observation = {"schema": "roboenv/native-device-episode/1", "backend": config.backend,
-                   "task": task["id"], "seed": 0, "environment": environment,
+                   "task": task["backend_task"], "seed": 0, "environment": environment,
                    "initialization": init, "initial_state": initial,
                    "budget": budget, "submitted": True, "native_success": False}
     record = {"valid": True, "seed": 0, "session": "s", "initialization": init,
-              "terminal": {"task": task["id"], "seed": 0,
+              "terminal": {"task": task["backend_task"], "seed": 0,
                   "status": {"schema": "roboenv/simulation-status/1", "session": "s", "generation": 0,
                              "terminal": True, "success": False, "reason": "stopped", "budget": budget},
                   "verdict": {"submitted": True, "completed": False, "reward": 0.6, "budget": budget}}}
@@ -280,7 +284,9 @@ def test_native_image_preparation_requires_existing_license_acceptance(tmp_path,
 
 @pytest.mark.parametrize("name", ["task03", "task04", "task05"])
 @pytest.mark.parametrize("valid", [True, False])
-def test_native_verifier_advertises_replay_only_for_complete_valid_evidence(tmp_path, monkeypatch, name, valid):
+@pytest.mark.parametrize("usage_complete", [None, True, False])
+def test_native_verifier_advertises_replay_only_for_complete_valid_evidence(
+        tmp_path, monkeypatch, name, valid, usage_complete):
     from rlebench2.native_tasks import verify
 
     record, spec, observation, journal = evidence(name, tmp_path)
@@ -294,13 +300,29 @@ def test_native_verifier_advertises_replay_only_for_complete_valid_evidence(tmp_
     (private / "journal").mkdir()
     (private / "journal/actions.jsonl").write_text(journal.read_text())
     config, output = tmp_path / "protocol.json", tmp_path / "verifier"
-    write_json(config, {"episodes": 1, "episode_specs": [spec]})
-    monkeypatch.setattr("sys.argv", ["verify", "1", "--root", str(root), "--out", str(output),
-                                      "--config", str(config)])
+    write_json(config, {"episodes": 2, "episode_specs": [spec, spec]})
+    argv = ["verify", "1", "--root", str(root), "--out", str(output), "--config", str(config)]
+    if usage_complete is not None:
+        argv.extend(["--require-complete-usage", "--usage-pause-file", str(tmp_path / "pause.json")])
+        values = {"response_ids_complete": True, "audit_complete": usage_complete,
+                  "input_tokens": 10, "output_tokens": 2,
+                  "cached_input_tokens": 0, "reasoning_output_tokens": 0}
+        monkeypatch.setattr(verify, "load_usage", lambda _: values)
+    monkeypatch.setattr("sys.argv", argv)
     monkeypatch.setattr(verify, "stop_agent_processes", lambda: None)
     monkeypatch.setattr(verify, "snapshot", lambda *args: None)
-    monkeypatch.setattr(verify, "owner_command", lambda *args: record)
-    assert verify.main() == (0 if valid else 1)
+    operations = []
+    def command(root, operation, episode):
+        operations.append(operation)
+        return record
+    monkeypatch.setattr(verify, "owner_command", command)
+    passed = valid and usage_complete is not False
+    assert verify.main() == (0 if passed else 1)
+    assert ("advance" in operations) is passed
+    assert read_json(output / "episode.json")["valid"] is valid
+    if usage_complete is False:
+        assert read_json(output / "reward.json")["valid"] == 0
+        assert (tmp_path / "pause.json").is_file()
     recording = read_json(output / "artifacts.json")["recording"]
     assert recording["complete"] is valid
     assert recording["replay_supported"] is True
@@ -430,7 +452,8 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         config = yaml.safe_load((task / f"environment/sim/episode_{index:02d}.yaml").read_text())
         assert config["seed"] == seed
         assert config["backend_kwargs"]["max_steps"] == 20000
-        assert config["backend_kwargs"]["realtime"] is False
+        assert config["execution_mode"] == "stepped"
+        assert "realtime" not in config["backend_kwargs"]
     config, env, _ = job_config(out, agent="claude-code", model="provider/test",
                                 gpu="2", jobs=tmp_path / "jobs", name="test")
     assert config["tasks"][0]["path"] == str(task)
@@ -495,7 +518,7 @@ def test_invalid_libero_protocol(libero, tmp_path, change):
 
 def libero_owner_record(tmp_path):
     init = {"suite": "libero_10", "task_id": 3, "init_state_index": 2,
-            "seed": 2, "task_order_index": 0, "realtime": False, "max_steps": None,
+            "seed": 2, "task_order_index": 0, "control_frequency_hz": 20, "max_steps": None,
             "controller": "JOINT_POSITION/set_qpos", "initialization_frames": 5}
     budget = {"used": 6585, "max": None}
     record = {"valid": True, "seed": 2, "session": "s", "initialization": {
