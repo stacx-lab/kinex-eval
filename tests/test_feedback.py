@@ -70,6 +70,7 @@ def test_memory_reset_clears_entire_marked_workspace_without_following_links(fee
 
 def test_feedback_and_reset_require_new_protocol_and_benchmark_version(family, tmp_path):
     baseline = family.configuration().as_dict()
+    baseline["version"] = "0.2.0"  # The historical benchmark predates opt-in feedback.
     assert "version" not in baseline["protocol"]
     path = tmp_path / "manifest.yaml"
     baseline["protocol"].update(previous_episode_feedback=True, memory_retention="reset")

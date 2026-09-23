@@ -73,6 +73,7 @@ def test_native_families_generate_all_steps_and_private_selectors(tmp_path, robo
                 assert resolved.task.backend_kwargs["allow_seed_substitution"] is False
                 assert resolved.task.backend_kwargs["embodiment"] == "aloha_agilex"
             prompt = (directory / f"steps/episode_{index + 1:02d}/instruction.md").read_text()
+            assert resolved.task.instruction in prompt
             step_unit = "native control steps" if backend == "libero" else "native action frames"
             assert f'{spec["max_steps"]} {step_unit}' in prompt
             assert f"{config.protocol.safety_timeout_sec} seconds" in prompt
@@ -345,7 +346,7 @@ def test_protocol_rejects_ambiguous_budget_and_seed_sequences(name, tmp_path):
 
 @pytest.mark.parametrize("seeds,selection", [
     (None, "all"),
-    ([2, 7], ["robocasa/OpenFridge", "robocasa/CloseCabinet"]),
+    ([2, 7], ["robocasa/OpenFridge", "robocasa/SnackSorting"]),
 ])
 def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         family, roboenv_project, tmp_path, monkeypatch, seeds, selection):
@@ -405,7 +406,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         prompt = (step / "instruction.md").read_text()
         assert prompt == (step / "workdir/instruction.md").read_text()
         assert "${" not in prompt
-        assert "Open the fridge door" in prompt
+        assert "Fully open the fridge door or doors" in prompt
         assert "Solve the task efficiently." in prompt
         assert "previous-result" not in prompt
         assert "20000 native control steps" in prompt

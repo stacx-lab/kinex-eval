@@ -1,14 +1,13 @@
-id: robotwin/robotwin-aloha.handover_mic
+id: robotwin/robotwin-aloha.open_microwave
 backend: robotwin
-backend_task: robotwin-aloha.handover_mic
+backend_task: robotwin-aloha.open_microwave
 robot: robotwin/robotwin-aloha-agilex
-instruction: Use one arm to grasp the microphone on the table and handover it to the
-  other arm
+instruction: Grasp the microwave door handle and fully open the door.
 execution_mode: stepped
 backend_kwargs:
-  task_name: handover_mic
+  task_name: open_microwave
   embodiment: aloha_agilex
-  max_steps: 10000
+  max_steps: 15000
   stop_on_success: true
   task_config: demo_clean
   allow_seed_substitution: false

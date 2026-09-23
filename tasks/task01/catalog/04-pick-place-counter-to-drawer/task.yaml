@@ -2,8 +2,9 @@ id: robocasa/PickPlaceCounterToDrawer
 backend: robocasa
 backend_task: robocasa.PickPlaceCounterToDrawer
 robot: robocasa/robocasa-panda-omron
-instruction: Move the target object from the counter into the drawer. Inspect the
-  live environment goal for the target and fixture details.
+instruction: Move the target object from the counter into the already open drawer. Use roboenv
+  describe to identify the object and drawer. Leave the object inside the drawer, release
+  it, and move the gripper more than 25 cm away from it.
 execution_mode: stepped
 backend_kwargs:
   task_name: PickPlaceCounterToDrawer

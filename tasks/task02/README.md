@@ -12,16 +12,18 @@ Native task IDs are zero-based with `task_order_index=0`.
 
 | Subtask | Native ID | Goal |
 |---|---:|---|
-| 01-book-in-caddy | 5 | Book in the caddy's back compartment |
-| 02-mug-and-pudding | 6 | White mug on plate, pudding to its right |
+| 01-stove-and-moka-pot | 2 | Turn on the stove and place the moka pot on it |
+| 02-mugs-on-plates | 4 | White mug on left plate, yellow/white mug on right plate |
 | 03-mug-in-microwave | 9 | Yellow/white mug in microwave, close it |
 | 04-bowl-in-drawer | 3 | Black bowl in bottom drawer, close it |
 | 05-soup-and-sauce-in-basket | 0 | Alphabet soup and tomato sauce in basket |
 
-Selection uses the three failures and two slowest successes in the
-[September 16 pilot](https://stacx-lab.github.io/libero_long-eval-assets/).
-A single attempt per task does not establish a general difficulty ranking.
-The authored catalog defines membership; historical results are not agent inputs.
+Version 0.3.0 replaces the caddy-compartment and pudding-region tasks with
+visible plate targets and an explicit stove-on goal. Membership is native IDs
+`[0, 2, 3, 4, 9]`; catalog order is `[2, 4, 9, 3, 0]` to preserve the retained
+subtask paths. Plate left/right is defined by the fixed overview camera at the
+start of the episode. Native predicates are unchanged. Historical pilot results
+are not agent inputs and do not establish this selection's success rate.
 
 [manifest.yaml](manifest.yaml) defines the default protocol:
 

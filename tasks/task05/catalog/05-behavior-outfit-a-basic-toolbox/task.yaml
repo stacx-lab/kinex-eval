@@ -1,0 +1,16 @@
+id: behavior/outfit_a_basic_toolbox
+backend: behavior
+backend_task: behavior.outfit_a_basic_toolbox
+robot: behavior/behavior-r1pro
+instruction: In the utility room, put the drill, pliers, flashlight, Allen wrench, and screwdriver
+  from the tabletop into the toolbox, keep the toolbox on the tabletop, and close the toolbox.
+execution_mode: stepped
+backend_kwargs:
+  activity_name: outfit_a_basic_toolbox
+  scene_model: house_single_floor
+  max_steps: 60000
+  stop_on_success: true
+seed: 0
+budget_mode: practice
+action_abstraction: devices
+device_bindings: null

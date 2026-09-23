@@ -1,5 +1,5 @@
 name: task04
-version: 0.1.0
+version: 0.2.0
 backend: robodojo
 selection: all
 protocol:
@@ -10,7 +10,7 @@ protocol:
   - 2
   safety_timeout_sec: 28800
   task_step_limits:
-    robodojo/make_toast: 14000
+    robodojo/classify_objects_by_language: 11000
 environment:
   realtime: false
   max_steps: 10000

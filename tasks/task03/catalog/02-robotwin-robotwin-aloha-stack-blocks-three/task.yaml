@@ -2,8 +2,8 @@ id: robotwin/robotwin-aloha.stack_blocks_three
 backend: robotwin
 backend_task: robotwin-aloha.stack_blocks_three
 robot: robotwin/robotwin-aloha-agilex
-instruction: build a three-block stack at the center by placing the red block first,
-  the green block on red, and the blue block on green
+instruction: Build a three-block stack with red at the bottom, green on red, and blue on green.
+  Leave the blocks stably stacked and open both grippers.
 execution_mode: stepped
 backend_kwargs:
   task_name: stack_blocks_three

@@ -6,22 +6,23 @@ with [BEHAVIOR's challenge documentation](https://behavior.stanford.edu/challeng
 as the public reference. The source snapshot contains 50 tasks with complete
 scene/instruction metadata; additional entries without instructions are excluded.
 
-| Activity | Structural zero-shot challenge |
+| Activity | Structural challenge |
 |---|---|
-| `assembling_gift_baskets` | Distribute 16 objects correctly among four baskets |
-| `canning_food` | Retrieve, cut, keep food categories separate, store bowls and close fixtures |
-| `make_pizza` | Collect ingredients, cut objects, assemble toppings and trigger cooking |
-| `clean_up_your_desk` | Organize multiple object categories and manipulate a laptop |
-| `sorting_household_items` | Move items between rooms and satisfy several containment/spatial relations |
+| `assembling_gift_baskets` | Distribute 16 objects, one of each category per basket |
+| `picking_up_trash` | Move three soda cans from the living room into the kitchen trash can |
+| `bringing_water` | Retrieve two bottles, bring them to the coffee table and close the fridge |
+| `preparing_lunch_box` | Pack the specified food and tea in one box and close the fridge |
+| `outfit_a_basic_toolbox` | Pack five tools, keep the toolbox on the table and close it |
 
-These tasks combine long sequences, object-state changes and precision or
-navigation. Catalog demonstration duration is supporting context only, not a
-zero-shot success measurement. The selection does not claim a global hardest-five
-ranking or official leaderboard equivalence.
+Version 0.2.0 selects explicit containment, support and fixture-state goals from
+the pinned instructions and BDDL. It replaces the cooking, desk and household
+sorting tasks. These tasks combine repeated grasping, navigation and articulated
+fixtures; gallery durations are planning references, not measured agent success.
+The selection does not claim a global difficulty ranking or leaderboard equivalence.
 
 The manifest specifies three learning episodes with explicit **training instance
-IDs 0, 1, 2**, seeds 0, 1, 2, task-specific 80,000–140,000-action-frame limits and a 28,800-second
-wall-clock guard. At 30 Hz, these limits allow about 44–78 minutes of simulated action,
+IDs 0, 1, 2**, seeds 0, 1, 2, task-specific 30,000–140,000-action-frame limits and a 28,800-second
+wall-clock guard. At 30 Hz, these limits allow about 17–78 minutes of simulated action,
 independent of model thinking time. They reserve roughly five times each gallery
 demonstration duration; see the per-activity [budget table](../../docs/task-budgets.md).
 This budget is an

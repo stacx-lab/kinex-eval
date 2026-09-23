@@ -1,0 +1,18 @@
+id: robotwin/robotwin-aloha.put_bottles_dustbin
+backend: robotwin
+backend_task: robotwin-aloha.put_bottles_dustbin
+robot: robotwin/robotwin-aloha-agilex
+instruction: Put all three bottles from the table into the dustbin beside the table. Transfer
+  a bottle between arms when needed and release every bottle inside the bin.
+execution_mode: stepped
+backend_kwargs:
+  task_name: put_bottles_dustbin
+  embodiment: aloha_agilex
+  max_steps: 17000
+  stop_on_success: true
+  task_config: demo_clean
+  allow_seed_substitution: false
+seed: 0
+budget_mode: practice
+action_abstraction: devices
+device_bindings: null

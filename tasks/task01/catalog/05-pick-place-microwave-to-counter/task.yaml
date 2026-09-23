@@ -2,8 +2,10 @@ id: robocasa/PickPlaceMicrowaveToCounter
 backend: robocasa
 backend_task: robocasa.PickPlaceMicrowaveToCounter
 robot: robocasa/robocasa-panda-omron
-instruction: Move the target object from the microwave onto the counter. Inspect the
-  live environment goal for the target and fixture details.
+instruction: Take the target object out of the already open microwave and place it in or on
+  the target receptacle on the counter. Use roboenv describe to identify both the object and
+  the receptacle; placing the object on the bare counter does not complete the task. Release
+  it and move the gripper more than 25 cm away from it.
 execution_mode: stepped
 backend_kwargs:
   task_name: PickPlaceMicrowaveToCounter

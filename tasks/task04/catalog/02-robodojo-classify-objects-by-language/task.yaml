@@ -1,0 +1,20 @@
+id: robodojo/classify_objects_by_language
+backend: robodojo
+backend_task: robodojo.classify_objects_by_language
+robot: robodojo/robodojo-arx-x5
+instruction: Sort all the objects into the three baskets according to the category-to-basket
+  assignments in the current native goal. Read roboenv describe before acting; left, middle,
+  and right refer to the baskets in the fixed overview at the start of the episode. Place
+  each object fully inside its assigned basket. Before moving, record both arms' starting
+  poses from the public device feedback. After completing the task, release the objects and
+  return both arms to those starting poses.
+execution_mode: stepped
+backend_kwargs:
+  task_name: classify_objects_by_language
+  env_cfg_type: arx_x5
+  max_steps: 11000
+  stop_on_success: true
+seed: 0
+budget_mode: practice
+action_abstraction: devices
+device_bindings: null

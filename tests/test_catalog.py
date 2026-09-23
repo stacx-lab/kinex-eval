@@ -11,11 +11,11 @@ from rlebench2.cli import execute, parser
 from rlebench2.families import load
 from rlebench2.roboenv import catalog
 
-EXPECTED = {"OpenFridge", "CloseCabinet", "TurnOnStove", "PickPlaceCounterToDrawer",
+EXPECTED = {"OpenFridge", "SnackSorting", "TurnOnStove", "PickPlaceCounterToDrawer",
             "PickPlaceMicrowaveToCounter"}
 
 
-def test_curated_tasks_match_public_task01_and_have_complete_configs(family):
+def test_curated_task01_has_complete_configs(family):
     tasks = load_catalog(family.task_source())
     assert set(tasks) == {f"robocasa/{name}" for name in EXPECTED}
     for task, path in tasks.values():
@@ -62,9 +62,57 @@ def test_libero_catalog_and_protocol():
     libero = load(Path(__file__).resolve().parents[1], "task02")
     config = libero.configuration()
     tasks = load_catalog(libero.task_source())
-    assert list(tasks) == [f"libero/10_{i}" for i in (5, 6, 9, 3, 0)]
+    assert list(tasks) == [f"libero/10_{i}" for i in (2, 4, 9, 3, 0)]
     assert config.protocol.seeds == config.protocol.initial_state_indices == tuple(range(3))
     assert config.protocol.safety_timeout_sec == 28800
     assert config.environment == {"realtime": False, "max_steps": 20000, "stop_on_success": True}
     assert execute(parser().parse_args(["list", "task02"]))["tasks"] == list(tasks)
     assert "task02" in execute(parser().parse_args(["list"]))["families"]
+
+
+@pytest.mark.parametrize("name,prefix,names", [
+    ("task03", "robotwin/robotwin-aloha.", ["open_microwave", "stack_blocks_three",
+        "lift_pot", "put_object_cabinet", "put_bottles_dustbin"]),
+    ("task04", "robodojo/", ["stack_blocks_by_language", "classify_objects_by_language",
+        "fill_egg_holder", "store_laptop_and_headphones", "put_bottles_into_dustbin"]),
+    ("task05", "behavior/", ["assembling_gift_baskets", "picking_up_trash",
+        "bringing_water", "preparing_lunch_box", "outfit_a_basic_toolbox"]),
+])
+def test_curated_native_membership_and_episode_budgets(name, prefix, names):
+    family = load(Path(__file__).resolve().parents[1], name)
+    config = family.configuration()
+    tasks = load_catalog(family.task_source())
+    assert list(tasks) == [prefix + task for task in names]
+    assert set(config.protocol.task_step_limits) <= tasks.keys()
+    for task, _ in tasks.values():
+        for index in range(config.protocol.episodes):
+            episode = config.episode(asdict(task), index)
+            assert episode["backend_kwargs"]["max_steps"] == task.backend_kwargs["max_steps"]
+
+
+@pytest.mark.parametrize("name", ["task02", "task03", "task04"])
+def test_clarified_instructions_preserve_native_identity_checks(name, tmp_path):
+    from rlebench2.native_tasks.backends import BACKENDS
+
+    family = load(Path(__file__).resolve().parents[1], name)
+    available = tmp_path / "available"
+    shutil.copytree(family.task_source(), available)
+    path = next(available.rglob("task.yaml"))
+    native = yaml.safe_load(path.read_text())
+    native["instruction"] = "Original upstream instruction without completion details."
+    path.write_text(yaml.safe_dump(native))
+    prepared = family.prepare_tasks(tmp_path / "prepared", available=available)
+    authored = load_catalog(family.task_source())[native["id"]][0]
+    assert load_catalog(prepared["source"])[native["id"]][0] == authored
+
+    key = BACKENDS[authored.backend].metadata_keys[0]
+    original = native["backend_kwargs"][key]
+    native["backend_kwargs"][key] = "different-native-task"
+    path.write_text(yaml.safe_dump(native))
+    with pytest.raises(ValueError, match="differs from native metadata"):
+        family.prepare_tasks(tmp_path / "wrong-task", available=available)
+    native["backend_kwargs"][key] = original
+    native["robot"] = "other/robot"
+    path.write_text(yaml.safe_dump(native))
+    with pytest.raises(ValueError, match="differs from native metadata"):
+        family.prepare_tasks(tmp_path / "wrong-robot", available=available)

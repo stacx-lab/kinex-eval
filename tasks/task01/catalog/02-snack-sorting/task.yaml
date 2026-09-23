@@ -1,0 +1,13 @@
+id: robocasa/SnackSorting
+backend: robocasa
+backend_task: robocasa.SnackSorting
+robot: robocasa/robocasa-panda-omron
+instruction: Take the snack bar from the open drawer, place it inside the bowl on the counter,
+  and fully close the drawer. Release the bar after placing it.
+execution_mode: stepped
+backend_kwargs:
+  task_name: SnackSorting
+  max_steps: 20000
+seed: 0
+budget_mode: official
+action_abstraction: devices

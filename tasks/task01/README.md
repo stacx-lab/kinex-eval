@@ -52,7 +52,7 @@ the final allowed step counts. Terminal worlds reject further motion.
 The verifier finalizes unfinished worlds and stops later episodes if evidence
 is invalid. Agent-written claims never establish success.
 
-The [curated catalog](catalog/README.md) contains OpenFridge, CloseCabinet,
+The [curated catalog](catalog/README.md) contains OpenFridge, SnackSorting,
 TurnOnStove, PickPlaceCounterToDrawer, and PickPlaceMicrowaveToCounter.
 RoboEnv discovery checks availability without changing benchmark membership.
 All tasks use the Panda–Omron embodiment.

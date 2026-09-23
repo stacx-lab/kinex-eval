@@ -4,24 +4,24 @@ Five native tasks use **Aloha-AgileX**, the `demo_clean` scene configuration and
 absolute joint devices at 25 Hz. This is an RLE practice-control protocol, not
 the official policy action space or an official difficulty ranking.
 
-| Native task | Structural zero-shot challenge |
+| Native task | Structural challenge |
 |---|---|
-| `hanging_mug` | Regrasp and transfer between arms, then align the mug handle with a rack |
-| `stack_blocks_three` | Two successive stable placements; native vertical tolerance is 12 mm |
-| `stack_bowls_three` | Repeated stacking with curved contacts and both grippers released |
-| `put_object_cabinet` | Coordinate an articulated cabinet with object insertion |
-| `handover_mic` | Transfer a slender object; native checks require the receiving grip and releasing hand |
+| `open_microwave` | Grasp a handle and follow the door hinge |
+| `stack_blocks_three` | Stack red, green and blue in order and release both grippers |
+| `lift_pot` | Hold both side handles and lift the pot upright with two arms |
+| `put_object_cabinet` | Open the drawer with one arm while holding and placing the object with the other |
+| `put_bottles_dustbin` | Put three bottles in the side bin, transferring between arms as needed |
 
-Selection follows the pinned task implementations and [official task documentation](https://robotwin-platform.github.io/doc/tasks/hanging_mug.html).
-The hanging-mug page reports 63% expert data-generation success for Aloha and 0%
-for Piper; these are **not zero-shot model scores**. Aloha avoids selecting Piper's
-known generation difficulty as a model failure. No model evaluation informed this
-selection, and no new native solvability claim is made.
+Version 0.2.0 selects visible fixture and object goals after reviewing the pinned
+implementations and [official task demonstrations](https://robotwin-platform.github.io/doc/tasks/).
+It replaces hanging mug, stacking bowls and microphone handover. Public instructions
+specify the final release or hold conditions. Native predicates are unchanged;
+expert demonstrations do not establish success with the current device harness.
 
-The stacking tasks receive 12,000 frames; other tasks receive 10,000. See
-[budget rationale](../../docs/task-budgets.md) for the upstream references and margin.
+Microwave opening receives 15,000 frames, bottle disposal 17,000, block stacking
+12,000, and the other tasks 10,000. See the [budget rationale](../../docs/task-budgets.md).
 
-`manifest.yaml` specifies three learning episodes (seeds 0, 1, 2), 10,000–12,000 native
+`manifest.yaml` specifies three learning episodes (seeds 0, 1, 2), 10,000–17,000 native
 control intervals per episode and a 28,800-second wall-clock guard. Every episode
 starts a fresh world and conversation. Tools, skills and memos persist only within
 one subtask. Episode one is zero-shot; subsequent episodes are learning trials.

@@ -2,8 +2,8 @@ id: robotwin/robotwin-aloha.put_object_cabinet
 backend: robotwin
 backend_task: robotwin-aloha.put_object_cabinet
 robot: robotwin/robotwin-aloha-agilex
-instruction: use one arm to hold the object and the other arm to open the cabinet
-  drawer, then place the object inside
+instruction: Use one arm to hold the object and the other to pull open the cabinet drawer.
+  Place the object near the center inside the open drawer and release it.
 execution_mode: stepped
 backend_kwargs:
   task_name: put_object_cabinet

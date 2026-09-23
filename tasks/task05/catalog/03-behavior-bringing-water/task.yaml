@@ -1,0 +1,17 @@
+id: behavior/bringing_water
+backend: behavior
+backend_task: behavior.bringing_water
+robot: behavior/behavior-r1pro
+instruction: Retrieve the two bottles from the refrigerator in the kitchen, bring them to
+  the living room, and place both on the coffee table. Make sure the refrigerator is closed
+  when you finish.
+execution_mode: stepped
+backend_kwargs:
+  activity_name: bringing_water
+  scene_model: house_single_floor
+  max_steps: 50000
+  stop_on_success: true
+seed: 0
+budget_mode: practice
+action_abstraction: devices
+device_bindings: null

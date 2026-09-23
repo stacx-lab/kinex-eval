@@ -1,5 +1,5 @@
 name: task05
-version: 0.1.0
+version: 0.2.0
 backend: behavior
 selection: all
 protocol:
@@ -15,10 +15,10 @@ protocol:
   - 2
   task_step_limits:
     behavior/assembling_gift_baskets: 140000
-    behavior/canning_food: 120000
-    behavior/make_pizza: 100000
-    behavior/clean_up_your_desk: 110000
+    behavior/bringing_water: 50000
+    behavior/preparing_lunch_box: 50000
+    behavior/outfit_a_basic_toolbox: 60000
 environment:
   realtime: false
-  max_steps: 80000
+  max_steps: 30000
   stop_on_success: true
