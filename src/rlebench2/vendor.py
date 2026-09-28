@@ -17,7 +17,7 @@ ROBOENV_INPUTS = (
 )
 KINEX_INPUTS = (
     "package.json", "package-lock.json", ".nvmrc", "tsconfig.json",
-    "src", "packages/core", "packages/pi", "packages/opencode", "packages/codex",
+    "src", "packages/core",
     "script", "assets", "bin",
 )
 

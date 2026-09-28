@@ -35,7 +35,7 @@ Kinex uses its native subscription login (not Codex CLI's `auth.json`):
 
 ```sh
 kinex  # In the TUI: /login, then select OpenAI Codex
-rlebench run task01/01-open-fridge -a kinex -m openai/MODEL -e openai/codex --device cuda:0
+rlebench run task01/01-load-condiments-in-fridge -a kinex -m openai/MODEL -e openai/codex --device cuda:0
 ```
 
 It reads `agent/auth.json` from Kinex's data directory (`KINEX_DATA_DIR`, otherwise

@@ -1,0 +1,18 @@
+id: behavior/slicing_vegetables
+backend: behavior
+backend_task: behavior.slicing_vegetables
+robot: behavior/behavior-r1pro
+instruction: From the refrigerator in the kitchen, take out the two bell peppers, the two beets,
+  and the zucchini. Then, on either chopping board on the countertop, use the parer to dice
+  all of them so that only diced bell pepper, diced beet, and diced zucchini remain. Make sure
+  the refrigerator is closed when you finish.
+execution_mode: stepped
+backend_kwargs:
+  activity_name: slicing_vegetables
+  scene_model: house_single_floor
+  max_steps: 80000
+  stop_on_success: true
+seed: 0
+budget_mode: practice
+action_abstraction: devices
+device_bindings: null

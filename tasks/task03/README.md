@@ -1,27 +1,37 @@
 # Task 03: RoboTwin bimanual manipulation
 
-Five native tasks use **Aloha-AgileX**, the `demo_clean` scene configuration and
+Six native tasks use **Aloha-AgileX**, the `demo_clean` scene configuration and
 absolute joint devices at 25 Hz. This is an RLE practice-control protocol, not
 the official policy action space or an official difficulty ranking.
 
-| Native task | Structural challenge |
-|---|---|
-| `open_microwave` | Grasp a handle and follow the door hinge |
-| `stack_blocks_three` | Stack red, green and blue in order and release both grippers |
-| `lift_pot` | Hold both side handles and lift the pot upright with two arms |
-| `put_object_cabinet` | Open the drawer with one arm while holding and placing the object with the other |
-| `put_bottles_dustbin` | Put three bottles in the side bin, transferring between arms as needed |
+| BenchMend task | Native task | Structural challenge | Instruction source |
+|---|---|---|---|
+| 08 | `handover_block` | Transfer the block and place it upright on the blue pad | Final revision, unchanged |
+| 28 | `place_dual_shoes` | Place both shoes flat with the specified direction and front/back assignment | Final generic-shoe revision, unchanged |
+| 46 | `stack_bowls_three` | Stack three bowls and release them | Concise clarification of the original goal |
+| 09 | `handover_mic` | Transfer the microphone and keep it raised on the receiving side | Concise clarification of the final revision |
+| 06 | `dump_bin_bigbin` | Pour all balls into the large bin and keep the small bin raised | New correction of the disposal destination |
+| 41 | `scan_object` | Hold both objects and aim the scanner close to the tea box's bottom center | New clarification of the visible alignment target |
 
-Version 0.2.0 selects visible fixture and object goals after reviewing the pinned
-implementations and [official task demonstrations](https://robotwin-platform.github.io/doc/tasks/).
-It replaces hanging mug, stacking bowls and microphone handover. Public instructions
-specify the final release or hold conditions. Native predicates are unchanged;
-expert demonstrations do not establish success with the current device harness.
+Version 0.4.0 selects tasks whose complete published results remain below 70%
+after replacing matching original episodes with their final revisions in the
+[BenchMend gallery](https://benchmend-gallery.static.hf.space/gallery/robotwin/index.html).
+The reviewed results are 6/10, 5/10, 6/10, 2/10, 1/10 and 2/10 in catalog order. These combine
+unchanged originals and selected revisions; they are not fresh evaluations of
+one instruction template. The shoe result includes one timeout. New bowl,
+microphone, bin and scanner wording has not been evaluated, and external results do not establish
+performance under the RLE protocol. Native predicates are unchanged. The bowl
+checker uses positional and height conditions without an explicit support-contact
+check; this selection retains that native limitation. The bin checker checks
+ball heights without horizontal containment; this known limitation is retained.
+BenchMend's bin revision requests tabletop disposal, so its failures do not
+establish difficulty under the corrected large-bin instruction. Scanner wording
+targets the bottom center identified by the tea-box assets and native task.
 
-Microwave opening receives 15,000 frames, bottle disposal 17,000, block stacking
-12,000, and the other tasks 10,000. See the [budget rationale](../../docs/task-budgets.md).
+Three-bowl stacking receives 12,000 frames; the other tasks receive 10,000.
+See the [budget rationale](../../docs/task-budgets.md).
 
-`manifest.yaml` specifies three learning episodes (seeds 0, 1, 2), 10,000–17,000 native
+`manifest.yaml` specifies three learning episodes (seeds 0, 1, 2), 10,000–12,000 native
 control intervals per episode and a 28,800-second wall-clock guard. Every episode
 starts a fresh world and conversation. Tools, skills and memos persist only within
 one subtask. Episode one is zero-shot; subsequent episodes are learning trials.

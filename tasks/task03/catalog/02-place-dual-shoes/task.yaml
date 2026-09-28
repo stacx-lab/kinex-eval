@@ -1,0 +1,19 @@
+id: robotwin/robotwin-aloha.place_dual_shoes
+backend: robotwin
+backend_task: robotwin-aloha.place_dual_shoes
+robot: robotwin/robotwin-aloha-agilex
+instruction: Place both shoes flat inside the smooth bright orange box, toes pointing
+  left. Put the shoe initially on the left in the front half (closer to the robot), and
+  the other shoe in the back half. Release both shoes and withdraw the open grippers.
+execution_mode: stepped
+backend_kwargs:
+  task_name: place_dual_shoes
+  embodiment: aloha_agilex
+  max_steps: 10000
+  stop_on_success: true
+  task_config: demo_clean
+  allow_seed_substitution: false
+seed: 0
+budget_mode: practice
+action_abstraction: devices
+device_bindings: null

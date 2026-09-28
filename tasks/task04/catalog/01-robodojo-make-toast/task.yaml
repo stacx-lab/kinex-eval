@@ -1,0 +1,16 @@
+id: robodojo/make_toast
+backend: robodojo
+backend_task: robodojo.make_toast
+robot: robodojo/robodojo-arx-x5
+instruction: >-
+  Place two bread slices upright in the toaster, one per slot, leaving the other two on the rack. Press the lever down, then return both arms to their starting poses.
+execution_mode: stepped
+backend_kwargs:
+  task_name: make_toast
+  env_cfg_type: arx_x5
+  max_steps: 14000
+  stop_on_success: true
+seed: 0
+budget_mode: practice
+action_abstraction: devices
+device_bindings: null

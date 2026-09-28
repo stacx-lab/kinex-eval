@@ -1,5 +1,5 @@
 name: task03
-version: 0.2.0
+version: 0.4.0
 backend: robotwin
 selection: all
 protocol:
@@ -10,9 +10,7 @@ protocol:
   - 2
   safety_timeout_sec: 28800
   task_step_limits:
-    robotwin/robotwin-aloha.open_microwave: 15000
-    robotwin/robotwin-aloha.stack_blocks_three: 12000
-    robotwin/robotwin-aloha.put_bottles_dustbin: 17000
+    robotwin/robotwin-aloha.stack_bowls_three: 12000
 environment:
   realtime: false
   max_steps: 10000

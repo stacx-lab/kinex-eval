@@ -1,26 +1,33 @@
 # Task 04: RoboDojo language-conditioned and multi-stage manipulation
 
-Five native tasks use the **ARX X5** dual-arm rig and native saved-layout resets.
-Selection follows the [RoboDojo benchmark](https://robodojo-benchmark.com/) and
-pinned `task/RoboDojo/tasks/*.py` predicates. Version 0.2.0 favors visible containers, ordered stacking and articulated storage.
-Native success predicates are unchanged; solvability with the current device
-harness still requires native validation.
+Eight native tasks use the **ARX X5** dual-arm rig and native saved-layout resets.
+Version 0.3.0 follows the
+[BenchMend RoboDojo gallery](https://benchmend-gallery.static.hf.space/gallery/robodojo/index.html)
+and pinned `task/RoboDojo/tasks/*.py` predicates. Each selected task has one failed
+original episode and no published revision. Those 0/1 results do not establish
+stable difficulty under RLE's longer budget or clarified instructions. Native
+success predicates are unchanged; current-harness solvability needs native validation.
 
-| Native task | Structural challenge |
-|---|---|
-| `stack_blocks_by_language` | Stack three blocks in the current goal's color order |
-| `classify_objects_by_language` | Sort all objects into the three specified baskets |
-| `fill_egg_holder` | Place four eggs in the holder and close its lid |
-| `store_laptop_and_headphones` | Hang the headset, close the laptop and place it in its vertical stand |
-| `put_bottles_into_dustbin` | Dispose of four bottles, using handovers when needed |
+| BenchMend task | Native task | Structural challenge |
+|---|---|---|
+| 07 | `make_toast` | Insert two upright bread slices, one per slot, then press the lever |
+| 38 | `classify_objects_by_language` | Sort all objects into the specified baskets |
+| 30 | `fill_egg_holder` | Place four eggs in the holder and close its lid |
+| 10 | `store_laptop_and_headphones` | Hang the headphones, close the laptop and insert it upright |
+| 14 | `swap_blocks` | Use the empty mat to swap blocks, confirming each move |
+| 22 | `play_Xylophone` | Use the mallet to strike every key from left to right |
+| 40 | `store_tools_in_toolbox` | Fit each tool into its matching recess |
+| 41 | `pour_by_language` | Follow the current color pairings and sequence to empty three bottles |
 
-Every instruction includes the native arm-return completion condition: record
-both starting poses from public device feedback before moving, then return both
-arms after releasing the objects. Language-conditioned assignments must come
+Xylophone playing retains its original instruction and has no arm-return
+requirement. The other seven instructions use concise, untested clarifications
+and state the native arm-return condition. Language-conditioned assignments come
 from this episode's `roboenv describe`, not a fixed color or category sequence.
+After each pour, restore that bottle upright for its native completion check.
 
-The manifest sets **11,000 native action frames for classification and 10,000 for
-other tasks**; see the [budget rationale](../../docs/task-budgets.md). This practice
+The manifest sets **14,000 native action frames for toast preparation, 11,000 for
+classification and 10,000 for other tasks**; see the
+[budget rationale](../../docs/task-budgets.md). This practice
 budget overrides the native EvalEnv horizon as well as the owner limit. Native
 success predicates and other terminal conditions still apply; scores do not claim
 official horizon equivalence. Control intervals follow each native

@@ -1,0 +1,16 @@
+id: robodojo/store_tools_in_toolbox
+backend: robodojo
+backend_task: robodojo.store_tools_in_toolbox
+robot: robodojo/robodojo-arx-x5
+instruction: >-
+  Fit each tool fully into its matching recess in the toolbox, then return both arms to their starting poses.
+execution_mode: stepped
+backend_kwargs:
+  task_name: store_tools_in_toolbox
+  env_cfg_type: arx_x5
+  max_steps: 10000
+  stop_on_success: true
+seed: 0
+budget_mode: practice
+action_abstraction: devices
+device_bindings: null

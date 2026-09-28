@@ -26,7 +26,7 @@ frozen historical tasks and images retain their original runtime.
 reuses that base, builds the task owner layer and shared agent image, then
 renders Harbor task directories under `generated/taskNN/`, separate from authored
 files in `tasks/taskNN/`. Family and subtask aliases such as `task01` and
-`task01/01-open-fridge` resolve to these generated packages.
+`task01/01-load-condiments-in-fridge` resolve to these generated packages.
 Source hashes cache image builds; generated
 tasks have no separate index or checksum validation. The runner discovers
 `task.toml` files directly.

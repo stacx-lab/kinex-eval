@@ -1,0 +1,13 @@
+id: robocasa/MultistepSteaming
+backend: robocasa
+backend_task: robocasa.MultistepSteaming
+robot: robocasa/robocasa-panda-omron
+instruction: Complete the steaming preparation following the current scene instruction
+  from roboenv describe.
+execution_mode: stepped
+backend_kwargs:
+  task_name: MultistepSteaming
+  max_steps: 10000
+seed: 0
+budget_mode: official
+action_abstraction: devices

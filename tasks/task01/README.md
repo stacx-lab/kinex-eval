@@ -14,7 +14,7 @@ rlebench run task01 -a kinex -m openai/MODEL --device cuda:0
 ```
 
 See [agents and endpoints](../../docs/agents.md) for credentials and other agents.
-Run a single task with `task01/01-open-fridge`. Rebuild only generated files with
+Run a single task with `task01/01-load-condiments-in-fridge`. Rebuild only generated files with
 `make task01-assets`. Cleanup and image preparation are described in the
 [root README](../../README.md).
 
@@ -37,13 +37,13 @@ on `prepare`, `generate`, or `run`; the curated catalog does not fix the run siz
 | Setting | Default |
 |---|---|
 | Episodes / seeds | 3 / `[0, 1, 2]` |
-| Step budget | 20,000 native control intervals per episode |
+| Step budget | 10,000 native control intervals per episode |
 | Clock | Synchronous |
 | Terminal condition | Native success, step exhaustion, or explicit stop |
 | Safety timeout | 8 hours per episode |
 | Reward | Successful episodes / configured episode count |
 
-The budget allows 1,000 seconds of simulated action at 20 Hz; see
+The budget allows 500 seconds of simulated action at 20 Hz; see
 [budget rationale](../../docs/task-budgets.md).
 
 Reads and local IK/FK are free; writes consume native control steps. Success on
@@ -52,8 +52,13 @@ the final allowed step counts. Terminal worlds reject further motion.
 The verifier finalizes unfinished worlds and stops later episodes if evidence
 is invalid. Agent-written claims never establish success.
 
-The [curated catalog](catalog/README.md) contains OpenFridge, SnackSorting,
-TurnOnStove, PickPlaceCounterToDrawer, and PickPlaceMicrowaveToCounter.
+The [curated catalog](catalog/README.md) contains eight composite tasks:
+LoadCondimentsInFridge, FilterMicrowavableItem, StoreDumplings, DivideBuffetTrays,
+MakeCheesecakeFilling, MultistepSteaming, ScalePortioning, and ScrubCuttingBoard.
+They cover rearrangement, selective removal, counting, category sorting,
+appliance control, ordered state changes, weighing, and contact tool use.
+Scene-specific object names and burner targets come from the current native goal
+exposed by `roboenv describe`; catalog instructions supply the reviewed clarifications.
 RoboEnv discovery checks availability without changing benchmark membership.
 All tasks use the Panda–Omron embodiment.
 

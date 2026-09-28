@@ -1,0 +1,16 @@
+id: robodojo/swap_blocks
+backend: robodojo
+backend_task: robodojo.swap_blocks
+robot: robodojo/robodojo-arx-x5
+instruction: >-
+  Swap the two blocks using the empty mat, pressing and releasing the button after each move. Then return both arms to their starting poses.
+execution_mode: stepped
+backend_kwargs:
+  task_name: swap_blocks
+  env_cfg_type: arx_x5
+  max_steps: 10000
+  stop_on_success: true
+seed: 0
+budget_mode: practice
+action_abstraction: devices
+device_bindings: null

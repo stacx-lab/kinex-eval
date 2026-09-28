@@ -1,0 +1,18 @@
+id: robotwin/robotwin-aloha.handover_mic
+backend: robotwin
+backend_task: robotwin-aloha.handover_mic
+robot: robotwin/robotwin-aloha-agilex
+instruction: Pass the microphone from the arm on its initial side to the other gripper.
+  Hold it well above the table on the receiving side, with the giving gripper open.
+execution_mode: stepped
+backend_kwargs:
+  task_name: handover_mic
+  embodiment: aloha_agilex
+  max_steps: 10000
+  stop_on_success: true
+  task_config: demo_clean
+  allow_seed_substitution: false
+seed: 0
+budget_mode: practice
+action_abstraction: devices
+device_bindings: null

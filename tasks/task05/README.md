@@ -1,24 +1,31 @@
 # Task 05: BEHAVIOR long-horizon household activities
 
-Five activities use **R1Pro**, physical grasping and native BDDL success rules.
+Eight activities use **R1Pro**, physical grasping and native BDDL success rules.
 Selection comes from the pinned challenge task catalog and BDDL definitions,
 with [BEHAVIOR's challenge documentation](https://behavior.stanford.edu/challenge/index.html)
 as the public reference. The source snapshot contains 50 tasks with complete
 scene/instruction metadata; additional entries without instructions are excluded.
 
-| Activity | Structural challenge |
-|---|---|
-| `assembling_gift_baskets` | Distribute 16 objects, one of each category per basket |
-| `picking_up_trash` | Move three soda cans from the living room into the kitchen trash can |
-| `bringing_water` | Retrieve two bottles, bring them to the coffee table and close the fridge |
-| `preparing_lunch_box` | Pack the specified food and tea in one box and close the fridge |
-| `outfit_a_basic_toolbox` | Pack five tools, keep the toolbox on the table and close it |
+| Catalog | Challenge index | Activity | Structural challenge |
+|---|---:|---|---|
+| 01 | 26 | `assembling_gift_baskets` | Distribute 16 objects, one of each category per basket |
+| 02 | 04 | `can_meat` | Pack exactly two cooked bratwursts per jar, return both jars to the cabinet and close jars and cabinet |
+| 03 | 16 | `moving_boxes_to_storage` | Carry two containers to the garage and stack them, in either order |
+| 04 | 29 | `clean_up_your_desk` | Organize books, folders and writing tools, place the specified objects on the desk and close the laptop |
+| 05 | 30 | `setting_the_fire` | Arrange newspaper and firewood in the fireplace, ignite the pile and turn the lighter off |
+| 06 | 37 | `clean_a_trumpet` | Use the brush to remove dust from the cornet |
+| 07 | 43 | `slicing_vegetables` | Dice all five vegetables and close the refrigerator |
+| 08 | 47 | `freeze_pies` | Pack each pie in a separate container, place both in the refrigerator, close it and wait until both pies freeze |
 
-Version 0.2.0 selects explicit containment, support and fixture-state goals from
-the pinned instructions and BDDL. It replaces the cooking, desk and household
-sorting tasks. These tasks combine repeated grasping, navigation and articulated
-fixtures; gallery durations are planning references, not measured agent success.
-The selection does not claim a global difficulty ranking or leaderboard equivalence.
+Challenge indices are zero-based positions in the pinned task index; catalog
+numbers identify RLE paths. Version 0.3.0 keeps gift-basket assembly and replaces
+trash collection, water delivery, lunch-box packing and toolbox packing with the
+seven additions above. All eight instructions match the native challenge text.
+The set covers allocation, navigation, nested containment, articulated fixtures,
+tool use and state changes. Adoption is provisional: agent failure rates and
+task-solving performance remain unverified. Gallery durations guide budgets only.
+The bounded `freeze_pies` initialization check did not finish within 300 seconds;
+its startup still needs validation. This is not an agent failure.
 
 The manifest specifies three learning episodes with explicit **training instance
 IDs 0, 1, 2**, seeds 0, 1, 2, task-specific 30,000–140,000-action-frame limits and a 28,800-second

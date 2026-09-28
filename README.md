@@ -32,7 +32,7 @@ rlebench run task01 -a cc -m anthropic/MODEL --device cuda:0
 rlebench run task01 -a codex -m openai/MODEL -e openai/api --device cuda:0
 rlebench run task01 -a kinex -m openai/MODEL --device cuda:0
 rlebench run task02 -a kinex -m openai/MODEL --reasoning-effort low --service-tier default
-rlebench run task01/01-open-fridge -a cc -m kimi/MODEL -e kimi/kimi-code
+rlebench run task01/01-load-condiments-in-fridge -a cc -m kimi/MODEL -e kimi/kimi-code
 rlebench run task01 -a agy -m google/MODEL --device cuda:0 cuda:1 -o jobs
 rlebench summarize jobs
 ```
@@ -74,11 +74,11 @@ It removes only owned outputs and never forces deletion of images in use.
 
 - `src/rlebench2/`: shared CLI, adapters, image/workspace setup, and reporting.
 - `src/rlebench2/native_tasks/`: common runtime and generation for all five simulator families.
-- `tasks/task01/`: RoboCasa definitions, protocol, and shared-runtime build hooks.
-- `tasks/task02/`: five curated LIBERO Long subtasks and official initial-state protocol.
-- `tasks/task03/`: five RoboTwin tasks with the Aloha-AgileX rig.
-- `tasks/task04/`: five RoboDojo tasks with native ARX X5 layouts and generous task-specific practice budgets.
-- `tasks/task05/`: five BEHAVIOR activities with explicit R1Pro training instances.
+- `tasks/task01/`: eight curated RoboCasa subtasks, protocol, and shared-runtime build hooks.
+- `tasks/task02/`: five curated LIBERO subtasks and official initial-state protocol.
+- `tasks/task03/`: six curated RoboTwin tasks with the Aloha-AgileX rig.
+- `tasks/task04/`: eight curated RoboDojo tasks with native ARX X5 layouts and task-specific practice budgets.
+- `tasks/task05/`: eight curated BEHAVIOR activities with explicit R1Pro training instances.
 - `third_party/`: companion sources and persistent assets.
 - `generated/taskNN/`: generated Harbor packages, ignored by Git.
 - `.local/`: preparation outputs; `jobs/`: execution evidence.
@@ -87,7 +87,7 @@ Run `make test` and `make lint`. GPU and model evaluations are separate checks.
 See [Task 01](tasks/task01/README.md), [architecture](docs/architecture.md),
 [task authoring](docs/task-authoring.md), and [validation](docs/validation.md).
 
-For LIBERO Long, see [Task 02](tasks/task02/README.md): `make sim-libero`, then
+For LIBERO, see [Task 02](tasks/task02/README.md): `make sim-libero`, then
 `make task02`. These prepare images and tasks without launching evaluation.
 
 For the native-device families, see [Task 03](tasks/task03/README.md),

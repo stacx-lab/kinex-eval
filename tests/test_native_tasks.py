@@ -38,7 +38,7 @@ def test_native_families_generate_all_steps_and_private_selectors(tmp_path, robo
     output = tmp_path / "generated"
     tasks = family.generate(config, family.task_source(), roboenv_project / "catalog",
                             tmp_path / "deployment.json", output, agent_image="sha256:" + "b" * 64)
-    assert len(tasks) == 5
+    assert len(tasks) == len(load_catalog(family.task_source()))
     for entry in tasks:
         directory = output / entry["path"]
         loaded = family.validate_task(directory)
@@ -346,7 +346,7 @@ def test_protocol_rejects_ambiguous_budget_and_seed_sequences(name, tmp_path):
 
 @pytest.mark.parametrize("seeds,selection", [
     (None, "all"),
-    ([2, 7], ["robocasa/OpenFridge", "robocasa/SnackSorting"]),
+    ([2, 7], ["robocasa/LoadCondimentsInFridge", "robocasa/FilterMicrowavableItem"]),
 ])
 def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         family, roboenv_project, tmp_path, monkeypatch, seeds, selection):
@@ -380,8 +380,9 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         agent_image="sha256:" + "b" * 64,
     )
     assert not (out / "taskset.json").exists()
-    assert len(generated_tasks) == (5 if selection == "all" else len(selection))
-    assert generated_tasks[0]["id"] == "robocasa/OpenFridge"
+    assert len(generated_tasks) == (len(load_catalog(family.task_source()))
+                                    if selection == "all" else len(selection))
+    assert generated_tasks[0]["id"] == "robocasa/LoadCondimentsInFridge"
     from roboenv.tasks.resolve import resolve_task
 
     assert not (out / "kinex").exists()
@@ -400,16 +401,16 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         assert (first.robot / "bindings.yaml").is_file()
         assert not list((generated / "steps").rglob("bindings.yaml"))
     task = out / generated_tasks[0]["path"]
-    assert task.name == "01-open-fridge"
+    assert task.name == "01-load-condiments-in-fridge"
     for index in range(1, benchmark.protocol.episodes + 1):
         step = task / f"steps/episode_{index:02d}"
         prompt = (step / "instruction.md").read_text()
         assert prompt == (step / "workdir/instruction.md").read_text()
         assert "${" not in prompt
-        assert "Fully open the fridge door or doors" in prompt
+        assert "Load the condiments into the fridge" in prompt
         assert "Solve the task efficiently." in prompt
         assert "previous-result" not in prompt
-        assert "20000 native control steps" in prompt
+        assert "10000 native control steps" in prompt
         assert "It does not report success or failure" in prompt
         assert 'roboenv status --endpoint "$ROBOENV_ENDPOINT" --json' in prompt
         assert 'roboenv stop --endpoint "$ROBOENV_ENDPOINT" --json' in prompt
@@ -452,7 +453,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     for index, seed in enumerate(benchmark.protocol.seeds, 1):
         config = yaml.safe_load((task / f"environment/sim/episode_{index:02d}.yaml").read_text())
         assert config["seed"] == seed
-        assert config["backend_kwargs"]["max_steps"] == 20000
+        assert config["backend_kwargs"]["max_steps"] == 10000
         assert config["execution_mode"] == "stepped"
         assert "realtime" not in config["backend_kwargs"]
     config, env, _ = job_config(out, agent="claude-code", model="provider/test",
@@ -463,7 +464,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     assert env["RLEBENCH_GPU"] == "2"
     selected, _, _ = job_config(out, agent="claude-code", model="provider/test",
                             gpu="2", jobs=tmp_path / "jobs", name="selected",
-                            identifiers=["robocasa/OpenFridge"])
+                            identifiers=["robocasa/LoadCondimentsInFridge"])
     assert [item["path"] for item in selected["tasks"]] == [str(task)]
     with pytest.raises(ValueError, match="Selected task IDs"):
         job_config(out, agent="claude-code", model="provider/test",

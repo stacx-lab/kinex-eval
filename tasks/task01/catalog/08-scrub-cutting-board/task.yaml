@@ -1,0 +1,13 @@
+id: robocasa/ScrubCuttingBoard
+backend: robocasa
+backend_task: robocasa.ScrubCuttingBoard
+robot: robocasa/robocasa-panda-omron
+instruction: Hold the sponge against the cutting board and scrub across its surface.
+  Then release the sponge and withdraw the gripper.
+execution_mode: stepped
+backend_kwargs:
+  task_name: ScrubCuttingBoard
+  max_steps: 10000
+seed: 0
+budget_mode: official
+action_abstraction: devices

@@ -1,0 +1,18 @@
+id: robotwin/robotwin-aloha.handover_block
+backend: robotwin
+backend_task: robotwin-aloha.handover_block
+robot: robotwin/robotwin-aloha-agilex
+instruction: Lift the block with the left arm, pass it to the right arm, then place it
+  upright on the blue pad.
+execution_mode: stepped
+backend_kwargs:
+  task_name: handover_block
+  embodiment: aloha_agilex
+  max_steps: 10000
+  stop_on_success: true
+  task_config: demo_clean
+  allow_seed_substitution: false
+seed: 0
+budget_mode: practice
+action_abstraction: devices
+device_bindings: null

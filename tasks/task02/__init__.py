@@ -1,1 +1,1 @@
-"""LIBERO Long episodic learning task family."""
+"""Curated LIBERO episodic learning task family."""

@@ -11,8 +11,9 @@ from rlebench2.cli import execute, parser
 from rlebench2.families import load
 from rlebench2.roboenv import catalog
 
-EXPECTED = {"OpenFridge", "SnackSorting", "TurnOnStove", "PickPlaceCounterToDrawer",
-            "PickPlaceMicrowaveToCounter"}
+EXPECTED = {"LoadCondimentsInFridge", "FilterMicrowavableItem", "StoreDumplings",
+            "DivideBuffetTrays", "MakeCheesecakeFilling", "MultistepSteaming",
+            "ScalePortioning", "ScrubCuttingBoard"}
 
 
 def test_curated_task01_has_complete_configs(family):
@@ -62,21 +63,24 @@ def test_libero_catalog_and_protocol():
     libero = load(Path(__file__).resolve().parents[1], "task02")
     config = libero.configuration()
     tasks = load_catalog(libero.task_source())
-    assert list(tasks) == [f"libero/10_{i}" for i in (2, 4, 9, 3, 0)]
+    assert list(tasks) == ["libero/spatial_4", "libero/goal_3", "libero/10_9",
+                           "libero/10_3", "libero/goal_5"]
     assert config.protocol.seeds == config.protocol.initial_state_indices == tuple(range(3))
     assert config.protocol.safety_timeout_sec == 28800
-    assert config.environment == {"realtime": False, "max_steps": 20000, "stop_on_success": True}
+    assert config.environment == {"realtime": False, "max_steps": 5000, "stop_on_success": True}
     assert execute(parser().parse_args(["list", "task02"]))["tasks"] == list(tasks)
     assert "task02" in execute(parser().parse_args(["list"]))["families"]
 
 
 @pytest.mark.parametrize("name,prefix,names", [
-    ("task03", "robotwin/robotwin-aloha.", ["open_microwave", "stack_blocks_three",
-        "lift_pot", "put_object_cabinet", "put_bottles_dustbin"]),
-    ("task04", "robodojo/", ["stack_blocks_by_language", "classify_objects_by_language",
-        "fill_egg_holder", "store_laptop_and_headphones", "put_bottles_into_dustbin"]),
-    ("task05", "behavior/", ["assembling_gift_baskets", "picking_up_trash",
-        "bringing_water", "preparing_lunch_box", "outfit_a_basic_toolbox"]),
+    ("task03", "robotwin/robotwin-aloha.", ["handover_block", "place_dual_shoes",
+        "stack_bowls_three", "handover_mic", "dump_bin_bigbin", "scan_object"]),
+    ("task04", "robodojo/", ["make_toast", "classify_objects_by_language",
+        "fill_egg_holder", "store_laptop_and_headphones", "swap_blocks", "play_Xylophone",
+        "store_tools_in_toolbox", "pour_by_language"]),
+    ("task05", "behavior/", ["assembling_gift_baskets", "can_meat", "moving_boxes_to_storage",
+        "clean_up_your_desk", "setting_the_fire", "clean_a_trumpet", "slicing_vegetables",
+        "freeze_pies"]),
 ])
 def test_curated_native_membership_and_episode_budgets(name, prefix, names):
     family = load(Path(__file__).resolve().parents[1], name)

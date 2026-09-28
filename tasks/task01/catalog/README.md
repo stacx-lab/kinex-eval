@@ -1,24 +1,40 @@
 # Task 01 catalog
 
 These checked-in RoboEnv task YAMLs are the authoritative task list for RLE-Bench
-Task 01, version 0.2.0. The selection combines explicit fixture goals with
-container placement and a short composite task:
+Task 01, version 0.5.0. The selection covers eight composite kitchen tasks with
+different planning, manipulation, appliance, timing, and contact requirements:
 
 | Definition | Task ID | Goal |
 |---|---|---|
-| [01-open-fridge](01-open-fridge/task.yaml) | `robocasa/OpenFridge` | Fully open the target fridge door(s) |
-| [02-snack-sorting](02-snack-sorting/task.yaml) | `robocasa/SnackSorting` | Put the snack bar in the bowl and close the drawer |
-| [03-turn-on-stove](03-turn-on-stove/task.yaml) | `robocasa/TurnOnStove` | Turn on the stove burner |
-| [04-pick-place-counter-to-drawer](04-pick-place-counter-to-drawer/task.yaml) | `robocasa/PickPlaceCounterToDrawer` | Move the target object into the drawer |
-| [05-pick-place-microwave-to-counter](05-pick-place-microwave-to-counter/task.yaml) | `robocasa/PickPlaceMicrowaveToCounter` | Move the target object onto the specified counter receptacle |
+| [01-load-condiments-in-fridge](01-load-condiments-in-fridge/task.yaml) | `robocasa/LoadCondimentsInFridge` | Put the specified condiments on the top fridge shelf, relocating existing items to other shelves as needed |
+| [02-filter-microwavable-item](02-filter-microwavable-item/task.yaml) | `robocasa/FilterMicrowavableItem` | Remove the specified fruit to the plate, then microwave the bowl containing only the specified meat |
+| [03-store-dumplings](03-store-dumplings/task.yaml) | `robocasa/StoreDumplings` | Place two dumplings side by side in each container and store both filled containers in the fridge |
+| [04-divide-buffet-trays](04-divide-buffet-trays/task.yaml) | `robocasa/DivideBuffetTrays` | Distribute the two named food groups onto separate dining-counter trays |
+| [05-make-cheesecake-filling](05-make-cheesecake-filling/task.yaml) | `robocasa/MakeCheesecakeFilling` | Put three ingredients in the mixer bowl, lower the head, and turn on the mixer |
+| [06-multistep-steaming](06-multistep-steaming/task.yaml) | `robocasa/MultistepSteaming` | Wash the specified vegetable, turn off the water, and transfer it in the pot to the named burner |
+| [07-scale-portioning](07-scale-portioning/task.yaml) | `robocasa/ScalePortioning` | Release the specified food on the scale, wait for weighing, then move it to the dining-counter plate |
+| [08-scrub-cutting-board](08-scrub-cutting-board/task.yaml) | `robocasa/ScrubCuttingBoard` | Scrub across the board with a held sponge in contact, then release it |
 
 The same episode protocol and public device information apply to every harness.
-Version 0.2.0 replaces CloseCabinet with SnackSorting and makes fixture opening,
-target receptacles and required gripper withdrawal explicit. Native success
-predicates remain unchanged; older prepared tasks retain their original selection.
+Version 0.4.0 retains DivideBuffetTrays with a shorter instruction, adds seven
+composite tasks, and removes OpenFridge, SnackSorting, TurnOnStove, and
+PickPlaceMicrowaveToCounter. The three-episode protocol and native success
+predicates remain unchanged. Older prepared tasks retain their original selection;
+prepare a new task export before evaluating this catalog.
+
+LoadCondimentsInFridge, FilterMicrowavableItem, and MultistepSteaming use the
+original scene-generated instruction returned by `roboenv describe`; their catalog
+text directs the agent to that goal. The other five entries provide concise
+clarifications while retaining scene-specific names from the same public goal.
+No instruction fixes a sampled episode's food names or burner position across seeds.
+
+Selection used the [BenchMend RoboCasa gallery](https://benchmend-gallery.static.hf.space/gallery/robocasa/index.html)
+and native goal audits. Each selected task has one published original failure,
+with no published revised run. Those single-episode results do not establish RLE
+success rates; the five new clarifications have not been evaluated.
 
 Each YAML defines a native task, robot, instruction, and backend parameters.
-All five reference the public robot `robocasa/robocasa-panda-omron`. Native device
+All eight reference the public robot `robocasa/robocasa-panda-omron`. Native device
 bindings are supplied by RoboEnv’s installed package; no camera selectors or
 deployment paths belong in these task definitions.
 Preparation validates availability against the image's discovered native tasks

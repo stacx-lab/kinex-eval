@@ -2,10 +2,8 @@ id: robodojo/fill_egg_holder
 backend: robodojo
 backend_task: robodojo.fill_egg_holder
 robot: robodojo/robodojo-arx-x5
-instruction: Place all four eggs from the basket into the egg holder, seat them in its recesses,
-  and fully close the lid. Before moving, record both arms' starting poses from the public
-  device feedback. After completing the task, release the objects and return both arms to
-  those starting poses.
+instruction: Place all four eggs into the egg holder recesses and fully close the lid.
+  Return both arms to their starting poses.
 execution_mode: stepped
 backend_kwargs:
   task_name: fill_egg_holder

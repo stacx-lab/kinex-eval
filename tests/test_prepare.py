@@ -170,7 +170,7 @@ def test_prepare_reuses_builds_and_regenerates_selection(pipeline):
     assert run_pipeline(pipeline) == first
     assert not any(a in pipeline.calls for a in (["build-simulator"], ["build-agent"]))
     assert not any("--wheel" in call for call in pipeline.calls)
-    second = run_pipeline(pipeline, identifiers=["robocasa/OpenFridge"])
+    second = run_pipeline(pipeline, identifiers=["robocasa/LoadCondimentsInFridge"])
     assert second["taskset"] == first["taskset"]
     assert ["generate"] in pipeline.calls
     assert second["deployment"] == first["deployment"]
@@ -443,15 +443,16 @@ def test_image_metadata_exports_only_public_robocasa_catalog(
     export_metadata(project, output, preparation, backend="robocasa")
     assert {p.name for p in (output / "catalog").iterdir()} == {"robots"}
     assert {p.name for p in (output / "catalog/robots").iterdir()} == {"robocasa"}
-    assert len(list((output / "source/tasks").rglob("task.yaml"))) == 5
+    expected_tasks = {p.relative_to(family.task_source()) for p in family.task_source().rglob("task.yaml")}
+    assert {p.relative_to(output / "source/tasks")
+            for p in (output / "source/tasks").rglob("task.yaml")} == expected_tasks
     assert not list((output / "catalog").rglob("bindings.yaml"))
     assert read_json(output / "preparation.json")["downloaded_assets_verified"] is True
 
 
 @pytest.mark.parametrize("relative", ["package-lock.json", "packages/core/package.json",
                                     "packages/core/assets/fixture.py", "script/build.mjs",
-                                    "packages/pi/src/index.ts", "packages/opencode/package.json",
-                                    "packages/codex/src/index.ts"])
+                                    "src/integration/owner.ts"])
 def test_kinex_edits_rebuild_only_shared_agent_image(pipeline, relative):
     run_pipeline(pipeline)
     source = pipeline.root / "third_party/kinex" / relative
