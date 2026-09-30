@@ -12,14 +12,14 @@ Native task IDs are zero-based with `task_order_index=0`.
 
 | Subtask | Native suite / ID | Instruction |
 |---|---|---|
-| 02-bowl-in-top-drawer | `libero_goal` / 3 | open the top drawer and put the bowl inside |
-| 03-mug-in-microwave | `libero_10` / 9 | put the yellow and white mug in the microwave and close it |
-| 04-bowl-in-drawer | `libero_10` / 3 | put the black bowl in the bottom drawer of the cabinet and close it |
+| 01-bowl-in-top-drawer | `libero_goal` / 3 | open the top drawer and put the bowl inside |
+| 02-mug-in-microwave | `libero_10` / 9 | put the yellow and white mug in the microwave and close it |
+| 03-bowl-in-drawer | `libero_10` / 3 | put the black bowl in the bottom drawer of the cabinet and close it |
 
 The catalog contains `[libero/goal_3, libero/10_9, libero/10_3]`.
-Subtask paths retain their existing identifiers. Instructions and native success
-predicates are unchanged. Historical runs retain their original definitions
-and instructions.
+Subtask directories are numbered consecutively from 01. Native task IDs,
+instructions and success predicates are unchanged. Historical runs retain their
+original paths, definitions and instructions.
 
 [manifest.yaml](manifest.yaml) defines the default protocol:
 
