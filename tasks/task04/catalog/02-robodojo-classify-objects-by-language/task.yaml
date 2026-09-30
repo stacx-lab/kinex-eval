@@ -8,9 +8,8 @@ execution_mode: stepped
 backend_kwargs:
   task_name: classify_objects_by_language
   env_cfg_type: arx_x5
-  max_steps: 11000
+  max_steps: 20000
   stop_on_success: true
 seed: 0
 budget_mode: practice
-action_abstraction: devices
 device_bindings: null

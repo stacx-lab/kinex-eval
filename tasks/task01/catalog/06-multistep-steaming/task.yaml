@@ -2,12 +2,11 @@ id: robocasa/MultistepSteaming
 backend: robocasa
 backend_task: robocasa.MultistepSteaming
 robot: robocasa/robocasa-panda-omron
-instruction: Complete the steaming preparation following the current scene instruction
-  from roboenv describe.
+instruction: >-
+  Rinse the food item named in the current scene instruction under running water in the sink. Turn off the faucet, transfer that same item to the pot, and place the pot on the specified burner.
 execution_mode: stepped
 backend_kwargs:
   task_name: MultistepSteaming
-  max_steps: 10000
+  max_steps: 20000
 seed: 0
 budget_mode: official
-action_abstraction: devices

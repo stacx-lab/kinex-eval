@@ -78,7 +78,7 @@ def test_native_families_generate_all_steps_and_private_selectors(tmp_path, robo
             assert f'{spec["max_steps"]} {step_unit}' in prompt
             assert f"{config.protocol.safety_timeout_sec} seconds" in prompt
             assert "Execution mode is `stepped`" in prompt
-            assert "`actions` and `freq_hz`" in prompt
+            assert "`actions` and `duration_s`" in prompt
             assert "each\naccepted device write advances one control interval" not in prompt
             if backend == "libero":
                 assert "Gripper stop" in prompt and "roboenv stop" in prompt
@@ -410,7 +410,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         assert "Load the condiments into the fridge" in prompt
         assert "Solve the task efficiently." in prompt
         assert "previous-result" not in prompt
-        assert "10000 native control steps" in prompt
+        assert "20000 native control steps" in prompt
         assert "It does not report success or failure" in prompt
         assert 'roboenv status --endpoint "$ROBOENV_ENDPOINT" --json' in prompt
         assert 'roboenv stop --endpoint "$ROBOENV_ENDPOINT" --json' in prompt
@@ -453,7 +453,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     for index, seed in enumerate(benchmark.protocol.seeds, 1):
         config = yaml.safe_load((task / f"environment/sim/episode_{index:02d}.yaml").read_text())
         assert config["seed"] == seed
-        assert config["backend_kwargs"]["max_steps"] == 10000
+        assert config["backend_kwargs"]["max_steps"] == 20000
         assert config["execution_mode"] == "stepped"
         assert "realtime" not in config["backend_kwargs"]
     config, env, _ = job_config(out, agent="claude-code", model="provider/test",

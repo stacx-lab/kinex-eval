@@ -10,28 +10,25 @@ the official policy action space or an official difficulty ranking.
 | 28 | `place_dual_shoes` | Place both shoes flat with the specified direction and front/back assignment | Final generic-shoe revision, unchanged |
 | 46 | `stack_bowls_three` | Stack three bowls and release them | Concise clarification of the original goal |
 | 09 | `handover_mic` | Transfer the microphone and keep it raised on the receiving side | Concise clarification of the final revision |
-| 06 | `dump_bin_bigbin` | Pour all balls into the large bin and keep the small bin raised | New correction of the disposal destination |
+| — | `put_bottles_dustbin` | Move all three bottles into the left-side dustbin | Clarified object count and destination |
 | 41 | `scan_object` | Hold both objects and aim the scanner close to the tea box's bottom center | New clarification of the visible alignment target |
 
-Version 0.4.0 selects tasks whose complete published results remain below 70%
-after replacing matching original episodes with their final revisions in the
-[BenchMend gallery](https://benchmend-gallery.static.hf.space/gallery/robotwin/index.html).
-The reviewed results are 6/10, 5/10, 6/10, 2/10, 1/10 and 2/10 in catalog order. These combine
-unchanged originals and selected revisions; they are not fresh evaluations of
-one instruction template. The shoe result includes one timeout. New bowl,
-microphone, bin and scanner wording has not been evaluated, and external results do not establish
-performance under the RLE protocol. Native predicates are unchanged. The bowl
-checker uses positional and height conditions without an explicit support-contact
-check; this selection retains that native limitation. The bin checker checks
-ball heights without horizontal containment; this known limitation is retained.
-BenchMend's bin revision requests tabletop disposal, so its failures do not
-establish difficulty under the corrected large-bin instruction. Scanner wording
+The [BenchMend gallery](https://benchmend-gallery.static.hf.space/gallery/robotwin/index.html)
+provides selection evidence. The reviewed external results are 6/10, 5/10, 6/10,
+2/10, 7/10 and 2/10 in catalog order. These combine unchanged originals and
+selected revisions; they are not fresh evaluations of one instruction template.
+The shoe result includes one timeout. External results do not establish performance
+under the RLE protocol. Native predicates are unchanged. The bowl checker uses
+positional and height conditions without an explicit support-contact check.
+The bottle checker requires all three centers inside the fixed dustbin region;
+it does not measure full-mesh containment or require a handover.
+Scanner wording
 targets the bottom center identified by the tea-box assets and native task.
 
-Three-bowl stacking receives 12,000 frames; the other tasks receive 10,000.
+All six subtasks receive 20,000 frames per episode.
 See the [budget rationale](../../docs/task-budgets.md).
 
-`manifest.yaml` specifies three learning episodes (seeds 0, 1, 2), 10,000–12,000 native
+`manifest.yaml` specifies three learning episodes (seeds 0, 1, 2), 20,000 native
 control intervals per episode and a 28,800-second wall-clock guard. Every episode
 starts a fresh world and conversation. Tools, skills and memos persist only within
 one subtask. Episode one is zero-shot; subsequent episodes are learning trials.

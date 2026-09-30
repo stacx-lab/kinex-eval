@@ -7,7 +7,6 @@ instruction: Prepare the bowl for microwaving following the current scene instru
 execution_mode: stepped
 backend_kwargs:
   task_name: FilterMicrowavableItem
-  max_steps: 10000
+  max_steps: 20000
 seed: 0
 budget_mode: official
-action_abstraction: devices

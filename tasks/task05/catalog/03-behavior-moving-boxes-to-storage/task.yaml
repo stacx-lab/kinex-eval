@@ -9,9 +9,8 @@ execution_mode: stepped
 backend_kwargs:
   activity_name: moving_boxes_to_storage
   scene_model: house_double_floor_lower
-  max_steps: 80000
+  max_steps: 50000
   stop_on_success: true
 seed: 0
 budget_mode: practice
-action_abstraction: devices
 device_bindings: null

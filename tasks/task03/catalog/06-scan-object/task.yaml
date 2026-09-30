@@ -8,11 +8,10 @@ execution_mode: stepped
 backend_kwargs:
   task_name: scan_object
   embodiment: aloha_agilex
-  max_steps: 10000
+  max_steps: 20000
   stop_on_success: true
   task_config: demo_clean
   allow_seed_substitution: false
 seed: 0
 budget_mode: practice
-action_abstraction: devices
 device_bindings: null

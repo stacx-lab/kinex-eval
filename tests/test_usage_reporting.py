@@ -119,6 +119,9 @@ def test_raw_usage_gate_rejects_unresolved_retries_and_missing_terminal_usage():
     require_complete_usage(values)
     assert values["response_count"] == 1 and values["input_tokens"] == 10
     events.append({"event": "request.started", "attempt_id": "dropped"})
+    partial = audited_usage(events)
+    assert partial["input_tokens"] is None and partial["cache_hit_rate"] is None
+    assert partial["known_input_tokens"] == 10
     with pytest.raises(RuntimeError, match="incomplete"):
         require_complete_usage(audited_usage(events))
     events.append({"event": "response.failed", "attempt_id": "dropped",

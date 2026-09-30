@@ -25,7 +25,6 @@ def test_curated_task01_has_complete_configs(family):
         assert task.robot == "robocasa/robocasa-panda-omron"
         assert task.execution_mode == "stepped"
         assert "realtime" not in task.backend_kwargs
-        assert task.action_abstraction == "devices"
     result = execute(parser().parse_args(["list", "task01"]))
     assert set(result["tasks"]) == set(tasks)
 
@@ -63,20 +62,19 @@ def test_libero_catalog_and_protocol():
     libero = load(Path(__file__).resolve().parents[1], "task02")
     config = libero.configuration()
     tasks = load_catalog(libero.task_source())
-    assert list(tasks) == ["libero/spatial_4", "libero/goal_3", "libero/10_9",
-                           "libero/10_3", "libero/goal_5"]
+    assert list(tasks) == ["libero/goal_3", "libero/10_9", "libero/10_3"]
     assert config.protocol.seeds == config.protocol.initial_state_indices == tuple(range(3))
     assert config.protocol.safety_timeout_sec == 28800
-    assert config.environment == {"realtime": False, "max_steps": 5000, "stop_on_success": True}
+    assert config.environment == {"realtime": False, "max_steps": 20000, "stop_on_success": True}
     assert execute(parser().parse_args(["list", "task02"]))["tasks"] == list(tasks)
     assert "task02" in execute(parser().parse_args(["list"]))["families"]
 
 
 @pytest.mark.parametrize("name,prefix,names", [
     ("task03", "robotwin/robotwin-aloha.", ["handover_block", "place_dual_shoes",
-        "stack_bowls_three", "handover_mic", "dump_bin_bigbin", "scan_object"]),
+        "stack_bowls_three", "handover_mic", "put_bottles_dustbin", "scan_object"]),
     ("task04", "robodojo/", ["make_toast", "classify_objects_by_language",
-        "fill_egg_holder", "store_laptop_and_headphones", "swap_blocks", "play_Xylophone",
+        "fill_egg_holder", "store_laptop_and_headphones", "cover_blocks", "play_Xylophone",
         "store_tools_in_toolbox", "pour_by_language"]),
     ("task05", "behavior/", ["assembling_gift_baskets", "can_meat", "moving_boxes_to_storage",
         "clean_up_your_desk", "setting_the_fire", "clean_a_trumpet", "slicing_vegetables",
@@ -92,6 +90,9 @@ def test_curated_native_membership_and_episode_budgets(name, prefix, names):
         for index in range(config.protocol.episodes):
             episode = config.episode(asdict(task), index)
             assert episode["backend_kwargs"]["max_steps"] == task.backend_kwargs["max_steps"]
+            if name == "task03":
+                settling = 1
+                assert episode["backend_kwargs"].get("max_settling_checks", 1) == settling
 
 
 @pytest.mark.parametrize("name", ["task02", "task03", "task04"])

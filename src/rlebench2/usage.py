@@ -122,6 +122,12 @@ def audited_usage(events):
                  and e.get("event") in {"response.completed", "response.failed", "response.incomplete"}}
     unresolved = started - rejected - terminals
     unresolved.update(e["attempt_id"] for e in events if e.get("event") == "request.unresolved")
+    if unresolved:
+        # Returned responses provide lower bounds, not totals for all HTTP attempts.
+        for field in ("input_tokens", "output_tokens", "cached_input_tokens",
+                      "cache_write_input_tokens", "reasoning_output_tokens",
+                      "uncached_input_tokens", "cache_hit_rate"):
+            result[field] = None
     result.update(usage_source="provider-raw", request_attempts=len(started),
                   rejected_attempts=len(rejected), unresolved_attempts=sorted(unresolved),
                   audit_complete=bool(started) and not unresolved and terminals | rejected == started

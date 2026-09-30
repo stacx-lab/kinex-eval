@@ -26,6 +26,11 @@ export function auditFetch(fetch, emit, request, attempts) {
       attempt.rejected = response.status >= 400 && response.status < 500;
       await record({ event: attempt.rejected ? 'request.rejected' : 'request.unresolved',
         status: response.status });
+      // Codex can discard the HTTP status when parsing an opaque error body.
+      // Keep it in the error so Pi's existing bounded retry can recognize 5xx.
+      if (response.status >= 500) {
+        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+      }
       return response;
     }
     if (!response.body) {
@@ -108,6 +113,7 @@ async function main() {
     report: text => console.log(text) });
   const pending = [];
   const auditErrors = [];
+  const deferredAuditErrors = [];
   let sequence = 0;
   const emit = event => appendFile(audit, JSON.stringify({ schema: 'rlebench/pi-provider-audit/1',
     timestamp: new Date().toISOString(), sequence: ++sequence, ...event }) + '\n', { mode: 0o600 });
@@ -153,7 +159,16 @@ async function main() {
         const unresolved = attempts.filter(attempt => !attempt.terminal && !attempt.rejected);
         for (const attempt of unresolved) await emit({ event: 'request.unresolved',
           request_id: request, attempt_id: attempt.id, reason: 'terminal_usage_missing' });
-        if (!attempts.length || unresolved.length) throw new Error('Provider usage incomplete; evaluation must pause');
+        if (!attempts.length || unresolved.length) {
+          const error = new Error('Provider usage incomplete');
+          // Preserve unknown usage without aborting Pi's own bounded retries or
+          // a recovered provider response. Successful unaudited responses still stop.
+          if (['error', 'aborted'].includes(message.stopReason) || attempts.at(-1)?.terminal) {
+            deferredAuditErrors.push(error);
+          } else {
+            throw error;
+          }
+        }
       }
     }).catch(error => {
       auditErrors.push(error);
@@ -174,7 +189,7 @@ async function main() {
     process.off('SIGTERM', shutdown);
     await app.dispose();
     await Promise.all(pending);
-    if (auditErrors.length) throw auditErrors[0];
+    if (auditErrors.length || deferredAuditErrors.length) throw auditErrors[0] ?? deferredAuditErrors[0];
   }
 }
 

@@ -1,0 +1,14 @@
+id: robodojo/cover_blocks
+backend: robodojo
+backend_task: robodojo.cover_blocks
+robot: robodojo/robodojo-arx-x5
+instruction: 'Use the three cups to cover the blocks one at a time, from left to right. Remember the block colors. Once all three are covered, uncover them one at a time in this order: red, green, blue. Keep every cup upside down throughout, leave the blocks in their original positions, and return both arms to their starting poses when finished.'
+execution_mode: stepped
+backend_kwargs:
+  task_name: cover_blocks
+  env_cfg_type: arx_x5
+  max_steps: 20000
+  stop_on_success: true
+seed: 0
+budget_mode: practice
+device_bindings: null

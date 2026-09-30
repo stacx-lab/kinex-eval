@@ -7,7 +7,6 @@ instruction: Put the butter, sugar cube and cream cheese into the mixer bowl, lo
 execution_mode: stepped
 backend_kwargs:
   task_name: MakeCheesecakeFilling
-  max_steps: 10000
+  max_steps: 20000
 seed: 0
 budget_mode: official
-action_abstraction: devices

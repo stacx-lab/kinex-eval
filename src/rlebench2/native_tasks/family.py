@@ -29,7 +29,7 @@ def validate_tasks(directory, available):
         native = supported[task.backend_task]
         backend = BACKENDS[task.backend]
         if (any(getattr(task, key) != getattr(native, key)
-                for key in ("backend", "backend_task", "robot", "action_abstraction"))
+                for key in ("backend", "backend_task", "robot"))
                 or backend.match_instruction and task.instruction != native.instruction
                 or any(task.backend_kwargs.get(k) != native.backend_kwargs.get(k) for k in backend.metadata_keys)):
             raise ValueError(f"Curated task differs from native metadata: {task.id}")

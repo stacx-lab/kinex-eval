@@ -7,7 +7,6 @@ instruction: Place the two food groups named in the scene instruction on separat
 execution_mode: stepped
 backend_kwargs:
   task_name: DivideBuffetTrays
-  max_steps: 10000
+  max_steps: 20000
 seed: 0
 budget_mode: official
-action_abstraction: devices

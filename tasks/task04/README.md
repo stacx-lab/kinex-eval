@@ -14,7 +14,7 @@ success predicates are unchanged; current-harness solvability needs native valid
 | 38 | `classify_objects_by_language` | Sort all objects into the specified baskets |
 | 30 | `fill_egg_holder` | Place four eggs in the holder and close its lid |
 | 10 | `store_laptop_and_headphones` | Hang the headphones, close the laptop and insert it upright |
-| 14 | `swap_blocks` | Use the empty mat to swap blocks, confirming each move |
+| — | `cover_blocks` | Cover blocks left to right, remember colors, then uncover red, green and blue |
 | 22 | `play_Xylophone` | Use the mallet to strike every key from left to right |
 | 40 | `store_tools_in_toolbox` | Fit each tool into its matching recess |
 | 41 | `pour_by_language` | Follow the current color pairings and sequence to empty three bottles |
@@ -24,9 +24,10 @@ requirement. The other seven instructions use concise, untested clarifications
 and state the native arm-return condition. Language-conditioned assignments come
 from this episode's `roboenv describe`, not a fixed color or category sequence.
 After each pour, restore that bottle upright for its native completion check.
+Cover-block instructions also state the native inverted-cup, stationary-block
+and final arm-return conditions.
 
-The manifest sets **14,000 native action frames for toast preparation, 11,000 for
-classification and 10,000 for other tasks**; see the
+The manifest sets **20,000 native action frames per episode for every subtask**; see the
 [budget rationale](../../docs/task-budgets.md). This practice
 budget overrides the native EvalEnv horizon as well as the owner limit. Native
 success predicates and other terminal conditions still apply; scores do not claim

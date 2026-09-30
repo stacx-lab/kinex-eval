@@ -3,14 +3,13 @@ backend: robodojo
 backend_task: robodojo.pour_by_language
 robot: robodojo/robodojo-arx-x5
 instruction: >-
-  Following the color pairings and order in the current goal, empty each bottle into its assigned bowl and return it upright. Then return both arms to their starting poses.
+  Follow the color pairings and pouring order in the current scene instruction; the ordinal words specify the order of pours. Empty each bottle into its assigned bowl and leave it upright. Finish by returning both arms to their starting poses.
 execution_mode: stepped
 backend_kwargs:
   task_name: pour_by_language
   env_cfg_type: arx_x5
-  max_steps: 10000
+  max_steps: 20000
   stop_on_success: true
 seed: 0
 budget_mode: practice
-action_abstraction: devices
 device_bindings: null

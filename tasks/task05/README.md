@@ -23,17 +23,16 @@ trash collection, water delivery, lunch-box packing and toolbox packing with the
 seven additions above. All eight instructions match the native challenge text.
 The set covers allocation, navigation, nested containment, articulated fixtures,
 tool use and state changes. Adoption is provisional: agent failure rates and
-task-solving performance remain unverified. Gallery durations guide budgets only.
+task-solving performance remain unverified.
 The bounded `freeze_pies` initialization check did not finish within 300 seconds;
 its startup still needs validation. This is not an agent failure.
 
 The manifest specifies three learning episodes with explicit **training instance
-IDs 0, 1, 2**, seeds 0, 1, 2, task-specific 30,000–140,000-action-frame limits and a 28,800-second
-wall-clock guard. At 30 Hz, these limits allow about 17–78 minutes of simulated action,
-independent of model thinking time. They reserve roughly five times each gallery
-demonstration duration; see the per-activity [budget table](../../docs/task-budgets.md).
-This budget is an
-RLE protocol choice for long activities, not an official BEHAVIOR horizon.
+IDs 0, 1, 2**, seeds 0, 1, 2, a uniform 50,000-action-frame limit per episode and a
+28,800-second wall-clock guard. At 30 Hz, this allows about 27 minutes 47 seconds of
+simulated action, independent of model thinking time. See the shared
+[budget policy](../../docs/task-budgets.md). This is an RLE protocol choice, not an
+official BEHAVIOR horizon; sufficiency for these long activities is unverified.
 Changing a seed alone does not change the instance. The owner verifies activity,
 scene, instance ID, train split, physical grasping and state/instance hashes.
 Missing instances fail preparation/startup; the harness never substitutes them.

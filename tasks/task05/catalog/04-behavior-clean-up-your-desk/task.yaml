@@ -10,9 +10,8 @@ execution_mode: stepped
 backend_kwargs:
   activity_name: clean_up_your_desk
   scene_model: house_single_floor
-  max_steps: 110000
+  max_steps: 50000
   stop_on_success: true
 seed: 0
 budget_mode: practice
-action_abstraction: devices
 device_bindings: null

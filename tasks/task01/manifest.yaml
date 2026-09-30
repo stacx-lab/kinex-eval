@@ -1,5 +1,5 @@
 name: robocasa
-version: 0.5.0
+version: 0.6.0
 backend: robocasa
 selection: all
 protocol:
@@ -11,5 +11,5 @@ protocol:
   safety_timeout_sec: 28800
 environment:
   realtime: false
-  max_steps: 10000
+  max_steps: 20000
   stop_on_success: true

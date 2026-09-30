@@ -1,5 +1,5 @@
 name: libero-curated
-version: 0.6.0
+version: 0.7.0
 backend: libero
 selection: all
 protocol:
@@ -15,5 +15,5 @@ protocol:
   safety_timeout_sec: 28800
 environment:
   realtime: false
-  max_steps: 5000
+  max_steps: 20000
   stop_on_success: true

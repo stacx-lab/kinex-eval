@@ -37,7 +37,7 @@ on `prepare`, `generate`, or `run`; the curated catalog does not fix the run siz
 | Setting | Default |
 |---|---|
 | Episodes / seeds | 3 / `[0, 1, 2]` |
-| Step budget | 10,000 native control intervals per episode |
+| Step budget | 20,000 native control intervals per episode |
 | Clock | Synchronous |
 | Terminal condition | Native success, step exhaustion, or explicit stop |
 | Safety timeout | 8 hours per episode |

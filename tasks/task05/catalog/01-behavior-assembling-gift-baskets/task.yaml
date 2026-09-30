@@ -9,9 +9,8 @@ execution_mode: stepped
 backend_kwargs:
   activity_name: assembling_gift_baskets
   scene_model: house_double_floor_lower
-  max_steps: 140000
+  max_steps: 50000
   stop_on_success: true
 seed: 0
 budget_mode: practice
-action_abstraction: devices
 device_bindings: null

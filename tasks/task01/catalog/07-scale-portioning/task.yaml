@@ -8,7 +8,6 @@ instruction: Place the specified food from the fridge on the digital scale and r
 execution_mode: stepped
 backend_kwargs:
   task_name: ScalePortioning
-  max_steps: 10000
+  max_steps: 20000
 seed: 0
 budget_mode: official
-action_abstraction: devices

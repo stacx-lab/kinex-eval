@@ -7,7 +7,6 @@ instruction: Load the condiments into the fridge following the current scene ins
 execution_mode: stepped
 backend_kwargs:
   task_name: LoadCondimentsInFridge
-  max_steps: 10000
+  max_steps: 20000
 seed: 0
 budget_mode: official
-action_abstraction: devices

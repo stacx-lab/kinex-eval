@@ -1,12 +1,14 @@
 """Exercise the Harbor adapter against Kinex's real application with an offline provider."""
 
 import asyncio
+import base64
 import json
 import os
 import shutil
 import subprocess
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
@@ -18,54 +20,359 @@ from rlebench2.agents.kinex_instructions import adapt_instruction
 from rlebench2.usage import load_usage, require_complete_usage
 
 
-def test_strict_sse_stops_after_a_response_without_terminal_usage(tmp_path, request):
-    kinex = Path(os.environ.get("RLEBENCH_TEST_KINEX", Path(__file__).resolve().parents[1] / "third_party/kinex"))
+@pytest.fixture
+def responses_session(tmp_path, request):
+    kinex = Path(
+        os.environ.get(
+            "RLEBENCH_TEST_KINEX",
+            Path(__file__).resolve().parents[1] / "third_party/kinex",
+        )
+    )
     node = shutil.which("node")
     if not node or not (kinex / "dist/cli.js").is_file():
         pytest.skip("requires Node and a built Kinex companion")
-    calls = []
+    calls, steps = [], []
 
     class Provider(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass
 
         def do_POST(self):
-            calls.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            if self.headers.get("Content-Encoding") == "zstd":
+                body = subprocess.run(
+                    [node, "--input-type=module", "-e",
+                     "import {zstdDecompressSync} from 'node:zlib';"
+                     "import {readFileSync} from 'node:fs';"
+                     "process.stdout.write(zstdDecompressSync(readFileSync(0)));"],
+                    input=body, capture_output=True, check=True, timeout=10,
+                ).stdout
+            calls.append(json.loads(body))
+            step = (
+                steps.pop(0)
+                if steps
+                else {"error": "503 persistent failure", "status": 503}
+            )
+            if step.get("delay"):
+                time.sleep(step["delay"])
+                return
+            if step.get("status"):
+                self.send_response(step["status"])
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(
+                    json.dumps(step.get("body", {"error": {"message": step["error"]}})).encode()
+                )
+                return
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.end_headers()
-            events = [{"type": "response.created", "response": {"id": "dropped-response"}},
-                      {"type": "response.failed", "response": {"id": "dropped-response",
-                          "status": "failed", "error": {"message": "stream disconnected"}}}]
-            self.wfile.write("".join("data: " + json.dumps(e) + "\n\n" for e in events).encode())
+            rid = f"resp_{len(calls)}"
+            events = [
+                {
+                    "type": "response.created",
+                    "response": {"id": rid, "status": "in_progress", "output": []},
+                }
+            ]
+            if step.get("error"):
+                events.append(
+                    {
+                        "type": "response.failed",
+                        "response": {
+                            "id": rid,
+                            "status": "failed",
+                            "error": {"message": step["error"]},
+                        },
+                    }
+                )
+            else:
+                item = (
+                    {
+                        "id": f"fc_{len(calls)}",
+                        "call_id": f"call_{len(calls)}",
+                        "type": "function_call",
+                        "name": step["tool"],
+                        "arguments": json.dumps(step["args"]),
+                        "status": "completed",
+                    }
+                    if step.get("tool")
+                    else {
+                        "id": f"msg_{len(calls)}",
+                        "type": "message",
+                        "role": "assistant",
+                        "status": "completed",
+                        "content": [
+                            {
+                                "type": "output_text",
+                                "text": "RECOVERED",
+                                "annotations": [],
+                            }
+                        ],
+                    }
+                )
+                events.append(
+                    {
+                        "type": "response.output_item.added",
+                        "output_index": 0,
+                        "item": {**item, "status": "in_progress", "content": []},
+                    }
+                )
+                if step.get("tool"):
+                    events.append(
+                        {
+                            "type": "response.function_call_arguments.delta",
+                            "output_index": 0,
+                            "delta": item["arguments"],
+                        }
+                    )
+                else:
+                    events.extend(
+                        [
+                            {
+                                "type": "response.content_part.added",
+                                "output_index": 0,
+                                "content_index": 0,
+                                "part": {
+                                    "type": "output_text",
+                                    "text": "",
+                                    "annotations": [],
+                                },
+                            },
+                            {
+                                "type": "response.output_text.delta",
+                                "output_index": 0,
+                                "content_index": 0,
+                                "delta": "RECOVERED",
+                            },
+                        ]
+                    )
+                events.append(
+                    {
+                        "type": "response.output_item.done",
+                        "output_index": 0,
+                        "item": item,
+                    }
+                )
+                usage = (
+                    None
+                    if step.get("missing_usage")
+                    else {
+                        "input_tokens": 10,
+                        "output_tokens": 2,
+                        "input_tokens_details": {"cached_tokens": 0},
+                        "output_tokens_details": {"reasoning_tokens": 0},
+                    }
+                )
+                events.append(
+                    {
+                        "type": "response.completed",
+                        "response": {
+                            "id": rid,
+                            "status": "completed",
+                            "output": [item],
+                            "usage": usage,
+                        },
+                    }
+                )
+            self.wfile.write(
+                "".join("data: " + json.dumps(e) + "\n\n" for e in events).encode()
+            )
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     request.addfinalizer(server.server_close)
     request.addfinalizer(server.shutdown)
-    configuration = tmp_path / "config/agent"
-    configuration.mkdir(parents=True)
-    (configuration / "models.json").write_text(json.dumps({"providers": {"openai": {
-        "api": "openai-responses", "apiKey": "offline", "baseUrl": f"http://127.0.0.1:{server.server_port}/v1",
-        "models": [{"id": "offline-model", "name": "Offline", "contextWindow": 64000,
-                    "maxTokens": 1024, "input": ["text"], "reasoning": True}]}}}))
+    config_dir = tmp_path / "config/agent"
+    config_dir.mkdir(parents=True)
+    (config_dir / "models.json").write_text(
+        json.dumps(
+            {
+                "providers": {
+                    "openai": {
+                        "api": "openai-responses",
+                        "apiKey": "offline",
+                        "baseUrl": f"http://127.0.0.1:{server.server_port}/v1",
+                        "models": [
+                            {
+                                "id": "offline-model",
+                                "name": "Offline",
+                                "contextWindow": 64000,
+                                "maxTokens": 1024,
+                                "input": ["text"],
+                                "reasoning": True,
+                            }
+                        ],
+                    }
+                }
+            }
+        )
+    )
     config, prompt = tmp_path / "run.json", tmp_path / "prompt.txt"
-    config.write_text(json.dumps({"model": "openai/offline-model", "effort": "medium",
-                                 "transport": "sse", "strict_usage": True}))
-    prompt.write_text("Reply briefly without tools.")
-    launcher = Path(__file__).resolve().parents[1] / "src/rlebench2/agents/kinex_run.mjs"
-    env = {**os.environ, "KINEX_CONFIG_DIR": str(configuration.parent),
-           "KINEX_DATA_DIR": str(tmp_path / "data"), "OPENAI_API_KEY": "offline",
-           "RLEBENCH_PROVIDER_AUDIT": str(tmp_path / "provider-requests.jsonl")}
-    result = subprocess.run([node, str(launcher), str(kinex.resolve()), str(config), str(prompt)],
-                            cwd=tmp_path, env=env, text=True, capture_output=True, timeout=30)
-    assert result.returncode != 0, result.stdout + result.stderr
+    config.write_text(
+        json.dumps(
+            {
+                "model": "openai/offline-model",
+                "effort": "medium",
+                "transport": "sse",
+                "strict_usage": True,
+            }
+        )
+    )
+    prompt.write_text("Use the requested tool once, then finish.")
+    env = {
+        **os.environ,
+        "KINEX_CONFIG_DIR": str(config_dir.parent),
+        "KINEX_DATA_DIR": str(tmp_path / "data"),
+        "OPENAI_API_KEY": "offline",
+        "RLEBENCH_PROVIDER_AUDIT": str(tmp_path / "provider-requests.jsonl"),
+    }
+
+    def run(sequence, provider_retries=0, api="openai-responses"):
+        steps.extend(sequence)
+        if api == "openai-codex-responses":
+            models = json.loads((config_dir / "models.json").read_text())
+            provider = models["providers"]["openai"]
+            provider["api"] = api
+            payload = base64.urlsafe_b64encode(json.dumps({
+                "https://api.openai.com/auth": {"chatgpt_account_id": "offline"}
+            }).encode()).decode().rstrip("=")
+            provider["apiKey"] = f"offline.{payload}.offline"
+            (config_dir / "models.json").write_text(json.dumps(models))
+        (config_dir / "settings.json").write_text(
+            json.dumps(
+                {
+                    "retry": {
+                        "enabled": True,
+                        "maxRetries": 2,
+                        "baseDelayMs": 1,
+                        "provider": {
+                            "maxRetries": provider_retries,
+                            "timeoutMs": 100
+                            if any(step.get("delay") for step in sequence)
+                            else 10000,
+                        },
+                    }
+                }
+            )
+        )
+        launcher = (
+            Path(__file__).resolve().parents[1] / "src/rlebench2/agents/kinex_run.mjs"
+        )
+        result = subprocess.run(
+            [node, str(launcher), str(kinex.resolve()), str(config), str(prompt)],
+            cwd=tmp_path,
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=30,
+        )
+        return result, calls
+
+    return run
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        {"status": 503, "error": "service unavailable"},
+        {"error": "request timed out"},
+        {"error": "terminated"},
+        {"delay": 0.4},
+    ],
+)
+def test_retry_preserves_session_and_completed_tool(
+    responses_session, tmp_path, failure
+):
+    result, calls = responses_session(
+        [
+            {
+                "tool": "bash",
+                "args": {"command": "printf 'executed\\n' >> tool-executions.txt"},
+            },
+            failure,
+            {},
+        ]
+    )
+    assert len(calls) == 3, result.stdout + result.stderr
+    assert "RECOVERED" in result.stdout
+    assert (tmp_path / "tool-executions.txt").read_text().splitlines() == ["executed"]
+    assert calls[1]["input"] == calls[2]["input"]
+    assert len(list((tmp_path / "data/agent/sessions").glob("*/*.jsonl"))) == 1
+    assert (
+        result.returncode != 0
+    )  # Unknown failed-attempt usage remains incomplete after recovery.
+    values = load_usage(tmp_path)
+    assert values["unresolved_attempts"] and values["input_tokens"] is None
+    assert values["known_input_tokens"] == 20
+    with pytest.raises(RuntimeError, match="incomplete"):
+        require_complete_usage(values)
+
+
+def test_retry_exhaustion_is_bounded(responses_session):
+    result, calls = responses_session(
+        [{"status": 503, "error": "service unavailable"}] * 3
+    )
+    assert len(calls) == 3, result.stdout + result.stderr
+    assert result.returncode != 0
+
+
+@pytest.mark.parametrize("recover", [True, False])
+def test_codex_retries_503_with_opaque_access_error(responses_session, recover):
+    failure = {"status": 503, "error": "opaque access error", "body": {
+        "detail": "Unable to verify Daybreak Blue access. Please try again."
+    }}
+    sequence = [failure, {}] if recover else [failure] * 3
+    result, calls = responses_session(sequence, api="openai-codex-responses")
+    assert len(calls) == (2 if recover else 3), result.stdout + result.stderr
+    assert ("RECOVERED" in result.stdout) == recover
+    assert result.returncode != 0  # Failed-request usage stays unknown.
+
+
+def test_strict_sse_stops_after_a_response_without_terminal_usage(
+    responses_session, tmp_path
+):
+    result, calls = responses_session(
+        [{"tool": "read", "args": {"path": "prompt.txt"}, "missing_usage": True}, {}]
+    )
+    assert result.returncode != 0
     assert len(calls) == 1
     values = load_usage(tmp_path)
     assert values["unresolved_attempts"]
     assert values["input_tokens"] is None
     with pytest.raises(RuntimeError, match="incomplete"):
         require_complete_usage(values)
+
+
+def test_provider_retry_does_not_block_next_tool_turn(responses_session, tmp_path):
+    result, calls = responses_session(
+        [
+            {"status": 503, "error": "service unavailable"},
+            {
+                "tool": "bash",
+                "args": {"command": "printf 'executed\\n' >> tool-executions.txt"},
+            },
+            {},
+        ],
+        provider_retries=1,
+    )
+    assert len(calls) == 3, result.stdout + result.stderr
+    assert "RECOVERED" in result.stdout
+    assert (tmp_path / "tool-executions.txt").read_text().splitlines() == ["executed"]
+    assert calls[0]["input"] == calls[1]["input"]
+    assert load_usage(tmp_path)["input_tokens"] is None
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        {"status": 401, "error": "invalid authentication"},
+        {"status": 429, "error": "insufficient_quota"},
+    ],
+)
+def test_permanent_errors_are_not_retried(responses_session, failure):
+    result, calls = responses_session([failure, {}])
+    assert result.returncode != 0
+    assert len(calls) == 1
 
 
 def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp_path, request):

@@ -8,9 +8,8 @@ execution_mode: stepped
 backend_kwargs:
   activity_name: clean_a_trumpet
   scene_model: house_double_floor_upper
-  max_steps: 30000
+  max_steps: 50000
   stop_on_success: true
 seed: 0
 budget_mode: practice
-action_abstraction: devices
 device_bindings: null
