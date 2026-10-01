@@ -1,6 +1,6 @@
 # Task 02: LIBERO Curated
 
-Three curated subtasks from `libero_goal` and `libero_10`, each a three-episode
+Two curated subtasks from `libero_10`, each a three-episode
 learning sequence. Each episode starts a fresh world and conversation. Tools,
 skills and memos persist within a subtask; different subtasks use separate
 workspaces. Control uses RoboEnv joint devices, so results are not directly
@@ -12,12 +12,11 @@ Native task IDs are zero-based with `task_order_index=0`.
 
 | Subtask | Native suite / ID | Instruction |
 |---|---|---|
-| 01-bowl-in-top-drawer | `libero_goal` / 3 | open the top drawer and put the bowl inside |
 | 02-mug-in-microwave | `libero_10` / 9 | put the yellow and white mug in the microwave and close it |
 | 03-bowl-in-drawer | `libero_10` / 3 | put the black bowl in the bottom drawer of the cabinet and close it |
 
-The catalog contains `[libero/goal_3, libero/10_9, libero/10_3]`.
-Subtask directories are numbered consecutively from 01. Native task IDs,
+The catalog contains `[libero/10_9, libero/10_3]`.
+Remaining subtask directories retain their existing numbers. Native task IDs,
 instructions and success predicates are unchanged. Historical runs retain their
 original paths, definitions and instructions.
 

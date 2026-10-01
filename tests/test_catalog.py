@@ -62,7 +62,7 @@ def test_libero_catalog_and_protocol():
     libero = load(Path(__file__).resolve().parents[1], "task02")
     config = libero.configuration()
     tasks = load_catalog(libero.task_source())
-    assert list(tasks) == ["libero/goal_3", "libero/10_9", "libero/10_3"]
+    assert list(tasks) == ["libero/10_9", "libero/10_3"]
     assert config.protocol.seeds == config.protocol.initial_state_indices == tuple(range(3))
     assert config.protocol.safety_timeout_sec == 28800
     assert config.environment == {"realtime": False, "max_steps": 20000, "stop_on_success": True}
@@ -72,7 +72,7 @@ def test_libero_catalog_and_protocol():
 
 @pytest.mark.parametrize("name,prefix,names", [
     ("task03", "robotwin/robotwin-aloha.", ["handover_block", "place_dual_shoes",
-        "stack_bowls_three", "handover_mic", "put_bottles_dustbin", "scan_object"]),
+        "handover_mic", "put_bottles_dustbin", "scan_object"]),
     ("task04", "robodojo/", ["make_toast", "classify_objects_by_language",
         "fill_egg_holder", "store_laptop_and_headphones", "cover_blocks", "play_Xylophone",
         "store_tools_in_toolbox", "pour_by_language"]),

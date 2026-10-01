@@ -1,6 +1,6 @@
 # Task 03: RoboTwin bimanual manipulation
 
-Six native tasks use **Aloha-AgileX**, the `demo_clean` scene configuration and
+Five native tasks use **Aloha-AgileX**, the `demo_clean` scene configuration and
 absolute joint devices at 25 Hz. This is an RLE practice-control protocol, not
 the official policy action space or an official difficulty ranking.
 
@@ -8,24 +8,22 @@ the official policy action space or an official difficulty ranking.
 |---|---|---|---|
 | 08 | `handover_block` | Transfer the block and place it upright on the blue pad | Final revision, unchanged |
 | 28 | `place_dual_shoes` | Place both shoes flat with the specified direction and front/back assignment | Final generic-shoe revision, unchanged |
-| 46 | `stack_bowls_three` | Stack three bowls and release them | Concise clarification of the original goal |
 | 09 | `handover_mic` | Transfer the microphone and keep it raised on the receiving side | Concise clarification of the final revision |
 | — | `put_bottles_dustbin` | Move all three bottles into the left-side dustbin | Clarified object count and destination |
 | 41 | `scan_object` | Hold both objects and aim the scanner close to the tea box's bottom center | New clarification of the visible alignment target |
 
 The [BenchMend gallery](https://benchmend-gallery.static.hf.space/gallery/robotwin/index.html)
-provides selection evidence. The reviewed external results are 6/10, 5/10, 6/10,
+provides selection evidence. The reviewed external results are 6/10, 5/10,
 2/10, 7/10 and 2/10 in catalog order. These combine unchanged originals and
 selected revisions; they are not fresh evaluations of one instruction template.
 The shoe result includes one timeout. External results do not establish performance
-under the RLE protocol. Native predicates are unchanged. The bowl checker uses
-positional and height conditions without an explicit support-contact check.
+under the RLE protocol. Native predicates are unchanged.
 The bottle checker requires all three centers inside the fixed dustbin region;
 it does not measure full-mesh containment or require a handover.
 Scanner wording
 targets the bottom center identified by the tea-box assets and native task.
 
-All six subtasks receive 20,000 frames per episode.
+All five subtasks receive 20,000 frames per episode.
 See the [budget rationale](../../docs/task-budgets.md).
 
 `manifest.yaml` specifies three learning episodes (seeds 0, 1, 2), 20,000 native
