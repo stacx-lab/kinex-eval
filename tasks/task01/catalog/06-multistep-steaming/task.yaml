@@ -3,7 +3,7 @@ backend: robocasa
 backend_task: robocasa.MultistepSteaming
 robot: robocasa/robocasa-panda-omron
 instruction: >-
-  Rinse the food item named in the current scene instruction under running water in the sink. Turn off the faucet, transfer that same item to the pot, and place the pot on the specified burner.
+  Turn on the sink faucet and rinse the food item named in the scene instruction in the sink under running water. Turn off the faucet, transfer that same item to the pot next to the stove, and place the pot on the specified burner.
 execution_mode: stepped
 backend_kwargs:
   task_name: MultistepSteaming

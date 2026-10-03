@@ -78,9 +78,11 @@ class Benchmark:
         if backend == "libero" and data["protocol"].version == "episodic-learning-v2" and data["version"] == "0.2.0":
             raise ValueError("The new learning protocol requires a new benchmark version")
         env = data["environment"]
-        if (not isinstance(env, dict) or set(env) != {"realtime", "max_steps", "stop_on_success"}
+        if (not isinstance(env, dict) or set(env) - {"recording"} != {"realtime", "max_steps", "stop_on_success"}
                 or env["realtime"] is not False or env["stop_on_success"] is not True):
             raise ValueError("Use synchronous bounded episodes with native stop-on-success")
+        if type(env.get("recording", False)) is not bool:
+            raise ValueError("environment.recording must be a boolean")
         for limit in (env["max_steps"], *data["protocol"].task_step_limits.values()):
             if limit is None and backend == "libero":
                 continue
@@ -107,6 +109,7 @@ class Benchmark:
     def episode(self, task, index):
         kwargs = {**task["backend_kwargs"], **self.environment}
         kwargs.pop("realtime")
+        kwargs.pop("recording", None)
         kwargs["max_steps"] = self.protocol.task_step_limits.get(task["id"], kwargs["max_steps"])
         backend = BACKENDS[self.backend]
         if backend.selector:

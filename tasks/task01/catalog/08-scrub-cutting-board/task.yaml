@@ -3,7 +3,7 @@ backend: robocasa
 backend_task: robocasa.ScrubCuttingBoard
 robot: robocasa/robocasa-panda-omron
 instruction: >-
-  Clean the cutting board by scrubbing across its surface with the sponge. When finished, release the sponge and move the gripper clear of it.
+  Pick up the sponge and clean the cutting board with several broad scrubbing sweeps across different parts of its surface, keeping the sponge pressed against the board while scrubbing. Cover a substantial area of the board rather than pressing in one spot. Put down and release the sponge, then withdraw the gripper well clear of it.
 execution_mode: stepped
 backend_kwargs:
   task_name: ScrubCuttingBoard

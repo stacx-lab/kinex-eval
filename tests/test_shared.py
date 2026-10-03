@@ -202,6 +202,7 @@ def test_real_service_episode_cycle_and_workspace_carryover(roboenv_project, tmp
     owner = coordinator_module.Coordinator({
         "episodes": episodes, "catalog": str(fixture / "catalog"),
         "runtime_root": str(tmp_path), "interpreter": sys.executable,
+        "python_path": [str(roboenv_project / "src"), str(roboenv_project / "runtime/src")],
         "advertise_host": "127.0.0.1", "port": 0,
     }, tmp_path / "state")
     try:

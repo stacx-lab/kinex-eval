@@ -2,8 +2,8 @@ id: robocasa/LoadCondimentsInFridge
 backend: robocasa
 backend_task: robocasa.LoadCondimentsInFridge
 robot: robocasa/robocasa-panda-omron
-instruction: Load the condiments into the fridge following the current scene instruction
-  from roboenv describe.
+instruction: >-
+  Place the condiments from the counter on the top fridge shelf. Move any existing top-shelf items to other shelves. Release the items and withdraw the gripper well clear of all stored items.
 execution_mode: stepped
 backend_kwargs:
   task_name: LoadCondimentsInFridge

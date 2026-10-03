@@ -52,9 +52,10 @@ root-only in the agent image. New image hooks outside `tasks/taskNN/` must decla
 Family directories contain a manifest, authored catalog, small `build.py` hooks
 and concise documentation. `native_tasks/backends.py` declares metadata identity,
 initialization selectors and recording format; native control remains in RoboEnv.
-The shared coordinator and verifier preserve MuJoCo recording checks for
-RoboCasa/LIBERO, native state records for other backends, and the versioned
-feedback/workspace policy. Avoid another family-local copy of this lifecycle.
+The shared coordinator and verifier preserve native identity, verdicts and the
+versioned feedback/workspace policy. `environment.recording: true` additionally
+enables RoboEnv recording checks and media evidence. Avoid another family-local
+copy of this lifecycle.
 See [native budgets](task-budgets.md) for current values and their rationale.
 
 Keep runtime code, authored task definitions, concise docs and tests protecting

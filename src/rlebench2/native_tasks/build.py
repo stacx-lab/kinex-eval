@@ -112,6 +112,7 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 "catalog": "/opt/benchmark/catalog", "runtime_root": "/opt/roboenv/runtime",
                 "interpreter": "/opt/sim-env/bin/python", "episodes": episodes,
                 "python_path": [],
+                "recording": benchmark.environment.get("recording", False),
             })
             (directory / "tests/verify.py").write_text(
                 "from rlebench2.native_tasks.verify import main\nraise SystemExit(main())\n"
@@ -122,6 +123,7 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 "version": benchmark.protocol.version,
                 "safety_timeout_sec": benchmark.protocol.safety_timeout_sec,
                 "realtime": benchmark.environment["realtime"],
+                "recording": benchmark.environment.get("recording", False),
                 "step_unit": backend.step_unit,
                 "previous_episode_feedback": benchmark.protocol.previous_episode_feedback,
                 "memory_retention": benchmark.protocol.memory_retention,

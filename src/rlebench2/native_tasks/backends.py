@@ -23,5 +23,6 @@ BACKENDS = {
                       match_instruction=False),
     "robotwin": Backend(("task_name", "embodiment"), "native", match_instruction=False),
     "robodojo": Backend(("task_name", "env_cfg_type"), "native", match_instruction=False),
-    "behavior": Backend(("activity_name", "scene_model"), "native", "activity_instance_ids", "activity_instance_id"),
+    "behavior": Backend(("activity_name", "scene_model"), "native", "activity_instance_ids", "activity_instance_id",
+                        match_instruction=False),
 }

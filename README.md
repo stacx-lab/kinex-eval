@@ -70,13 +70,54 @@ make sim-robocasa-clean # Separately remove the simulator base.
 Cleanup preserves companion sources, downloaded assets, and job evidence.
 It removes only owned outputs and never forces deletion of images in use.
 
+## Episode media
+
+Recording is opt-in for all five native families. Omit `environment.recording`
+or set it to `false` for evaluation with RoboEnv `main`; native verification,
+agent sessions, usage and workspace archives remain enabled. To enable the full
+recording/media pipeline, use RoboEnv `feat/recording-video` in both prepared
+images and the local media environment, and add `recording: true` under
+`environment` in the benchmark YAML passed to `prepare` / `generate --config`.
+Re-run `rlebench prepare` after updating runtime source; existing images and
+generated tasks retain their previous configuration.
+Native results are saved before recording checks and evidence compression.
+Artifact export has a separate five-minute budget; failures are reported in
+`artifacts.json`, with partial archives retained and native scores preserved.
+
+Media defaults to normal speed and preserves source cadence; `--speed` and
+`--fps` request explicit playback changes.
+RLE preserves agent sessions, usage, workspace versions and native verification;
+RoboEnv owns capture, recording checks, offline rendering and generic video editing.
+Media generation runs after evaluation, without another agent or live service:
+
+```sh
+rlebench media jobs/JOB/TRIAL/steps/episode_01 --out media/episode_01 \
+  --image MATCHING_PREPARED_IMAGE --title 'Episode 01'
+```
+
+Select the prepared image that produced the evidence, or use `--interpreter PATH`
+for its matching simulator environment. LIBERO, RoboCasa and RoboDojo liquid
+scenes render recorded states without stepping physics. RoboDojo also records
+native fluid surface meshes. RoboTwin, RoboDojo scenes without fluids and
+BEHAVIOR require an explicit `--allow-command-replay`; their videos are labeled
+command replay, with initial/final validation rather than verified
+intermediate-state playback.
+
+The fresh output contains extracted owner evidence, native camera videos, an
+edited MP4, source-frame mappings and `media.json`. Missing recording data or
+render/edit failures remain media failures and preserve the original native
+verdict. Run media jobs after shared evaluation GPUs are released, or on isolated
+hardware. Review/publication orchestration stays in RLE; reusable functionality
+lives in package source rather than campaign data directories. Frozen historical
+campaign tools and evidence are retained.
+
 ## Development
 
 - `src/rlebench2/`: shared CLI, adapters, image/workspace setup, and reporting.
 - `src/rlebench2/native_tasks/`: common runtime and generation for all five simulator families.
 - `tasks/task01/`: eight curated RoboCasa subtasks, protocol, and shared-runtime build hooks.
-- `tasks/task02/`: five curated LIBERO subtasks and official initial-state protocol.
-- `tasks/task03/`: six curated RoboTwin tasks with the Aloha-AgileX rig.
+- `tasks/task02/`: two curated LIBERO subtasks and official initial-state protocol.
+- `tasks/task03/`: five curated RoboTwin tasks with the Aloha-AgileX rig.
 - `tasks/task04/`: eight curated RoboDojo tasks with native ARX X5 layouts and task-specific practice budgets.
 - `tasks/task05/`: eight curated BEHAVIOR activities with explicit R1Pro training instances.
 - `third_party/`: companion sources and persistent assets.

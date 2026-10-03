@@ -95,7 +95,7 @@ def test_curated_native_membership_and_episode_budgets(name, prefix, names):
                 assert episode["backend_kwargs"].get("max_settling_checks", 1) == settling
 
 
-@pytest.mark.parametrize("name", ["task02", "task03", "task04"])
+@pytest.mark.parametrize("name", ["task02", "task03", "task04", "task05"])
 def test_clarified_instructions_preserve_native_identity_checks(name, tmp_path):
     from rlebench2.native_tasks.backends import BACKENDS
 

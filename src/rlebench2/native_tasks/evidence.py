@@ -29,7 +29,7 @@ def validate_initialization(observation, spec):
     task = spec["task"]
     backend, seed, kwargs = task["backend"], spec["seed"], task["backend_kwargs"]
     if (observation.get("schema") != "roboenv/native-device-episode/1"
-            or observation.get("backend") != backend or observation.get("task") != task["backend_task"]
+            or observation.get("backend") != backend or observation.get("task") != task["id"]
             or observation.get("seed") != seed
             or observation.get("budget", {}).get("max") != spec["max_steps"]):
         raise ValueError("Native task, seed or frame limit differs from the protocol")

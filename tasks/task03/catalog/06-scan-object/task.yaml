@@ -2,8 +2,8 @@ id: robotwin/robotwin-aloha.scan_object
 backend: robotwin
 backend_task: robotwin-aloha.scan_object
 robot: robotwin/robotwin-aloha-agilex
-instruction: Hold the tea box and scanner with separate grippers. Bring the scanner close
-  and point its reading face directly at the center of the box's bottom face.
+instruction: >-
+  Hold the tea box and scanner with separate grippers. Aim the scanner's optical reading window directly at the center of the box's bottom face, rather than its back or handle. Bring that window close to the bottom face with a small air gap, keeping both objects held and the reading window facing the box.
 execution_mode: stepped
 backend_kwargs:
   task_name: scan_object

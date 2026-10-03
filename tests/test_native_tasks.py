@@ -3,6 +3,7 @@
 import copy
 import hashlib
 import json
+import sys
 from importlib import import_module
 from pathlib import Path
 
@@ -27,9 +28,17 @@ def libero():
 @pytest.mark.parametrize("name,backend", [
     ("task02", "libero"), ("task03", "robotwin"), ("task04", "robodojo"), ("task05", "behavior"),
 ])
-def test_native_families_generate_all_steps_and_private_selectors(tmp_path, roboenv_project, name, backend):
+@pytest.mark.parametrize("recording", [None, False, True])
+def test_native_families_generate_all_steps_and_private_selectors(
+        tmp_path, roboenv_project, name, backend, recording):
     family = load(ROOT, name)
     config = family.configuration()
+    if recording is not None:
+        data = config.as_dict()
+        data["environment"]["recording"] = recording
+        path = tmp_path / "config.yaml"
+        path.write_text(yaml.safe_dump(data))
+        config = family.configuration(path)
     assert config.backend == backend and config.protocol.episodes == 3
     write_json(tmp_path / "deployment.json", {
         "schema": "roboenv/deployment/1", "benchmark_runtime": "rlebench/native-tasks/1", "backend": backend,
@@ -48,6 +57,7 @@ def test_native_families_generate_all_steps_and_private_selectors(tmp_path, robo
         private = directory / "environment/sim"
         owner = read_json(private / "coordinator.json")
         assert protocol["episode_specs"] == owner["episodes"]
+        assert protocol["recording"] is owner["recording"] is (recording is True)
         assert protocol["safety_timeout_sec"] == config.protocol.safety_timeout_sec
         assert protocol["realtime"] is False
         assert protocol["memory_retention"] == "retain"
@@ -62,6 +72,7 @@ def test_native_families_generate_all_steps_and_private_selectors(tmp_path, robo
             assert resolved.task.backend_kwargs["stop_on_success"] is True
             assert resolved.task.execution_mode == "stepped"
             assert "realtime" not in resolved.task.backend_kwargs
+            assert "recording" not in resolved.task.backend_kwargs
             expected_devices = ({"arm", "gripper", "camera", "camera_wrist"} if backend == "libero"
                                 else {"left_arm", "right_arm"})
             assert {device.name for device in resolved.bindings.devices} >= expected_devices
@@ -131,11 +142,11 @@ def evidence(name, tmp_path):
                         instance={"split": "train", "sha256": "a" * 64}, loaded_state_sha256=digest)
     budget = {"used": 2, "max": spec["max_steps"], "unit": "action_frames"}
     observation = {"schema": "roboenv/native-device-episode/1", "backend": config.backend,
-                   "task": task["backend_task"], "seed": 0, "environment": environment,
+                   "task": task["id"], "seed": 0, "environment": environment,
                    "initialization": init, "initial_state": initial,
                    "budget": budget, "submitted": True, "native_success": False}
     record = {"valid": True, "seed": 0, "session": "s", "initialization": init,
-              "terminal": {"task": task["backend_task"], "seed": 0,
+              "terminal": {"task": task["id"], "seed": 0,
                   "status": {"schema": "roboenv/simulation-status/1", "session": "s", "generation": 0,
                              "terminal": True, "success": False, "reason": "stopped", "budget": budget},
                   "verdict": {"submitted": True, "completed": False, "reward": 0.6, "budget": budget}}}
@@ -151,7 +162,7 @@ def test_owner_evidence_partial_reward_and_tampering(name, tmp_path):
     record, spec, observation, journal = evidence(name, tmp_path)
     value = validate_episode(record, spec=spec, journal=journal, observation=observation)
     assert value["success"] is False and value["native_reward"] == 0.6
-    for mutation in ("seed", "initial_state", "budget", "success", "identity"):
+    for mutation in ("seed", "initial_state", "budget", "success", "identity", "task"):
         bad = copy.deepcopy(observation)
         if mutation == "seed":
             bad["seed"] = 9
@@ -163,6 +174,8 @@ def test_owner_evidence_partial_reward_and_tampering(name, tmp_path):
             bad["budget"]["max"] += 1
         elif mutation == "success":
             bad["native_success"] = True
+        elif mutation == "task":
+            bad["task"] = spec["task"]["backend_task"]
         else:
             key = {"task03": "effective_seed", "task04": "effective_layout",
                    "task05": "activity_instance_id"}[name]
@@ -218,7 +231,8 @@ def test_invalid_native_selectors_fail_before_effects(tmp_path, change):
 
 
 @pytest.mark.parametrize("failure", [None, "budget", "initialization", "export"])
-def test_coordinator_reads_owner_initial_state_without_large_rpc(tmp_path, monkeypatch, failure):
+@pytest.mark.parametrize("mode", ["recording", "disabled", "main"])
+def test_coordinator_reads_owner_initial_state_without_large_rpc(tmp_path, monkeypatch, failure, mode):
     from types import SimpleNamespace
 
     from rlebench2.native_tasks import coordinator
@@ -228,19 +242,28 @@ def test_coordinator_reads_owner_initial_state_without_large_rpc(tmp_path, monke
     captured = copy.deepcopy(observation)
     if failure == "initialization":
         captured["seed"] += 1
-    write_json(native / "evidence/native-initialization.json", captured)
+    if mode != "main":
+        write_json(native / "evidence/native-initialization.json", captured)
     (native / "server/robot").mkdir(parents=True)
     (native / "server/robot/workspace.yaml").write_text("{}")
     closed = []
     running = SimpleNamespace(record={"directory": str(native), "socket": "owner", "session": "s",
                                       "endpoint": "http://sim:8123"}, close=lambda: closed.append(True))
-    monkeypatch.setattr(coordinator, "launch", lambda *args, **kwargs: running)
+    def launch(*args, **kwargs):
+        assert "instruction_override" not in kwargs
+        if mode == "recording":
+            assert kwargs.pop("recording") == {}
+        assert "recording" not in kwargs and "record_episode" not in kwargs
+        return running
+    monkeypatch.setattr(coordinator, "launch", launch)
 
     class Owner:
         def __init__(self, *args, **kwargs):
             pass
 
         def request(self, op):
+            if mode == "main" and op == "observe":
+                return captured
             assert op == "simulation.status", "Do not transfer native scene states through RPC"
             return {"capabilities": {"bounded_episodes": True},
                     "budget": {"max": 1 if failure == "budget" else spec["max_steps"]}}
@@ -256,6 +279,8 @@ def test_coordinator_reads_owner_initial_state_without_large_rpc(tmp_path, monke
     monkeypatch.setattr(coordinator, "export_documentation", export)
     spec["yaml"] = "episode.yaml"
     config = {"episodes": [spec], "catalog": "catalog", "interpreter": "python", "runtime_root": "runtime"}
+    if mode != "main":
+        config["recording"] = mode == "recording"
     owner = coordinator.Coordinator(config, tmp_path / "state")
     if failure:
         with pytest.raises((OSError, ValueError, RuntimeError)):
@@ -266,6 +291,7 @@ def test_coordinator_reads_owner_initial_state_without_large_rpc(tmp_path, monke
         return
     owner.start_next()
     assert owner.initializations == [observation["initialization"]]
+    assert read_json(native / "evidence/native-initialization.json") == captured
     current = read_json(tmp_path / "state/public/current.json")
     assert set(current) == {"episode", "episodes", "directory", "max_steps"}
     owner.close()
@@ -286,8 +312,9 @@ def test_native_image_preparation_requires_existing_license_acceptance(tmp_path,
 @pytest.mark.parametrize("name", ["task03", "task04", "task05"])
 @pytest.mark.parametrize("valid", [True, False])
 @pytest.mark.parametrize("usage_complete", [None, True, False])
+@pytest.mark.parametrize("mode", ["recording", "disabled", "main", "missing-api"])
 def test_native_verifier_advertises_replay_only_for_complete_valid_evidence(
-        tmp_path, monkeypatch, name, valid, usage_complete):
+        tmp_path, monkeypatch, name, valid, usage_complete, mode):
     from rlebench2.native_tasks import verify
 
     record, spec, observation, journal = evidence(name, tmp_path)
@@ -297,11 +324,35 @@ def test_native_verifier_advertises_replay_only_for_complete_valid_evidence(
         observation["seed"] += 1
     root = tmp_path / "owner"
     private = root / "private/episode_01/evidence"
-    write_json(private / "native-episode.json", observation)
+    filename = "native-initialization.json" if mode == "main" else "native-episode.json"
+    if mode == "main":
+        observation.update(submitted=False, budget={**observation["budget"], "used": 0})
+    write_json(private / filename, observation)
     (private / "journal").mkdir()
     (private / "journal/actions.jsonl").write_text(journal.read_text())
+    if mode == "recording":
+        api = pytest.importorskip("roboenv.recording")
+        directory = private / "recording"
+        directory.mkdir()
+        write_json(directory / "native-episode.json", observation)
+        write_json(directory / "terminal.json", {**record["terminal"],
+                                                 "task": spec["task"]["id"], "seed": spec["seed"]})
+        (directory / "commands.jsonl").write_text("")
+        frame = record["terminal"]["status"]["budget"]["used"]
+        (directory / "timeline.jsonl").write_text(json.dumps({"index": 0, "frame": frame}) + "\n")
+        write_json(directory / "manifest.json", {
+            "schema": api.SCHEMA, "backend": observation["backend"], "task": observation["task"],
+            "seed": spec["seed"], "session": record["session"], "generation": 0,
+            "playback_kind": "native-command-replay", "complete": True,
+            "intermediate_states_recorded": False, "frames": 1, "final_frame": frame, "sealed": True,
+            "native_success": False,
+            "files": {p.name: api.file_digest(p) for p in directory.iterdir()},
+        })
+    else:
+        monkeypatch.setitem(sys.modules, "roboenv.recording", None)
     config, output = tmp_path / "protocol.json", tmp_path / "verifier"
-    write_json(config, {"episodes": 2, "episode_specs": [spec, spec]})
+    write_json(config, {"episodes": 2, "episode_specs": [spec, spec],
+                        "recording": mode in {"recording", "missing-api"}})
     argv = ["verify", "1", "--root", str(root), "--out", str(output), "--config", str(config)]
     if usage_complete is not None:
         argv.extend(["--require-complete-usage", "--usage-pause-file", str(tmp_path / "pause.json")])
@@ -325,10 +376,77 @@ def test_native_verifier_advertises_replay_only_for_complete_valid_evidence(
         assert read_json(output / "reward.json")["valid"] == 0
         assert (tmp_path / "pause.json").is_file()
     recording = read_json(output / "artifacts.json")["recording"]
+    if mode in {"disabled", "main"}:
+        assert recording == {"enabled": False}
+        return
+    if mode == "missing-api":
+        assert recording["enabled"] and not recording["complete"]
+        assert "ModuleNotFoundError" in recording["error"]
+        return
     assert recording["complete"] is valid
-    assert recording["replay_supported"] is True
+    assert recording["replay_supported"] is valid
     assert recording["video_available"] is False
     assert recording["playback_kind"] == "native-command-replay"
+
+
+@pytest.mark.parametrize("value", ["false", 0, {}, None])
+def test_recording_switch_requires_boolean(tmp_path, family, value):
+    data = family.configuration().as_dict()
+    data["environment"]["recording"] = value
+    path = tmp_path / "config.yaml"
+    path.write_text(yaml.safe_dump(data))
+    with pytest.raises(ValueError, match="environment.recording must be a boolean"):
+        family.configuration(path)
+
+
+@pytest.mark.parametrize("failure", ["archive", "timeout"])
+def test_artifact_failure_preserves_saved_native_verdict(tmp_path, monkeypatch, failure):
+    import signal
+    import tarfile
+    import time
+
+    from rlebench2 import recording
+    from rlebench2.native_tasks import verify
+
+    record, spec, observation, journal = evidence("task04", tmp_path)
+    record["terminal"]["status"].update(success=True, reason="success")
+    record["terminal"]["verdict"].update(completed=True, reward=1.0)
+    observation["native_success"] = True
+    root, output = tmp_path / "owner", tmp_path / "output"
+    private = root / "private/episode_01/evidence"
+    write_json(private / "native-episode.json", observation)
+    (private / "journal").mkdir()
+    (private / "journal/actions.jsonl").write_bytes(journal.read_bytes())
+    config = tmp_path / "protocol.json"
+    write_json(config, {"episodes": 1, "episode_specs": [spec], "recording": True})
+    monkeypatch.setattr(sys, "argv", ["verify", "1", "--root", str(root), "--out", str(output),
+                                      "--config", str(config)])
+    monkeypatch.setattr(verify, "stop_agent_processes", lambda: None)
+    monkeypatch.setattr(verify, "snapshot", lambda *args: None)
+    monkeypatch.setattr(verify, "owner_command", lambda *args: record)
+    monkeypatch.setattr(recording, "recording_status", lambda _: {"complete": True})
+    def add(*args, **kwargs):
+        if failure == "timeout":
+            time.sleep(10)
+        raise OSError("Archive storage unavailable")
+    monkeypatch.setattr(tarfile.TarFile, "add", add)
+    def export(evidence, destination, **kwargs):
+        assert read_json(output / "episode.json")["success"] is True
+        assert read_json(output / "reward.json") == {"reward": 1.0, "valid": 1.0}
+        return recording.export_evidence(evidence, destination, timeout=0.05, **kwargs)
+    monkeypatch.setattr(verify, "export_evidence", export)
+    handler = signal.getsignal(signal.SIGALRM)
+    assert verify.main() == 0
+    assert read_json(output / "episode.json")["valid"] is True
+    assert read_json(output / "reward.json") == {"reward": 1.0, "valid": 1.0}
+    artifacts = read_json(output / "artifacts.json")
+    assert not artifacts["evidence"]["complete"]
+    assert ("TimeoutError" if failure == "timeout" else "OSError") in artifacts["evidence"]["error"]
+    assert not artifacts["recording"]["replay_supported"]
+    assert not (output / "evidence.tar.gz").exists()
+    assert (output / "evidence.tar.gz.partial").exists()
+    assert signal.getsignal(signal.SIGALRM) == handler
+    assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)
 
 
 @pytest.mark.parametrize("name", ["task01", "task02", "task03", "task04", "task05"])
@@ -407,7 +525,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         prompt = (step / "instruction.md").read_text()
         assert prompt == (step / "workdir/instruction.md").read_text()
         assert "${" not in prompt
-        assert "Load the condiments into the fridge" in prompt
+        assert yaml.safe_load((task / "environment/sim/episode_01.yaml").read_text())["instruction"] in prompt
         assert "Solve the task efficiently." in prompt
         assert "previous-result" not in prompt
         assert "20000 native control steps" in prompt
@@ -568,6 +686,10 @@ def test_owner_finish_uses_initialization_captured_before_stop(tmp_path, monkeyp
     module = import_module("rlebench2.native_tasks.coordinator")
     evidence = tmp_path / "native/evidence"
     write_json(evidence / "terminal.json", {"status": {"terminal": True}})
+    (evidence / "recording").mkdir()
+    states = evidence / "recording/states.f64"
+    states.write_bytes(b"retained recording")
+    inode = states.stat().st_ino
     owner = module.Coordinator({"episodes": [{"seed": 0}]}, tmp_path / "state")
     owner.index = 1
     owner.initializations = [{"suite": "libero_10", "init_state_index": 0}]
@@ -584,4 +706,6 @@ def test_owner_finish_uses_initialization_captured_before_stop(tmp_path, monkeyp
     monkeypatch.setattr(module, "Client", Client)
     result = owner.finish(1)
     assert result["valid"] and result["initialization"]["init_state_index"] == 0
+    retained = owner.private / "episode_01/evidence/recording/states.f64"
+    assert retained.read_bytes() == b"retained recording" and retained.stat().st_ino == inode
     assert owner.finish(1) == result

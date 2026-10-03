@@ -7,11 +7,10 @@ import os
 import shutil
 import signal
 import socket
-import tarfile
 from pathlib import Path
 
 from rlebench2.io import read_json, write_json
-from rlebench2.recording import recording_status, snapshot
+from rlebench2.recording import export_evidence, snapshot
 from rlebench2.usage import load_usage, require_complete_usage
 
 from .backends import BACKENDS
@@ -31,13 +30,14 @@ def owner_command(root, op, episode):
     return response["result"]
 
 
-def validate_episode(record, *, spec, journal, observation=None):
+def validate_episode(record, *, spec, journal, observation=None, initial_observation=None):
     seed, max_steps = spec["seed"], spec["max_steps"]
     backend = spec["task"]["backend"]
     native_record = BACKENDS[backend].recording == "native"
     initialization = None
     if native_record:
-        initialization = validate_initialization(observation, spec)
+        initialization = validate_initialization(
+            observation if observation is not None else initial_observation, spec)
     elif backend == "libero":
         initialization = validate_libero_initialization(record.get("initialization", {}), spec)
     if record.get("valid") is not True or record.get("seed") != seed:
@@ -63,11 +63,12 @@ def validate_episode(record, *, spec, journal, observation=None):
             or type(reward) not in (int, float) or not math.isfinite(reward)
             or not 0 <= reward <= 1 or not native_record and reward != float(success)):
         raise ValueError("Success and native verdict disagree")
-    if native_record and (terminal.get("task") != spec["task"]["backend_task"]
-            or observation.get("native_success") != success
-            or observation.get("budget") != budget
-            or observation.get("submitted") is not True
+    if native_record and (terminal.get("task") != spec["task"]["id"]
             or record.get("initialization") != initialization):
+        raise ValueError("Success and native verdict disagree")
+    if native_record and observation is not None and (
+            observation.get("native_success") != success or observation.get("budget") != budget
+            or observation.get("submitted") is not True):
         raise ValueError("Success and native verdict disagree")
     reasons = {"success", "step_limit", "stopped"} | ({"native_done"} if native_record else set())
     if status["reason"] not in reasons:
@@ -147,6 +148,8 @@ def main():
     spec = settings["episode_specs"][args.episode - 1]
     write_json(args.out / "protocol.json", settings)
     artifacts = {"schema": "rlebench/episode-artifacts/1", "workspace_complete": False}
+    evidence = args.root / "private" / f"episode_{args.episode:02d}"
+    recording = settings.get("recording", False)
     try:
         snapshot("/workspace", args.out, args.root / "private/workspace-previous.json")
         artifacts["workspace_complete"] = True
@@ -154,33 +157,18 @@ def main():
         artifacts["workspace_error"] = f"{type(exc).__name__}: {exc}"
     try:
         record = owner_command(args.root, "finish", args.episode)
-        evidence = args.root / "private" / f"episode_{args.episode:02d}"
-        observation = None
+        observation = initial_observation = None
         if BACKENDS[spec["task"]["backend"]].recording == "native":
-            observation = read_json(evidence / "evidence/native-episode.json")
-            artifacts["recording"] = {
-                "format": "roboenv/native-device-episode/1",
-                "path": "episode/evidence/native-episode.json",
-                "contains": ["initial_state", "commands", "state", "implementation"],
-                "video_available": False,
-                "replay_supported": True,
-                "playback_kind": "native-command-replay",
-                "complete": False,
-            }
-        else:
-            try:
-                artifacts["recording"] = recording_status(evidence / "evidence")
-            except (OSError, ValueError, KeyError) as exc:
-                artifacts["recording"] = {"complete": False, "error": f"{type(exc).__name__}: {exc}"}
-        with tarfile.open(args.out / "evidence.tar.gz", "w:gz") as archive:
-            archive.add(evidence, arcname="episode")
+            path = evidence / "evidence/native-episode.json"
+            if recording or path.is_file():
+                observation = read_json(path)
+            else:
+                initial_observation = read_json(evidence / "evidence/native-initialization.json")
         report.update(validate_episode(
             record, spec=spec,
             journal=evidence / "evidence/journal/actions.jsonl", observation=observation,
+            initial_observation=initial_observation,
         ), valid=True)
-        if observation is not None:
-            artifacts["recording"]["complete"] = all(
-                key in observation for key in ("initial_state", "commands", "state", "implementation", "control_state"))
     except (OSError, ValueError, KeyError, RuntimeError) as exc:
         report["error"] = f"{type(exc).__name__}: {exc}"
     ledger = args.root / "private/verified.json"
@@ -228,12 +216,18 @@ def main():
         report["transition_valid"] = transition_valid
     write_json(ledger, records)
     write_json(args.out / "episode.json", report)
-    write_json(args.out / "artifacts.json", artifacts)
     write_json(args.out / "episodes.json", records)
     write_json(args.out / "reward.json", {
         "reward": sum(r.get("success", False) and r["valid"] for r in records) / settings["episodes"],
         "valid": float(all(r["valid"] and r.get("transition_valid", True) for r in records)),
     })
+    # Native scores survive an export error or an external verifier timeout.
+    artifacts.update(recording={"enabled": recording}, evidence={"complete": False})
+    write_json(args.out / "artifacts.json", artifacts)
+    artifacts.update(export_evidence(evidence, args.out, recording=recording))
+    if not report["valid"] and recording:
+        artifacts["recording"]["replay_supported"] = False
+    write_json(args.out / "artifacts.json", artifacts)
     # Invalid evidence must abort later steps; min_reward gates the valid metric.
     return 0 if report["valid"] and transition_valid else 1
 

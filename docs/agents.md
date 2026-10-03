@@ -110,7 +110,8 @@ values fail before execution. Omission preserves the provider's native default.
 Kinex has no outer model-loop cap; finite `max_steps` agent options are
 rejected. The task's native control budget and Harbor safety timeout still apply.
 Automatic compaction keeps Kinex's native threshold. Model-controlled recording
-remains disabled by default; Task 01's owner recording covers both harnesses.
+remains disabled by default; optional owner recording is selected by the benchmark
+configuration and applies equally to all agents.
 The adapter records these settings in `effective-model.json` alongside the model,
 effort, and requested service tier. For OpenAI, optional `service_tier` accepts
 `default`, `fast`, or `priority`; omission leaves native provider selection intact.

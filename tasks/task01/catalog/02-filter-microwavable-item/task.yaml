@@ -2,8 +2,8 @@ id: robocasa/FilterMicrowavableItem
 backend: robocasa
 backend_task: robocasa.FilterMicrowavableItem
 robot: robocasa/robocasa-panda-omron
-instruction: Prepare the bowl for microwaving following the current scene instruction
-  from roboenv describe.
+instruction: >-
+  Move the non-microwavable food named in the scene instruction from the bowl onto the small plate. Put the bowl containing only the microwavable food in the microwave, close the door, and press start. Release the bowl and withdraw the gripper well clear of it.
 execution_mode: stepped
 backend_kwargs:
   task_name: FilterMicrowavableItem

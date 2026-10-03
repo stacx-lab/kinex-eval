@@ -1,6 +1,7 @@
 """Supplementary episode artifacts; never changes benchmark scoring or sharing."""
 
 import hashlib
+import signal
 import tarfile
 from pathlib import Path
 
@@ -40,18 +41,51 @@ def snapshot(workspace, output, previous):
 
 
 def recording_status(evidence):
-    manifest = Path(evidence) / "recording/manifest.json"
-    if not manifest.is_file():
-        return {"complete": False, "reason": "owner recording manifest missing"}
-    data = read_json(manifest)
-    required = {"model.mjb", "model.xml", "states.f64", "timeline.jsonl", "commands.jsonl",
-                "video-frames.json", "camera_0.mp4", "camera_1.mp4"}
-    missing = sorted(required - data.get("files", {}).keys())
-    for name, expected in data.get("files", {}).items():
-        path = manifest.parent / name
-        if (Path(name).name != name or not path.is_file()
-                or hashlib.sha256(path.read_bytes()).hexdigest() != expected):
-            missing.append(name)
-    return {"complete": data.get("complete") is True and not missing and data.get("states", 0) > 0,
-            "invalid_files": missing, "states": data.get("states"),
-            "video_frames": data.get("video_frames"), "camera_size": data.get("camera_size")}
+    from roboenv.recording import inspect_recording
+
+    return inspect_recording(Path(evidence) / "recording")
+
+
+def export_evidence(evidence, output, *, recording=False, timeout=300):
+    """Bound optional artifact work after the verifier has saved its verdict.
+
+    Called by the Linux verifier's main thread. A partial archive is retained
+    on failure; only a fully closed archive receives the final filename.
+    """
+    evidence, output = Path(evidence), Path(output)
+    result = {"recording": {"enabled": recording},
+              "evidence": {"complete": False, "path": "evidence.tar.gz"}}
+
+    def expired(*_):
+        raise TimeoutError(f"Evidence export exceeded {timeout:g} seconds")
+
+    def include(member):
+        if not recording and (member.name == "episode/evidence/recording"
+                              or member.name.startswith("episode/evidence/recording/")):
+            return None
+        return member
+
+    previous = signal.signal(signal.SIGALRM, expired)
+    signal.setitimer(signal.ITIMER_REAL, timeout)
+    try:
+        if recording:
+            result["recording"]["complete"] = False
+            try:
+                result["recording"].update(recording_status(evidence / "evidence"))
+            except TimeoutError:
+                raise
+            except Exception as exc:
+                result["recording"].update(complete=False, error=f"{type(exc).__name__}: {exc}")
+        pending = output / "evidence.tar.gz.partial"
+        with tarfile.open(pending, "w:gz", compresslevel=1) as archive:
+            archive.add(evidence, arcname="episode", filter=include)
+        pending.rename(output / "evidence.tar.gz")
+        result["evidence"]["complete"] = True
+    except Exception as exc:
+        result["evidence"]["error"] = f"{type(exc).__name__}: {exc}"
+        if recording:
+            result["recording"]["replay_supported"] = False
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+    return result

@@ -3,7 +3,6 @@
 import argparse
 import json
 import os
-import shutil
 import signal
 import socketserver
 import threading
@@ -40,13 +39,16 @@ class Coordinator:
         if self.running is not None:
             raise RuntimeError("Previous environment is still owned")
         spec = self.config["episodes"][self.index]
+        options = {"recording": {}} if self.config.get("recording", False) else {}
+        if spec.get("instruction_override") is not None:
+            options["instruction_override"] = spec["instruction_override"]
         running = launch(
             spec["yaml"], catalog=self.config["catalog"],
             interpreter=self.config["interpreter"], runtime_root=self.config["runtime_root"],
             run_dir=self.private / "runs", host="0.0.0.0", port=self.config.get("port", 8123),
             advertise_host=self.config.get("advertise_host", "sim"), allow_stop=True,
-            record_episode=True,
             python_path=self.config.get("python_path", []),
+            **options,
         )
         self.running = running
         owner = Client(running.record["socket"], session=running.record["session"], generation=0)
@@ -59,9 +61,11 @@ class Coordinator:
             backend = spec["task"]["backend"]
             initialization = None
             if BACKENDS[backend].recording == "native":
-                # Scene state can exceed RPC limits; the owner writes this before readiness.
-                observation = read_json(Path(running.record["directory"]) /
-                                        "evidence/native-initialization.json")
+                # Prefer owner files for large states; RoboEnv main exposes them through observe.
+                path = Path(running.record["directory"]) / "evidence/native-initialization.json"
+                if not path.is_file():
+                    write_json(path, owner.request("observe"))
+                observation = read_json(path)
                 initialization = validate_initialization(observation, spec)
             elif backend == "libero":
                 initialization = validate_libero_initialization(owner.request("observe")["initialization"], spec)
@@ -115,7 +119,9 @@ class Coordinator:
             running.close()
             self.running = None
         target = self.private / f"episode_{number:02d}"
-        shutil.copytree(evidence, target / "evidence")
+        target.mkdir()
+        # Both directories are in the owner volume; avoid copying large recordings.
+        evidence.rename(target / "evidence")
         write_json(target / "result.json", report)
         self.records.append(report)
         write_json(self.private / "episodes.json", self.records)
