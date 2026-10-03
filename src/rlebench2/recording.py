@@ -60,8 +60,11 @@ def export_evidence(evidence, output, *, recording=False, timeout=300):
         raise TimeoutError(f"Evidence export exceeded {timeout:g} seconds")
 
     def include(member):
-        if not recording and (member.name == "episode/evidence/recording"
-                              or member.name.startswith("episode/evidence/recording/")):
+        parts = Path(member.name).parts
+        omitted = {"cache", "tmp"} | ({"recording"} if not recording else set())
+        # Worker caches and temporary links are not portable episode evidence.
+        if member.issym() or (parts[:2] == ("episode", "evidence")
+                             and len(parts) > 2 and parts[2] in omitted):
             return None
         return member
 

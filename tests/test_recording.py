@@ -107,6 +107,11 @@ def test_evidence_export_keeps_native_files_and_honors_recording_switch(tmp_path
     (evidence / "evidence/recording").mkdir(parents=True)
     (evidence / "evidence/terminal.json").write_text("native verdict")
     (evidence / "evidence/recording/states.f64").write_bytes(b"recorded states")
+    for name in ("cache", "tmp"):
+        (evidence / "evidence" / name).mkdir()
+        (evidence / "evidence" / name / "worker-data").write_bytes(b"runtime scratch")
+    link = evidence / "evidence/audio-runtime"
+    link.symlink_to(tmp_path / "expired-worker-directory", target_is_directory=True)
     def inspect(_):
         assert recording, "Disabled recording must not load recording APIs"
         return {"complete": True}
@@ -117,6 +122,11 @@ def test_evidence_export_keeps_native_files_and_honors_recording_switch(tmp_path
     with tarfile.open(output / "evidence.tar.gz") as archive:
         assert archive.extractfile("episode/evidence/terminal.json").read() == b"native verdict"
         assert ("episode/evidence/recording/states.f64" in archive.getnames()) is recording
+        assert not any(name.startswith(("episode/evidence/cache", "episode/evidence/tmp"))
+                       for name in archive.getnames())
+        archive.extractall(output / "unpacked", filter="data")
+        assert not (output / "unpacked/episode/evidence/audio-runtime").is_symlink()
+    assert link.is_symlink()
     assert not (output / "evidence.tar.gz.partial").exists()
 
 
