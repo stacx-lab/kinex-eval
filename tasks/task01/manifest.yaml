@@ -1,8 +1,12 @@
 name: robocasa
-version: 0.6.0
+version: 0.7.0
 backend: robocasa
 selection: all
 protocol:
+  instruction_overrides:
+  - robocasa/StoreDumplings
+  - robocasa/MakeCheesecakeFilling
+  - robocasa/ScrubCuttingBoard
   episodes: 3
   seeds:
   - 0

@@ -20,12 +20,12 @@ scene/instruction metadata; additional entries without instructions are excluded
 Challenge indices are zero-based positions in the pinned task index; catalog
 numbers identify RLE paths. Version 0.3.0 keeps gift-basket assembly and replaces
 trash collection, water delivery, lunch-box packing and toolbox packing with the
-seven additions above. All eight instructions match the native challenge text.
+seven additions above. Seven instructions retain the native challenge text;
+the trumpet instruction explicitly requires removal of all dust and is also
+the public goal through the manifest's `instruction_overrides`.
 The set covers allocation, navigation, nested containment, articulated fixtures,
-tool use and state changes. Adoption is provisional: agent failure rates and
-task-solving performance remain unverified.
-The bounded `freeze_pies` initialization check did not finish within 300 seconds;
-its startup still needs validation. This is not an agent failure.
+tool use and state changes. Existing single-seed runs include all eight activities;
+they do not establish performance across the three configured training instances.
 
 The manifest specifies three learning episodes with explicit **training instance
 IDs 0, 1, 2**, seeds 0, 1, 2, a uniform 50,000-action-frame limit per episode and a

@@ -16,6 +16,7 @@ class Protocol:
     seeds: tuple[int, ...]
     safety_timeout_sec: int
     task_step_limits: dict[str, int] = field(default_factory=dict)
+    instruction_overrides: tuple[str, ...] = ()
     activity_instance_ids: tuple[int, ...] = ()
     initial_state_indices: tuple[int, ...] = ()
     version: str = "episodic-learning-v1"
@@ -39,6 +40,9 @@ class Protocol:
             for k, v in self.task_step_limits.items()
         ):
             raise ValueError("task_step_limits must map native task IDs to positive frame counts")
+        if (any(not isinstance(v, str) or not v for v in self.instruction_overrides)
+                or len(set(self.instruction_overrides)) != len(self.instruction_overrides)):
+            raise ValueError("instruction_overrides must contain distinct task IDs")
         if self.version not in {"episodic-learning-v1", "episodic-learning-v2"}:
             raise ValueError("Unknown learning protocol version")
         if type(self.previous_episode_feedback) is not bool or self.memory_retention not in {"retain", "reset"}:
@@ -69,7 +73,7 @@ class Benchmark:
                 or data["backend"] != backend or backend not in BACKENDS):
             raise ValueError("Invalid benchmark name or backend")
         raw = dict(data["protocol"])
-        for name in ("seeds", "activity_instance_ids", "initial_state_indices"):
+        for name in ("seeds", "activity_instance_ids", "initial_state_indices", "instruction_overrides"):
             raw[name] = tuple(raw.get(name, ()))
         data["protocol"] = Protocol(**raw)
         for name in ("activity_instance_ids", "initial_state_indices"):
@@ -96,9 +100,9 @@ class Benchmark:
 
     def as_dict(self):
         value = asdict(self)
-        for key in ("seeds", "activity_instance_ids", "initial_state_indices"):
+        for key in ("seeds", "activity_instance_ids", "initial_state_indices", "instruction_overrides"):
             value["protocol"][key] = list(value["protocol"][key])
-        for key in ("activity_instance_ids", "initial_state_indices", "task_step_limits"):
+        for key in ("activity_instance_ids", "initial_state_indices", "task_step_limits", "instruction_overrides"):
             if not value["protocol"][key]:
                 value["protocol"].pop(key)
         if self.protocol.version == "episodic-learning-v1":

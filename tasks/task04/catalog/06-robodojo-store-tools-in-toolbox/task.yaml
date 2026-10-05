@@ -3,7 +3,7 @@ backend: robodojo
 backend_task: robodojo.store_tools_in_toolbox
 robot: robodojo/robodojo-arx-x5
 instruction: >-
-  Place each tool flat and fully into its matching shaped recess in the toolbox, aligned with the recess outline and contained below the top rim. Release all tools and return both arms to their starting poses.
+  Place each tool flat in its matching shaped recess, aligned with the outline and fully below the toolbox rim. Release all tools and return both arms to their starting poses.
 execution_mode: stepped
 backend_kwargs:
   task_name: store_tools_in_toolbox

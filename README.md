@@ -117,8 +117,8 @@ campaign tools and evidence are retained.
 - `src/rlebench2/native_tasks/`: common runtime and generation for all five simulator families.
 - `tasks/task01/`: eight curated RoboCasa subtasks, protocol, and shared-runtime build hooks.
 - `tasks/task02/`: two curated LIBERO subtasks and official initial-state protocol.
-- `tasks/task03/`: five curated RoboTwin tasks with the Aloha-AgileX rig.
-- `tasks/task04/`: eight curated RoboDojo tasks with native ARX X5 layouts and task-specific practice budgets.
+- `tasks/task03/`: four curated RoboTwin tasks with the Aloha-AgileX rig.
+- `tasks/task04/`: ten curated RoboDojo tasks with native ARX X5 layouts and task-specific practice budgets.
 - `tasks/task05/`: eight curated BEHAVIOR activities with explicit R1Pro training instances.
 - `third_party/`: companion sources and persistent assets.
 - `generated/taskNN/`: generated Harbor packages, ignored by Git.

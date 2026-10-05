@@ -72,10 +72,10 @@ def test_libero_catalog_and_protocol():
 
 @pytest.mark.parametrize("name,prefix,names", [
     ("task03", "robotwin/robotwin-aloha.", ["handover_block", "place_dual_shoes",
-        "handover_mic", "put_bottles_dustbin", "scan_object"]),
+        "put_bottles_dustbin", "scan_object"]),
     ("task04", "robodojo/", ["make_toast", "classify_objects_by_language",
-        "fill_egg_holder", "store_laptop_and_headphones", "cover_blocks", "play_Xylophone",
-        "store_tools_in_toolbox", "pour_by_language"]),
+        "store_laptop_and_headphones", "cover_blocks", "play_Xylophone",
+        "store_tools_in_toolbox", "insert_tubes", "deposit_coin", "fasten_screws", "play_stacking_toy"]),
     ("task05", "behavior/", ["assembling_gift_baskets", "can_meat", "moving_boxes_to_storage",
         "clean_up_your_desk", "setting_the_fire", "clean_a_trumpet", "slicing_vegetables",
         "freeze_pies"]),

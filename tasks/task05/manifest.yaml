@@ -1,8 +1,10 @@
 name: task05
-version: 0.4.0
+version: 0.5.0
 backend: behavior
 selection: all
 protocol:
+  instruction_overrides:
+  - behavior/clean_a_trumpet
   episodes: 3
   seeds:
   - 0

@@ -1,8 +1,13 @@
 name: task03
-version: 0.5.0
+version: 0.8.0
 backend: robotwin
 selection: all
 protocol:
+  instruction_overrides:
+  - robotwin/robotwin-aloha.handover_block
+  - robotwin/robotwin-aloha.place_dual_shoes
+  - robotwin/robotwin-aloha.put_bottles_dustbin
+  - robotwin/robotwin-aloha.scan_object
   episodes: 3
   seeds:
   - 0
