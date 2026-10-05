@@ -1,29 +1,38 @@
 # Task 03: RoboTwin bimanual manipulation
 
-Five native tasks use **Aloha-AgileX**, the `demo_clean` scene configuration and
+Four native tasks use **Aloha-AgileX**, the `demo_clean` scene configuration and
 absolute joint devices at 25 Hz. This is an RLE practice-control protocol, not
 the official policy action space or an official difficulty ranking.
 
-| BenchMend task | Native task | Structural challenge | Instruction source |
-|---|---|---|---|
-| 08 | `handover_block` | Transfer the block and place it upright on the blue pad | Final revision, unchanged |
-| 28 | `place_dual_shoes` | Place both shoes flat with the specified direction and front/back assignment | Final generic-shoe revision, unchanged |
-| 09 | `handover_mic` | Transfer the microphone and keep it raised on the receiving side | Concise clarification of the final revision |
-| — | `put_bottles_dustbin` | Move all three bottles into the left-side dustbin | Clarified object count and destination |
-| 41 | `scan_object` | Hold both objects and aim the scanner close to the tea box's bottom center | New clarification of the visible alignment target |
+| Subtask | BenchMend task | Native task | Structural challenge | Instruction source |
+|---|---|---|---|---|
+| 01 | 08 | `handover_block` | Transfer the block and place it upright on the blue pad | Final revision, unchanged |
+| 02 | 28 | `place_dual_shoes` | Place both shoes flat with the specified direction and front/back assignment | Generic-shoe revision with release stated |
+| 03 | — | `put_bottles_dustbin` | Move all three bottles into the left-side dustbin | Clarified object count and destination |
+| 04 | 41 | `scan_object` | Hold both objects and aim the scanner close to the tea box's bottom center | New clarification of the visible alignment target |
 
 The [BenchMend gallery](https://benchmend-gallery.static.hf.space/gallery/robotwin/index.html)
 provides selection evidence. The reviewed external results are 6/10, 5/10,
-2/10, 7/10 and 2/10 in catalog order. These combine unchanged originals and
+7/10 and 2/10 in catalog order. These combine unchanged originals and
 selected revisions; they are not fresh evaluations of one instruction template.
 The shoe result includes one timeout. External results do not establish performance
 under the RLE protocol. Native predicates are unchanged.
 The bottle checker requires all three centers inside the fixed dustbin region;
 it does not measure full-mesh containment or require a handover.
-Scanner wording
-targets the bottom center identified by the tea-box assets and native task.
+The scanner task is retained: facing its optical window toward the tea-box bottom
+center at a 2–3 cm gap provides a natural completion state accepted by the native
+predicate. Static checks cover all five scanner models. Selection requires that
+correct execution of the stated goal can pass; it does not require the predicate
+to reject every incomplete action. The predicate uses closed-gripper commands and
+does not independently verify optical visibility or actual grasp contacts.
+The authored goals also appear in `roboenv describe` through the manifest's
+`instruction_overrides`. Handover predicates check the final arrangement, not
+the complete transfer history. Shoe placement remains under review: the native
+open-gripper check reads commanded opening, and success can freeze the world
+before physical release finishes. Instruction clarification does not fix that
+limitation or establish stable placement.
 
-All five subtasks receive 20,000 frames per episode.
+All four subtasks receive 20,000 frames per episode.
 See the [budget rationale](../../docs/task-budgets.md).
 
 `manifest.yaml` specifies three learning episodes (seeds 0, 1, 2), 20,000 native

@@ -12,11 +12,11 @@ Native task IDs are zero-based with `task_order_index=0`.
 
 | Subtask | Native suite / ID | Instruction |
 |---|---|---|
-| 02-mug-in-microwave | `libero_10` / 9 | put the yellow and white mug in the microwave and close it |
-| 03-bowl-in-drawer | `libero_10` / 3 | put the black bowl in the bottom drawer of the cabinet and close it |
+| 01-mug-in-microwave | `libero_10` / 9 | put the yellow and white mug in the microwave and close it |
+| 02-bowl-in-drawer | `libero_10` / 3 | put the black bowl in the bottom drawer of the cabinet and close it |
 
 The catalog contains `[libero/10_9, libero/10_3]`.
-Remaining subtask directories retain their existing numbers. Native task IDs,
+Current subtask directories are numbered consecutively. Native task IDs,
 instructions and success predicates are unchanged. Historical runs retain their
 original paths, definitions and instructions.
 

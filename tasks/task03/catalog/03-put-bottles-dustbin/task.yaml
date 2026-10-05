@@ -2,7 +2,7 @@ id: robotwin/robotwin-aloha.put_bottles_dustbin
 backend: robotwin
 backend_task: robotwin-aloha.put_bottles_dustbin
 robot: robotwin/robotwin-aloha-agilex
-instruction: Move all three bottles from the table into the dustbin on the left. Finish with all three bottles inside the dustbin.
+instruction: Move all three bottles from the table into the dustbin on the left.
 execution_mode: stepped
 backend_kwargs:
   task_name: put_bottles_dustbin

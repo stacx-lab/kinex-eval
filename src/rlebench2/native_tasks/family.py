@@ -16,6 +16,8 @@ def configuration(directory, backend, path=None):
     available = load_catalog(Path(directory) / "catalog")
     if set(benchmark.protocol.task_step_limits) - available.keys():
         raise ValueError("Unknown task in task_step_limits")
+    if set(benchmark.protocol.instruction_overrides) - available.keys():
+        raise ValueError("Unknown task in instruction_overrides")
     catalog(Path(directory) / "catalog", benchmark)
     return benchmark
 

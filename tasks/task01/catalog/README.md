@@ -1,7 +1,7 @@
 # Task 01 catalog
 
 These checked-in RoboEnv task YAMLs are the authoritative task list for RLE-Bench
-Task 01, version 0.5.0. The selection covers eight composite kitchen tasks with
+Task 01. The selection covers eight composite kitchen tasks with
 different planning, manipulation, appliance, timing, and contact requirements:
 
 | Definition | Task ID | Goal |
@@ -27,6 +27,9 @@ instruction returned by `roboenv describe`. MultistepSteaming retains the sample
 food and burner while clarifying rinsing and the identity of the transferred item.
 The remaining entries provide concise clarifications of their public goals.
 No instruction fixes a sampled episode's food names or burner position across seeds.
+Static clarifications also replace the public goal through the manifest's
+`instruction_overrides`; dynamic tasks combine the catalog's completion
+requirements with the scene details returned by `roboenv describe`.
 
 Selection used the [BenchMend RoboCasa gallery](https://benchmend-gallery.static.hf.space/gallery/robocasa/index.html)
 and native goal audits. Each selected task has one published original failure,

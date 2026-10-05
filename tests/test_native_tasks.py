@@ -71,6 +71,10 @@ def test_native_families_generate_all_steps_and_private_selectors(
                 resolved.task.id, config.environment["max_steps"])
             assert resolved.task.backend_kwargs["stop_on_success"] is True
             assert resolved.task.execution_mode == "stepped"
+            if resolved.task.id in config.protocol.instruction_overrides:
+                assert spec["instruction_override"] == resolved.task.instruction
+            else:
+                assert "instruction_override" not in spec
             assert "realtime" not in resolved.task.backend_kwargs
             assert "recording" not in resolved.task.backend_kwargs
             expected_devices = ({"arm", "gripper", "camera", "camera_wrist"} if backend == "libero"

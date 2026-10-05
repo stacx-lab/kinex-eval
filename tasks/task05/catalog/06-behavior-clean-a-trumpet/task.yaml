@@ -3,7 +3,7 @@ backend: behavior
 backend_task: behavior.clean_a_trumpet
 robot: behavior/behavior-r1pro
 instruction: >-
-  In the bedroom, pick up the scrub brush from the desk and scrub the cornet (trumpet) on the desk. Brush across all its dusty surfaces until all dust specks have been removed. Turn or reposition the cornet as needed to expose and brush remaining dusty areas, and inspect it from multiple sides before finishing.
+  In the bedroom, use the scrub brush from the desk to remove all dust from the cornet (trumpet) on the desk.
 execution_mode: stepped
 backend_kwargs:
   activity_name: clean_a_trumpet
