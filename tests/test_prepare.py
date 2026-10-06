@@ -170,7 +170,7 @@ def test_prepare_reuses_builds_and_regenerates_selection(pipeline):
     assert run_pipeline(pipeline) == first
     assert not any(a in pipeline.calls for a in (["build-simulator"], ["build-agent"]))
     assert not any("--wheel" in call for call in pipeline.calls)
-    second = run_pipeline(pipeline, identifiers=["robocasa/LoadCondimentsInFridge"])
+    second = run_pipeline(pipeline, identifiers=["robocasa/load-condiments-in-fridge"])
     assert second["taskset"] == first["taskset"]
     assert ["generate"] in pipeline.calls
     assert second["deployment"] == first["deployment"]
@@ -451,7 +451,7 @@ def test_image_metadata_exports_only_public_robocasa_catalog(
 
 
 @pytest.mark.parametrize("relative", ["package-lock.json", "packages/core/package.json",
-                                    "packages/core/assets/fixture.py", "script/build.mjs",
+                                    "packages/core/assets/fixture.py", "packages/setup/package.json", "VERSION", "script/build.mjs",
                                     "src/integration/owner.ts"])
 def test_kinex_edits_rebuild_only_shared_agent_image(pipeline, relative):
     run_pipeline(pipeline)
@@ -473,7 +473,7 @@ def test_kinex_image_staging_follows_companion_link_without_copying_user_state(t
     for name in vendor.KINEX_INPUTS:
         path = source / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        if path.suffix or name == ".nvmrc":
+        if path.suffix or name in {".nvmrc", "VERSION"}:
             path.write_text("fixture")
         else:
             path.mkdir()
@@ -612,7 +612,7 @@ def test_task_image_uses_named_base_and_installs_only_small_task_inputs(tmp_path
     value = image.prepare_task_image(output, deployment=deployment, sdk_wheel=sdk, bench_wheel=bench)
     assert "SIM_IMAGE=simulator:fixed" in calls[0]
     assert read_json(value["deployment"])["image"] == "sha256:task"
-    assert read_json(value["deployment"])["benchmark_runtime"] == "rlebench/native-tasks/1"
+    assert read_json(value["deployment"])["benchmark_runtime"] == "rlebench/native-tasks/2"
     assert "benchmark-wheels" in (output / "Dockerfile").read_text()
     assert not (output / "harness").exists()
     assert not (output / "harness/verify.py").exists()

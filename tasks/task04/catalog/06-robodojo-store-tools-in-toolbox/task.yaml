@@ -1,15 +1,11 @@
-id: robodojo/store_tools_in_toolbox
-backend: robodojo
-backend_task: robodojo.store_tools_in_toolbox
+id: robodojo/store-tools-in-toolbox
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Place each tool flat in its matching shaped recess, aligned with the outline and fully below the toolbox rim. Release all tools and return both arms to their starting poses.
+instruction: 'Complete the benchmark task: store tools in toolbox.'
+seed: 0
+budget_mode: practice
 execution_mode: stepped
+stop_on_success: true
 backend_kwargs:
   task_name: store_tools_in_toolbox
   env_cfg_type: arx_x5
-  max_steps: 20000
-  stop_on_success: true
-seed: 0
-budget_mode: practice
-device_bindings: null
+  max_steps: 7500

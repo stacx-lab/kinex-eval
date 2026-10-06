@@ -1,17 +1,13 @@
-id: robotwin/robotwin-aloha.scan_object
-backend: robotwin
-backend_task: robotwin-aloha.scan_object
+id: robotwin/scan-object-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: >-
-  Hold the tea box and scanner in separate grippers. Position the scanner's optical reading window directly opposite the center of the box's bottom face, with the two faces facing each other about 2–3 cm apart.
+instruction: simultaneously pick up the scanner and the object with separate arms, then scan the object
+seed: 0
+budget_mode: practice
 execution_mode: stepped
+stop_on_success: true
 backend_kwargs:
   task_name: scan_object
   embodiment: aloha_agilex
-  max_steps: 20000
-  stop_on_success: true
+  max_steps: 7500
   task_config: demo_clean
   allow_seed_substitution: false
-seed: 0
-budget_mode: practice
-device_bindings: null

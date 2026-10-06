@@ -1,0 +1,11 @@
+id: robodojo/insert-key
+robot: robodojo/robodojo-arx-x5
+instruction: 'Complete the benchmark task: insert key.'
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: insert_key
+  env_cfg_type: arx_x5
+  max_steps: 7500

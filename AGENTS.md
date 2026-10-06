@@ -9,7 +9,7 @@ and the native host adapters. Target its current build, CLI and Pi session/auth
 contracts. `kinex-legacy` is historical and is not a supported runtime fallback.
 
 Keep each task's manifest, curated catalog, build entry point and README under
-`tasks/taskNN/`. All five families use `src/rlebench2/native_tasks/` for shared
+`tasks/taskNN/`. All four families use `src/rlebench2/native_tasks/` for shared
 configuration, generation, images, coordinator and verifier; declare necessary
 backend differences explicitly, without duplicating harnesses. Native control
 and success remain in RoboEnv. Shared CLI, I/O, workspace and agent adapters belong in

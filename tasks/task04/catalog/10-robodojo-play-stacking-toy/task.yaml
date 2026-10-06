@@ -1,15 +1,11 @@
-id: robodojo/play_stacking_toy
-backend: robodojo
-backend_task: robodojo.play_stacking_toy
+id: robodojo/play-stacking-toy
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Stack all ten toy pieces on the four pegs, grouping matching shapes together: four pieces on the tallest peg, three on the next tallest, two on the next, and one on the shortest. Center each piece precisely on its peg and lower it into the stack, then return both arms to their starting poses.
+instruction: 'Complete the benchmark task: play stacking toy.'
+seed: 0
+budget_mode: practice
 execution_mode: stepped
+stop_on_success: true
 backend_kwargs:
   task_name: play_stacking_toy
   env_cfg_type: arx_x5
-  max_steps: 20000
-  stop_on_success: true
-seed: 0
-budget_mode: practice
-device_bindings: null
+  max_steps: 7500

@@ -13,10 +13,17 @@ configuration. External builds are mocked; lifecycle tests use a real RoboEnv
 CPU worker. No paid model or GPU is required.
 
 When the Kinex companion is built with `npm ci && npm run build` and Node is available, an offline integration
-test runs the Python adapter through the real `kinex run` CLI, captures Pi JSONL
+test runs the Python adapter through the real Kinex application and Pi headless runner, captures Pi JSONL
 sessions, and checks fresh episodes, usage, model/effort/tier and over 100 tool turns.
 
 Endpoint tests verify routing, credential references, and authentication
 isolation. They do not certify access to a live vendor account. Container
 installation, GPU kitchen execution, and paid-model performance must be reported
 separately from CPU tests and task-format validation.
+
+Set `ROBOENV_PROJECT` and `RLEBENCH_TEST_KINEX` to the selected companion
+checkouts to run source-catalog, real CPU-service and offline-provider checks.
+The catalog checks compare exact native instructions and require all 54 RoboDojo
+tasks, all ten LIBERO Long tasks and the selected ten tasks in each other family.
+Missing native source checkouts or an unbuilt Kinex cause explicit integration
+skips; they must not be reported as validated boundaries.

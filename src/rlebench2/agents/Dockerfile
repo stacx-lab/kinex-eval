@@ -7,7 +7,7 @@ RUN npm ci --no-audit --no-fund && npm run build
 FROM ubuntu:24.04
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 python3-venv python3-numpy python3-scipy python3-yaml python3-pil \
-    python3-opencv ca-certificates curl git ffmpeg util-linux procps \
+    python3-opencv ca-certificates curl git ffmpeg util-linux procps fd-find ripgrep \
     && rm -rf /var/lib/apt/lists/*
 COPY wheels/ /opt/wheels/
 RUN python3 -m venv --system-site-packages /opt/agent-python \

@@ -41,9 +41,33 @@ def snapshot(workspace, output, previous):
 
 
 def recording_status(evidence):
-    from roboenv.recording import inspect_recording
-
-    return inspect_recording(Path(evidence) / "recording")
+    """Report RoboEnv's spectator products without interpreting them as replay evidence."""
+    directory = Path(evidence) / "recording"
+    result = {"complete": False, "video_available": False}
+    try:
+        manifest = read_json(directory / "manifest.json")
+        if manifest.get("schema") != "roboenv/recording/1":
+            raise ValueError("Unknown RoboEnv recording schema")
+        result["manifest"] = manifest
+        views = manifest.get("views")
+        if not isinstance(views, list) or not views:
+            raise ValueError("Recording has no spectator views")
+        videos = []
+        for view in views:
+            name = view["name"]
+            if not isinstance(name, str) or not name or Path(name).name != name:
+                raise ValueError("Invalid spectator view name")
+            path = directory / f"{name}.mp4"
+            if path.is_symlink() or not path.is_file() or path.stat().st_size == 0:
+                raise ValueError(f"Missing spectator video: {name}")
+            videos.append({"path": f"recording/{name}.mp4", "bytes": path.stat().st_size})
+        result.update(videos=videos, video_available=True,
+                      complete=manifest.get("status") == "complete"
+                      and manifest.get("state") == "closed" and not manifest.get("error")
+                      and manifest.get("encoded_frames", 0) > 0)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        result["error"] = f"{type(exc).__name__}: {exc}"
+    return result
 
 
 def export_evidence(evidence, output, *, recording=False, timeout=300):
@@ -86,8 +110,6 @@ def export_evidence(evidence, output, *, recording=False, timeout=300):
         result["evidence"]["complete"] = True
     except Exception as exc:
         result["evidence"]["error"] = f"{type(exc).__name__}: {exc}"
-        if recording:
-            result["recording"]["replay_supported"] = False
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
         signal.signal(signal.SIGALRM, previous)

@@ -1,0 +1,11 @@
+id: robodojo/pick-from-conveyor-by-image
+robot: robodojo/robodojo-arx-x5
+instruction: 'Complete the benchmark task: pick from conveyor by image.'
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: pick_from_conveyor_by_image
+  env_cfg_type: arx_x5
+  max_steps: 7500

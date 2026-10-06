@@ -1,0 +1,12 @@
+id: libero/10-6
+robot: libero/libero-panda-living-room
+instruction: put the white mug on the plate and put the chocolate pudding to the right of the plate
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  suite_name: libero_10
+  task_id: 6
+  init_state_index: 0
+  max_steps: 6000

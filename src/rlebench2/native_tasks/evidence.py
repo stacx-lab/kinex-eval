@@ -27,7 +27,7 @@ def state_hash(value):
 
 def validate_initialization(observation, spec):
     task = spec["task"]
-    backend, seed, kwargs = task["backend"], spec["seed"], task["backend_kwargs"]
+    backend, seed, kwargs = task["id"].split("/", 1)[0], spec["seed"], task["backend_kwargs"]
     if (observation.get("schema") != "roboenv/native-device-episode/1"
             or observation.get("backend") != backend or observation.get("task") != task["id"]
             or observation.get("seed") != seed
@@ -55,16 +55,6 @@ def validate_initialization(observation, spec):
                 or init.get("mode") != "native_saved_layout"):
             raise ValueError("RoboDojo saved layout differs from the requested selector")
         key = "state_sha256"
-    elif backend == "behavior":
-        if (init.get("activity") != kwargs["activity_name"]
-                or init.get("scene_model") != kwargs["scene_model"]
-                or init.get("activity_instance_id") != kwargs["activity_instance_id"]
-                or init.get("seed_selects_instance") is not False
-                or init.get("grasping_mode") != "physical"
-                or init.get("instance", {}).get("split") != "train"
-                or not re.fullmatch(r"[a-f0-9]{64}", init.get("instance", {}).get("sha256", ""))):
-            raise ValueError("BEHAVIOR native instance differs from the protocol")
-        key = "loaded_state_sha256"
     else:
         raise ValueError("Unsupported native backend")
     state = observation.get("initial_state", {})

@@ -1,12 +1,10 @@
-id: robocasa/FilterMicrowavableItem
-backend: robocasa
-backend_task: robocasa.FilterMicrowavableItem
+id: robocasa/filter-microwavable-item
 robot: robocasa/robocasa-panda-omron
-instruction: >-
-  Move the non-microwavable food named in the scene instruction from the bowl onto the small plate. Put the bowl containing only the microwavable food in the microwave, close the door, and press start. Release the bowl and withdraw the gripper well clear of it.
-execution_mode: stepped
-backend_kwargs:
-  task_name: FilterMicrowavableItem
-  max_steps: 20000
+instruction: 'Filter Microwavable Item: composite task for Microwaving Food activity.'
 seed: 0
 budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: FilterMicrowavableItem
+  max_steps: 6000

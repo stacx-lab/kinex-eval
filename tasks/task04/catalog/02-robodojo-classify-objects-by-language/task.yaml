@@ -1,15 +1,11 @@
-id: robodojo/classify_objects_by_language
-backend: robodojo
-backend_task: robodojo.classify_objects_by_language
+id: robodojo/classify-objects-by-language
 robot: robodojo/robodojo-arx-x5
-instruction: Sort all objects into the baskets according to the current goal's category
-  assignments. Place them fully inside, then return both arms to their starting poses.
+instruction: 'Complete the benchmark task: classify objects by language.'
+seed: 0
+budget_mode: practice
 execution_mode: stepped
+stop_on_success: true
 backend_kwargs:
   task_name: classify_objects_by_language
   env_cfg_type: arx_x5
-  max_steps: 20000
-  stop_on_success: true
-seed: 0
-budget_mode: practice
-device_bindings: null
+  max_steps: 7500

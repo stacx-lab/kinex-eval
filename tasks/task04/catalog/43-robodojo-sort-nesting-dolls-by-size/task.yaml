@@ -1,0 +1,11 @@
+id: robodojo/sort-nesting-dolls-by-size
+robot: robodojo/robodojo-arx-x5
+instruction: 'Complete the benchmark task: sort nesting dolls by size.'
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: sort_nesting_dolls_by_size
+  env_cfg_type: arx_x5
+  max_steps: 7500

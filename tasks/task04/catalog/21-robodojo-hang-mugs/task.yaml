@@ -1,0 +1,11 @@
+id: robodojo/hang-mugs
+robot: robodojo/robodojo-arx-x5
+instruction: 'Complete the benchmark task: hang mugs.'
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: hang_mugs
+  env_cfg_type: arx_x5
+  max_steps: 7500

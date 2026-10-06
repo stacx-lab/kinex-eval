@@ -75,8 +75,6 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 yaml_path.write_text(yaml.safe_dump(config, sort_keys=False))
                 episodes.append({"yaml": f"/opt/benchmark/{episode}.yaml", "seed": seed,
                                  "max_steps": maximum, "task": config})
-                if task["id"] in benchmark.protocol.instruction_overrides:
-                    episodes[-1]["instruction_override"] = task["instruction"]
                 step = directory / "steps" / episode
                 (step / "workdir").mkdir(parents=True)
                 (step / "tests").mkdir()
@@ -165,7 +163,7 @@ build_timeout_sec = 1800
             sim_env = {**spec.get("environment", {}),
                        "PYTHONPATH": "/opt/benchmark",
                        "PYTHONDONTWRITEBYTECODE": "1"}
-            if backend.recording == "mujoco":
+            if backend.evidence == "mujoco":
                 sim_env["MUJOCO_GL"] = "egl"
             command = ["/opt/bootstrap/bin/python", "-m", "rlebench2.native_tasks.coordinator",
                        "/opt/benchmark/coordinator.json"]

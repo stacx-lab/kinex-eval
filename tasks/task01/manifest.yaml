@@ -1,19 +1,14 @@
-name: robocasa
-version: 0.7.0
+name: robocasa-benchmark
+version: 0.10.0
 backend: robocasa
 selection: all
 protocol:
-  instruction_overrides:
-  - robocasa/StoreDumplings
-  - robocasa/MakeCheesecakeFilling
-  - robocasa/ScrubCuttingBoard
-  episodes: 3
+  episodes: 1
   seeds:
   - 0
-  - 1
-  - 2
   safety_timeout_sec: 28800
 environment:
   realtime: false
-  max_steps: 20000
+  max_steps: 6000
   stop_on_success: true
+  recording: true

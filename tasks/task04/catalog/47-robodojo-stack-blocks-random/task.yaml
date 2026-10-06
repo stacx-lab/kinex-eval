@@ -1,0 +1,11 @@
+id: robodojo/stack-blocks-random
+robot: robodojo/robodojo-arx-x5
+instruction: 'Complete the benchmark task: stack blocks random.'
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: stack_blocks_random
+  env_cfg_type: arx_x5
+  max_steps: 7500

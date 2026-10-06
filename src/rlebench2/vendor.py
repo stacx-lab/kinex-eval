@@ -16,8 +16,8 @@ ROBOENV_INPUTS = (
     "upstreams.lock.json", "third_party/patches", "docs/validation",
 )
 KINEX_INPUTS = (
-    "package.json", "package-lock.json", ".nvmrc", "tsconfig.json",
-    "src", "packages/core",
+    "package.json", "package-lock.json", ".nvmrc", "tsconfig.json", "VERSION",
+    "src", "packages/core", "packages/setup",
     "script", "assets", "bin",
 )
 

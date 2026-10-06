@@ -1,12 +1,10 @@
-id: robocasa/MultistepSteaming
-backend: robocasa
-backend_task: robocasa.MultistepSteaming
+id: robocasa/multistep-steaming
 robot: robocasa/robocasa-panda-omron
-instruction: >-
-  Turn on the sink faucet and rinse the food item named in the scene instruction in the sink under running water. Turn off the faucet, transfer that same item to the pot next to the stove, and place the pot on the specified burner.
-execution_mode: stepped
-backend_kwargs:
-  task_name: MultistepSteaming
-  max_steps: 20000
+instruction: 'Multistep Steaming: composite task for Steaming Food activity.'
 seed: 0
 budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: MultistepSteaming
+  max_steps: 6000

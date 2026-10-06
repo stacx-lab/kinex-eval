@@ -3,6 +3,17 @@
 Robotics tasks for coding agents, run through Harbor. RoboEnv owns simulation
 and native verdicts; `rlebench2` owns task protocols, workspaces, and reporting.
 
+This branch targets Kinex and RoboEnv `dev/v0.10.0`: **84 tasks**, one episode
+each, seed **0**, **300 × control frequency** native steps, and an eight-hour
+agent wall limit. All task instructions remain native. Task05 is excluded.
+
+| Family | Tasks | Native steps |
+|---|---:|---:|
+| task01 / RoboCasa | 10 | 6,000 |
+| task02 / LIBERO Long (`libero_10`) | 10 | 6,000 |
+| task03 / RoboTwin | 10 | 7,500 |
+| task04 / RoboDojo, including native random variants | 54 | 7,500 |
+
 ## Setup
 
 Requires Linux, Python 3.12, uv, Docker Compose, and NVIDIA Container Toolkit
@@ -57,8 +68,7 @@ protocol. `--out PATH` selects an empty preparation directory.
 Keep per-run manifests, agent configs, variant labels, and campaign matrices
 under ignored `.local/`; they are not runtime defaults. Copy a family manifest
 there and set `selection`, `protocol.episodes`, and `protocol.seeds` for the run.
-LIBERO also requires matching `initial_state_indices`; BEHAVIOR requires matching
-`activity_instance_ids`. Pass that file to `prepare` or `generate` with `--config`.
+LIBERO also requires matching `initial_state_indices`. Pass that file to `prepare` or `generate` with `--config`.
 Changing these inputs requires regenerating tasks before launch.
 
 ```sh
@@ -70,56 +80,44 @@ make sim-robocasa-clean # Separately remove the simulator base.
 Cleanup preserves companion sources, downloaded assets, and job evidence.
 It removes only owned outputs and never forces deletion of images in use.
 
-## Episode media
+## Episode recording
 
-Recording is opt-in for all five native families. Omit `environment.recording`
-or set it to `false` for evaluation with RoboEnv `main`; native verification,
-agent sessions, usage and workspace archives remain enabled. To enable the full
-recording/media pipeline, use RoboEnv `feat/recording-video` in both prepared
-images and the local media environment, and add `recording: true` under
-`environment` in the benchmark YAML passed to `prepare` / `generate --config`.
-Re-run `rlebench prepare` after updating runtime source; existing images and
-generated tasks retain their previous configuration.
-Native results are saved before recording checks and evidence compression.
-Artifact export has a separate five-minute budget; failures are reported in
-`artifacts.json`, with partial archives retained and native scores preserved.
+All four manifests enable RoboEnv v0.10 spectator recording. The owner captures
+and encodes MP4s during execution using its default 10 simulation FPS and views.
+Set `environment.recording: false` in an explicit config to disable it. RLE passes
+`recording={}` to RoboEnv and archives its original videos, `manifest.json`,
+`frames.jsonl` and encoder diagnostics in `verifier/evidence.tar.gz` under
+`episode/evidence/recording/`. No replay, re-rendering or editing step is required.
 
-Media defaults to normal speed and preserves source cadence; `--speed` and
-`--fps` request explicit playback changes.
-RLE preserves agent sessions, usage, workspace versions and native verification;
-RoboEnv owns capture, recording checks, offline rendering and generic video editing.
-Media generation runs after evaluation, without another agent or live service:
+The manifest retains RoboEnv's status, frame counts and dropped-sample counts;
+finalized video is not a lossless trajectory or replay certificate. Native
+results are saved before artifact export. `verifier/artifacts.json` reports
+recording availability and archive failures separately from native scores.
+Artifact export has a separate five-minute limit and retains partial archives.
+Agent sessions, provider usage and workspace snapshots remain available.
 
-```sh
-rlebench media jobs/JOB/TRIAL/steps/episode_01 --out media/episode_01 \
-  --image MATCHING_PREPARED_IMAGE --title 'Episode 01'
-```
+## Version compatibility
 
-Select the prepared image that produced the evidence, or use `--interpreter PATH`
-for its matching simulator environment. LIBERO, RoboCasa and RoboDojo liquid
-scenes render recorded states without stepping physics. RoboDojo also records
-native fluid surface meshes. RoboTwin, RoboDojo scenes without fluids and
-BEHAVIOR require an explicit `--allow-command-replay`; their videos are labeled
-command replay, with initial/final validation rather than verified
-intermediate-state playback.
+Use the v0.10 companion checkouts for both local installation and prepared images.
+Task YAMLs follow RoboEnv's canonical schema: lowercase task IDs, top-level
+`stop_on_success`, and backend selectors in `backend_kwargs`. Native catalog
+instructions must match discovery exactly; live `task.instruction` supplies
+scene-dependent assignments. Old generated tasks need regeneration.
 
-The fresh output contains extracted owner evidence, native camera videos, an
-edited MP4, source-frame mappings and `media.json`. Missing recording data or
-render/edit failures remain media failures and preserve the original native
-verdict. Run media jobs after shared evaluation GPUs are released, or on isolated
-hardware. Review/publication orchestration stays in RLE; reusable functionality
-lives in package source rather than campaign data directories. Frozen historical
-campaign tools and evidence are retained.
+The v0.10 RoboEnv checkout must include the
+[explicit RoboDojo frame-budget fix](https://github.com/stacx-lab/RoboEnv/commit/570581f3df63dd32b5ee295a7a25bda989bdb09a)
+so the requested `max_steps` reaches both the owner and native EvalEnv counters.
+Kinex sources are unchanged. Prepared inputs include `@kinex/core`,
+`@kinex/setup` and the version file, with their source identities recorded.
 
 ## Development
 
 - `src/rlebench2/`: shared CLI, adapters, image/workspace setup, and reporting.
-- `src/rlebench2/native_tasks/`: common runtime and generation for all five simulator families.
-- `tasks/task01/`: eight curated RoboCasa subtasks, protocol, and shared-runtime build hooks.
-- `tasks/task02/`: two curated LIBERO subtasks and official initial-state protocol.
-- `tasks/task03/`: four curated RoboTwin tasks with the Aloha-AgileX rig.
-- `tasks/task04/`: ten curated RoboDojo tasks with native ARX X5 layouts and task-specific practice budgets.
-- `tasks/task05/`: eight curated BEHAVIOR activities with explicit R1Pro training instances.
+- `src/rlebench2/native_tasks/`: common runtime and generation for all four simulator families.
+- `tasks/task01/`: ten native RoboCasa tasks, protocol, and shared-runtime build hooks.
+- `tasks/task02/`: all ten LIBERO Long tasks and official initial-state protocol.
+- `tasks/task03/`: ten native RoboTwin tasks with the Aloha-AgileX rig.
+- `tasks/task04/`: all 54 native RoboDojo tasks with ARX X5 saved layouts.
 - `third_party/`: companion sources and persistent assets.
 - `generated/taskNN/`: generated Harbor packages, ignored by Git.
 - `.local/`: preparation outputs; `jobs/`: execution evidence.
@@ -131,10 +129,9 @@ See [Task 01](tasks/task01/README.md), [architecture](docs/architecture.md),
 For LIBERO, see [Task 02](tasks/task02/README.md): `make sim-libero`, then
 `make task02`. These prepare images and tasks without launching evaluation.
 
-For the native-device families, see [Task 03](tasks/task03/README.md),
-[Task 04](tasks/task04/README.md), and [Task 05](tasks/task05/README.md).
-Use `make sim-robotwin`, `make sim-robodojo`, or `make sim-behavior`, then the
-corresponding `make taskNN`. Isaac/BEHAVIOR preparation requires explicit license
-acceptance and substantial image/asset storage; CPU generation does not launch it.
+For the native-device families, see [Task 03](tasks/task03/README.md) and
+[Task 04](tasks/task04/README.md). Use `make sim-robotwin` or `make sim-robodojo`,
+then the corresponding `make taskNN`. RoboDojo preparation requires existing
+Isaac license acceptance and substantial image/asset storage.
 
 See [native episode budgets](docs/task-budgets.md) for backend-specific horizons and their rationale.

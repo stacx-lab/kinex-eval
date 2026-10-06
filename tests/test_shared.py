@@ -72,7 +72,7 @@ def test_report_joins_episode_evidence_and_harbor_usage(tmp_path):
 
 def test_cli_discovers_task_family(capsys):
     assert main(["--repo", str(Path(__file__).resolve().parents[1]), "list"]) == 0
-    assert json.loads(capsys.readouterr().out)["families"] == ["task01", "task02", "task03", "task04", "task05"]
+    assert json.loads(capsys.readouterr().out)["families"] == ["task01", "task02", "task03", "task04"]
 
 
 @pytest.mark.parametrize("models", [None, {"providers": {"openai": {"models": [{"id": "test", "contextWindow": 1000}]}}}])
@@ -193,12 +193,14 @@ def test_real_service_episode_cycle_and_workspace_carryover(roboenv_project, tmp
     verifier = import_module("rlebench2.native_tasks.verify")
     fixture = roboenv_project / "tests/fixtures/native-toy"
     task = yaml.safe_load((fixture / "task.yaml").read_text())
-    task["backend_kwargs"] = {"max_steps": 100, "stop_on_success": True}
+    task["backend_kwargs"] = {"max_steps": 100}
+    task["stop_on_success"] = True
+    task["execution_mode"] = "stepped"
     episodes = []
     for index, seed in enumerate((2, 7)):
         path = tmp_path / f"task-{index}.yaml"
         path.write_text(yaml.safe_dump({**task, "seed": seed}))
-        episodes.append({"yaml": str(path), "seed": seed, "max_steps": 100, "task": {"backend": "robocasa"}})
+        episodes.append({"yaml": str(path), "seed": seed, "max_steps": 100, "task": {"id": "robocasa/fixture"}})
     owner = coordinator_module.Coordinator({
         "episodes": episodes, "catalog": str(fixture / "catalog"),
         "runtime_root": str(tmp_path), "interpreter": sys.executable,
@@ -246,7 +248,7 @@ def test_real_service_episode_cycle_and_workspace_carryover(roboenv_project, tmp
         (kinex_only / ".kinex/memos/controller.md").write_text("Reuse the controller.")
         report = owner.finish(1)
         assert owner.finish(1) == report
-        result = verifier.validate_episode(report, spec={"seed": 2, "max_steps": 100, "task": {"backend": "robocasa"}},
+        result = verifier.validate_episode(report, spec={"seed": 2, "max_steps": 100, "task": {"id": "robocasa/fixture"}},
             journal=owner.private / "episode_01/evidence/journal/actions.jsonl")
         assert result["success"] and result["steps"] == 50
         owner.start_next()
@@ -277,7 +279,7 @@ def test_real_service_episode_cycle_and_workspace_carryover(roboenv_project, tmp
         connection = read_json(kinex_only / ".kinex/devices/controller/connection.json")
         assert connection["session"] == owner.running.record["session"]
         second = owner.finish(2)
-        result = verifier.validate_episode(second, spec={"seed": 7, "max_steps": 100, "task": {"backend": "robocasa"}},
+        result = verifier.validate_episode(second, spec={"seed": 7, "max_steps": 100, "task": {"id": "robocasa/fixture"}},
             journal=owner.private / "episode_02/evidence/journal/actions.jsonl")
         assert not result["success"] and result["steps"] == 0
     finally:

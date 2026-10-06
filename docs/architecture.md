@@ -9,7 +9,7 @@ RoboEnv's Harbor or Kinex integrations.
 All task families use `src/rlebench2/native_tasks/`: configuration and catalog
 validation, Harbor generation, image preparation, episode coordination and
 verification each have one implementation. `backends.py` declares the small
-metadata/selector/recording differences. Family folders retain their manifest,
+metadata, initialization selector and native evidence differences. Family folders retain their manifest,
 curated catalog, build entry point and README. Simulator control and predicates
 remain in RoboEnv; the shared layer does not create another agent or world loop.
 

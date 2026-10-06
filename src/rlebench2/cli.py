@@ -78,35 +78,12 @@ def parser():
     report = commands.add_parser("summarize")
     report.add_argument("jobs", type=Path)
     report.add_argument("--out", type=Path)
-    media = commands.add_parser("media", help="Render and edit a finished episode; no agent run")
-    media.add_argument("step", type=Path)
-    media.add_argument("--out", required=True, type=Path)
-    runtime = media.add_mutually_exclusive_group()
-    runtime.add_argument("--image")
-    runtime.add_argument("--interpreter", type=Path)
-    media.add_argument("--gpu", default="0")
-    media.add_argument("--height", type=int, default=1080)
-    media.add_argument("--stride", type=int, default=1)
-    media.add_argument("--cameras", nargs="+")
-    media.add_argument("--allow-command-replay", action="store_true")
-    media.add_argument("--title")
-    media.add_argument("--speed", type=float, default=1)
-    media.add_argument("--fps", type=int, help="Output frame rate; default preserves source cadence")
     doctor = commands.add_parser("doctor")
     doctor.add_argument("--docker", action="store_true")
     return root
 
 
 def execute(args):
-    if args.command == "media":
-        from .media import build_episode
-
-        return build_episode(
-            args.step, args.out, image=args.image, interpreter=args.interpreter,
-            gpu=args.gpu, height=args.height, stride=args.stride,
-            cameras=args.cameras, allow_command_replay=args.allow_command_replay,
-            title=args.title, speed=args.speed, fps=args.fps,
-        )
     if args.command == "doctor":
         versions = {}
         for package in ("rlebench2", "roboenv", "harbor"):

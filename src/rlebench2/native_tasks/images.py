@@ -21,8 +21,7 @@ SIMULATOR_INPUTS = (
 
 
 def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
-    required = {"robocasa": (), "libero": (), "robotwin": (), "robodojo": ("OMNI_KIT_ACCEPT_EULA",),
-                "behavior": ("OMNI_KIT_ACCEPT_EULA", "ROBOENV_BEHAVIOR_ACCEPT_LICENSE")}[backend]
+    required = {"robocasa": (), "libero": (), "robotwin": (), "robodojo": ("OMNI_KIT_ACCEPT_EULA",)}[backend]
     if any(os.environ.get(key, "").upper() != "YES" for key in required):
         raise ValueError("Simulator preparation requires explicit existing license acceptance: "
                          + ", ".join(required))
@@ -31,7 +30,7 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
     shutil.copytree(Path(__file__).parent / "templates/simulator", context)
     copy_inputs(project, context / "RoboEnv", ROBOENV_INPUTS)
     shutil.copy2(uv, context / "uv")
-    base = "nvidia/cuda:12.8.1-devel-ubuntu24.04" if backend in {"robodojo", "behavior"} else "ubuntu:24.04"
+    base = "nvidia/cuda:12.8.1-devel-ubuntu24.04" if backend == "robodojo" else "ubuntu:24.04"
     options = [item for key, value in (labels or {}).items() for item in ("--label", f"{key}={value}")]
     if backend == "robocasa":
         assets, receipts = prepare_assets(project)
@@ -65,7 +64,7 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
         "schema": "roboenv/deployment/1", "backend": backend, "image": image,
         "legacy_tree_required": False, "interpreter_mode": "image", "mounts": [],
         "environment": {key: "YES" for key in required},
-        "runtime_options": {"shm_size": "8gb" if backend in {"robodojo", "behavior"} else "4gb"},
+        "runtime_options": {"shm_size": "8gb" if backend == "robodojo" else "4gb"},
         "source_revisions": inventory["source_revisions"],
         "upstream_lock_sha256": digest(project / "upstreams.lock.json"),
     })

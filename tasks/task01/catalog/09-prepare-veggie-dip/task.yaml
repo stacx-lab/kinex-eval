@@ -1,0 +1,13 @@
+id: robocasa/prepare-veggie-dip
+robot: robocasa/robocasa-panda-omron
+instruction: "Prepare Veggie Dip: composite task for Mixing Ingredients activity.\nSimulates the task\
+  \ of preparing a veggie dip by blending vegetables and cream cheese in a blender.\nSteps:\n    1) Pick\
+  \ the vegetable and the cream cheese from the fridge\n    2) Place them in the blender\n    3) Close\
+  \ the blender lid\n    4) Turn on the blender"
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PrepareVeggieDip
+  max_steps: 6000

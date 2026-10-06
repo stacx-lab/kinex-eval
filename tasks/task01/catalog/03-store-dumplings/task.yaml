@@ -1,12 +1,10 @@
-id: robocasa/StoreDumplings
-backend: robocasa
-backend_task: robocasa.StoreDumplings
+id: robocasa/store-dumplings
 robot: robocasa/robocasa-panda-omron
-instruction: >-
-  Place two dumplings side by side in each food container. Put both filled containers on a shelf inside the fridge. Release the moved items and withdraw the gripper well clear of all the food and containers involved.
-execution_mode: stepped
-backend_kwargs:
-  task_name: StoreDumplings
-  max_steps: 20000
+instruction: 'Store Dumplings: composite task for Storing Leftovers activity.'
 seed: 0
 budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: StoreDumplings
+  max_steps: 6000

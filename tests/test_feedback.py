@@ -94,7 +94,7 @@ def test_verifier_transition_is_gated_after_native_validation(tmp_path, monkeypa
     write_json(config, {"episodes": 2, "seeds": [0, 1], "initial_state_indices": [0, 1],
         "suite": "libero_10", "task_id": 5, "max_steps": 5000,
         "version": "episodic-learning-v2", "previous_episode_feedback": True,
-        "memory_retention": "reset", "episode_specs": [{"task": {"backend": "libero"}}]})
+        "memory_retention": "reset", "episode_specs": [{"task": {"id": "libero/10-3"}}]})
     events = []
     monkeypatch.setattr("sys.argv", ["verify", "1", "--root", str(root), "--out", str(output),
                                     "--config", str(config)])

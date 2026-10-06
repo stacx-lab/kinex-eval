@@ -5,9 +5,10 @@ ${goal}
 ## Work to do
 
 Solve the task efficiently. The simulation is already running.
-Use `roboenv describe` for the current scene's object names, target assignments,
-and context. Apply those details to the goal above, including its completion
-requirements. Reuse your saved tools, skills, and memos.
+Before acting, use `roboenv describe` and follow its native `task.instruction`
+for this episode, including any sampled objects and target assignments. The text
+above is the upstream catalog description; the live native instruction is
+authoritative. Reuse your saved tools, skills, and memos.
 
 ## Limits
 

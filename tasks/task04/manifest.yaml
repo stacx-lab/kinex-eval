@@ -1,24 +1,14 @@
-name: task04
-version: 0.7.0
+name: robodojo-benchmark
+version: 0.10.0
 backend: robodojo
 selection: all
 protocol:
-  instruction_overrides:
-  - robodojo/make_toast
-  - robodojo/store_laptop_and_headphones
-  - robodojo/cover_blocks
-  - robodojo/store_tools_in_toolbox
-  - robodojo/insert_tubes
-  - robodojo/deposit_coin
-  - robodojo/fasten_screws
-  - robodojo/play_stacking_toy
-  episodes: 3
+  episodes: 1
   seeds:
   - 0
-  - 1
-  - 2
   safety_timeout_sec: 28800
 environment:
   realtime: false
-  max_steps: 20000
+  max_steps: 7500
   stop_on_success: true
+  recording: true

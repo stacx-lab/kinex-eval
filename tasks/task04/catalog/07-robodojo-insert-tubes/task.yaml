@@ -1,15 +1,11 @@
-id: robodojo/insert_tubes
-backend: robodojo
-backend_task: robodojo.insert_tubes
+id: robodojo/insert-tubes
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Insert all three tubes upright and deeply into the rack, pointed ends down and capped ends up. Return both arms to their starting poses.
+instruction: 'Complete the benchmark task: insert tubes.'
+seed: 0
+budget_mode: practice
 execution_mode: stepped
+stop_on_success: true
 backend_kwargs:
   task_name: insert_tubes
   env_cfg_type: arx_x5
-  max_steps: 20000
-  stop_on_success: true
-seed: 0
-budget_mode: practice
-device_bindings: null
+  max_steps: 7500

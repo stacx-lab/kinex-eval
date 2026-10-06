@@ -1,0 +1,10 @@
+id: robocasa/prepare-vegetable-roasting
+robot: robocasa/robocasa-panda-omron
+instruction: 'Prepare Vegetable Roasting: composite task for Washing Fruits And Vegetables activity.'
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PrepareVegetableRoasting
+  max_steps: 6000

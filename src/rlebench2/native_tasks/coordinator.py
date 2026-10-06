@@ -40,8 +40,6 @@ class Coordinator:
             raise RuntimeError("Previous environment is still owned")
         spec = self.config["episodes"][self.index]
         options = {"recording": {}} if self.config.get("recording", False) else {}
-        if spec.get("instruction_override") is not None:
-            options["instruction_override"] = spec["instruction_override"]
         running = launch(
             spec["yaml"], catalog=self.config["catalog"],
             interpreter=self.config["interpreter"], runtime_root=self.config["runtime_root"],
@@ -58,14 +56,13 @@ class Coordinator:
                 raise RuntimeError("RoboEnv runtime does not enforce bounded episodes")
             if status["budget"]["max"] != spec["max_steps"]:
                 raise RuntimeError("RoboEnv step limit differs from the benchmark")
-            backend = spec["task"]["backend"]
+            backend = spec["task"]["id"].split("/", 1)[0]
             initialization = None
-            if BACKENDS[backend].recording == "native":
-                # Prefer owner files for large states; RoboEnv main exposes them through observe.
+            if BACKENDS[backend].evidence == "native":
+                # Retain native initialization independently of spectator recording.
                 path = Path(running.record["directory"]) / "evidence/native-initialization.json"
-                if not path.is_file():
-                    write_json(path, owner.request("observe"))
-                observation = read_json(path)
+                observation = owner.request("observe")
+                write_json(path, observation)
                 initialization = validate_initialization(observation, spec)
             elif backend == "libero":
                 initialization = validate_libero_initialization(owner.request("observe")["initialization"], spec)

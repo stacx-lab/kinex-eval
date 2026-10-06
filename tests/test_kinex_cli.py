@@ -28,6 +28,7 @@ def responses_session(tmp_path, request):
             Path(__file__).resolve().parents[1] / "third_party/kinex",
         )
     )
+    kinex = kinex.resolve()
     node = shutil.which("node")
     if not node or not (kinex / "dist/cli.js").is_file():
         pytest.skip("requires Node and a built Kinex companion")
@@ -377,6 +378,7 @@ def test_permanent_errors_are_not_retried(responses_session, failure):
 
 def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp_path, request):
     kinex = Path(os.environ.get("RLEBENCH_TEST_KINEX", Path(__file__).resolve().parents[1] / "third_party/kinex"))
+    kinex = kinex.resolve()
     node = shutil.which("node")
     if not node or not (kinex / "dist/cli.js").is_file():
         pytest.skip("requires Node and a built Kinex companion (npm ci && npm run build)")

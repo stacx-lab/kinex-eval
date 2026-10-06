@@ -1,89 +1,39 @@
-# Task 01 — RoboCasa
+# Task 01: RoboCasa
 
-Solve one kitchen task across a configurable sequence of episodes (three by
-default). Each episode starts a fresh conversation and initialization while
-retaining tools, skills, and memos.
-Only owner-verified native success determines the reward.
+Ten composite kitchen tasks use the Panda–Omron embodiment. The eight existing
+tasks are retained; `PrepareVeggieDip` and `PrepareVegetableRoasting` add fridge,
+appliance and sequential washing/placement requirements. See the
+[catalog](catalog/README.md) for membership.
 
-## Run
+Each task runs one episode with seed 0, a 6,000-step budget (300 × 20 Hz), stepped
+execution, native stop-on-success and an eight-hour agent wall limit. These are
+RLE benchmark budgets; native success predicates remain unchanged. See
+[native budgets](../../docs/task-budgets.md).
+
+Catalog descriptions come unchanged from RoboEnv discovery. Before acting,
+agents read `roboenv describe` for the native episode instruction, including
+sampled objects and fixture assignments. No RLE goal override or task-specific
+completion suffix is inserted.
 
 ```sh
 make sim-robocasa
 make task01
-rlebench run task01 -a kinex -m openai/MODEL --device cuda:0
+rlebench list task01
+rlebench run task01 -a kinex -m openai/MODEL --device cuda:0 --dry-run
 ```
 
-See [agents and endpoints](../../docs/agents.md) for credentials and other agents.
-Run a single task with `task01/01-load-condiments-in-fridge`. Rebuild only generated files with
-`make task01-assets`. Cleanup and image preparation are described in the
-[root README](../../README.md).
+The [manifest](manifest.yaml) is the default protocol. Explicit `--config` files
+belong under ignored `.local/`; regenerating tasks records their effective
+protocol. Generated packages live under `generated/task01/`.
+Docker must be able to read the generated directories and their simulator bind
+mounts. Keep any evaluation snapshot with its preparation receipt.
 
-Docker must be able to read the generated task directory: the owner service
-bind-mounts `environment/sim`. On NFS homes with root-squash or restricted parent
-directories, copy the generated numbered task directories to a daemon-readable
-evaluation directory and run that snapshot. Put the job output there as well.
-Keep the snapshot with its preparation receipt so later source changes cannot
-silently change a running evaluation. A successful image build alone does not
-validate bind mounts.
+Only owner evidence determines success. The verifier preserves the terminal
+verdict, budget and journal; Harbor retains agent sessions and usage. RoboEnv
+captures spectator MP4s, archived unchanged with its manifest and frame mapping
+in `verifier/evidence.tar.gz`. `artifacts.json` records video/export failures
+separately from native scores. Workspace snapshots retain public inputs and
+agent resources. There is no RLE replay, re-rendering or video-editing stage.
 
-## Protocol
-
-[manifest.yaml](manifest.yaml) defines the protocol. Use `--config PATH` on
-`prepare` or `generate` to override it. Keep per-run copies under ignored `.local/`.
-Set `protocol.episodes` and an equally sized `protocol.seeds` list together.
-Select subtasks with `selection: [NATIVE_TASK_ID, ...]` in that config or `--ids`
-on `prepare`, `generate`, or `run`; the curated catalog does not fix the run size.
-
-| Setting | Default |
-|---|---|
-| Episodes / seeds | 3 / `[0, 1, 2]` |
-| Step budget | 20,000 native control intervals per episode |
-| Clock | Synchronous |
-| Terminal condition | Native success, step exhaustion, or explicit stop |
-| Safety timeout | 8 hours per episode |
-| Reward | Successful episodes / configured episode count |
-
-The budget allows 500 seconds of simulated action at 20 Hz; see
-[budget rationale](../../docs/task-budgets.md).
-
-Reads and local IK/FK are free; writes consume native control steps. Success on
-the final allowed step counts. Terminal worlds reject further motion.
-`roboenv status` reports state/budget; only `roboenv stop` returns the judgment.
-The verifier finalizes unfinished worlds and stops later episodes if evidence
-is invalid. Agent-written claims never establish success.
-
-The [curated catalog](catalog/README.md) contains eight composite tasks:
-LoadCondimentsInFridge, FilterMicrowavableItem, StoreDumplings, DivideBuffetTrays,
-MakeCheesecakeFilling, MultistepSteaming, ScalePortioning, and ScrubCuttingBoard.
-They cover rearrangement, selective removal, counting, category sorting,
-appliance control, ordered state changes, weighing, and contact tool use.
-Scene-specific object names and burner targets come from the current native goal
-exposed by `roboenv describe`; catalog instructions supply the reviewed clarifications.
-RoboEnv discovery checks availability without changing benchmark membership.
-All tasks use the Panda–Omron embodiment.
-
-## Workspace and evidence
-
-Other agents receive `instruction.md`, `harness.md`, `tools/`, `skills/`, and
-`memos/`. The Kinex setup hook converts these to its `.kinex` layout. Every
-agent sees the same public facts and updates learned resources in place.
-See [architecture](../../docs/architecture.md) for the setup sequence.
-
-Generated numbered task directories live in `generated/task01/` at the repository
-root, which is ignored by Git. Authored family files stay in `tasks/task01/`.
-`build.py` binds the shared `rlebench2.native_tasks` generator, coordinator and verifier.
-Each step retains `verifier/episode.json` and private `evidence.tar.gz`;
-Harbor records usage. `rlebench summarize jobs` combines these results.
-There is no supplied RoboCasa oracle controller.
-
-### Supplementary recording
-
-The owner records two native camera streams, every control-interval MuJoCo
-integration state, the initial binary model, and command timestamps in its
-private evidence directory. This covers all agent harnesses without changing
-their observations, step budgets, or native success predicates.
-`verifier/artifacts.json` reports recording integrity separately from reward.
-`verifier/workspace.tar.gz` and `workspace.json` preserve public task inputs and
-the existing tools/skills/memos resources, with hashes and changes since the
-previous episode. They do not introduce additional shared resource directories.
-Sessions remain in Harbor's per-step `agent/` directory.
+See [architecture](../../docs/architecture.md) and
+[agents and endpoints](../../docs/agents.md) for lifecycle and credentials.

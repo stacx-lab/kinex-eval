@@ -1,12 +1,10 @@
-id: robocasa/LoadCondimentsInFridge
-backend: robocasa
-backend_task: robocasa.LoadCondimentsInFridge
+id: robocasa/load-condiments-in-fridge
 robot: robocasa/robocasa-panda-omron
-instruction: >-
-  Place the condiments from the counter on the top fridge shelf. Move any existing top-shelf items to other shelves. Release the items and withdraw the gripper well clear of all stored items.
-execution_mode: stepped
-backend_kwargs:
-  task_name: LoadCondimentsInFridge
-  max_steps: 20000
+instruction: 'Load Condiments In Fridge: composite task for Loading Fridge.'
 seed: 0
 budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: LoadCondimentsInFridge
+  max_steps: 6000

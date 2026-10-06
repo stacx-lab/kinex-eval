@@ -1,12 +1,10 @@
-id: robocasa/DivideBuffetTrays
-backend: robocasa
-backend_task: robocasa.DivideBuffetTrays
+id: robocasa/divide-buffet-trays
 robot: robocasa/robocasa-panda-omron
-instruction: >-
-  Place the two food groups named in the scene instruction on separate dining-counter trays, one group per tray. Release the food and withdraw the gripper well clear of both trays and all the food.
-execution_mode: stepped
-backend_kwargs:
-  task_name: DivideBuffetTrays
-  max_steps: 20000
+instruction: 'Divide Buffet Trays: composite task for Arranging Buffet.'
 seed: 0
 budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: DivideBuffetTrays
+  max_steps: 6000

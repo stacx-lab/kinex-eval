@@ -1,15 +1,11 @@
-id: robodojo/fasten_screws
-backend: robodojo
-backend_task: robodojo.fasten_screws
+id: robodojo/fasten-screws
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Fit all three nuts onto the upright bolts of the same color. Leave each nut upright, centered on its bolt, and fully seated. Release all nuts, open both grippers, and return both arms to their starting poses.
+instruction: 'Complete the benchmark task: fasten screws.'
+seed: 0
+budget_mode: practice
 execution_mode: stepped
+stop_on_success: true
 backend_kwargs:
   task_name: fasten_screws
   env_cfg_type: arx_x5
-  max_steps: 20000
-  stop_on_success: true
-seed: 0
-budget_mode: practice
-device_bindings: null
+  max_steps: 7500

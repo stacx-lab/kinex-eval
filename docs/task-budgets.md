@@ -1,37 +1,33 @@
 # Native episode budgets
 
-Every curated subtask in task01–task04 has a limit of **20,000 native steps per
-episode**; task05 / BEHAVIOR uses **50,000 native action frames per episode**.
-The family manifests and catalog YAMLs freeze these values, with no
-per-subtask overrides. This is an RLE protocol choice, not an official benchmark
-horizon or a limit calibrated from measured cap-failure rates.
+The v0.10.0 benchmark runs one episode per task with seed **0**, a native step
+budget of **300 × control frequency**, and an independent **28,800-second**
+agent wall-clock timeout. LIBERO uses official initial-state index **0**.
 
-| Family | Control frequency | Native intervals per episode | Simulated action time |
+| Family | Control frequency | Native step budget | Nominal simulated time |
 |---|---:|---:|---:|
-| task01 / RoboCasa | 20 Hz | 20,000 | 16 min 40 sec |
-| task02 / LIBERO Curated | 20 Hz | 20,000 | 16 min 40 sec, including five initialization frames |
-| task03 / RoboTwin | 25 Hz | 20,000 | 13 min 20 sec |
-| task04 / RoboDojo | 25 Hz | 20,000 | 13 min 20 sec |
-| task05 / BEHAVIOR | 30 Hz | 50,000 | About 27 min 47 sec |
+| task01 / RoboCasa | 20 Hz | 6,000 | 300 seconds |
+| task02 / LIBERO Long | 20 Hz | 6,000 | 300 seconds including initialization |
+| task03 / RoboTwin | 25 Hz | 7,500 | 300 seconds |
+| task04 / RoboDojo | 25 Hz | 7,500 | 300 seconds |
 
-Equal step counts do not imply equal simulated time or equivalent actions across
-backends. These are native control intervals or action frames, not model turns,
-tool calls, or low-level physics substeps. LIBERO includes five settling frames
-in its counter, leaving 19,995 control intervals after initialization. It still
-supports an explicitly requested null horizon; the default is finite.
-RoboDojo's explicit budget overrides both the owner and native EvalEnv horizon.
+Frequencies come from the pinned RoboEnv/native backends: RoboCasa's kitchen
+`control_freq`, LIBERO's 20 Hz setup, RoboTwin's ten 0.004-second physics ticks
+per action frame, and RoboDojo ARX X5's 25 Hz collection cadence. The manifests
+and task YAMLs freeze the resulting integer budgets. These are native control
+intervals or action frames, not model turns, tool calls or physics substeps.
+LIBERO charges its five initialization frames, leaving 5,995 subsequent control
+intervals; the benchmark does not add five frames or refund native accounting.
 
-This policy replaces the previous family- and task-specific limits, including
-the demonstration-duration-based BEHAVIOR allowances. The fixed BEHAVIOR
-cap may truncate long activities; sufficiency has not been established by new
-evaluations. Native success predicates remain unchanged. Family manifest versions
-advance with this budget change so new configurations can be distinguished from
-earlier runs. Existing generated packages and historical results retain their
-original budgets; run `rlebench prepare taskNN` before using the new definitions.
+Execution is stepped. Buffered writes submit motion; world waits advance it.
+Idle model reasoning does not advance physics. Native success, native failure,
+explicit stop or budget exhaustion may end an episode early. An accepted device
+write is not evidence of task completion. Report native outcomes, execution
+errors, evidence validity and recording status separately.
 
-All families retain synchronous control, native stop-on-success, and an
-independent 28,800-second wall-clock guard. Reads and model thinking do not consume
-action frames; tool calls can consume many frames. Native failure or explicit
-stop can finish early. The cap does not guarantee solvability or prevent the
-wall-clock guard from ending a run. Report `step_limit` separately from other
-terminal reasons when evaluating this policy.
+The explicit RoboDojo practice budget must reach both the owner and native
+EvalEnv counters. A runtime that clamps it to a shorter native default is
+incompatible and fails the coordinator's startup check. This budget changes no
+native success predicates and does not claim equivalence to official policy
+benchmarks. Historical runs retain their original protocols. Regenerate images
+and task packages before evaluating these definitions.

@@ -32,8 +32,8 @@ def owner_command(root, op, episode):
 
 def validate_episode(record, *, spec, journal, observation=None, initial_observation=None):
     seed, max_steps = spec["seed"], spec["max_steps"]
-    backend = spec["task"]["backend"]
-    native_record = BACKENDS[backend].recording == "native"
+    backend = spec["task"]["id"].split("/", 1)[0]
+    native_record = BACKENDS[backend].evidence == "native"
     initialization = None
     if native_record:
         initialization = validate_initialization(
@@ -158,12 +158,8 @@ def main():
     try:
         record = owner_command(args.root, "finish", args.episode)
         observation = initial_observation = None
-        if BACKENDS[spec["task"]["backend"]].recording == "native":
-            path = evidence / "evidence/native-episode.json"
-            if recording or path.is_file():
-                observation = read_json(path)
-            else:
-                initial_observation = read_json(evidence / "evidence/native-initialization.json")
+        if BACKENDS[spec["task"]["id"].split("/", 1)[0]].evidence == "native":
+            initial_observation = read_json(evidence / "evidence/native-initialization.json")
         report.update(validate_episode(
             record, spec=spec,
             journal=evidence / "evidence/journal/actions.jsonl", observation=observation,
@@ -225,8 +221,6 @@ def main():
     artifacts.update(recording={"enabled": recording}, evidence={"complete": False})
     write_json(args.out / "artifacts.json", artifacts)
     artifacts.update(export_evidence(evidence, args.out, recording=recording))
-    if not report["valid"] and recording:
-        artifacts["recording"]["replay_supported"] = False
     write_json(args.out / "artifacts.json", artifacts)
     # Invalid evidence must abort later steps; min_reward gates the valid metric.
     return 0 if report["valid"] and transition_valid else 1

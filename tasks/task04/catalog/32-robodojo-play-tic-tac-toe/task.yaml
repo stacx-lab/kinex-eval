@@ -1,0 +1,11 @@
+id: robodojo/play-tic-tac-toe
+robot: robodojo/robodojo-arx-x5
+instruction: 'Complete the benchmark task: play tic tac toe.'
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: play_tic_tac_toe
+  env_cfg_type: arx_x5
+  max_steps: 7500

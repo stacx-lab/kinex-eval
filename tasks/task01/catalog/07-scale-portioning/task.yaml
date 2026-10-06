@@ -1,12 +1,10 @@
-id: robocasa/ScalePortioning
-backend: robocasa
-backend_task: robocasa.ScalePortioning
+id: robocasa/scale-portioning
 robot: robocasa/robocasa-panda-omron
-instruction: >-
-  Place the specified food from the fridge on the digital scale. Release it and withdraw the gripper so the food rests freely on the scale, then wait a few seconds for a reading. Move the food onto the dining-counter plate, release it, and withdraw the gripper well clear of the food.
-execution_mode: stepped
-backend_kwargs:
-  task_name: ScalePortioning
-  max_steps: 20000
+instruction: 'Scale Portioning: composite task for Portioning Meals activity.'
 seed: 0
 budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: ScalePortioning
+  max_steps: 6000

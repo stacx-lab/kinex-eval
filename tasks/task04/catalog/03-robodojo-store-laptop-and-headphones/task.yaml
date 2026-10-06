@@ -1,15 +1,11 @@
-id: robodojo/store_laptop_and_headphones
-backend: robodojo
-backend_task: robodojo.store_laptop_and_headphones
+id: robodojo/store-laptop-and-headphones
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Hang the headphones by the middle of their headband, aligned with the stand cradle so both earcups hang evenly below it. Close the laptop fully and seat it upright in its vertical stand. Release both objects and return both arms to their starting poses.
+instruction: 'Complete the benchmark task: store laptop and headphones.'
+seed: 0
+budget_mode: practice
 execution_mode: stepped
+stop_on_success: true
 backend_kwargs:
   task_name: store_laptop_and_headphones
   env_cfg_type: arx_x5
-  max_steps: 20000
-  stop_on_success: true
-seed: 0
-budget_mode: practice
-device_bindings: null
+  max_steps: 7500
