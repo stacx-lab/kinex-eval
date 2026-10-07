@@ -1,6 +1,11 @@
 id: robodojo/organize-table
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: organize table.'
+instruction: >-
+  Place the alarm clock upright on top of the drawer unit and stand the figurine upright at the
+  center of its small stand. Place the mouse flat on the mouse pad in its normal working
+  orientation, with its front pointing toward the monitor. Push the keyboard flat into the
+  outlined frame, aligned with the frame and facing the robot. Let all four objects settle,
+  release them, and return both arms to their starting poses.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

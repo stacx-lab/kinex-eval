@@ -1,6 +1,9 @@
 id: robodojo/classify-objects
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: classify objects.'
+instruction: >-
+  Sort all objects by category into the three baskets, with one category per basket. Place every
+  object fully inside and below the basket rim. Release the objects and return both arms to
+  their starting poses.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

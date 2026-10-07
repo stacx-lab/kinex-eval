@@ -1,6 +1,8 @@
 id: robocasa/load-condiments-in-fridge
 robot: robocasa/robocasa-panda-omron
-instruction: 'Load Condiments In Fridge: composite task for Loading Fridge.'
+instruction: Place the specified condiments from the counter on the top shelf of the fridge. Move any
+  existing top-shelf items to other shelves. Release the items and move the gripper clear of the stored
+  items.
 seed: 0
 budget_mode: official
 execution_mode: stepped

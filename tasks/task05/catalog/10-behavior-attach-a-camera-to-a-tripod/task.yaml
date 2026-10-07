@@ -1,0 +1,12 @@
+id: behavior/attach-a-camera-to-a-tripod
+robot: behavior/behavior-r1pro
+instruction: Securely attach the digital camera to the camera tripod in the bedroom.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  activity_name: attach_a_camera_to_a_tripod
+  scene_model: house_double_floor_upper
+  activity_instance_id: 0
+  max_steps: 50000

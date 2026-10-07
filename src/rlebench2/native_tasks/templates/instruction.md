@@ -5,10 +5,8 @@ ${goal}
 ## Work to do
 
 Solve the task efficiently. The simulation is already running.
-Before acting, use `roboenv describe` and follow its native `task.instruction`
-for this episode, including any sampled objects and target assignments. The text
-above is the upstream catalog description; the live native instruction is
-authoritative. Reuse your saved tools, skills, and memos.
+${instruction_guidance}
+Reuse your saved tools, skills, and memos.
 
 ## Limits
 

@@ -115,6 +115,17 @@ def provider_usage(events):
 
 def audited_usage(events):
     """Reconcile actual HTTP attempts with raw terminal usage, including retries."""
+    attempt_count = len({e["attempt_id"] for e in events if e.get("event") == "request.started"})
+    reported_only = any(e.get("event") == "audit.started"
+                        and e.get("accounting") == "reported-responses" for e in events)
+    if reported_only:
+        failed = {e["attempt_id"] for e in events if e.get("event") == "request.failed"}
+        # Preserve returned usage even for failed responses. Only failures with
+        # no usage are excluded; old audits retain their original accounting.
+        reported = {e.get("attempt_id") for e in events if e.get("usage_source") == "provider-raw"
+                    and (e.get("response") or {}).get("usage") is not None}
+        excluded = failed - reported
+        events = [e for e in events if e.get("attempt_id") not in excluded]
     result = provider_usage(events)
     started = {e["attempt_id"] for e in events if e.get("event") == "request.started"}
     rejected = {e["attempt_id"] for e in events if e.get("event") == "request.rejected"}
@@ -128,10 +139,12 @@ def audited_usage(events):
                       "cache_write_input_tokens", "reasoning_output_tokens",
                       "uncached_input_tokens", "cache_hit_rate"):
             result[field] = None
-    result.update(usage_source="provider-raw", request_attempts=len(started),
+    result.update(usage_source="provider-raw", request_attempts=attempt_count,
                   rejected_attempts=len(rejected), unresolved_attempts=sorted(unresolved),
                   audit_complete=bool(started) and not unresolved and terminals | rejected == started
                   and result["response_ids_complete"])
+    if reported_only:
+        result["accounting"] = "reported-responses"
     return result
 
 

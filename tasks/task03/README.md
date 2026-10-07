@@ -16,10 +16,13 @@ selection reasons, not a measured difficulty ranking.
 | 07 | `hanging_mug` | Reorientation, regrasping and hanging |
 | 08 | `put_object_cabinet` | Coordinated drawer access and placement |
 | 09 | `blocks_ranking_size` | Size ordering and multiple placements |
-| 10 | `dump_bin_bigbin` | Container orientation and transferring contents |
+| 10 | `lift_pot` | Coordinated bimanual grasp and upright lifting |
 
-Catalog instructions are the pinned native `full_description` strings, with no
-RLE clarifications. `roboenv describe` supplies the native episode instruction.
+`handover_block`, `place_dual_shoes`, `scan_object` and `blocks_ranking_size`
+apply the matching [BenchMend clarifications](https://benchmend-gallery.static.hf.space/gallery/robotwin/index.html?version=revision)
+to the native `full_description`. Sampled object appearances from other episodes
+are not imported. The other instructions are unchanged. `roboenv describe`
+provides the current scene details; explicitly reviewed goals govern completion.
 Native predicates remain unchanged, including their imperfect coverage of
 intermediate actions, stable release and containment.
 

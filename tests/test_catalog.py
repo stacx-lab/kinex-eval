@@ -12,13 +12,14 @@ from rlebench2.families import load
 from rlebench2.roboenv import catalog
 
 ROOT = Path(__file__).resolve().parents[1]
-FAMILIES = {"task01": (10, 20), "task02": (10, 20), "task03": (10, 25), "task04": (54, 25)}
+FAMILIES = {"task01": (10, 6000), "task02": (10, 6000), "task03": (10, 7500),
+            "task04": (54, 7500), "task05": (10, 50000)}
 CASA = {"LoadCondimentsInFridge", "FilterMicrowavableItem", "StoreDumplings",
         "DivideBuffetTrays", "MakeCheesecakeFilling", "MultistepSteaming",
         "ScalePortioning", "ScrubCuttingBoard", "PrepareVeggieDip", "PrepareVegetableRoasting"}
 TWIN = ["handover_block", "place_dual_shoes", "put_bottles_dustbin", "scan_object",
         "stack_bowls_three", "stack_blocks_three", "hanging_mug", "put_object_cabinet",
-        "blocks_ranking_size", "dump_bin_bigbin"]
+        "blocks_ranking_size", "lift_pot"]
 
 
 @pytest.mark.parametrize("name", FAMILIES)
@@ -26,18 +27,18 @@ def test_formal_catalog_and_budget(name):
     family = load(ROOT, name)
     config = family.configuration()
     tasks = load_catalog(family.task_source())
-    count, frequency = FAMILIES[name]
+    count, maximum = FAMILIES[name]
     assert len(tasks) == count
     assert config.version == "0.10.0"
     assert config.protocol.episodes == 1 and config.protocol.seeds == (0,)
     assert config.protocol.safety_timeout_sec == 28800
-    assert config.environment == {"realtime": False, "max_steps": 300 * frequency,
+    assert config.environment == {"realtime": False, "max_steps": maximum,
                                   "stop_on_success": True, "recording": True}
     assert not config.protocol.task_step_limits
     for task, path in tasks.values():
         assert Task.from_dict(yaml.safe_load(path.read_text())) == task
         assert task.execution_mode == "stepped" and task.stop_on_success
-        assert task.seed == 0 and task.backend_kwargs["max_steps"] == 300 * frequency
+        assert task.seed == 0 and task.backend_kwargs["max_steps"] == maximum
         assert "stop_on_success" not in task.backend_kwargs
         assert config.episode(task.as_dict(), 0) == task.as_dict()
     assert execute(parser().parse_args(["list", name]))["tasks"] == list(tasks)
@@ -45,18 +46,23 @@ def test_formal_catalog_and_budget(name):
         assert set(tasks) == {"robocasa/" + task_name(v) for v in CASA}
     elif name == "task02":
         assert config.protocol.initial_state_indices == (0,)
+        assert list(tasks) == [f"libero/libero-10-{i:02d}" for i in range(1, 11)]
         assert [t.backend_kwargs["task_id"] for t, _ in tasks.values()] == list(range(10))
         assert all(t.backend_kwargs["suite_name"] == "libero_10" for t, _ in tasks.values())
+    elif name == "task05":
+        assert config.protocol.activity_instance_ids == (0,)
+        assert all(t.backend_kwargs["activity_instance_id"] == 0 for t, _ in tasks.values())
     elif name == "task03":
         assert [t.backend_kwargs["task_name"] for t, _ in tasks.values()] == TWIN
         assert all(t.backend_kwargs["embodiment"] == "aloha_agilex" for t, _ in tasks.values())
 
 
 @pytest.mark.parametrize("name", FAMILIES)
-def test_native_source_membership_and_verbatim_instructions(name, roboenv_project, tmp_path):
+def test_native_source_membership_and_reviewed_instructions(name, roboenv_project, tmp_path):
     family = load(ROOT, name)
     backend = family.configuration().backend
-    source_dir = {"libero": "LIBERO", "robotwin": "RoboTwin", "robodojo": "RoboDojo", "robocasa": "robocasa"}[backend]
+    source_dir = {"libero": "LIBERO", "robotwin": "RoboTwin", "robodojo": "RoboDojo", "robocasa": "robocasa",
+                  "behavior": "BEHAVIOR-1K"}[backend]
     if not any((roboenv_project / "third_party" / source_dir).iterdir()):
         pytest.skip("requires pinned native source definitions")
     examples = {native_identity(t): t for t, _ in load_catalog(roboenv_project / "catalog/tasks").values()}
@@ -71,7 +77,8 @@ def test_native_source_membership_and_verbatim_instructions(name, roboenv_projec
         path.write_text(yaml.safe_dump(task.as_dict()))
     owned = family.validate_tasks(available)
     for task, _ in owned.values():
-        assert task.instruction == native[native_identity(task)].instruction
+        if task.id not in family.configuration().protocol.instruction_overrides:
+            assert task.instruction == native[native_identity(task)].instruction
     if backend == "robodojo":
         assert {native_identity(t) for t, _ in owned.values()} == set(native)
 
@@ -103,11 +110,14 @@ def test_native_metadata_drift_fails_preparation(name, change, tmp_path):
         path.unlink()
     else:
         if change == "selector":
-            key = "task_id" if name == "task02" else "task_name"
+            key = "task_id" if name == "task02" else "activity_name" if name == "task05" else "task_name"
             value["backend_kwargs"][key] = 999 if key == "task_id" else "DifferentTask"
         else:
             value[change] = "other/robot" if change == "robot" else "Rewritten instruction"
         path.write_text(yaml.safe_dump(value))
+    if change == "instruction" and value["id"] in family.configuration().protocol.instruction_overrides:
+        assert family.validate_tasks(available)
+        return
     with pytest.raises(ValueError, match="native metadata|does not support curated tasks"):
         family.prepare_tasks(tmp_path / "prepared", available=available)
     assert not (tmp_path / "prepared").exists()

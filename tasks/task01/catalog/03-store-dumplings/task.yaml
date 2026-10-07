@@ -1,6 +1,7 @@
 id: robocasa/store-dumplings
 robot: robocasa/robocasa-panda-omron
-instruction: 'Store Dumplings: composite task for Storing Leftovers activity.'
+instruction: Place two dumplings into each of the tupperware containers and then place both containers
+  on a shelf in the fridge. Release the dumplings and containers and move the gripper clear of them.
 seed: 0
 budget_mode: official
 execution_mode: stepped

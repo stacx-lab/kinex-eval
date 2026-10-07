@@ -7,6 +7,11 @@ protocol:
   seeds:
   - 0
   safety_timeout_sec: 28800
+  instruction_overrides:
+  - robotwin/handover-block-aloha-agilex
+  - robotwin/place-dual-shoes-aloha-agilex
+  - robotwin/scan-object-aloha-agilex
+  - robotwin/blocks-ranking-size-aloha-agilex
 environment:
   realtime: false
   max_steps: 7500

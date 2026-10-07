@@ -132,6 +132,34 @@ def test_raw_usage_gate_rejects_unresolved_retries_and_missing_terminal_usage():
         require_complete_usage(values)
 
 
+def test_reported_usage_excludes_failed_requests_but_keeps_returned_usage():
+    terminal = {"event": "response.completed", "attempt_id": "ok", "usage_source": "provider-raw",
+                "response": {"id": "r1", "usage": {"input_tokens": 10, "output_tokens": 2,
+                    "input_tokens_details": {"cached_tokens": 0},
+                    "output_tokens_details": {"reasoning_tokens": 0}}}}
+    events = [{"event": "audit.started", "accounting": "reported-responses"},
+              {"event": "request.started", "attempt_id": "ok"}, terminal, terminal,
+              {"event": "request.started", "attempt_id": "failed"},
+              {"event": "request.unresolved", "attempt_id": "failed", "status": 500},
+              {"event": "request.failed", "attempt_id": "failed"}]
+    values = audited_usage(events)
+    require_complete_usage(values)
+    assert values["input_tokens"] == 10 and values["output_tokens"] == 2
+    assert values["request_attempts"] == 2 and values["unresolved_attempts"] == []
+    assert values["accounting"] == "reported-responses"
+    # SSE failures without usage are also excluded.
+    events.append({"event": "response.failed", "attempt_id": "failed",
+                   "usage_source": "provider-raw", "response": {"id": "r2", "usage": None}})
+    assert audited_usage(events) == values
+    # An unsuccessful response that did report usage remains in the totals.
+    events.extend([{"event": "request.started", "attempt_id": "reported-failure"},
+                   {**terminal, "event": "response.failed", "attempt_id": "reported-failure",
+                    "response": {**terminal["response"], "id": "r3"}}])
+    values = audited_usage(events)
+    require_complete_usage(values)
+    assert values["input_tokens"] == 20 and values["output_tokens"] == 4
+
+
 def test_codex_gate_reconciles_cli_totals_and_blocks_recovered_stream_errors(tmp_path):
     values = {"input_tokens": 100, "cached_input_tokens": 80, "output_tokens": 8,
               "reasoning_output_tokens": 0}

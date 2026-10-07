@@ -1,0 +1,27 @@
+name: behavior-benchmark
+version: 0.10.0
+backend: behavior
+selection: all
+protocol:
+  episodes: 1
+  seeds:
+  - 0
+  safety_timeout_sec: 28800
+  activity_instance_ids:
+  - 0
+  instruction_overrides:
+  - behavior/assembling-gift-baskets
+  - behavior/can-meat
+  - behavior/moving-boxes-to-storage
+  - behavior/clean-up-your-desk
+  - behavior/setting-the-fire
+  - behavior/clean-a-trumpet
+  - behavior/slicing-vegetables
+  - behavior/freeze-pies
+  - behavior/spraying-for-bugs
+  - behavior/attach-a-camera-to-a-tripod
+environment:
+  realtime: false
+  max_steps: 50000
+  stop_on_success: true
+  recording: true

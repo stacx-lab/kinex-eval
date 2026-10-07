@@ -7,6 +7,17 @@ protocol:
   seeds:
   - 0
   safety_timeout_sec: 28800
+  instruction_overrides:
+  - robocasa/load-condiments-in-fridge
+  - robocasa/filter-microwavable-item
+  - robocasa/store-dumplings
+  - robocasa/divide-buffet-trays
+  - robocasa/make-cheesecake-filling
+  - robocasa/multistep-steaming
+  - robocasa/scale-portioning
+  - robocasa/scrub-cutting-board
+  - robocasa/prepare-veggie-dip
+  - robocasa/prepare-vegetable-roasting
 environment:
   realtime: false
   max_steps: 6000

@@ -1,6 +1,13 @@
 id: robodojo/build-tower
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: build tower.'
+instruction: |-
+  Build the tower using all four white blocks, the two wide wooden boards, the small wooden plank, and the green roof piece.
+
+  Requirements:
+  1. Support the longer wide board on two white blocks, using one of the blocks that started on each side of the table.
+  2. Place the remaining two white blocks on that board and support the shorter wide board on them, centered above the longer board.
+  3. Center the small wooden plank on the upper board, then stand the green roof piece on the plank. Align the plank and roof lengthwise with the upper board.
+  4. Keep the boards and plank level and the white blocks and roof upright. Release the completed tower and return both arms to their starting poses.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

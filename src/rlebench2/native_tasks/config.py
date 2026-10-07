@@ -16,6 +16,8 @@ class Protocol:
     seeds: tuple[int, ...]
     safety_timeout_sec: int
     task_step_limits: dict[str, int] = field(default_factory=dict)
+    instruction_overrides: tuple[str, ...] = ()
+    activity_instance_ids: tuple[int, ...] = ()
     initial_state_indices: tuple[int, ...] = ()
     version: str = "episodic-learning-v1"
     previous_episode_feedback: bool = False
@@ -25,8 +27,7 @@ class Protocol:
         if type(self.episodes) is not int or self.episodes < 1:
             raise ValueError("episodes must be a positive integer")
         selectors = [self.seeds]
-        if self.initial_state_indices:
-            selectors.append(self.initial_state_indices)
+        selectors.extend(values for values in (self.activity_instance_ids, self.initial_state_indices) if values)
         for values in selectors:
             if (len(values) != self.episodes or len(set(values)) != self.episodes
                     or any(type(v) is not int or v < 0 for v in values)):
@@ -39,6 +40,9 @@ class Protocol:
             for k, v in self.task_step_limits.items()
         ):
             raise ValueError("task_step_limits must map native task IDs to positive frame counts")
+        if (any(not isinstance(v, str) or not v for v in self.instruction_overrides)
+                or len(set(self.instruction_overrides)) != len(self.instruction_overrides)):
+            raise ValueError("instruction_overrides must contain distinct task IDs")
         if self.version not in {"episodic-learning-v1", "episodic-learning-v2"}:
             raise ValueError("Unknown learning protocol version")
         if type(self.previous_episode_feedback) is not bool or self.memory_retention not in {"retain", "reset"}:
@@ -69,10 +73,10 @@ class Benchmark:
                 or data["backend"] != backend or backend not in BACKENDS):
             raise ValueError("Invalid benchmark name or backend")
         raw = dict(data["protocol"])
-        for name in ("seeds", "initial_state_indices"):
+        for name in ("seeds", "activity_instance_ids", "initial_state_indices", "instruction_overrides"):
             raw[name] = tuple(raw.get(name, ()))
         data["protocol"] = Protocol(**raw)
-        for name in ("initial_state_indices",):
+        for name in ("activity_instance_ids", "initial_state_indices"):
             if bool(raw[name]) != (BACKENDS[backend].selector == name):
                 raise ValueError(f"Backend {backend} requires its explicit initialization selector: {name}")
         if backend == "libero" and data["protocol"].version == "episodic-learning-v2" and data["version"] == "0.2.0":
@@ -96,9 +100,9 @@ class Benchmark:
 
     def as_dict(self):
         value = asdict(self)
-        for key in ("seeds", "initial_state_indices"):
+        for key in ("seeds", "activity_instance_ids", "initial_state_indices", "instruction_overrides"):
             value["protocol"][key] = list(value["protocol"][key])
-        for key in ("initial_state_indices", "task_step_limits"):
+        for key in ("activity_instance_ids", "initial_state_indices", "task_step_limits", "instruction_overrides"):
             if not value["protocol"][key]:
                 value["protocol"].pop(key)
         if self.protocol.version == "episodic-learning-v1":

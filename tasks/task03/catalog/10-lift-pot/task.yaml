@@ -1,0 +1,13 @@
+id: robotwin/lift-pot-aloha-agilex
+robot: robotwin/robotwin-aloha-agilex
+instruction: use BOTH!!! arms to lift the pot
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: lift_pot
+  embodiment: aloha_agilex
+  max_steps: 7500
+  task_config: demo_clean
+  allow_seed_substitution: false

@@ -26,7 +26,7 @@ def libero():
 
 
 @pytest.mark.parametrize("name,backend", [
-    ("task02", "libero"), ("task03", "robotwin"), ("task04", "robodojo"),
+    ("task02", "libero"), ("task03", "robotwin"), ("task04", "robodojo"), ("task05", "behavior"),
 ])
 @pytest.mark.parametrize("recording", [None, False, True])
 def test_native_families_generate_all_steps_and_private_selectors(
@@ -84,6 +84,10 @@ def test_native_families_generate_all_steps_and_private_selectors(
                 assert resolved.task.backend_kwargs["embodiment"] == "aloha_agilex"
             prompt = (directory / f"steps/episode_{index + 1:02d}/instruction.md").read_text()
             assert resolved.task.instruction in prompt
+            modified = resolved.task.id in config.protocol.instruction_overrides
+            assert protocol["instruction_policy"] == ("modified" if modified else "original_native")
+            assert ("completion requirements take precedence" in prompt) is modified
+            assert ("live native instruction is authoritative" in prompt) is not modified
             step_unit = "native control steps" if backend == "libero" else "native action frames"
             assert f'{spec["max_steps"]} {step_unit}' in prompt
             assert f"{config.protocol.safety_timeout_sec} seconds" in prompt
@@ -100,7 +104,7 @@ def test_native_families_generate_all_steps_and_private_selectors(
         assert "native_tasks.coordinator" in " ".join(compose["services"]["sim"]["command"])
 
 
-@pytest.mark.parametrize("name", ["task01", "task02", "task03", "task04"])
+@pytest.mark.parametrize("name", ["task01", "task02", "task03", "task04", "task05"])
 def test_pre_migration_images_are_rejected_before_generation(tmp_path, name):
     family = load(ROOT, name)
     config = family.configuration()
@@ -132,9 +136,15 @@ def evidence(name, tmp_path):
         initial = state
     else:
         initial = {"state": state, "sha256": digest}
-        assert config.backend == "robodojo"
-        init.update(effective_layout=101, layout_ids=[101, 102, 103], layout_config="arx_x5",
-                    mode="native_saved_layout", state_sha256=digest)
+        if config.backend == "behavior":
+            init.update(activity=task["backend_kwargs"]["activity_name"],
+                        scene_model=task["backend_kwargs"]["scene_model"], activity_instance_id=0,
+                        seed_selects_instance=False, grasping_mode="physical",
+                        instance={"split": "train", "sha256": "a" * 64}, loaded_state_sha256=digest)
+        else:
+            assert config.backend == "robodojo"
+            init.update(effective_layout=101, layout_ids=[101, 102, 103], layout_config="arx_x5",
+                        mode="native_saved_layout", state_sha256=digest)
     budget = {"used": 2, "max": spec["max_steps"], "unit": "action_frames"}
     observation = {"schema": "roboenv/native-device-episode/1", "backend": config.backend,
                    "task": task["id"], "seed": 0, "environment": environment,
@@ -152,7 +162,7 @@ def evidence(name, tmp_path):
     return record, spec, observation, journal
 
 
-@pytest.mark.parametrize("name", ["task03", "task04"])
+@pytest.mark.parametrize("name", ["task03", "task04", "task05"])
 def test_owner_evidence_partial_reward_and_tampering(name, tmp_path):
     record, spec, observation, journal = evidence(name, tmp_path)
     value = validate_episode(record, spec=spec, journal=journal, observation=observation)
@@ -172,7 +182,7 @@ def test_owner_evidence_partial_reward_and_tampering(name, tmp_path):
         elif mutation == "task":
             bad["task"] = "other/task"
         else:
-            key = {"task03": "effective_seed", "task04": "effective_layout"}[name]
+            key = {"task03": "effective_seed", "task04": "effective_layout", "task05": "activity_instance_id"}[name]
             bad["initialization"][key] = 999
         with pytest.raises(ValueError):
             validate_episode(record, spec=spec, journal=journal, observation=bad)
@@ -181,7 +191,7 @@ def test_owner_evidence_partial_reward_and_tampering(name, tmp_path):
         validate_episode(record, spec=spec, journal=journal, observation=observation)
 
 
-@pytest.mark.parametrize("name", ["task01", "task02", "task03", "task04"])
+@pytest.mark.parametrize("name", ["task01", "task02", "task03", "task04", "task05"])
 def test_reject_native_metadata_drift(tmp_path, name):
     import shutil
     family = load(ROOT, name)
@@ -302,7 +312,7 @@ def test_native_image_preparation_requires_existing_license_acceptance(tmp_path,
     assert not (tmp_path / "out").exists()
 
 
-@pytest.mark.parametrize("name", ["task03", "task04"])
+@pytest.mark.parametrize("name", ["task03", "task04", "task05"])
 @pytest.mark.parametrize("valid", [True, False])
 @pytest.mark.parametrize("usage_complete", [None, True, False])
 @pytest.mark.parametrize("mode", ["recording", "disabled", "missing", "incomplete"])
@@ -425,7 +435,7 @@ def test_artifact_failure_preserves_saved_native_verdict(tmp_path, monkeypatch, 
     assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)
 
 
-@pytest.mark.parametrize("name", ["task01", "task02", "task03", "task04"])
+@pytest.mark.parametrize("name", ["task01", "task02", "task03", "task04", "task05"])
 def test_protocol_rejects_ambiguous_budget_and_seed_sequences(name, tmp_path):
     family = load(ROOT, name)
     data = family.configuration().as_dict()

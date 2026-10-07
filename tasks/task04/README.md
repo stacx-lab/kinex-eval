@@ -6,11 +6,14 @@ The ten support-branch entries keep their numbered positions; remaining entries
 follow in native-name order. `rlebench list task04` prints the complete catalog.
 
 Tasks use the ARX X5 rig and native saved-layout resets. The single episode uses
-seed 0 as the native saved-layout selector. Instructions are restored to
-RoboEnv's native source catalog descriptions; the cached, scene-specific native
-instruction is read unchanged through `roboenv describe`. No RLE override or
-completion clarification is injected, even when the instruction and predicate
-are imperfectly aligned.
+seed 0 as the native saved-layout selector. The 34 ordinary native tasks listed
+in `protocol.instruction_overrides` use reviewed instructions that clarify the
+native completion conditions. These instructions appear in the generated task
+prompt and take precedence over the native wording. `roboenv describe` still
+provides the episode's native description and any sampled object assignments.
+All other tasks, including all 12 `_random` variants, retain their native
+instructions. Instruction changes do not alter native predicates, task
+identities, layouts, or budgets.
 
 The [manifest](manifest.yaml) sets 7,500 action frames (300 × 25 Hz), stepped
 execution, native stop-on-success and an eight-hour agent wall limit. The explicit

@@ -9,6 +9,10 @@ protocol:
   safety_timeout_sec: 28800
   initial_state_indices:
   - 0
+  instruction_overrides:
+  - libero/libero-10-06
+  - libero/libero-10-07
+  - libero/libero-10-08
 environment:
   realtime: false
   max_steps: 6000

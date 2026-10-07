@@ -1,6 +1,9 @@
 id: robodojo/sort-nesting-dolls-by-size
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: sort nesting dolls by size.'
+instruction: >-
+  Arrange all five nesting dolls upright in a straight row from left to right, from smallest to
+  largest. Keep their centers aligned front to back and leave the dolls clearly separated.
+  Release them and return both arms to their starting poses.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

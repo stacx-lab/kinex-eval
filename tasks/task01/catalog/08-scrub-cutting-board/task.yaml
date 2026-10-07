@@ -1,6 +1,7 @@
 id: robocasa/scrub-cutting-board
 robot: robocasa/robocasa-panda-omron
-instruction: 'Scrub Cutting Board: composite task for Sanitizing Cutting Board activity.'
+instruction: Pick up the sponge from the counter and clean the cutting board by briefly scrubbing across
+  it while keeping contact. Once finished, release the sponge and move the gripper clear of it.
 seed: 0
 budget_mode: official
 execution_mode: stepped

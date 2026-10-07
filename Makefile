@@ -76,3 +76,19 @@ task04-assets:
 
 task04-clean:
 	$(PYTHON) -m rlebench2 clean task04 $(ARGS)
+
+.PHONY: sim-behavior sim-behavior-clean task05 task05-assets task05-clean
+sim-behavior:
+	$(PYTHON) -m rlebench2 prepare-sim task05 $(ARGS)
+
+sim-behavior-clean:
+	$(PYTHON) -m rlebench2 clean-sim task05 $(ARGS)
+
+task05:
+	$(PYTHON) -m rlebench2 prepare task05 $(ARGS)
+
+task05-assets:
+	$(PYTHON) -m rlebench2 generate task05 --prepared .local/prepared/task05/prepared.json $(ARGS)
+
+task05-clean:
+	$(PYTHON) -m rlebench2 clean task05 $(ARGS)

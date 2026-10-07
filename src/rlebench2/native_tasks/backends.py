@@ -20,4 +20,5 @@ BACKENDS = {
     "libero": Backend(("suite_name", "task_id"), "mujoco", "initial_state_indices", "init_state_index"),
     "robotwin": Backend(("task_name", "embodiment"), "native"),
     "robodojo": Backend(("task_name", "env_cfg_type"), "native"),
+    "behavior": Backend(("activity_name", "scene_model"), "native", "activity_instance_ids", "activity_instance_id"),
 }

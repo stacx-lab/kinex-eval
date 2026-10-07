@@ -1,6 +1,12 @@
 id: robodojo/fold-clothes
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: fold clothes.'
+instruction: |-
+  Fold the garment neatly into a compact rectangle.
+
+  Requirements:
+  1. Fold both sleeves inward across the chest, with each sleeve end near the opposite side of the chest.
+  2. Fold the bottom hem up toward the shoulders, bringing each hem corner near the shoulder on the same side and keeping the hem edge parallel to the shoulder line.
+  3. After completing both sleeve folds and the hem fold, release the garment, open both grippers, and return both arms to their starting poses.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

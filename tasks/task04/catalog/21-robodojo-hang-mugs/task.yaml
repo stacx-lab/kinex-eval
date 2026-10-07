@@ -1,6 +1,9 @@
 id: robodojo/hang-mugs
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: hang mugs.'
+instruction: >-
+  Hang all three mugs by their handles on the raised supports of the mug rack. Seat each handle
+  securely over a support, with the mug hanging clear of the table. Release all mugs and return
+  both arms to their starting poses.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

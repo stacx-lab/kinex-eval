@@ -109,6 +109,10 @@ values fail before execution. Omission preserves the provider's native default.
 
 Kinex has no outer model-loop cap; finite `max_steps` agent options are
 rejected. The task's native control budget and Harbor safety timeout still apply.
+RLE configures Pi for up to 50 retries after a retryable model-request failure
+within the same session (51 attempts including the initial request), with native
+backoff and cancellation. Provider-level retries are disabled to avoid multiplying
+that limit; whole-task Harbor retries remain disabled.
 Automatic compaction keeps Kinex's native threshold. Model-controlled recording
 remains disabled by default; optional owner recording is selected by the benchmark
 configuration and applies equally to all agents.
@@ -117,7 +121,12 @@ effort, and requested service tier. For OpenAI, optional `service_tier` accepts
 `default`, `fast`, or `priority`; omission leaves native provider selection intact.
 RLE sets service tier through Pi's public payload hook (`fast` selects `priority`)
 and writes `provider-requests.jsonl` with payload hashes and normalized terminal
-usage. This is an observation of Pi stream calls, not raw HTTP billing evidence.
+usage. With SSE, raw provider terminal usage is authoritative. New runs use
+`reported-responses` accounting: failed requests without returned usage are excluded
+from token totals and do not invalidate a recovered episode or block dispatch.
+Returned usage is still counted, including usage returned with a failed response.
+Successful responses missing usage still fail strict validation. Raw request logs
+are retained; audits without the new accounting marker retain their original scope.
 It does not depend on branch-specific Kinex CLI flags or provider-audit patches.
 
 The shared agent image builds the selected local Kinex source using npm and the

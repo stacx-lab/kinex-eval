@@ -16,7 +16,9 @@ RUN uv venv --python /usr/bin/python3 /opt/bootstrap && \
 WORKDIR /opt/roboenv/runtime
 ARG BACKEND
 ARG OMNI_KIT_ACCEPT_EULA
+ARG ROBOENV_BEHAVIOR_ACCEPT_LICENSE
 ENV OMNI_KIT_ACCEPT_EULA=${OMNI_KIT_ACCEPT_EULA} \
+    ROBOENV_BEHAVIOR_ACCEPT_LICENSE=${ROBOENV_BEHAVIOR_ACCEPT_LICENSE} \
     ROBOENV_ASSET_CACHE=/opt/roboenv/assets
 COPY install.py /opt/rlebench-install.py
 COPY export.py /opt/export.py

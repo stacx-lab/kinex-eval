@@ -1,8 +1,9 @@
 # Native episode budgets
 
 The v0.10.0 benchmark runs one episode per task with seed **0**, a native step
-budget of **300 × control frequency**, and an independent **28,800-second**
-agent wall-clock timeout. LIBERO uses official initial-state index **0**.
+budget of **300 × control frequency** for task01–04, and an independent **28,800-second**
+agent wall-clock timeout. LIBERO uses official initial-state index **0**. BEHAVIOR uses training instance **0**, selected independently of
+the seed, and retains the support-branch **50,000 action-frame** budget.
 
 | Family | Control frequency | Native step budget | Nominal simulated time |
 |---|---:|---:|---:|
@@ -10,6 +11,7 @@ agent wall-clock timeout. LIBERO uses official initial-state index **0**.
 | task02 / LIBERO Long | 20 Hz | 6,000 | 300 seconds including initialization |
 | task03 / RoboTwin | 25 Hz | 7,500 | 300 seconds |
 | task04 / RoboDojo | 25 Hz | 7,500 | 300 seconds |
+| task05 / BEHAVIOR | 30 Hz | 50,000 | approximately 1,667 seconds |
 
 Frequencies come from the pinned RoboEnv/native backends: RoboCasa's kitchen
 `control_freq`, LIBERO's 20 Hz setup, RoboTwin's ten 0.004-second physics ticks

@@ -1,6 +1,8 @@
 id: robocasa/prepare-vegetable-roasting
 robot: robocasa/robocasa-panda-omron
-instruction: 'Prepare Vegetable Roasting: composite task for Washing Fruits And Vegetables activity.'
+instruction: Pick the specified vegetable from the fridge and hold it under running water from the sink
+  faucet to wash it. Then place it on the tray next to the sink to prepare for roasting. Release it and
+  move the gripper clear.
 seed: 0
 budget_mode: official
 execution_mode: stepped

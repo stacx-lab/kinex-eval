@@ -1,6 +1,11 @@
 id: robodojo/imitate-sorting-sequence
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: imitate sorting sequence.'
+instruction: >-
+  Keep both arms at their starting poses while the other robot demonstrates the five-object
+  placement sequence. After it finishes, place your corresponding objects one at a time into the
+  empty basket in the same order. Keep every previously placed object inside, and leave the
+  demonstration objects in the other basket. Return both arms to their starting poses when
+  finished.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

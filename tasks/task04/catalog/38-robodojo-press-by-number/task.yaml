@@ -1,6 +1,12 @@
 id: robodojo/press-by-number
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: press by number.'
+instruction: |-
+  Press the red buttons according to their number cards, confirming each count separately with the blue button.
+
+  Requirements:
+  1. Press and fully release the left red button exactly as many times as its card shows, then press and fully release the blue button once.
+  2. Press and fully release the other red button exactly as many times as its card shows, then press and fully release the blue button once more.
+  3. Depress each button past halfway and let it return fully between presses. Make no extra presses. Return both arms to their starting poses when finished.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

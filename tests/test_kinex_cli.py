@@ -62,7 +62,7 @@ def responses_session(tmp_path, request):
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(
-                    json.dumps(step.get("body", {"error": {"message": step["error"]}})).encode()
+                    json.dumps(step.get("body", {"error": {"message": step.get("error", "")}})).encode()
                 )
                 return
             self.send_response(200)
@@ -246,6 +246,7 @@ def responses_session(tmp_path, request):
                         "enabled": True,
                         "maxRetries": 2,
                         "baseDelayMs": 1,
+                        "maxAgentDelayMs": 1,
                         "provider": {
                             "maxRetries": provider_retries,
                             "timeoutMs": 100
@@ -299,34 +300,35 @@ def test_retry_preserves_session_and_completed_tool(
     assert (tmp_path / "tool-executions.txt").read_text().splitlines() == ["executed"]
     assert calls[1]["input"] == calls[2]["input"]
     assert len(list((tmp_path / "data/agent/sessions").glob("*/*.jsonl"))) == 1
-    assert (
-        result.returncode != 0
-    )  # Unknown failed-attempt usage remains incomplete after recovery.
+    assert result.returncode == 0, result.stdout + result.stderr
     values = load_usage(tmp_path)
-    assert values["unresolved_attempts"] and values["input_tokens"] is None
+    assert values["unresolved_attempts"] == [] and values["input_tokens"] == 20
     assert values["known_input_tokens"] == 20
-    with pytest.raises(RuntimeError, match="incomplete"):
-        require_complete_usage(values)
+    assert values["accounting"] == "reported-responses"
+    require_complete_usage(values)
 
 
 def test_retry_exhaustion_is_bounded(responses_session):
     result, calls = responses_session(
-        [{"status": 503, "error": "service unavailable"}] * 3
+        [{"status": 503, "error": "service unavailable"}] * 51,
+        provider_retries=2,
     )
-    assert len(calls) == 3, result.stdout + result.stderr
+    assert len(calls) == 51, result.stdout + result.stderr
     assert result.returncode != 0
 
 
 @pytest.mark.parametrize("recover", [True, False])
-def test_codex_retries_503_with_opaque_access_error(responses_session, recover):
-    failure = {"status": 503, "error": "opaque access error", "body": {
-        "detail": "Unable to verify Daybreak Blue access. Please try again."
-    }}
-    sequence = [failure, {}] if recover else [failure] * 3
+@pytest.mark.parametrize("failure", [
+    {"status": 503, "body": {"detail": "Unable to verify access. Please try again."}},
+    {"status": 500, "body": {"error": {
+        "message": "native turn auth context mismatch: scopes", "type": "internal_error"}}},
+])
+def test_codex_retries_server_errors_50_times(responses_session, recover, failure):
+    sequence = [failure] * 50 + [{}] if recover else [failure] * 51
     result, calls = responses_session(sequence, api="openai-codex-responses")
-    assert len(calls) == (2 if recover else 3), result.stdout + result.stderr
+    assert len(calls) == 51, result.stdout + result.stderr
     assert ("RECOVERED" in result.stdout) == recover
-    assert result.returncode != 0  # Failed-request usage stays unknown.
+    assert (result.returncode == 0) == recover
 
 
 def test_strict_sse_stops_after_a_response_without_terminal_usage(
@@ -360,7 +362,9 @@ def test_provider_retry_does_not_block_next_tool_turn(responses_session, tmp_pat
     assert "RECOVERED" in result.stdout
     assert (tmp_path / "tool-executions.txt").read_text().splitlines() == ["executed"]
     assert calls[0]["input"] == calls[1]["input"]
-    assert load_usage(tmp_path)["input_tokens"] is None
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert load_usage(tmp_path)["input_tokens"] == 20
+    require_complete_usage(load_usage(tmp_path))
 
 
 @pytest.mark.parametrize(

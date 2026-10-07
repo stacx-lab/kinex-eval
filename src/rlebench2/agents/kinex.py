@@ -130,6 +130,7 @@ class KinexAgent(BaseAgent):
             "fresh_session": True, "max_steps": None,
             "model_recording": False, "compaction": "native",
             "transport": self.transport, "strict_usage": self.strict_usage,
+            "max_request_retries": 50, "usage_accounting": "reported-responses",
         }, indent=2))
         await environment.upload_file(self.logs_dir / "effective-model.json", remote_config)
         try:

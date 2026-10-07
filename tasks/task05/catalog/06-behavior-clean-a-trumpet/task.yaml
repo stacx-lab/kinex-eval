@@ -1,0 +1,13 @@
+id: behavior/clean-a-trumpet
+robot: behavior/behavior-r1pro
+instruction: In the bedroom, use the scrub brush from the desk to clean the cornet (trumpet) on the desk
+  until it is no longer covered in dust.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  activity_name: clean_a_trumpet
+  scene_model: house_double_floor_upper
+  activity_instance_id: 0
+  max_steps: 50000

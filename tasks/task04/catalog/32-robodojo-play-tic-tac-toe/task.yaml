@@ -1,6 +1,12 @@
 id: robodojo/play-tic-tac-toe
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: play tic tac toe.'
+instruction: |-
+  Play tic-tac-toe as the first player and fill the board together with the opponent.
+
+  Requirements:
+  1. On each turn, place one of your ring-shaped pieces flat at the center of an empty cell.
+  2. Release the piece and return both arms to their starting poses after each move so the opponent can respond. Keep them there until the opponent finishes.
+  3. Continue alternating turns until all nine cells contain one piece, with five of your pieces and four of the opponent's pieces on the board.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

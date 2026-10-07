@@ -1,6 +1,9 @@
 id: robodojo/sweep-blocks
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: sweep blocks.'
+instruction: >-
+  Pick up the broom, hand it over to the right hand, and sweep all the small blocks into the
+  dustpan. Keep the dustpan on the table, level and to the left of the broom, with every block
+  collected inside. Leave the dustpan down and return both arms to their starting poses.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

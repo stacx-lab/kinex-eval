@@ -111,15 +111,19 @@ async function main() {
   const app = await createApplication({ cwd: process.cwd(), model: config.model,
     thinkingLevel: config.effort ?? undefined, mode: 'auto', enableRecording: false,
     report: text => console.log(text) });
+  // Let Pi retry in the same session; avoid multiplying retries in the provider.
+  app.host.services.settingsManager.applyOverrides({
+    retry: { enabled: true, maxRetries: 50, provider: { maxRetries: 0 } },
+  });
   const pending = [];
   const auditErrors = [];
-  const deferredAuditErrors = [];
   let sequence = 0;
   const emit = event => appendFile(audit, JSON.stringify({ schema: 'rlebench/pi-provider-audit/1',
     timestamp: new Date().toISOString(), sequence: ++sequence, ...event }) + '\n', { mode: 0o600 });
   const agent = app.host.session.agent;
   const stream = agent.streamFunction;
-  if (config.transport === 'sse') await emit({ event: 'audit.started', usage_source: 'provider-raw', transport: 'sse' });
+  if (config.transport === 'sse') await emit({ event: 'audit.started', usage_source: 'provider-raw',
+    transport: 'sse', accounting: 'reported-responses', max_request_retries: 50 });
   agent.streamFunction = async (model, context, options = {}) => {
     await Promise.all(pending);
     if (config.strict_usage && auditErrors.length) throw auditErrors[0];
@@ -157,17 +161,13 @@ async function main() {
       });
       if (config.transport === 'sse') {
         const unresolved = attempts.filter(attempt => !attempt.terminal && !attempt.rejected);
-        for (const attempt of unresolved) await emit({ event: 'request.unresolved',
+        const failed = ['error', 'aborted'].includes(message.stopReason) || attempts.at(-1)?.terminal;
+        for (const attempt of unresolved) await emit({ event: failed ? 'request.failed' : 'request.unresolved',
           request_id: request, attempt_id: attempt.id, reason: 'terminal_usage_missing' });
-        if (!attempts.length || unresolved.length) {
-          const error = new Error('Provider usage incomplete');
-          // Preserve unknown usage without aborting Pi's own bounded retries or
-          // a recovered provider response. Successful unaudited responses still stop.
-          if (['error', 'aborted'].includes(message.stopReason) || attempts.at(-1)?.terminal) {
-            deferredAuditErrors.push(error);
-          } else {
-            throw error;
-          }
+        // Failed requests without usage are outside the accounting scope. A
+        // successful response must still supply its own authoritative usage.
+        if ((!attempts.length || unresolved.length) && !failed) {
+          throw new Error('Provider usage incomplete');
         }
       }
     }).catch(error => {
@@ -189,7 +189,7 @@ async function main() {
     process.off('SIGTERM', shutdown);
     await app.dispose();
     await Promise.all(pending);
-    if (auditErrors.length || deferredAuditErrors.length) throw auditErrors[0] ?? deferredAuditErrors[0];
+    if (auditErrors.length) throw auditErrors[0];
   }
 }
 

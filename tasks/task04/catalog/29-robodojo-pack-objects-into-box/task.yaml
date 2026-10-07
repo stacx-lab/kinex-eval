@@ -1,6 +1,10 @@
 id: robodojo/pack-objects-into-box
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: pack objects into box.'
+instruction: >-
+  Place all four objects inside the bottom of the box, with their front sides facing left from
+  the robot's viewpoint and their lengths aligned along the box. Keep the box upright with its
+  long sides running left to right across the table. Release the objects and return both arms to
+  their starting poses.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

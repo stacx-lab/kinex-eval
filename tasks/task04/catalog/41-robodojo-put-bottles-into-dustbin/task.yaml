@@ -1,6 +1,8 @@
 id: robodojo/put-bottles-into-dustbin
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: put bottles into dustbin.'
+instruction: >-
+  Put all four bottles into the dustbin, using a handover when needed. Let every bottle settle
+  down inside the bin, release all bottles, and return both arms to their starting poses.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

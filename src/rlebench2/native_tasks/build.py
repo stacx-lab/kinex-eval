@@ -80,6 +80,15 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 (step / "tests").mkdir()
                 instruction = Template(resources.joinpath("instruction.md").read_text()).substitute(
                     task_id=task["id"], goal=task["instruction"],
+                    instruction_guidance=(
+                        "The goal above is the modified benchmark instruction. Use `roboenv describe` "
+                        "for this episode's sampled objects and target assignments. Apply those details "
+                        "to the goal above; its completion requirements take precedence over the native wording."
+                        if task["id"] in benchmark.protocol.instruction_overrides else
+                        "Before acting, use `roboenv describe` and follow its native `task.instruction` "
+                        "for this episode, including any sampled objects and target assignments. The text "
+                        "above is the upstream catalog description; the live native instruction is authoritative."
+                    ),
                     max_steps="no limit on" if maximum is None else str(maximum),
                     step_unit=backend.step_unit, control_guidance=control_guidance,
                     timeout_seconds=benchmark.protocol.safety_timeout_sec,
@@ -127,6 +136,8 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 "step_unit": backend.step_unit,
                 "previous_episode_feedback": benchmark.protocol.previous_episode_feedback,
                 "memory_retention": benchmark.protocol.memory_retention,
+                "instruction_policy": ("modified" if task["id"] in benchmark.protocol.instruction_overrides
+                                       else "original_native"),
             }
             write_json(directory / "tests/protocol.json", protocol)
             artifacts = ["/workspace/memos", "/workspace/tools", "/workspace/skills",

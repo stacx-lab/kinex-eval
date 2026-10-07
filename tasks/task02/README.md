@@ -1,8 +1,12 @@
 # Task 02: LIBERO Long
 
 All ten tasks of the official `libero_10` (Long) suite are included in native
-order, task IDs 0–9. Instructions come unchanged from the pinned BDDL language
-fields through RoboEnv discovery. Each task uses its native Panda rig.
+order, named **LIBERO-10-01** through **LIBERO-10-10** (native task IDs 0–9).
+Task IDs use `libero/libero-10-01` through `libero/libero-10-10`. Each task uses
+its native Panda rig. Tasks 06, 07 and 08 use the matching
+[BenchMend revisions](https://benchmend-gallery.static.hf.space/gallery/libero/index.html?version=revision);
+the other instructions retain the pinned BDDL language. Native suite, task and
+initial-state selectors are unchanged.
 
 The [manifest](manifest.yaml) specifies one episode, seed 0, official initial-state
 index 0, stepped execution, native stop-on-success, and an eight-hour agent wall

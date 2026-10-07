@@ -1,6 +1,10 @@
 id: robodojo/arrange-largest-number
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: arrange largest number.'
+instruction: >-
+  Arrange all the digits from left to right in descending order to form the largest possible
+  number. Center one digit on each pad and lay it flat, oriented so the number is readable from
+  the robot's side of the table. Release the digits and return both arms to their starting
+  poses.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

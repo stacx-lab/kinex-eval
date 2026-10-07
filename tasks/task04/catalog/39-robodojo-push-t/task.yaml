@@ -1,6 +1,10 @@
 id: robodojo/push-t
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: push T.'
+instruction: >-
+  Slide the T-shaped block along the table until it overlays the gray T-shaped pad, matching
+  both its position and orientation. Keep the block on the table throughout. Finish with the
+  centers less than 7 mm apart and the orientations within 7 degrees, then return both arms to
+  their starting poses.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

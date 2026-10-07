@@ -1,6 +1,13 @@
 id: robodojo/make-kong
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: make kong.'
+instruction: |-
+  Wait for the opponent to discard a tile, declare a kong with your matching tiles, then draw the replacement tile to complete your hand.
+
+  Requirements:
+  1. Keep both arms at their starting poses until the opponent finishes its discard.
+  2. Lay the three matching tiles from your row face up. Leave the other three groups of tiles standing upright.
+  3. Take the top tile from the nearer of the two small stacks on your left. Keep it face down with its long edge running left to right before turning it upright.
+  4. Place that replacement tile at the vacant position immediately to the right of your existing row, aligned with the row, then release it and open both grippers.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

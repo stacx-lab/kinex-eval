@@ -1,8 +1,9 @@
 # Task 01 catalog
 
 The ten native RoboCasa tasks below use the Panda–Omron rig. Instructions are
-copied from RoboEnv discovery; sampled episode instructions are delivered by
-`roboenv describe` without overrides. Native predicates remain unchanged.
+reviewed against native episode language and completion predicates. Sampled
+objects and fixture assignments come from `roboenv describe`; explicitly
+reviewed goals govern completion. Native predicates remain unchanged.
 
 | Definition | Native task |
 |---|---|
@@ -19,5 +20,5 @@ copied from RoboEnv discovery; sampled episode instructions are delivered by
 
 The last two entries add multi-stage appliance use and washing followed by
 placement. Selection reflects source-level structure, not a measured ranking.
-Preparation checks native identity and exact catalog instruction equality before
+Preparation checks native identity and explicit instruction-override selection before
 creating task packages. [Protocol and budgets](../README.md) apply to every entry.

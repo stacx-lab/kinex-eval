@@ -1,0 +1,13 @@
+id: behavior/spraying-for-bugs
+robot: behavior/behavior-r1pro
+instruction: Pick up the pesticide atomizer in the garden and spray insectifuge to cover each of the two
+  potted plants in the garden.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  activity_name: spraying_for_bugs
+  scene_model: house_double_floor_lower
+  activity_instance_id: 0
+  max_steps: 50000

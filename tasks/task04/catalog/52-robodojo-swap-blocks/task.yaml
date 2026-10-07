@@ -1,6 +1,13 @@
 id: robodojo/swap-blocks
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: swap blocks.'
+instruction: |-
+  Swap the two blocks using the empty mat, pressing the button after each move.
+
+  Requirements:
+  1. Move either block to the empty mat, leaving the other block in place, then press and fully release the button once.
+  2. Move the other block to the mat just vacated, then press and fully release the button once.
+  3. Move the first block from the temporary mat to the remaining vacant mat, then press and fully release the button once.
+  4. Lift each block clear of its mat before moving it and center it on the destination mat. Make exactly three button presses, release both blocks, and return both arms to their starting poses.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

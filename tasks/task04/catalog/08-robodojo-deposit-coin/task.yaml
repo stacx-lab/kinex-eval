@@ -1,6 +1,8 @@
 id: robodojo/deposit-coin
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: deposit coin.'
+instruction: >-
+  Pick up the coin from its holder and deposit it through the slot of the coin bank. Let the
+  coin fall fully inside the bank, then return both arms to their starting poses.
 seed: 0
 budget_mode: practice
 execution_mode: stepped
