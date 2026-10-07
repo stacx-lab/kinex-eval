@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from .agents.install import prepare_agent
+from .agent_adapters.image import prepare_agent
 from .artifacts import image_labels, image_prefix, operation_lock, track_output
 from .io import digest, identity, read_json, revision, write_json
 from .tasksets import publish
@@ -224,7 +224,7 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
                                                    for k in ("sdk_wheel", "bench_wheel")},
                         "kinex": source_identity(kinex, KINEX_INPUTS),
                         "uv": digest(uv),
-                        "recipe": source_identity(root, ["src/rlebench2/agents"])}
+                        "recipe": source_identity(root, ["src/rlebench2/agent_adapters"])}
         agent = stage(cache, "agent-image", agent_inputs,
                       lambda directory: prepare_agent(directory, sdk_wheel=wheels["sdk_wheel"],
                           bench_wheel=wheels["bench_wheel"], kinex=kinex, uv=uv,

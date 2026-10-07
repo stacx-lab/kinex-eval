@@ -11,8 +11,8 @@ from harbor.agents.base import BaseAgent
 
 from rlebench2.usage import load_usage, native_usage, require_complete_usage
 
-from .kinex_auth import subscription_auth
-from .kinex_instructions import adapt_instruction
+from .auth import subscription_auth
+from .instructions import adapt_instruction
 
 
 def usage(trace):
@@ -76,7 +76,7 @@ class KinexAgent(BaseAgent):
     async def _setup_workspace(self, environment):
         """Kinex-only hook: project the default workspace and instruction in place."""
         result = await environment.exec(
-            "/opt/agent-python/bin/python -m rlebench2.agents.kinex_workspace",
+            "/opt/agent-python/bin/python -m rlebench2.agent_adapters.kinex.workspace",
             cwd="/workspace", timeout_sec=120,
         )
         if result.return_code:
@@ -95,7 +95,7 @@ class KinexAgent(BaseAgent):
         await environment.upload_file(local, remote)
         launcher = f"/tmp/kinex-{run_id}.mjs"
         remote_config = f"/tmp/kinex-{run_id}.json"
-        await environment.upload_file(Path(__file__).with_name("kinex_run.mjs"), launcher)
+        await environment.upload_file(Path(__file__).with_name("run.mjs"), launcher)
         command = ["node", launcher, self.runtime, remote_config, remote]
         key = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY",
                "moonshotai": "MOONSHOT_API_KEY", "moonshotai-cn": "MOONSHOT_API_KEY"}.get(
@@ -179,7 +179,7 @@ class KinexAgent(BaseAgent):
             receipt = {"complete": False}
             with contextlib.suppress(Exception):
                 exported = await environment.exec(
-                    f"/opt/agent-python/bin/python -m rlebench2.agents.kinex_trace "
+                    f"/opt/agent-python/bin/python -m rlebench2.agent_adapters.kinex.trace "
                     f"{shlex.quote(variables['KINEX_DATA_DIR'])} {shlex.quote(output)} "
                     f"2>> {shlex.quote(output + '/kinex.log')}",
                     cwd="/workspace", env=variables, timeout_sec=30,

@@ -3,16 +3,16 @@
 from functools import partial
 from pathlib import Path
 
-from rlebench2.native_tasks import family
-from rlebench2.native_tasks.build import (
+from rlebench2.task_harness import family_hooks
+from rlebench2.task_harness.generation import (
     generate,  # noqa: F401 -- family hook
     validate_task,  # noqa: F401 -- family hook
 )
-from rlebench2.native_tasks.images import (
+from rlebench2.task_harness.images import (
     SIMULATOR_INPUTS,
     prepare_task_image,  # noqa: F401 -- family hook
 )
-from rlebench2.native_tasks.images import prepare_simulator as prepare_native_simulator
+from rlebench2.task_harness.images import prepare_simulator as prepare_native_simulator
 
 DIRECTORY = Path(__file__).parent
 BACKEND = "libero"
@@ -20,13 +20,13 @@ simulator_inputs = (f"tasks/{DIRECTORY.name}/build.py", *SIMULATOR_INPUTS)
 
 
 def configuration(path=None):
-    return family.configuration(DIRECTORY, BACKEND, path)
+    return family_hooks.configuration(DIRECTORY, BACKEND, path)
 
 
 def task_source():
     return DIRECTORY / "catalog"
 
 
-validate_tasks = partial(family.validate_tasks, DIRECTORY)
-prepare_tasks = partial(family.prepare_tasks, DIRECTORY)
+validate_tasks = partial(family_hooks.validate_tasks, DIRECTORY)
+prepare_tasks = partial(family_hooks.prepare_tasks, DIRECTORY)
 prepare_simulator = partial(prepare_native_simulator, backend=BACKEND)

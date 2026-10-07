@@ -9,9 +9,9 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from rlebench2.agents.instructions import DEVICE_ACCESS, SAVED_RESOURCES
-from rlebench2.agents.kinex import usage
-from rlebench2.agents.kinex_workspace import prepare as prepare_kinex
+from rlebench2.agent_adapters.instructions import DEVICE_ACCESS, SAVED_RESOURCES
+from rlebench2.agent_adapters.kinex.adapter import usage
+from rlebench2.agent_adapters.kinex.workspace import prepare as prepare_kinex
 from rlebench2.cli import main
 from rlebench2.io import read_json, write_json
 from rlebench2.report import summarize
@@ -30,14 +30,14 @@ def test_kinex_usage_keeps_unavailable_cost_unknown():
     {"max_steps": False}, {"service_tier": "invalid"},
 ])
 def test_kinex_rejects_ambiguous_or_obsolete_settings(tmp_path, options):
-    from rlebench2.agents.kinex import KinexAgent
+    from rlebench2.agent_adapters.kinex.adapter import KinexAgent
 
     with pytest.raises(ValueError):
         KinexAgent(tmp_path, model_name="openai/test", **options)
 
 
 def test_kinex_native_defaults_and_effort_alias(tmp_path):
-    from rlebench2.agents.kinex import KinexAgent
+    from rlebench2.agent_adapters.kinex.adapter import KinexAgent
 
     native = KinexAgent(tmp_path, model_name="openai/test")
     assert native.effort is None and native.service_tier is None
@@ -77,8 +77,8 @@ def test_cli_discovers_task_family(capsys):
 
 @pytest.mark.parametrize("models", [None, {"providers": {"openai": {"models": [{"id": "test", "contextWindow": 1000}]}}}])
 def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkeypatch, models):
-    from rlebench2.agents import kinex
-    from rlebench2.agents.instructions import DEVICE_ACCESS, SAVED_RESOURCES
+    from rlebench2.agent_adapters.instructions import DEVICE_ACCESS, SAVED_RESOURCES
+    from rlebench2.agent_adapters.kinex import adapter as kinex
 
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     monkeypatch.setenv("OPENAI_BASE_URL", "http://gateway.example/v1")
@@ -126,10 +126,10 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
                for text in env.instructions)
     assert all("harness.md" not in text and ".kinex/tool/" in text and ".kinex/skill/" in text
                and ".kinex/memos/" in text for text in env.instructions)
-    hook = "/opt/agent-python/bin/python -m rlebench2.agents.kinex_workspace"
+    hook = "/opt/agent-python/bin/python -m rlebench2.agent_adapters.kinex.workspace"
     assert env.calls[1][0] == hook  # Kinex's setup hook runs during agent setup.
     assert sum(command == hook for command, _ in env.calls) == 3
-    exports = [options for command, options in env.calls if "-m rlebench2.agents.kinex_trace " in command]
+    exports = [options for command, options in env.calls if "-m rlebench2.agent_adapters.kinex.trace " in command]
     assert exports == [{**run, "timeout_sec": 30} for run in runs]
     expected_models = json.loads(json.dumps(models or {"providers": {}}))
     expected_models["providers"].setdefault("openai", {})["baseUrl"] = "http://gateway.example/v1"
@@ -145,7 +145,7 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
 
 
 def test_kinex_setup_requires_installed_runtime(tmp_path):
-    from rlebench2.agents.kinex import KinexAgent
+    from rlebench2.agent_adapters.kinex.adapter import KinexAgent
 
     class Environment:
         async def exec(self, command, **kwargs):
@@ -157,7 +157,7 @@ def test_kinex_setup_requires_installed_runtime(tmp_path):
 
 
 def test_family_loading_is_scoped_to_repository(tmp_path):
-    from rlebench2.families import load
+    from rlebench2.family_loader import load
 
     for name in ("first", "second"):
         directory = tmp_path / name / "tasks/task01"
@@ -189,8 +189,8 @@ def test_deployment_requires_image_contained_runtime(tmp_path, extra):
 def test_real_service_episode_cycle_and_workspace_carryover(roboenv_project, tmp_path):
     import roboenv
 
-    coordinator_module = import_module("rlebench2.native_tasks.coordinator")
-    verifier = import_module("rlebench2.native_tasks.verify")
+    coordinator_module = import_module("rlebench2.task_harness.coordinator")
+    verifier = import_module("rlebench2.task_harness.verifier")
     fixture = roboenv_project / "tests/fixtures/native-toy"
     task = yaml.safe_load((fixture / "task.yaml").read_text())
     task["backend_kwargs"] = {"max_steps": 100}
@@ -287,7 +287,7 @@ def test_real_service_episode_cycle_and_workspace_carryover(roboenv_project, tmp
 
 
 def test_kinex_resource_migration_does_not_replace_learned_files(tmp_path):
-    from rlebench2.agents.kinex_workspace import move_resources
+    from rlebench2.agent_adapters.kinex.workspace import move_resources
 
     previous, native = tmp_path / "tools", tmp_path / ".kinex/tool"
     previous.mkdir()
@@ -304,7 +304,7 @@ def test_kinex_resource_migration_handles_overlay_rename(tmp_path, monkeypatch):
     import errno
     import os
 
-    from rlebench2.agents.kinex_workspace import move_resources
+    from rlebench2.agent_adapters.kinex.workspace import move_resources
 
     previous, native = tmp_path / "tools", tmp_path / ".kinex/tool"
     previous.mkdir()

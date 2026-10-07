@@ -9,7 +9,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import families, providers
+from . import family_loader, providers
 from .io import read_json, write_json
 
 
@@ -101,7 +101,7 @@ def execute(args):
         from .prepare import resolve_target
         from .runner import run
 
-        root = families.repository(args.repo)
+        root = family_loader.repository(args.repo)
         taskset = [resolve_target(root, target) for target in args.taskset]
         return run(taskset, agent=args.agent, model=args.model,
                    agent_config=args.agent_config, endpoint=args.endpoint,
@@ -113,10 +113,10 @@ def execute(args):
         from .report import summarize
 
         return summarize(args.jobs, args.out)
-    root = families.repository(args.repo)
+    root = family_loader.repository(args.repo)
     if args.command == "list" and not args.family:
         return {"families": sorted(p.parent.name for p in (root / "tasks").glob("*/manifest.yaml"))}
-    family = families.load(root, args.family)
+    family = family_loader.load(root, args.family)
     if args.command == "prepare-sim":
         from .prepare import prepare_simulator
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from rlebench2.families import load
+from rlebench2.family_loader import load
 from rlebench2.io import read_json, write_json
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,7 +21,7 @@ def family():
 
 @pytest.fixture
 def feedback():
-    return importlib.import_module("rlebench2.native_tasks.feedback")
+    return importlib.import_module("rlebench2.task_harness.feedback")
 
 
 def test_feedback_is_whitelisted_and_published_only_after_advance(feedback, tmp_path):
@@ -88,7 +88,7 @@ def test_feedback_and_reset_require_new_protocol_and_benchmark_version(family, t
 
 @pytest.mark.parametrize("failure", [None, "native", "reset", "feedback"])
 def test_verifier_transition_is_gated_after_native_validation(tmp_path, monkeypatch, failure):
-    verify = importlib.import_module("rlebench2.native_tasks.verify")
+    verify = importlib.import_module("rlebench2.task_harness.verifier")
     root, output, config = tmp_path / "owner", tmp_path / "logs", tmp_path / "protocol.json"
     (root / "private/episode_01/evidence").mkdir(parents=True)
     write_json(config, {"episodes": 2, "seeds": [0, 1], "initial_state_indices": [0, 1],

@@ -1,4 +1,4 @@
-"""Stage the local Kinex installation for the shared development image."""
+"""Build the shared agent image with the selected Kinex installation."""
 
 import re
 import shutil

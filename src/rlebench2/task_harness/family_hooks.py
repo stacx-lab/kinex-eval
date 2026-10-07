@@ -8,7 +8,7 @@ from roboenv.tasks.catalog import load_catalog, native_identity
 from rlebench2.roboenv import catalog
 
 from .backends import BACKENDS
-from .config import Benchmark
+from .benchmark_config import Benchmark
 
 
 def configuration(directory, backend, path=None):

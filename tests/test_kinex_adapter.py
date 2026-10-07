@@ -15,8 +15,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from rlebench2.agents.kinex import KinexAgent
-from rlebench2.agents.kinex_instructions import adapt_instruction
+from rlebench2.agent_adapters.kinex.adapter import KinexAgent
+from rlebench2.agent_adapters.kinex.instructions import adapt_instruction
 from rlebench2.usage import load_usage, require_complete_usage
 
 
@@ -258,7 +258,7 @@ def responses_session(tmp_path, request):
             )
         )
         launcher = (
-            Path(__file__).resolve().parents[1] / "src/rlebench2/agents/kinex_run.mjs"
+            Path(__file__).resolve().parents[1] / "src/rlebench2/agent_adapters/kinex/run.mjs"
         )
         result = subprocess.run(
             [node, str(launcher), str(kinex.resolve()), str(config), str(prompt)],
@@ -443,7 +443,7 @@ def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp
 
         async def exec(self, command, *, cwd=None, env=None, timeout_sec=30):
             calls.append((command, env))
-            if command == "/opt/agent-python/bin/python -m rlebench2.agents.kinex_workspace":
+            if command == "/opt/agent-python/bin/python -m rlebench2.agent_adapters.kinex.workspace":
                 # Workspace projection has separate tests; this exercises the native application.
                 return SimpleNamespace(return_code=0)
             variables = {**os.environ, **(env or {})}

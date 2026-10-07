@@ -39,7 +39,7 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
     resolved = resolve(agent, model, endpoint)
     if reasoning_effort is not None:
         options["reasoning_effort"] = reasoning_effort
-        if resolved.agent == "rlebench2.agents.kinex:KinexAgent":
+        if resolved.agent == "rlebench2.agent_adapters.kinex.adapter:KinexAgent":
             options.pop("effort", None)
     if service_tier is not None:
         if (service_tier not in {"default", "priority"}
@@ -52,7 +52,7 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
             options["config"] = {**native, "service_tier": service_tier,
                                  "features": {**native.get("features", {}),
                                               "fast_mode": service_tier == "priority"}}
-        elif resolved.agent == "rlebench2.agents.kinex:KinexAgent":
+        elif resolved.agent == "rlebench2.agent_adapters.kinex.adapter:KinexAgent":
             options["service_tier"] = service_tier
         else:
             raise ValueError("--service-tier is supported only by Codex and Kinex")

@@ -1,6 +1,6 @@
 """Kinex prompt projection without importing the host-side Harbor adapter."""
 
-from .instructions import DEVICE_ACCESS, SAVED_RESOURCES
+from ..instructions import DEVICE_ACCESS, SAVED_RESOURCES
 
 WORKSPACE_GUIDANCE = """Work in `/workspace`. Use the registered devices in `.kinex/devices/`
 and the robot specification in `.kinex/workspace.yaml`.

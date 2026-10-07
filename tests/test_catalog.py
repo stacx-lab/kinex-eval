@@ -8,7 +8,7 @@ from roboenv.tasks.catalog import DISCOVERERS, load_catalog, native_identity, ta
 from roboenv.tasks.model import Task
 
 from rlebench2.cli import execute, parser
-from rlebench2.families import load
+from rlebench2.family_loader import load
 from rlebench2.roboenv import catalog
 
 ROOT = Path(__file__).resolve().parents[1]

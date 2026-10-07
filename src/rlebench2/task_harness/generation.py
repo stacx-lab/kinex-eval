@@ -9,7 +9,7 @@ from string import Template
 
 import yaml
 
-from rlebench2.agents.instructions import SAVED_RESOURCES, environment_description
+from rlebench2.agent_adapters.instructions import SAVED_RESOURCES, environment_description
 from rlebench2.io import copy_public, write_json
 from rlebench2.roboenv import catalog, deployment
 
@@ -78,7 +78,7 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 step = directory / "steps" / episode
                 (step / "workdir").mkdir(parents=True)
                 (step / "tests").mkdir()
-                instruction = Template(resources.joinpath("instruction.md").read_text()).substitute(
+                instruction = Template(resources.joinpath("episode-instruction.md").read_text()).substitute(
                     task_id=task["id"], goal=task["instruction"],
                     instruction_guidance=(
                         "The goal above is the modified benchmark instruction. Use `roboenv describe` "
@@ -124,7 +124,7 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 "recording": benchmark.environment.get("recording", False),
             })
             (directory / "tests/verify.py").write_text(
-                "from rlebench2.native_tasks.verify import main\nraise SystemExit(main())\n"
+                "from rlebench2.task_harness.verifier import main\nraise SystemExit(main())\n"
             )
             protocol = {
                 "episodes": benchmark.protocol.episodes, "seeds": list(benchmark.protocol.seeds),
@@ -176,7 +176,7 @@ build_timeout_sec = 1800
                        "PYTHONDONTWRITEBYTECODE": "1"}
             if backend.evidence == "mujoco":
                 sim_env["MUJOCO_GL"] = "egl"
-            command = ["/opt/bootstrap/bin/python", "-m", "rlebench2.native_tasks.coordinator",
+            command = ["/opt/bootstrap/bin/python", "-m", "rlebench2.task_harness.coordinator",
                        "/opt/benchmark/coordinator.json"]
             volumes = ["./sim:/opt/benchmark:ro", "state:/run/rlebench"]
             compose = {"services": {

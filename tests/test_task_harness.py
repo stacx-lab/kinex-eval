@@ -12,10 +12,10 @@ import yaml
 from roboenv.tasks.catalog import load_catalog
 from roboenv.tasks.resolve import resolve_task
 
-from rlebench2.families import load
+from rlebench2.family_loader import load
 from rlebench2.io import read_json, write_json
-from rlebench2.native_tasks.evidence import state_hash
-from rlebench2.native_tasks.verify import validate_episode
+from rlebench2.task_harness.evidence import state_hash
+from rlebench2.task_harness.verifier import validate_episode
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,7 +41,7 @@ def test_native_families_generate_all_steps_and_private_selectors(
         config = family.configuration(path)
     assert config.backend == backend and config.protocol.episodes == 1
     write_json(tmp_path / "deployment.json", {
-        "schema": "roboenv/deployment/1", "benchmark_runtime": "rlebench/native-tasks/2", "backend": backend,
+        "schema": "roboenv/deployment/1", "benchmark_runtime": "rlebench/task-harness/3", "backend": backend,
         "image": "sha256:" + "a" * 64, "legacy_tree_required": False,
     })
     output = tmp_path / "generated"
@@ -101,15 +101,17 @@ def test_native_families_generate_all_steps_and_private_selectors(
         assert len(set(prompts)) == 1
         compose = yaml.safe_load((directory / "environment/docker-compose.yaml").read_text())
         assert compose["services"]["main"]["volumes"] == ["state:/run/rlebench"]
-        assert "native_tasks.coordinator" in " ".join(compose["services"]["sim"]["command"])
+        assert "task_harness.coordinator" in " ".join(compose["services"]["sim"]["command"])
 
 
 @pytest.mark.parametrize("name", ["task01", "task02", "task03", "task04", "task05"])
-def test_pre_migration_images_are_rejected_before_generation(tmp_path, name):
+@pytest.mark.parametrize("runtime_schema", [None, "rlebench/native-tasks/2"])
+def test_incompatible_images_are_rejected_before_generation(tmp_path, name, runtime_schema):
     family = load(ROOT, name)
     config = family.configuration()
     deployment = tmp_path / "deployment.json"
     write_json(deployment, {"schema": "roboenv/deployment/1", "backend": config.backend,
+                           "benchmark_runtime": runtime_schema,
                            "image": "sha256:" + "a" * 64, "legacy_tree_required": False})
     output = tmp_path / "generated"
     with pytest.raises(ValueError, match="rerun rlebench prepare"):
@@ -238,7 +240,7 @@ def test_invalid_native_selectors_fail_before_effects(tmp_path, change):
 def test_coordinator_retains_native_initialization_without_recording_dependency(tmp_path, monkeypatch, failure, mode):
     from types import SimpleNamespace
 
-    from rlebench2.native_tasks import coordinator
+    from rlebench2.task_harness import coordinator
 
     _, spec, observation, _ = evidence("task04", tmp_path)
     native = tmp_path / "run"
@@ -302,7 +304,7 @@ def test_coordinator_retains_native_initialization_without_recording_dependency(
 
 @pytest.mark.parametrize("backend", ["robodojo"])
 def test_native_image_preparation_requires_existing_license_acceptance(tmp_path, monkeypatch, backend):
-    from rlebench2.native_tasks.images import prepare_simulator
+    from rlebench2.task_harness.images import prepare_simulator
 
     monkeypatch.delenv("OMNI_KIT_ACCEPT_EULA", raising=False)
     monkeypatch.delenv("ROBOENV_BEHAVIOR_ACCEPT_LICENSE", raising=False)
@@ -318,7 +320,7 @@ def test_native_image_preparation_requires_existing_license_acceptance(tmp_path,
 @pytest.mark.parametrize("mode", ["recording", "disabled", "missing", "incomplete"])
 def test_native_verifier_keeps_spectator_status_separate_from_native_evidence(
         tmp_path, monkeypatch, name, valid, usage_complete, mode):
-    from rlebench2.native_tasks import verify
+    from rlebench2.task_harness import verifier
 
     record, spec, observation, journal = evidence(name, tmp_path)
     observation.update(commands=[], state={"fixture": 0}, implementation={"fixture": True},
@@ -350,17 +352,17 @@ def test_native_verifier_keeps_spectator_status_separate_from_native_evidence(
         values = {"response_ids_complete": True, "audit_complete": usage_complete,
                   "input_tokens": 10, "output_tokens": 2,
                   "cached_input_tokens": 0, "reasoning_output_tokens": 0}
-        monkeypatch.setattr(verify, "load_usage", lambda _: values)
+        monkeypatch.setattr(verifier, "load_usage", lambda _: values)
     monkeypatch.setattr("sys.argv", argv)
-    monkeypatch.setattr(verify, "stop_agent_processes", lambda: None)
-    monkeypatch.setattr(verify, "snapshot", lambda *args: None)
+    monkeypatch.setattr(verifier, "stop_agent_processes", lambda: None)
+    monkeypatch.setattr(verifier, "snapshot", lambda *args: None)
     operations = []
     def command(root, operation, episode):
         operations.append(operation)
         return record
-    monkeypatch.setattr(verify, "owner_command", command)
+    monkeypatch.setattr(verifier, "owner_command", command)
     passed = valid and usage_complete is not False
-    assert verify.main() == (0 if passed else 1)
+    assert verifier.main() == (0 if passed else 1)
     assert ("advance" in operations) is passed
     assert read_json(output / "episode.json")["valid"] is valid
     if usage_complete is False:
@@ -393,7 +395,7 @@ def test_artifact_failure_preserves_saved_native_verdict(tmp_path, monkeypatch, 
     import time
 
     from rlebench2 import recording
-    from rlebench2.native_tasks import verify
+    from rlebench2.task_harness import verifier
 
     record, spec, observation, journal = evidence("task04", tmp_path)
     record["terminal"]["status"].update(success=True, reason="success")
@@ -408,9 +410,9 @@ def test_artifact_failure_preserves_saved_native_verdict(tmp_path, monkeypatch, 
     write_json(config, {"episodes": 1, "episode_specs": [spec], "recording": True})
     monkeypatch.setattr(sys, "argv", ["verify", "1", "--root", str(root), "--out", str(output),
                                       "--config", str(config)])
-    monkeypatch.setattr(verify, "stop_agent_processes", lambda: None)
-    monkeypatch.setattr(verify, "snapshot", lambda *args: None)
-    monkeypatch.setattr(verify, "owner_command", lambda *args: record)
+    monkeypatch.setattr(verifier, "stop_agent_processes", lambda: None)
+    monkeypatch.setattr(verifier, "snapshot", lambda *args: None)
+    monkeypatch.setattr(verifier, "owner_command", lambda *args: record)
     monkeypatch.setattr(recording, "recording_status", lambda _: {"complete": True})
     def add(*args, **kwargs):
         if failure == "timeout":
@@ -421,9 +423,9 @@ def test_artifact_failure_preserves_saved_native_verdict(tmp_path, monkeypatch, 
         assert read_json(output / "episode.json")["success"] is True
         assert read_json(output / "reward.json") == {"reward": 1.0, "valid": 1.0}
         return recording.export_evidence(evidence, destination, timeout=0.05, **kwargs)
-    monkeypatch.setattr(verify, "export_evidence", export)
+    monkeypatch.setattr(verifier, "export_evidence", export)
     handler = signal.getsignal(signal.SIGALRM)
-    assert verify.main() == 0
+    assert verifier.main() == 0
     assert read_json(output / "episode.json")["valid"] is True
     assert read_json(output / "reward.json") == {"reward": 1.0, "valid": 1.0}
     artifacts = read_json(output / "artifacts.json")
@@ -460,7 +462,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
 
     deployment = tmp_path / "deployment.json"
-    write_json(deployment, {"schema": "roboenv/deployment/1", "benchmark_runtime": "rlebench/native-tasks/2", "backend": "robocasa",
+    write_json(deployment, {"schema": "roboenv/deployment/1", "benchmark_runtime": "rlebench/task-harness/3", "backend": "robocasa",
                            "image": "sha256:" + "a" * 64, "legacy_tree_required": False,
                            "mounts": [], "environment": {}})
     import shutil
@@ -553,7 +555,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     assert not (task / "environment/device-support").exists()
     assert not (task / "environment/wheels").exists()
     assert not (task / "environment/sim/harness").exists()
-    assert "rlebench2.native_tasks.verify" in (task / "tests/verify.py").read_text()
+    assert "rlebench2.task_harness.verifier" in (task / "tests/verify.py").read_text()
     for index, seed in enumerate(benchmark.protocol.seeds, 1):
         config = yaml.safe_load((task / f"environment/sim/episode_{index:02d}.yaml").read_text())
         assert config["seed"] == seed
@@ -588,7 +590,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
 
 
 def test_verifier_rejects_forged_budget_and_incomplete_journal(tmp_path):
-    verifier = import_module("rlebench2.native_tasks.verify")
+    verifier = import_module("rlebench2.task_harness.verifier")
     record = {"valid": True, "seed": 0, "session": "s", "terminal": {
         "seed": 0, "status": {"schema": "roboenv/simulation-status/1", "session": "s",
             "generation": 0, "terminal": True, "success": True, "reason": "success",
@@ -641,7 +643,7 @@ def libero_owner_record(tmp_path):
 
 
 def test_verifier_unlimited_steps_and_native_identity(libero, tmp_path):
-    verify = import_module("rlebench2.native_tasks.verify").validate_episode
+    verify = import_module("rlebench2.task_harness.verifier").validate_episode
     record, init, journal = libero_owner_record(tmp_path)
     spec = {"seed": 2, "max_steps": None, "task": {"id": "libero/10-3", "backend_kwargs": {
         "suite_name": init["suite"], "task_id": init["task_id"], "init_state_index": init["init_state_index"]}}}
@@ -669,7 +671,7 @@ def test_verifier_unlimited_steps_and_native_identity(libero, tmp_path):
 def test_owner_finish_uses_initialization_captured_before_stop(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    module = import_module("rlebench2.native_tasks.coordinator")
+    module = import_module("rlebench2.task_harness.coordinator")
     evidence = tmp_path / "native/evidence"
     write_json(evidence / "terminal.json", {"status": {"terminal": True}})
     (evidence / "recording").mkdir()

@@ -13,10 +13,10 @@ from . import RUNTIME_SCHEMA
 from .robocasa_assets import prepare as prepare_assets
 
 SIMULATOR_INPUTS = (
-    "src/rlebench2/native_tasks/images.py",
-    "src/rlebench2/native_tasks/robocasa_assets.py",
-    "src/rlebench2/native_tasks/templates/simulator",
-    "src/rlebench2/native_tasks/templates/robocasa",
+    "src/rlebench2/task_harness/images.py",
+    "src/rlebench2/task_harness/robocasa_assets.py",
+    "src/rlebench2/task_harness/templates/simulator",
+    "src/rlebench2/task_harness/templates/robocasa",
 )
 
 
@@ -87,7 +87,7 @@ def prepare_task_image(directory, *, deployment, sdk_wheel, bench_wheel, runtime
     for wheel in (sdk_wheel, bench_wheel, runtime_wheel):
         if wheel is not None:
             shutil.copy2(wheel, wheels / Path(wheel).name)
-    shutil.copy2(Path(__file__).parent / "templates/task.Dockerfile", directory / "Dockerfile")
+    shutil.copy2(Path(__file__).parent / "templates/task-owner.Dockerfile", directory / "Dockerfile")
     options = [item for key, value in (labels or {}).items() for item in ("--label", f"{key}={value}")]
     if tag:
         options += ["--tag", tag]

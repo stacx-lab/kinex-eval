@@ -4,9 +4,28 @@ Harbor schedules agents, enforces deadlines, and collects logs. RoboEnv owns
 simulation and native verdicts. `rlebench2` connects them without importing
 RoboEnv's Harbor or Kinex integrations.
 
+## Source layout
+
+| Module | Responsibility |
+|---|---|
+| `agent_adapters/kinex/adapter.py`, `agent_adapters/grok.py` | Connect external coding agents to Harbor |
+| `agent_adapters/kinex/` | Kinex authentication, prompt/workspace projection, launcher, and session export |
+| `agent_adapters/image.py`, `agent_adapters/Dockerfile` | Build the shared agent image |
+| `agent_adapters/instructions.py`, `workspace.py` | Public device guidance and common agent workspace setup |
+| `family_loader.py` | Discover and import authored `tasks/taskNN/build.py` hooks |
+| `task_harness/benchmark_config.py`, `task_harness/family_hooks.py` | Validate benchmark protocols and prepare task catalogs |
+| `task_harness/generation.py` | Render Harbor task packages and their episode instructions |
+| `task_harness/images.py`, `task_harness/templates/` | Simulator/task-owner image recipes and generation templates |
+| `task_harness/coordinator.py`, `task_harness/verifier.py` | Own episode lifecycle and validate native evidence |
+| `prepare.py`, `runner.py`, `report.py` | Prepare artifacts, launch Harbor jobs, and summarize results |
+
+The Python package remains `rlebench2`, the CLI remains `rlebench`, and authored
+task IDs remain stable. The source package layout does not rename historical
+jobs or evidence files.
+
 ## Images and tasks
 
-All task families use `src/rlebench2/native_tasks/`: configuration and catalog
+All task families use `src/rlebench2/task_harness/`: configuration and catalog
 validation, Harbor generation, image preparation, episode coordination and
 verification each have one implementation. `backends.py` declares the small
 metadata, initialization selector and native evidence differences. Family folders retain their manifest,
@@ -21,6 +40,12 @@ modules rather than copying family-specific harnesses.
 Task-image deployment receipts declare the shared runtime schema. Generating
 against an older receipt fails with an instruction to rerun `rlebench prepare`;
 frozen historical tasks and images retain their original runtime.
+
+The current marker is `rlebench/task-harness/3`. The module-path migration requires
+fresh task-owner and agent images: run `rlebench prepare taskNN` before generating
+or running new tasks. `generate` rejects receipts for `rlebench/native-tasks/2`;
+regenerating task files alone cannot update the modules installed in old images.
+Historical task packages continue to use their matching frozen source and images.
 
 `prepare-sim` builds the simulator and exports its public catalog. `prepare`
 reuses that base, builds the task owner layer and shared agent image, then

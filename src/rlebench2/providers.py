@@ -136,16 +136,16 @@ def resolve(agent, model=None, endpoint=None, *, environ=None):
         result.unsets = ["AGY_ADC_AUTH", "AGY_AUTH_JSON_PATH", "AGY_FORCE_AUTH_JSON", "GOOGLE_API_KEY",
                          "GOOGLE_GENAI_USE_VERTEXAI", "GOOGLE_APPLICATION_CREDENTIALS"]
     elif agent == "grok-build":
-        result.agent = "rlebench2.agents.grok:GrokAgent"
+        result.agent = "rlebench2.agent_adapters.grok:GrokAgent"
         if endpoint == "xai/grok-build":
             credential("GROK_AUTH_JSON_PATH" if env.get("GROK_AUTH_JSON_PATH") else "GROK_FORCE_AUTH_JSON",
                        "GROK_AUTH_JSON_PATH", "GROK_FORCE_AUTH_JSON")
-            result.agent = "rlebench2.agents.grok:SubscriptionGrokAgent"
+            result.agent = "rlebench2.agent_adapters.grok:SubscriptionGrokAgent"
             result.unsets = ["XAI_API_KEY"]
         else:
             credential("XAI_API_KEY", "XAI_API_KEY")
     else:  # Kinex's native providers; endpoint selection also chooses the transport.
-        result.agent = "rlebench2.agents.kinex:KinexAgent"
+        result.agent = "rlebench2.agent_adapters.kinex.adapter:KinexAgent"
         provider = {"openai/api": "openai", "openai/codex": "openai-codex", "anthropic/api": "anthropic",
                     "kimi/api": "moonshotai", "kimi/api-cn": "moonshotai-cn"}[endpoint]
         result.model = provider + "/" + model.split("/", 1)[-1]

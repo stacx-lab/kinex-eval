@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from rlebench2.agents.kinex import KinexAgent
-from rlebench2.agents.kinex_auth import subscription_auth
+from rlebench2.agent_adapters.kinex.adapter import KinexAgent
+from rlebench2.agent_adapters.kinex.auth import subscription_auth
 from rlebench2.io import write_json
 from rlebench2.providers import resolve
 
@@ -21,7 +21,7 @@ REFRESHED = {**ORIGINAL, "access": "new-private-access", "refresh": "new-private
 def test_subscription_endpoint_uses_native_login_without_api_key():
     result = resolve("kinex", "openai/gpt-6-astra", "openai/codex", environ={
         "KINEX_DATA_DIR": "/host/kinex", "OPENAI_API_KEY": "ignored"})
-    assert result.agent == "rlebench2.agents.kinex:KinexAgent"
+    assert result.agent == "rlebench2.agent_adapters.kinex.adapter:KinexAgent"
     assert result.model == "openai-codex/gpt-6-astra"
     assert result.kwargs == {"subscription": True}
     assert result.env == {"KINEX_DATA_DIR": "/host/kinex"}
@@ -86,7 +86,7 @@ def test_subscription_refresh_survives_episode_and_failure(tmp_path, monkeypatch
     runs = [kwargs["env"]["KINEX_DATA_DIR"] for cmd, kwargs in calls if cmd.startswith("node ")]
     assert len(set(runs)) == 2
     assert [kwargs["env"]["KINEX_DATA_DIR"] for cmd, kwargs in calls
-            if "-m rlebench2.agents.kinex_trace " in cmd] == runs
+            if "-m rlebench2.agent_adapters.kinex.trace " in cmd] == runs
     assert sum(cmd.startswith("rm -rf ") for cmd, _ in calls) == 2
     logs = "".join(p.read_text() for p in (tmp_path / "logs").rglob("*") if p.is_file())
     assert "private" not in logs and "private" not in repr(calls)

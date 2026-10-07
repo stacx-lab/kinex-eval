@@ -21,8 +21,9 @@ rlebench = "rlebench2.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"rlebench2.agents" = ["Dockerfile", "*.mjs"]
-"rlebench2.native_tasks" = ["templates/*", "templates/simulator/*", "templates/robocasa/*"]
+"rlebench2.agent_adapters" = ["Dockerfile"]
+"rlebench2.agent_adapters.kinex" = ["*.mjs"]
+"rlebench2.task_harness" = ["templates/*", "templates/simulator/*", "templates/robocasa/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

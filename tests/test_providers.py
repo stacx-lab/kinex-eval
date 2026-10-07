@@ -33,12 +33,12 @@ def test_claude_compatible_endpoints(endpoint):
     ("codex-cli", "openai/api", "OPENAI_API_KEY", "codex"),
     ("codex", "openai/codex", "CODEX_FORCE_AUTH_JSON", "codex"),
     ("agy", "gemini/api", "GEMINI_API_KEY", "antigravity-cli"),
-    ("grok", "xai/api", "XAI_API_KEY", "rlebench2.agents.grok:GrokAgent"),
-    ("grok", "xai/grok-build", "GROK_FORCE_AUTH_JSON", "rlebench2.agents.grok:SubscriptionGrokAgent"),
-    ("kinex", "openai/api", "OPENAI_API_KEY", "rlebench2.agents.kinex:KinexAgent"),
-    ("kinex", "anthropic/api", "ANTHROPIC_API_KEY", "rlebench2.agents.kinex:KinexAgent"),
-    ("kinex", "kimi/api", "MOONSHOT_API_KEY", "rlebench2.agents.kinex:KinexAgent"),
-    ("kinex", "kimi/api-cn", "MOONSHOT_API_KEY", "rlebench2.agents.kinex:KinexAgent"),
+    ("grok", "xai/api", "XAI_API_KEY", "rlebench2.agent_adapters.grok:GrokAgent"),
+    ("grok", "xai/grok-build", "GROK_FORCE_AUTH_JSON", "rlebench2.agent_adapters.grok:SubscriptionGrokAgent"),
+    ("kinex", "openai/api", "OPENAI_API_KEY", "rlebench2.agent_adapters.kinex.adapter:KinexAgent"),
+    ("kinex", "anthropic/api", "ANTHROPIC_API_KEY", "rlebench2.agent_adapters.kinex.adapter:KinexAgent"),
+    ("kinex", "kimi/api", "MOONSHOT_API_KEY", "rlebench2.agent_adapters.kinex.adapter:KinexAgent"),
+    ("kinex", "kimi/api-cn", "MOONSHOT_API_KEY", "rlebench2.agent_adapters.kinex.adapter:KinexAgent"),
 ])
 def test_builtin_endpoint_matrix(agent, endpoint, credential, expected):
     result = resolve(agent, "vendor/model", endpoint, environ={credential: "1"})
@@ -250,7 +250,7 @@ def test_acp_registry_agent_passes_through_as_a_harbor_name(tasks, tmp_path):
 
 
 def test_grok_starts_fresh_sessions_and_subscription_requires_file(tmp_path):
-    from rlebench2.agents.grok import GrokAgent, SubscriptionGrokAgent
+    from rlebench2.agent_adapters.grok import GrokAgent, SubscriptionGrokAgent
 
     agent = GrokAgent(tmp_path / "logs", model_name="xai/test")
     first = agent._build_run_script("'first'")

@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY wheels/ /opt/wheels/
 RUN python3 -m venv --system-site-packages /opt/agent-python \
     && /opt/agent-python/bin/pip install --no-deps /opt/wheels/*.whl \
-    && chmod -R go-rwx /opt/agent-python/lib/python*/site-packages/rlebench2/native_tasks \
+    && chmod -R go-rwx /opt/agent-python/lib/python*/site-packages/rlebench2/task_harness \
     && rm -rf /opt/wheels \
     && userdel -r ubuntu \
     && useradd --create-home --uid 1000 agent \

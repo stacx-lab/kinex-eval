@@ -250,7 +250,7 @@ def test_benchmark_changes_do_not_rebuild_the_native_simulator(pipeline):
 
 @pytest.mark.parametrize("version", ["26.4.0", "v26.4.0", "lts/*", "26", "26.4.0;echo bad"])
 def test_node_build_requires_an_exact_version(tmp_path, version):
-    from rlebench2.agents.install import node_version
+    from rlebench2.agent_adapters.image import node_version
 
     (tmp_path / ".nvmrc").write_text(version + "\n")
     if version in {"26.4.0", "v26.4.0"}:
@@ -349,7 +349,7 @@ def test_populated_companion_symlinks_skip_staging_and_track_local_edits(pipelin
 def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch, family):
     from importlib import import_module
 
-    simulator = import_module("rlebench2.native_tasks.images")
+    simulator = import_module("rlebench2.task_harness.images")
     project = tmp_path / "RoboEnv"
     project.mkdir()
     (project / "upstreams.lock.json").write_text("{}")
@@ -417,7 +417,7 @@ def test_image_metadata_exports_only_public_robocasa_catalog(
     import runpy
     import shutil
 
-    script = Path(__file__).resolve().parents[1] / "src/rlebench2/native_tasks/templates/simulator/export.py"
+    script = Path(__file__).resolve().parents[1] / "src/rlebench2/task_harness/templates/simulator/export.py"
     export_metadata = runpy.run_path(str(script))["export_metadata"]
     project = tmp_path / "source"
     shutil.copytree(roboenv_project / "catalog/robots/robocasa",
@@ -466,7 +466,7 @@ def test_kinex_edits_rebuild_only_shared_agent_image(pipeline, relative):
 
 
 def test_kinex_image_staging_follows_companion_link_without_copying_user_state(tmp_path):
-    from rlebench2.agents.install import stage_kinex
+    from rlebench2.agent_adapters.image import stage_kinex
 
     source = tmp_path / "checkout"
     source.mkdir()
@@ -570,7 +570,7 @@ def test_missing_simulator_image_requires_explicit_rebuild(pipeline, monkeypatch
 
 def test_shared_owner_changes_rebuild_both_consuming_images_but_not_simulator(pipeline):
     run_pipeline(pipeline)
-    coordinator = pipeline.root / "src/rlebench2/native_tasks/coordinator.py"
+    coordinator = pipeline.root / "src/rlebench2/task_harness/coordinator.py"
     coordinator.parent.mkdir(parents=True)
     coordinator.write_text("# updated coordinator")
     pipeline.calls.clear()
@@ -594,7 +594,7 @@ def test_simulator_cleanup_preserves_task_outputs(pipeline, monkeypatch):
 def test_task_image_uses_named_base_and_installs_only_small_task_inputs(tmp_path, family, monkeypatch):
     from importlib import import_module
 
-    image = import_module("rlebench2.native_tasks.images")
+    image = import_module("rlebench2.task_harness.images")
     deployment = tmp_path / "base.json"
     write_json(deployment, {"image": "sha256:base", "mounts": [], "backend": "robocasa"})
     sdk, bench = tmp_path / "sdk.whl", tmp_path / "bench.whl"
@@ -612,7 +612,7 @@ def test_task_image_uses_named_base_and_installs_only_small_task_inputs(tmp_path
     value = image.prepare_task_image(output, deployment=deployment, sdk_wheel=sdk, bench_wheel=bench)
     assert "SIM_IMAGE=simulator:fixed" in calls[0]
     assert read_json(value["deployment"])["image"] == "sha256:task"
-    assert read_json(value["deployment"])["benchmark_runtime"] == "rlebench/native-tasks/2"
+    assert read_json(value["deployment"])["benchmark_runtime"] == "rlebench/task-harness/3"
     assert "benchmark-wheels" in (output / "Dockerfile").read_text()
     assert not (output / "harness").exists()
     assert not (output / "harness/verify.py").exists()
@@ -669,7 +669,7 @@ def test_shared_simulator_recipe_changes_invalidate_cached_image(pipeline):
 def test_image_export_requires_verified_assets(tmp_path, monkeypatch, verified):
     import runpy
 
-    export = runpy.run_path(str(Path(__file__).resolve().parents[1] / "src/rlebench2/native_tasks/templates/simulator/export.py"))[
+    export = runpy.run_path(str(Path(__file__).resolve().parents[1] / "src/rlebench2/task_harness/templates/simulator/export.py"))[
         "export_metadata"]
     project = tmp_path / "project"
     (project / "catalog/robots/libero/fixture").mkdir(parents=True)

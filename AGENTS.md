@@ -9,11 +9,13 @@ and the native host adapters. Target its current build, CLI and Pi session/auth
 contracts. `kinex-legacy` is historical and is not a supported runtime fallback.
 
 Keep each task's manifest, curated catalog, build entry point and README under
-`tasks/taskNN/`. All four families use `src/rlebench2/native_tasks/` for shared
+`tasks/taskNN/`. All five families use `src/rlebench2/task_harness/` for shared
 configuration, generation, images, coordinator and verifier; declare necessary
 backend differences explicitly, without duplicating harnesses. Native control
-and success remain in RoboEnv. Shared CLI, I/O, workspace and agent adapters belong in
-`src/rlebench2/`. Generated Harbor tasks,
+and success remain in RoboEnv. Harbor agent adapters and their image support live
+in `src/rlebench2/agent_adapters/`; Kinex-specific modules belong in its `kinex/`
+subpackage. `family_loader.py` loads the family build hooks; shared CLI, I/O and
+workspace setup live directly under `src/rlebench2/`. Generated Harbor tasks,
 deployments, credentials, and experiment output are local artifacts.
 
 Commit only the benchmark runtime, task definitions, concise usage documentation,

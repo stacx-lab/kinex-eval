@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from rlebench2.activity import trace_activity
-from rlebench2.agents.kinex import usage
+from rlebench2.agent_adapters.kinex.adapter import usage
 from rlebench2.io import write_json
 from rlebench2.report import summarize
 from rlebench2.usage import (
@@ -71,7 +71,7 @@ def test_raw_sse_audit_preserves_bytes_zero_usage_and_http_attempts(tmp_path):
     node = shutil.which("node")
     if not node:
         pytest.skip("requires Node")
-    module = Path(__file__).resolve().parents[1] / "src/rlebench2/agents/kinex_run.mjs"
+    module = Path(__file__).resolve().parents[1] / "src/rlebench2/agent_adapters/kinex/run.mjs"
     script = r'''
 import assert from 'node:assert/strict';
 import { auditFetch } from MODULE;
@@ -251,7 +251,7 @@ def test_report_keeps_valid_native_failure_separate_from_quota_interruption(tmp_
 
 
 def test_pi_trace_preserves_usage_tools_and_compaction_without_double_counting():
-    from rlebench2.agents.kinex_trace import trace
+    from rlebench2.agent_adapters.kinex.trace import trace
 
     native_usage_record = {"input": 10, "output": 7, "cacheRead": 20, "cacheWrite": 5, "reasoning": 3}
     metadata = {"pythonCalls": [
@@ -287,7 +287,7 @@ def test_pi_trace_preserves_usage_tools_and_compaction_without_double_counting()
 
 
 def test_pi_normalized_zero_breakdowns_preserve_unknown_coverage():
-    from rlebench2.agents.kinex_trace import trace
+    from rlebench2.agent_adapters.kinex.trace import trace
 
     rows = [{"type": "session", "id": "fresh"},
             {"type": "message", "id": "a", "message": {"role": "assistant", "content": [],
@@ -318,7 +318,7 @@ def test_explicit_unknown_coverage_is_not_replaced_by_historical_inference():
 
 
 def test_pi_collection_keeps_native_evidence_and_normalized_audit_distinct(tmp_path):
-    from rlebench2.agents.kinex_trace import collect
+    from rlebench2.agent_adapters.kinex.trace import collect
 
     data, output = tmp_path / "data", tmp_path / "logs"
     session = data / "agent/sessions/fresh/session.jsonl"

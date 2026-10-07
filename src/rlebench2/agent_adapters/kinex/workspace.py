@@ -10,7 +10,7 @@ from roboenv.devices.export import export_devices
 from rlebench2.io import read_json
 from rlebench2.workspace import current_export
 
-from .kinex_instructions import adapt_instruction
+from .instructions import adapt_instruction
 
 
 def move_resources(source, target):

@@ -115,12 +115,16 @@ Kinex sources are unchanged. Prepared inputs include `@kinex/core`,
 
 ## Development
 
-- `src/rlebench2/`: shared CLI, adapters, image/workspace setup, and reporting.
-- `src/rlebench2/native_tasks/`: common runtime and generation for all four simulator families.
+- `src/rlebench2/`: CLI, preparation, job execution, workspace setup, and reporting.
+- `src/rlebench2/agent_adapters/`: Harbor adapters, shared agent image, and public instruction guidance.
+- `src/rlebench2/agent_adapters/kinex/`: Kinex adapter, authentication, workspace projection, launcher, and session evidence.
+- `src/rlebench2/task_harness/`: benchmark configuration, Harbor task generation, image recipes, coordinator, and verifier shared by all five families.
+- `src/rlebench2/family_loader.py`: discover and load the build hooks in `tasks/taskNN/`.
 - `tasks/task01/`: ten native RoboCasa tasks, protocol, and shared-runtime build hooks.
 - `tasks/task02/`: all ten LIBERO Long tasks and official initial-state protocol.
 - `tasks/task03/`: ten native RoboTwin tasks with the Aloha-AgileX rig.
 - `tasks/task04/`: all 54 native RoboDojo tasks with ARX X5 saved layouts.
+- `tasks/task05/`: ten BEHAVIOR activities and their scene/instance protocol.
 - `third_party/`: companion sources and persistent assets.
 - `generated/taskNN/`: generated Harbor packages, ignored by Git.
 - `.local/`: preparation outputs; `jobs/`: execution evidence.

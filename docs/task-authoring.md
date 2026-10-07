@@ -1,7 +1,7 @@
 # Adding a task family
 
 Create `tasks/taskNN/` with `__init__.py`, `manifest.yaml`, and `build.py`.
-Keep its protocol and catalog there. Use `src/rlebench2/native_tasks/` for
+Keep its protocol and catalog there. Use `src/rlebench2/task_harness/` for
 generation, coordinator, verifier, image hooks and templates; declare backend
 differences in the shared runtime instead of copying a family-local harness.
 
@@ -18,7 +18,7 @@ The family module exposes:
 | `generate(...)` | Render and validate numbered Harbor task directories |
 
 All image hooks accept `tag` and `labels` for ownership-aware cleanup.
-`rlebench2.agents.install.prepare_agent` builds the common agent image.
+`rlebench2.agent_adapters.image.prepare_agent` builds the common agent image.
 Simulator preparation is explicit; task preparation must never trigger it.
 RoboEnv owns native source/asset acquisition and verification.
 
@@ -43,14 +43,14 @@ Task 02 demonstrates explicit official fixed-state selection and finite or
 unlimited native horizons. A new backend needs native lifecycle, image and
 recording hooks before it can use the same preparation pipeline.
 
-All four families use `rlebench2.native_tasks` for common generation, image hooks and
+All five families use `rlebench2.task_harness` for common generation, image hooks and
 private episode verification. Their family modules select a backend; authored
 manifests carry episode budgets and instance IDs. Shared owner modules are
 root-only in the agent image. New image hooks outside `tasks/taskNN/` must declare
 `simulator_inputs` so changes invalidate the simulator build cache.
 
 Family directories contain a manifest, authored catalog, small `build.py` hooks
-and concise documentation. `native_tasks/backends.py` declares metadata identity,
+and concise documentation. `task_harness/backends.py` declares metadata identity,
 initialization selectors and native evidence format; native control remains in RoboEnv.
 The shared coordinator and verifier preserve native identity, verdicts and the
 versioned feedback/workspace policy. `environment.recording: true` additionally
