@@ -1,6 +1,7 @@
 id: robotwin/stack-bowls-three-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: stack the three bowls on top of each other
+instruction: nest the three bowls into one compact, vertically aligned stack resting on the table. Release
+  the bowls and leave both grippers open.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

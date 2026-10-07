@@ -10,9 +10,11 @@ protocol:
   initial_state_indices:
   - 0
   instruction_overrides:
+  - libero/libero-10-05
   - libero/libero-10-06
   - libero/libero-10-07
   - libero/libero-10-08
+  - libero/libero-10-09
 environment:
   realtime: false
   max_steps: 6000

@@ -11,7 +11,10 @@ protocol:
   - robotwin/handover-block-aloha-agilex
   - robotwin/place-dual-shoes-aloha-agilex
   - robotwin/scan-object-aloha-agilex
+  - robotwin/stack-bowls-three-aloha-agilex
+  - robotwin/hanging-mug-aloha-agilex
   - robotwin/blocks-ranking-size-aloha-agilex
+  - robotwin/lift-pot-aloha-agilex
 environment:
   realtime: false
   max_steps: 7500
