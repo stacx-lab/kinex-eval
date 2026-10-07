@@ -1,10 +1,9 @@
 id: robodojo/push-t
 robot: robodojo/robodojo-arx-x5
 instruction: >-
-  Slide the T-shaped block along the table until it overlays the gray T-shaped pad, matching
-  both its position and orientation. Keep the block on the table throughout. Finish with the
-  centers less than 7 mm apart and the orientations within 7 degrees, then return both arms to
-  their starting poses.
+  Slide the T-shaped block along the table until it neatly matches the gray T-shaped pad in
+  position and orientation. Keep the block on the table and return both arms to their starting
+  poses when finished.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

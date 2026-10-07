@@ -1,11 +1,8 @@
 id: robodojo/pour-liquid-into-cup
 robot: robodojo/robodojo-arx-x5
-instruction: |-
-  Pour the liquid from the bottle into the cup with minimal spillage.
-
-  Requirements:
-  1. Transfer most of the liquid, leaving only a small residual amount in the bottle, and catch nearly all of the poured liquid inside the cup.
-  2. After pouring, turn the bottle back upright and let the liquid settle. Finish with the bottle upright, not still tilted over the cup.
+instruction: >-
+  Pour the liquid from the bottle into the cup with minimal spillage, leaving only a small
+  amount in the bottle. Finish with the bottle upright and the liquid settled in the cup.
 seed: 0
 budget_mode: practice
 execution_mode: stepped
