@@ -1,7 +1,8 @@
 id: robocasa/scrub-cutting-board
 robot: robocasa/robocasa-panda-omron
-instruction: Pick up the sponge from the counter and clean the cutting board by briefly scrubbing across
-  it while keeping contact. Once finished, release the sponge and move the gripper clear of it.
+instruction: Pick up the sponge from the counter and scrub across a broad area of the cutting board,
+  keeping the sponge grasped and in contact with the board throughout the scrubbing motion. Once
+  finished, release the sponge and retract the gripper well away from it.
 seed: 0
 budget_mode: official
 execution_mode: stepped

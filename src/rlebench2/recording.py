@@ -70,6 +70,56 @@ def recording_status(evidence):
     return result
 
 
+def terminal_evidence_status(directory, output):
+    """Check owner-file bindings and expose the small report beside the archive."""
+    result = {"available": False, "complete": False}
+    try:
+        terminal = read_json(directory / "terminal.json")
+        manifest = terminal.get("evidence")
+        if manifest is None:
+            return result  # Historical episodes did not persist final observations.
+        result.update(available=True, manifest=manifest)
+        if manifest.get("schema") != "roboenv/terminal-evidence/1":
+            raise ValueError("Unknown terminal evidence schema")
+        files = manifest["files"]
+        snapshots = {"native-episode.json", "final-observation.json"} & files.keys()
+        if len(snapshots) != 1 or files.keys() - snapshots - {"native-diagnostics.json"}:
+            raise ValueError("Unexpected terminal evidence files")
+        for name, entry in files.items():
+            if not entry.get("complete"):
+                raise ValueError(f"Owner did not finish saving {name}")
+            path = directory / name
+            if entry.get("path") != name or path.is_symlink() or not path.is_file():
+                raise ValueError(f"Missing owner evidence file: {name}")
+            digest = hashlib.sha256()
+            with path.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            if digest.hexdigest() != entry.get("sha256"):
+                raise ValueError(f"Owner evidence checksum mismatch: {name}")
+        if "native-diagnostics.json" in files:
+            path = directory / "native-diagnostics.json"
+            detail = read_json(path)
+            snapshot = files[next(iter(snapshots))]
+            if (detail.get("schema") != "roboenv/native-diagnostics/1"
+                    or detail.get("task") != terminal["task"]
+                    or detail.get("seed") != terminal["seed"]
+                    or detail.get("session") != terminal["status"]["session"]
+                    or detail.get("verdict") != terminal["verdict"]
+                    or detail.get("budget") != terminal["verdict"]["budget"]
+                    or detail.get("observation") != snapshot):
+                raise ValueError("Diagnostic identity differs from terminal evidence")
+            (output / path.name).write_bytes(path.read_bytes())
+            result.update(diagnostics_path=path.name,
+                          diagnostics_complete=detail.get("complete", False))
+        result["complete"] = manifest.get("complete") is True
+    except TimeoutError:
+        raise
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        result["error"] = f"{type(exc).__name__}: {exc}"
+    return result
+
+
 def export_evidence(evidence, output, *, recording=False, timeout=300):
     """Bound optional artifact work after the verifier has saved its verdict.
 
@@ -95,6 +145,7 @@ def export_evidence(evidence, output, *, recording=False, timeout=300):
     previous = signal.signal(signal.SIGALRM, expired)
     signal.setitimer(signal.ITIMER_REAL, timeout)
     try:
+        result["terminal_evidence"] = terminal_evidence_status(evidence / "evidence", output)
         if recording:
             result["recording"]["complete"] = False
             try:
