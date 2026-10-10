@@ -13,8 +13,8 @@ from rlebench2.roboenv import catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMILIES = {"task01": (10, 6000), "task02": (10, 6000), "task03": (10, 7500),
-            "task04": (54, 7500), "task05": (10, 50000),
-            "task06": (12, 10000), "task07": (1, 420)}
+            "task04": (54, 7500), "task05": (10, 9000),
+            "task06": (12, 15000), "task07": (1, 420)}
 CASA = {"LoadCondimentsInFridge", "FilterMicrowavableItem", "StoreDumplings",
         "DivideBuffetTrays", "MakeCheesecakeFilling", "MultistepSteaming",
         "ScalePortioning", "ScrubCuttingBoard", "PrepareVeggieDip", "PrepareVegetableRoasting"}
@@ -40,10 +40,7 @@ def test_formal_catalog_and_budget(name):
         assert Task.from_dict(yaml.safe_load(path.read_text())) == task
         assert task.execution_mode == "stepped" and task.stop_on_success
         assert task.seed == 0
-        if name == "task06":
-            assert "max_steps" not in task.backend_kwargs
-        else:
-            assert task.backend_kwargs["max_steps"] == maximum
+        assert task.backend_kwargs["max_steps"] == maximum
         assert "stop_on_success" not in task.backend_kwargs
         assert config.episode(task.as_dict(), 0) == task.as_dict()
     assert execute(parser().parse_args(["list", name]))["tasks"] == list(tasks)

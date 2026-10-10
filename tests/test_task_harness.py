@@ -67,10 +67,7 @@ def test_native_families_generate_all_steps_and_private_selectors(
         for index, spec in enumerate(owner["episodes"]):
             resolved = resolve_task(private / f"episode_{index + 1:02d}.yaml", catalog=private / "catalog")
             assert resolved.task.seed == index
-            if backend == "simple":
-                assert "max_steps" not in resolved.task.backend_kwargs
-            else:
-                assert resolved.task.backend_kwargs["max_steps"] == spec["max_steps"]
+            assert resolved.task.backend_kwargs["max_steps"] == spec["max_steps"]
             assert spec["max_steps"] == config.protocol.task_step_limits.get(
                 resolved.task.id, config.environment["max_steps"])
             assert resolved.task.stop_on_success is True
@@ -726,7 +723,7 @@ def current_owner_record(name):
         import numpy as np
         from roboenv_runtime.adapters.simple.backend import SimpleEnv
 
-        # A copied generic max_steps kwarg would fail before native startup.
+        # The benchmark budget must reach the native constructor.
         inspect.signature(SimpleEnv).bind(**task["backend_kwargs"])
         state = np.array([0.0, 1.25, -2.5], dtype=np.float64)
         init = {**task["backend_kwargs"], "seed": 0, "control_protocol": "simple-g1-metric-wbc/4",
@@ -735,7 +732,7 @@ def current_owner_record(name):
                 "loaded_state_sha256": hashlib.sha256(state.tobytes()).hexdigest()}
         env = SimpleNamespace(execution_mode="stepped", initialization=init, frames=[], state=lambda: state,
                               control=SimpleNamespace(events=[], targets={}), implementation={"fixture": "a" * 64},
-                              wbc=SimpleNamespace(state=lambda: {}), steps=0, max_steps=10000,
+                              wbc=SimpleNamespace(state=lambda: {}), steps=0, max_steps=spec["max_steps"],
                               completed=False, reward=0., done=False)
         observation = SimpleEnv.record(env)
     else:
@@ -811,9 +808,8 @@ def test_current_owner_formats_and_native_verdict(name, tmp_path):
                          observation=final)
 
 
-@pytest.mark.parametrize("name", ["task06", "task07"])
-def test_fixed_native_horizons_cannot_be_overridden(name, tmp_path):
-    family = load(ROOT, name)
+def test_roboballet_fixed_native_horizon_cannot_be_overridden(tmp_path):
+    family = load(ROOT, "task07")
     config = family.configuration().as_dict()
     config["environment"]["max_steps"] += 1
     path = tmp_path / "config.yaml"
