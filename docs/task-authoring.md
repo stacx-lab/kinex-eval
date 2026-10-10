@@ -43,7 +43,7 @@ Task 02 demonstrates explicit official fixed-state selection and finite or
 unlimited native horizons. A new backend needs native lifecycle, image and
 recording hooks before it can use the same preparation pipeline.
 
-All five families use `rlebench2.task_harness` for common generation, image hooks and
+All families use `rlebench2.task_harness` for common generation, image hooks and
 private episode verification. Their family modules select a backend; authored
 manifests carry episode budgets and instance IDs. Shared owner modules are
 root-only in the agent image. New image hooks outside `tasks/taskNN/` must declare

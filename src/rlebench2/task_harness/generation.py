@@ -70,7 +70,7 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
             for index, seed in enumerate(benchmark.protocol.seeds, 1):
                 episode = f"episode_{index:02d}"
                 config = benchmark.episode(task, index - 1)
-                maximum = config["backend_kwargs"]["max_steps"]
+                maximum = benchmark.protocol.task_step_limits.get(task["id"], benchmark.environment["max_steps"])
                 yaml_path = private / f"{episode}.yaml"
                 yaml_path.write_text(yaml.safe_dump(config, sort_keys=False))
                 episodes.append({"yaml": f"/opt/benchmark/{episode}.yaml", "seed": seed,

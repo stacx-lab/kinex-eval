@@ -2,7 +2,7 @@
 ARG SIM_BASE=ubuntu:24.04
 FROM ${SIM_BASE}
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3 python3-venv build-essential ca-certificates git ffmpeg \
+    python3 python3-venv build-essential ca-certificates git ffmpeg zstd \
     libgl1 libegl1 libglib2.0-0 libsm6 libxext6 libxrender1 libgomp1 \
     libvulkan1 libx11-6 libxi6 libxrandr2 libxcursor1 libxinerama1 \
     libasound2t64 libnss3 libdbus-1-3 libxt6t64 libglu1-mesa \

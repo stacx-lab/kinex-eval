@@ -33,11 +33,13 @@ def owner_command(root, op, episode):
 def validate_episode(record, *, spec, journal, observation=None, initial_observation=None):
     seed, max_steps = spec["seed"], spec["max_steps"]
     backend = spec["task"]["id"].split("/", 1)[0]
-    native_record = BACKENDS[backend].evidence == "native"
+    native_record = BACKENDS[backend].evidence != "mujoco"
     initialization = None
     if native_record:
-        initialization = validate_initialization(
-            observation if observation is not None else initial_observation, spec)
+        captured = observation if observation is not None else initial_observation
+        if backend in {"simple", "isaaclab"} and initial_observation is not None:
+            captured = initial_observation
+        initialization = validate_initialization(captured, spec)
     elif backend == "libero":
         initialization = validate_libero_initialization(record.get("initialization", {}), spec)
     if record.get("valid") is not True or record.get("seed") != seed:
@@ -66,10 +68,12 @@ def validate_episode(record, *, spec, journal, observation=None, initial_observa
     if native_record and (terminal.get("task") != spec["task"]["id"]
             or record.get("initialization") != initialization):
         raise ValueError("Success and native verdict disagree")
-    if native_record and observation is not None and (
-            observation.get("native_success") != success or observation.get("budget") != budget
-            or observation.get("submitted") is not True):
-        raise ValueError("Success and native verdict disagree")
+    if native_record and observation is not None:
+        observed_success = (observation.get("state", {}).get("state", {}).get("completed")
+                            if backend == "isaaclab" else observation.get("native_success"))
+        if (observed_success != success or observation.get("budget") != budget
+                or observation.get("submitted") is not True):
+            raise ValueError("Success and native verdict disagree")
     reasons = {"success", "step_limit", "stopped"} | ({"native_done"} if native_record else set())
     if status["reason"] not in reasons:
         raise ValueError("Unknown termination reason")
@@ -158,7 +162,7 @@ def main():
     try:
         record = owner_command(args.root, "finish", args.episode)
         observation = initial_observation = None
-        if BACKENDS[spec["task"]["id"].split("/", 1)[0]].evidence == "native":
+        if BACKENDS[spec["task"]["id"].split("/", 1)[0]].evidence != "mujoco":
             initial_observation = read_json(evidence / "evidence/native-initialization.json")
         report.update(validate_episode(
             record, spec=spec,

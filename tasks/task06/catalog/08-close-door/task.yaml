@@ -1,0 +1,12 @@
+id: simple/close-door
+robot: simple/simple-g1
+instruction: move forward to the door and close it
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  env_id: simple/G1WholebodyCloseDoorTeleop-v0
+  sim_mode: mujoco_isaac
+  dr_level: 0
+  arm_gravity_compensation: true

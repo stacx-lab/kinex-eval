@@ -92,3 +92,35 @@ task05-assets:
 
 task05-clean:
 	$(PYTHON) -m rlebench2 clean task05 $(ARGS)
+
+.PHONY: sim-simple sim-simple-clean task06 task06-assets task06-clean
+sim-simple:
+	$(PYTHON) -m rlebench2 prepare-sim task06 $(ARGS)
+
+sim-simple-clean:
+	$(PYTHON) -m rlebench2 clean-sim task06 $(ARGS)
+
+task06:
+	$(PYTHON) -m rlebench2 prepare task06 $(ARGS)
+
+task06-assets:
+	$(PYTHON) -m rlebench2 generate task06 --prepared .local/prepared/task06/prepared.json $(ARGS)
+
+task06-clean:
+	$(PYTHON) -m rlebench2 clean task06 $(ARGS)
+
+.PHONY: sim-isaaclab sim-isaaclab-clean task07 task07-assets task07-clean
+sim-isaaclab:
+	$(PYTHON) -m rlebench2 prepare-sim task07 $(ARGS)
+
+sim-isaaclab-clean:
+	$(PYTHON) -m rlebench2 clean-sim task07 $(ARGS)
+
+task07:
+	$(PYTHON) -m rlebench2 prepare task07 $(ARGS)
+
+task07-assets:
+	$(PYTHON) -m rlebench2 generate task07 --prepared .local/prepared/task07/prepared.json $(ARGS)
+
+task07-clean:
+	$(PYTHON) -m rlebench2 clean task07 $(ARGS)

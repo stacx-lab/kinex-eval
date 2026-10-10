@@ -27,6 +27,7 @@ def libero():
 
 @pytest.mark.parametrize("name,backend", [
     ("task02", "libero"), ("task03", "robotwin"), ("task04", "robodojo"), ("task05", "behavior"),
+    ("task06", "simple"), ("task07", "isaaclab"),
 ])
 @pytest.mark.parametrize("recording", [None, False, True])
 def test_native_families_generate_all_steps_and_private_selectors(
@@ -66,7 +67,10 @@ def test_native_families_generate_all_steps_and_private_selectors(
         for index, spec in enumerate(owner["episodes"]):
             resolved = resolve_task(private / f"episode_{index + 1:02d}.yaml", catalog=private / "catalog")
             assert resolved.task.seed == index
-            assert resolved.task.backend_kwargs["max_steps"] == spec["max_steps"]
+            if backend == "simple":
+                assert "max_steps" not in resolved.task.backend_kwargs
+            else:
+                assert resolved.task.backend_kwargs["max_steps"] == spec["max_steps"]
             assert spec["max_steps"] == config.protocol.task_step_limits.get(
                 resolved.task.id, config.environment["max_steps"])
             assert resolved.task.stop_on_success is True
@@ -75,6 +79,7 @@ def test_native_families_generate_all_steps_and_private_selectors(
             assert "realtime" not in resolved.task.backend_kwargs
             assert "recording" not in resolved.task.backend_kwargs
             expected_devices = ({"arm", "gripper", "camera", "camera_wrist"} if backend == "libero"
+                                else {f"arm{i}" for i in range(1, 9)} | {"workcell"} if backend == "isaaclab"
                                 else {"left_arm", "right_arm"})
             assert {device.name for device in resolved.bindings.devices} >= expected_devices
             if backend == "libero":
@@ -302,7 +307,7 @@ def test_coordinator_retains_native_initialization_without_recording_dependency(
     owner.close()
 
 
-@pytest.mark.parametrize("backend", ["robodojo"])
+@pytest.mark.parametrize("backend", ["robodojo", "simple", "isaaclab"])
 def test_native_image_preparation_requires_existing_license_acceptance(tmp_path, monkeypatch, backend):
     from rlebench2.task_harness.images import prepare_simulator
 
@@ -702,3 +707,146 @@ def test_owner_finish_uses_initialization_captured_before_stop(tmp_path, monkeyp
     retained = owner.private / "episode_01/evidence/recording/overview.mp4"
     assert retained.read_bytes() == b"retained recording" and retained.stat().st_ino == inode
     assert owner.finish(1) == result
+
+
+def current_owner_record(name):
+    """Owner records for the selected formats, without starting a simulator."""
+    from types import SimpleNamespace
+
+    from rlebench2.task_harness.evidence import validate_initialization
+
+    family = load(ROOT, name)
+    config = family.configuration()
+    task = next(iter(load_catalog(family.task_source()).values()))[0]
+    task = config.episode(task.as_dict(), 0)
+    spec = {"task": task, "seed": 0, "max_steps": config.environment["max_steps"]}
+    if name == "task06":
+        import inspect
+
+        import numpy as np
+        from roboenv_runtime.adapters.simple.backend import SimpleEnv
+
+        # A copied generic max_steps kwarg would fail before native startup.
+        inspect.signature(SimpleEnv).bind(**task["backend_kwargs"])
+        state = np.array([0.0, 1.25, -2.5], dtype=np.float64)
+        init = {**task["backend_kwargs"], "seed": 0, "control_protocol": "simple-g1-metric-wbc/4",
+                "source_lock_sha256": "a" * 64, "facts_sha256": "b" * 64,
+                "asset_pin_sha256": "c" * 64,
+                "loaded_state_sha256": hashlib.sha256(state.tobytes()).hexdigest()}
+        env = SimpleNamespace(execution_mode="stepped", initialization=init, frames=[], state=lambda: state,
+                              control=SimpleNamespace(events=[], targets={}), implementation={"fixture": "a" * 64},
+                              wbc=SimpleNamespace(state=lambda: {}), steps=0, max_steps=10000,
+                              completed=False, reward=0., done=False)
+        observation = SimpleEnv.record(env)
+    else:
+        state = {"frame": 0, "positions": [[0.] * 7] * 8, "completed": False}
+        initial = {"state": state, "sha256": state_hash(state)}
+        observation = {
+            "schema": "roboenv/roboballet-record/1", "task_name": "roboballet-eight-arm",
+            "seed": 0, "target_set_index": 1, "execution_mode": "stepped", "max_steps": 420,
+            "sources": {"fixture.py": "a" * 64}, "assets": {"files": 42, "sha256": "b" * 64},
+            "scene_sha256": "c" * 64, "dependencies": {"mujoco": "fixture"},
+            "source_archive_sha256": "ffb8447e6d0f309026d9baa8538d0c77931655323cbb532e0bf8c11a617ad537",
+            "control_interval_s": .1, "collision_backend": "original_mujoco", "collision_margin_m": 0.,
+            "collision_tie_break": "seeded_sorted_candidates", "workpiece_translation_m": [0, 0, .6],
+            "initial_state": initial, "state": initial,
+        }
+    # Bookkeeping added by the real owner transport to adapter-specific records.
+    from roboenv_runtime.core.types import Budget
+    from roboenv_runtime.runtime.worker import SimWorker
+
+    captured = observation
+    worker = SimpleNamespace(_final_observation=None, task_id=task["id"], seed=0, budget_mode="practice",
+                             adapter=SimpleNamespace(observe=lambda: captured, budget=lambda: Budget(
+                                 used=0, max=spec["max_steps"], unit="action_frames")),
+                             world=SimpleNamespace(mode="stepped"), scorer=SimpleNamespace(latched=False, submitted=False))
+    observation = SimWorker.observe(worker)
+    return spec, observation, validate_initialization(observation, spec)
+
+
+@pytest.mark.parametrize("name", ["task06", "task07"])
+def test_current_owner_formats_and_native_verdict(name, tmp_path):
+    from rlebench2.task_harness.evidence import validate_initialization
+
+    spec, observation, init = current_owner_record(name)
+    record, _, _, journal = evidence("task04", tmp_path)
+    record["initialization"] = init
+    record["terminal"]["task"] = spec["task"]["id"]
+    budget = {"used": spec["max_steps"], "max": spec["max_steps"], "unit": "action_frames"}
+    record["terminal"]["status"].update(budget=budget, reason="step_limit")
+    record["terminal"]["verdict"].update(budget=budget, reward=40 / 41 if name == "task07" else 0.)
+    result = validate_episode(record, spec=spec, journal=journal, initial_observation=observation)
+    assert result["success"] is False
+    assert result["native_reward"] == record["terminal"]["verdict"]["reward"]
+    for key in ("schema", "execution_mode", "state"):
+        changed = {**observation, key: "changed"}
+        with pytest.raises(ValueError):
+            validate_initialization(changed, spec)
+    changed = copy.deepcopy(observation)
+    if name == "task06":
+        changed["initialization"]["seed"] = 1
+    else:
+        changed["target_set_index"] = 0
+    with pytest.raises(ValueError):
+        validate_initialization(changed, spec)
+    changed = copy.deepcopy(observation)
+    if name == "task06":
+        changed["budget"]["max"] -= 1
+    else:
+        changed["max_steps"] -= 1
+    with pytest.raises(ValueError):
+        validate_initialization(changed, spec)
+    record["terminal"]["status"].update(success=True, reason="success")
+    record["terminal"]["verdict"].update(completed=True, reward=1.)
+    assert validate_episode(record, spec=spec, journal=journal, initial_observation=observation)["success"]
+    final = copy.deepcopy(observation)
+    final.update(budget=budget, submitted=True, native_success=True)
+    if name == "task07":
+        final["state"]["state"].update(completed=True, frame=budget["used"])
+    assert validate_episode(record, spec=spec, journal=journal, initial_observation=observation,
+                            observation=final)["success"]
+    final["budget"] = {**budget, "used": 0}
+    with pytest.raises(ValueError, match="verdict disagree"):
+        validate_episode(record, spec=spec, journal=journal, initial_observation=observation,
+                         observation=final)
+
+
+@pytest.mark.parametrize("name", ["task06", "task07"])
+def test_fixed_native_horizons_cannot_be_overridden(name, tmp_path):
+    family = load(ROOT, name)
+    config = family.configuration().as_dict()
+    config["environment"]["max_steps"] += 1
+    path = tmp_path / "config.yaml"
+    path.write_text(yaml.safe_dump(config))
+    with pytest.raises(ValueError, match="fixed"):
+        family.configuration(path)
+
+
+@pytest.mark.parametrize("name", ["task06", "task07"])
+def test_coordinator_captures_current_owner_formats(name, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from rlebench2.task_harness import coordinator
+
+    spec, observation, initialization = current_owner_record(name)
+    native = tmp_path / "native"
+    (native / "server/robot").mkdir(parents=True)
+    (native / "server/robot/workspace.yaml").write_text("{}")
+    closed = []
+    running = SimpleNamespace(record={"directory": str(native), "socket": "owner", "session": "s",
+                                      "endpoint": "http://sim:8123"}, close=lambda: closed.append(True))
+    monkeypatch.setattr(coordinator, "launch", lambda *args, **kwargs: running)
+    monkeypatch.setattr(coordinator, "Client", lambda *args, **kwargs: SimpleNamespace(
+        request=lambda op: observation if op == "observe" else {
+            "capabilities": {"bounded_episodes": True}, "budget": {"max": spec["max_steps"]}},
+        devices=lambda: {"devices": []}))
+    monkeypatch.setattr(coordinator, "export_documentation", lambda *args: None)
+    spec["yaml"] = "episode.yaml"
+    owner = coordinator.Coordinator({"episodes": [spec], "catalog": "catalog",
+                                     "interpreter": "python", "runtime_root": "runtime"}, tmp_path / "owner")
+    owner.start_next()
+    assert owner.initializations == [initialization]
+    assert read_json(native / "evidence/native-initialization.json") == observation
+    assert "initialization" not in read_json(owner.public / "current.json")
+    owner.close()
+    assert closed == [True]

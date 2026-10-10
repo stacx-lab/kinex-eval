@@ -3,10 +3,11 @@
 Robotics tasks for coding agents, run through Harbor. RoboEnv owns simulation
 and native verdicts; `rlebench2` owns task protocols, workspaces, and reporting.
 
-This branch targets Kinex and RoboEnv v0.10.0: **94 tasks**, one episode
+This branch supports the current Kinex and RoboEnv companions: **107 tasks**, one episode
 each, seed **0**, and an eight-hour agent wall limit. Task01–04 use
 **300 × control frequency** native steps; BEHAVIOR retains its 50,000-frame
-budget. Reviewed instructions clarify completion while native verdicts remain
+budget. SIMPLE uses its 10,000-control-interval practice horizon; RoboBallet
+uses its fixed 420-frame horizon. Reviewed instructions clarify completion while native verdicts remain
 unchanged; per-family manifests explicitly identify instruction revisions.
 
 | Family | Tasks | Native steps |
@@ -16,6 +17,8 @@ unchanged; per-family manifests explicitly identify instruction revisions.
 | task03 / RoboTwin | 10 | 7,500 |
 | task04 / RoboDojo, including native random variants | 54 | 7,500 |
 | task05 / BEHAVIOR | 10 | 50,000 |
+| [task06 / SIMPLE G1](tasks/task06/README.md) | 12 | 10,000 |
+| [task07 / RoboBallet eight-arm reaching](tasks/task07/README.md) | 1 | 420 |
 
 ## Setup
 
@@ -85,7 +88,7 @@ It removes only owned outputs and never forces deletion of images in use.
 
 ## Episode recording
 
-All four manifests enable RoboEnv v0.10 spectator recording. The owner captures
+All family manifests enable RoboEnv spectator recording. The owner captures
 and encodes MP4s during execution using its default 10 simulation FPS and views.
 Set `environment.recording: false` in an explicit config to disable it. RLE passes
 `recording={}` to RoboEnv and archives its original videos, `manifest.json`,
@@ -118,7 +121,7 @@ Kinex sources are unchanged. Prepared inputs include `@kinex/core`,
 - `src/rlebench2/`: CLI, preparation, job execution, workspace setup, and reporting.
 - `src/rlebench2/agent_adapters/`: Harbor adapters, shared agent image, and public instruction guidance.
 - `src/rlebench2/agent_adapters/kinex/`: Kinex adapter, authentication, workspace projection, launcher, and session evidence.
-- `src/rlebench2/task_harness/`: benchmark configuration, Harbor task generation, image recipes, coordinator, and verifier shared by all five families.
+- `src/rlebench2/task_harness/`: benchmark configuration, Harbor task generation, image recipes, coordinator, and verifier shared by all families.
 - `src/rlebench2/family_loader.py`: discover and load the build hooks in `tasks/taskNN/`.
 - `tasks/task01/`: ten native RoboCasa tasks, protocol, and shared-runtime build hooks.
 - `tasks/task02/`: all ten LIBERO Long tasks and official initial-state protocol.

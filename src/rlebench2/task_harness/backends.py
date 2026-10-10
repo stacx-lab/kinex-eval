@@ -16,6 +16,8 @@ class Backend:
 
 
 BACKENDS = {
+    "simple": Backend(("env_id", "sim_mode", "dr_level", "arm_gravity_compensation"), "simple"),
+    "isaaclab": Backend(("task_name", "target_set_index"), "roboballet"),
     "robocasa": Backend(("task_name",), "mujoco"),
     "libero": Backend(("suite_name", "task_id"), "mujoco", "initial_state_indices", "init_state_index"),
     "robotwin": Backend(("task_name", "embodiment"), "native"),

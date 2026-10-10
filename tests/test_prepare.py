@@ -346,10 +346,12 @@ def test_populated_companion_symlinks_skip_staging_and_track_local_edits(pipelin
     assert ["build-simulator"] in pipeline.calls
 
 
-def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch, family):
+@pytest.mark.parametrize("backend", ["robocasa", "simple", "isaaclab"])
+def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch, family, backend):
     from importlib import import_module
 
     simulator = import_module("rlebench2.task_harness.images")
+    monkeypatch.setenv("OMNI_KIT_ACCEPT_EULA", "YES")
     project = tmp_path / "RoboEnv"
     project.mkdir()
     (project / "upstreams.lock.json").write_text("{}")
@@ -367,8 +369,9 @@ def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch,
             Path(argv[argv.index("--iidfile") + 1]).write_text(image)
         if argv[1] == "cp":
             export = Path(argv[-1])
-            write_json(export / "source/inventory.json", {"source_revisions": {"robocasa": "pin"}})
-            write_json(export / "preparation.json", {"downloaded_assets_verified": True})
+            write_json(export / "source/inventory.json", {"source_revisions": {backend: "pin"}})
+            key = "downloaded_assets_verified" if backend == "robocasa" else "selected_assets_verified"
+            write_json(export / "preparation.json", {key: True})
             (export / "source/tasks").mkdir()
             (export / "catalog").mkdir()
 
@@ -384,16 +387,21 @@ def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch,
     monkeypatch.setattr(simulator, "prepare_assets", lambda _: (assets, receipts))
     monkeypatch.setattr(simulator, "command", command)
     monkeypatch.setattr(simulator.subprocess, "check_output", create)
-    value = simulator.prepare_simulator(output, backend="robocasa", project=project, uv=uv, tag="fixture")
+    value = simulator.prepare_simulator(output, backend=backend, project=project, uv=uv, tag="fixture")
     build = next(call for call in calls if call[1] == "build")
-    assert build[build.index("--build-context") + 1] == f"robocasa-assets={assets}"
-    assert (output / "context/asset-receipts/fixtures.json").is_file()
+    if backend == "robocasa":
+        assert build[build.index("--build-context") + 1] == f"robocasa-assets={assets}"
+        assert (output / "context/asset-receipts/fixtures.json").is_file()
+    else:
+        assert "SIM_BASE=nvidia/cuda:12.8.1-devel-ubuntu24.04" in build
+        assert "OMNI_KIT_ACCEPT_EULA=YES" in build
+        assert "zstd" in (output / "context/Dockerfile").read_text()
     assert not (output / "context/asset-receipts/fixtures.private.log").exists()
     assert not (output / "context/RoboEnv/third_party/robocasa").exists()
     spec = read_json(value["deployment"])
     assert spec["image"] == image and spec["mounts"] == []
     assert spec["legacy_tree_required"] is False
-    assert spec["source_revisions"] == {"robocasa": "pin"}
+    assert spec["source_revisions"] == {backend: "pin"}
     assert calls[-1] == ["docker", "rm", "container"]
 
     def fail(argv):
@@ -405,7 +413,7 @@ def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch,
     other = tmp_path / "failed"
     other.mkdir()
     with pytest.raises(RuntimeError, match="export failed"):
-        simulator.prepare_simulator(other, backend="robocasa", project=project, uv=uv, tag="fixture")
+        simulator.prepare_simulator(other, backend=backend, project=project, uv=uv, tag="fixture")
     assert calls[-1] == ["docker", "rm", "container"]
     assert not (other / "deployment.json").exists()
 
@@ -706,3 +714,28 @@ def test_image_export_requires_verified_assets(tmp_path, monkeypatch, verified):
         assert (output / "catalog/robots/libero/fixture/workspace.yaml").is_file()
         assert not (output / "catalog/tasks").exists()
         assert read_json(output / "preparation.json")["environment_assets_verified"]
+
+
+@pytest.mark.parametrize("backend,verified", [(backend, verified)
+                         for backend in ("simple", "isaaclab") for verified in (True, False)])
+def test_new_family_asset_preparation_uses_current_roboenv(tmp_path, monkeypatch, backend, verified):
+    import runpy
+
+    from roboenv.provisioning import roboballet_assets
+
+    templates = Path(__file__).resolve().parents[1] / "src/rlebench2/task_harness/templates/simulator"
+    monkeypatch.syspath_prepend(str(templates))
+    prepare = runpy.run_path(str(templates / "install.py"))["prepare_selected"]
+    calls = []
+    monkeypatch.setitem(prepare.__globals__, "sync", lambda root, backends: calls.append(("sync", backends)))
+    monkeypatch.setitem(prepare.__globals__, "install", lambda *args, **kwargs: {"installed": True})
+    monkeypatch.setitem(prepare.__globals__, "prepare", lambda *args, **kwargs: {
+        "installed": True, "environment_assets_verified": verified})
+    monkeypatch.setattr(roboballet_assets, "prepare_assets", lambda root: {"roboballet_assets_verified": verified})
+    if not verified:
+        with pytest.raises(RuntimeError):
+            prepare(backend, tmp_path, tmp_path / "prefix")
+        return
+    result = prepare(backend, tmp_path, tmp_path / "prefix")
+    assert result["selected_assets_verified"] is True
+    assert calls == ([("sync", ["isaaclab"])] if backend == "isaaclab" else [])

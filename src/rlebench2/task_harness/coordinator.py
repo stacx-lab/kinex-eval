@@ -58,7 +58,7 @@ class Coordinator:
                 raise RuntimeError("RoboEnv step limit differs from the benchmark")
             backend = spec["task"]["id"].split("/", 1)[0]
             initialization = None
-            if BACKENDS[backend].evidence == "native":
+            if BACKENDS[backend].evidence != "mujoco":
                 # Retain native initialization independently of spectator recording.
                 path = Path(running.record["directory"]) / "evidence/native-initialization.json"
                 observation = owner.request("observe")
