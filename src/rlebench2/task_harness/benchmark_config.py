@@ -88,7 +88,7 @@ class Benchmark:
         if type(env.get("recording", False)) is not bool:
             raise ValueError("environment.recording must be a boolean")
         for limit in (env["max_steps"], *data["protocol"].task_step_limits.values()):
-            fixed = {"simple": 10000, "isaaclab": 420}.get(backend)
+            fixed = {"isaaclab": 420}.get(backend)
             if fixed is not None and limit != fixed:
                 raise ValueError(f"{backend} requires its fixed {fixed}-frame native horizon")
             if limit is None and backend == "libero":
@@ -119,9 +119,6 @@ class Benchmark:
         kwargs.pop("recording", None)
         stop_on_success = kwargs.pop("stop_on_success")
         kwargs["max_steps"] = self.protocol.task_step_limits.get(task["id"], kwargs["max_steps"])
-        if self.backend == "simple":
-            # SIMPLE owns a fixed 10,000-interval horizon and accepts no max_steps argument.
-            kwargs.pop("max_steps")
         backend = BACKENDS[self.backend]
         if backend.selector:
             kwargs[backend.task_selector] = getattr(self.protocol, backend.selector)[index]

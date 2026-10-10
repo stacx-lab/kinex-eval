@@ -22,6 +22,6 @@ protocol:
   - behavior/attach-a-camera-to-a-tripod
 environment:
   realtime: false
-  max_steps: 50000
+  max_steps: 9000
   stop_on_success: true
   recording: true
