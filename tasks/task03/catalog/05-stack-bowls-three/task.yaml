@@ -1,0 +1,14 @@
+id: robotwin/stack-bowls-three-aloha-agilex
+robot: robotwin/robotwin-aloha-agilex
+instruction: nest the three bowls into one compact, vertically aligned stack resting on the table. Release
+  the bowls and leave both grippers open.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: stack_bowls_three
+  embodiment: aloha_agilex
+  max_steps: 7500
+  task_config: demo_clean
+  allow_seed_substitution: false

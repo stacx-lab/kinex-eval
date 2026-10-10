@@ -1,0 +1,22 @@
+name: robotwin-benchmark
+version: 0.10.0
+backend: robotwin
+selection: all
+protocol:
+  episodes: 1
+  seeds:
+  - 0
+  safety_timeout_sec: 28800
+  instruction_overrides:
+  - robotwin/handover-block-aloha-agilex
+  - robotwin/place-dual-shoes-aloha-agilex
+  - robotwin/scan-object-aloha-agilex
+  - robotwin/stack-bowls-three-aloha-agilex
+  - robotwin/hanging-mug-aloha-agilex
+  - robotwin/blocks-ranking-size-aloha-agilex
+  - robotwin/lift-pot-aloha-agilex
+environment:
+  realtime: false
+  max_steps: 7500
+  stop_on_success: true
+  recording: true

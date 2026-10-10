@@ -1,0 +1,13 @@
+id: robodojo/pour-balls-into-vase
+robot: robodojo/robodojo-arx-x5
+instruction: >-
+  Pour all seven balls from the cup into the vase. Leave every ball inside the vase, put the
+  empty cup down upright, and return both arms to their starting poses.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: pour_balls_into_vase
+  env_cfg_type: arx_x5
+  max_steps: 7500

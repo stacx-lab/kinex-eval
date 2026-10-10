@@ -10,13 +10,15 @@ from pathlib import Path
 
 import yaml
 
+from .agent_adapters.request_policy import configure as configure_request_policy
 from .io import read_json
 from .providers import resolve
 from .tasksets import discover
 
 
 def job_config(taskset, *, agent, model, gpu, jobs, name,
-               agent_config=None, identifiers=None, endpoint=None, concurrency=1):
+               agent_config=None, identifiers=None, endpoint=None, concurrency=1,
+               reasoning_effort=None, service_tier=None):
     from harbor.agents.installed.acp_registry import is_acp_registry_shorthand
     from harbor.models.job.config import JobConfig
 
@@ -36,17 +38,38 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
     if not isinstance(options, dict):
         raise ValueError("Agent configuration must be a JSON object of Harbor kwargs")
     resolved = resolve(agent, model, endpoint)
+    if reasoning_effort is not None:
+        options["reasoning_effort"] = reasoning_effort
+        if resolved.agent == "rlebench2.agent_adapters.kinex.adapter:KinexAgent":
+            options.pop("effort", None)
+    if service_tier is not None:
+        if (service_tier not in {"default", "priority"}
+                or resolved.endpoint not in {"openai/api", "openai/codex"}):
+            raise ValueError("--service-tier requires a Codex or Kinex OpenAI endpoint")
+        if resolved.agent == "codex":
+            native = options.get("config", {})
+            if not isinstance(native, dict) or not isinstance(native.get("features", {}), dict):
+                raise ValueError("Codex config and config.features must be JSON objects")
+            options["config"] = {**native, "service_tier": service_tier,
+                                 "features": {**native.get("features", {}),
+                                              "fast_mode": service_tier == "priority"}}
+        elif resolved.agent == "rlebench2.agent_adapters.kinex.adapter:KinexAgent":
+            options["service_tier"] = service_tier
+        else:
+            raise ValueError("--service-tier is supported only by Codex and Kinex")
     name_or_path = resolved.agent
     custom = ":" in name_or_path and not is_acp_registry_shorthand(name_or_path)
+    options = configure_request_policy(name_or_path, {**resolved.kwargs, **options},
+                                       base_url=resolved.env.get("OPENAI_BASE_URL"))
     configured = {"import_path" if custom else "name": name_or_path,
-                  "model_name": resolved.model, "kwargs": {**resolved.kwargs, **options},
+                  "model_name": resolved.model, "kwargs": options,
                   "env": resolved.env, "resume_trajectory": False}
     data = {"job_name": name, "jobs_dir": str(Path(jobs).resolve()),
             "tasks": [{"path": t["path"]} for t in tasks],
             "agents": [configured], "n_attempts": 1, "n_concurrent_trials": concurrency,
             "retry": {"max_retries": 0}, "environment": {"type": "docker"}}
     validated = JobConfig.model_validate(data)
-    env = {"RLEBENCH_GPU": str(gpu)}
+    env = {**resolved.host_env, "RLEBENCH_GPU": str(gpu)}
     # Credentials are already host-variable references; retain literal auth switches.
     return validated.model_dump(mode="json", exclude_none=True,
                                 context={"redact_sensitive_env": False}), env, resolved.unsets
@@ -80,7 +103,7 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, **kwargs):
             shard["n_concurrent_trials"] = 1
         if len(selected) > 1:
             shard["job_name"] += "-" + device.replace(":", "")
-        plans.append((shard, {"RLEBENCH_GPU": "" if device == "cpu" else device[5:]}))
+        plans.append((shard, {**variables, "RLEBENCH_GPU": "" if device == "cpu" else device[5:]}))
     if dry_run:
         previews = [_launch(config, env, unsets, extra, dry_run=True) for config, env in plans]
         return previews[0] if len(previews) == 1 else {"runs": previews}

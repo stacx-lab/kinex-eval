@@ -1,0 +1,245 @@
+"""Token accounting with explicit coverage; cache and reasoning are subsets."""
+
+import json
+from pathlib import Path
+
+from .agent_adapters.request_policy import USAGE_ACCOUNTING
+
+
+def count(value):
+    return value if type(value) is int and value >= 0 else None
+
+
+def total(values):
+    return sum(values) if values and all(v is not None for v in values) else None
+
+
+def aggregate(records, source):
+    fields = ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_input_tokens",
+              "reasoning_output_tokens", "cache_reported_input_tokens",
+              "cache_write_reported_input_tokens", "reasoning_reported_output_tokens")
+    result = {key: total([r.get(key) for r in records]) for key in fields}
+    result.update(schema="rlebench/token-usage/1", source=source, response_count=len(records),
+                  reported_responses={key: sum(r.get(key) is not None for r in records)
+                                      for key in fields})
+    result["known_cached_input_tokens"] = (
+        sum(r["cached_input_tokens"] for r in records if r.get("cached_input_tokens") is not None)
+        if any(r.get("cached_input_tokens") is not None for r in records) else None)
+    for field in ("cache_reported_input_tokens", "cache_write_reported_input_tokens",
+                  "reasoning_reported_output_tokens"):
+        known = [r[field] for r in records if r.get(field) is not None]
+        result[field] = sum(known) if known else None
+    for field in ("input_tokens", "output_tokens", "cache_write_input_tokens", "reasoning_output_tokens"):
+        known = [r[field] for r in records if r.get(field) is not None]
+        result["known_" + field] = sum(known) if known else None
+    if result["cache_reported_input_tokens"] != result["input_tokens"]:
+        result["cached_input_tokens"] = None
+    if result["reasoning_reported_output_tokens"] != result["output_tokens"]:
+        result["reasoning_output_tokens"] = None
+    if result["cache_write_reported_input_tokens"] != result["input_tokens"]:
+        result["cache_write_input_tokens"] = None
+    denominator, cached = result["input_tokens"], result["cached_input_tokens"]
+    result["cache_hit_rate"] = cached / denominator if denominator and cached is not None else None
+    result["uncached_input_tokens"] = (denominator - cached
+        if denominator is not None and cached is not None else None)
+    result["cost_usd"] = None
+    return result
+
+
+def native_usage(trace):
+    records = []
+    for message in trace.get("messages", []):
+        usage = message.get("usage")
+        if not usage:
+            continue
+        record = {target: count(usage.get(source)) for source, target in (
+            ("inputTokens", "input_tokens"), ("outputTokens", "output_tokens"),
+            ("cachedInputTokens", "cached_input_tokens"),
+            ("cacheWriteInputTokens", "cache_write_input_tokens"),
+            ("cacheWriteReportedInputTokens", "cache_write_reported_input_tokens"),
+            ("reasoningOutputTokens", "reasoning_output_tokens"),
+            ("cacheReportedInputTokens", "cache_reported_input_tokens"),
+            ("reasoningReportedOutputTokens", "reasoning_reported_output_tokens"))}
+        # Historical individual messages predate coverage fields. A present numeric
+        # subset then reports the message's whole usage; absence remains unknown.
+        for source, coverage, subset, base in (
+            ("cacheReportedInputTokens", "cache_reported_input_tokens", "cached_input_tokens", "input_tokens"),
+            ("cacheWriteReportedInputTokens", "cache_write_reported_input_tokens", "cache_write_input_tokens", "input_tokens"),
+            ("reasoningReportedOutputTokens", "reasoning_reported_output_tokens", "reasoning_output_tokens", "output_tokens")):
+            if source not in usage and record[subset] is not None:
+                record[coverage] = record[base]
+        records.append(record)
+    result = aggregate(records, "Kinex native trace")
+    if trace.get("usage_source") == "pi-normalized":
+        result.update(source="Pi normalized session usage", usage_source="pi-normalized",
+                      cache_coverage="positive-values-only", reasoning_coverage="positive-values-only")
+    # Native messages can combine retries. They do not identify provider responses.
+    result["usage_message_count"] = result.pop("response_count")
+    result["response_count"] = None
+    return result
+
+
+def provider_usage(events, *, accounting=USAGE_ACCOUNTING):
+    records, seen, sources = [], {}, set()
+    for event in events:
+        if event.get("event") not in {"response.completed", "response.incomplete", "response.failed"}:
+            continue
+        response = event.get("response") or {}
+        if (accounting == USAGE_ACCOUNTING and event.get("event") != "response.completed"
+                and response.get("usage") is None):
+            continue
+        usage = response.get("usage") or {}
+        sources.add(event.get("usage_source"))
+        identifier = response.get("id")
+        if identifier:
+            if identifier in seen:
+                if seen[identifier] != usage:
+                    raise ValueError("Conflicting usage for the same provider response")
+                continue
+            seen[identifier] = usage
+        input_detail, output_detail = usage.get("input_tokens_details") or {}, usage.get("output_tokens_details") or {}
+        input_tokens, output_tokens = count(usage.get("input_tokens")), count(usage.get("output_tokens"))
+        cached, reasoning = count(input_detail.get("cached_tokens")), count(output_detail.get("reasoning_tokens"))
+        cache_write = count(input_detail.get("cache_write_tokens"))
+        records.append({"input_tokens": input_tokens, "output_tokens": output_tokens,
+                        "cached_input_tokens": cached,
+                        "cache_write_input_tokens": cache_write,
+                        "cache_write_reported_input_tokens": input_tokens if cache_write is not None else None,
+                        "reasoning_output_tokens": reasoning,
+                        "cache_reported_input_tokens": input_tokens if cached is not None else None,
+                        "reasoning_reported_output_tokens": output_tokens if reasoning is not None else None})
+    result = aggregate(records, "Provider terminal response usage")
+    if sources == {"pi-normalized"}:
+        result.update(source="Pi normalized terminal message usage", usage_source="pi-normalized",
+                      cache_coverage="positive-values-only", reasoning_coverage="positive-values-only")
+        result["usage_message_count"] = result["response_count"]
+        result["response_count"] = None
+    result["response_ids_complete"] = len(seen) == len(records)
+    if accounting:
+        result["accounting"] = accounting
+    return result
+
+
+def audited_usage(events):
+    """Reconcile actual HTTP attempts with raw terminal usage, including retries."""
+    attempt_count = len({e["attempt_id"] for e in events if e.get("event") == "request.started"})
+    reported_only = any(e.get("event") == "audit.started"
+                        and e.get("accounting") == "reported-responses" for e in events)
+    if reported_only:
+        failed = {e["attempt_id"] for e in events if e.get("event") in {
+            "request.failed", "response.failed", "response.incomplete"}}
+        # Preserve returned usage even for failed responses. Only failures with
+        # no usage are excluded; old audits retain their original accounting.
+        reported = {e.get("attempt_id") for e in events if e.get("usage_source") == "provider-raw"
+                    and (e.get("response") or {}).get("usage") is not None}
+        excluded = failed - reported
+        events = [e for e in events if e.get("attempt_id") not in excluded]
+    result = provider_usage(events, accounting=USAGE_ACCOUNTING if reported_only else None)
+    started = {e["attempt_id"] for e in events if e.get("event") == "request.started"}
+    rejected = {e["attempt_id"] for e in events if e.get("event") == "request.rejected"}
+    terminals = {e["attempt_id"] for e in events if e.get("usage_source") == "provider-raw"
+                 and e.get("event") in {"response.completed", "response.failed", "response.incomplete"}}
+    unresolved = started - rejected - terminals
+    unresolved.update(e["attempt_id"] for e in events if e.get("event") == "request.unresolved")
+    if unresolved:
+        # Returned responses provide lower bounds, not totals for all HTTP attempts.
+        for field in ("input_tokens", "output_tokens", "cached_input_tokens",
+                      "cache_write_input_tokens", "reasoning_output_tokens",
+                      "uncached_input_tokens", "cache_hit_rate"):
+            result[field] = None
+    result.update(usage_source="provider-raw", request_attempts=attempt_count,
+                  rejected_attempts=len(rejected), unresolved_attempts=sorted(unresolved),
+                  audit_complete=bool(started) and not unresolved and terminals | rejected == started
+                  and result["response_ids_complete"])
+    if reported_only:
+        result["accounting"] = "reported-responses"
+    return result
+
+
+def require_complete_usage(values):
+    fields = ("input_tokens", "output_tokens", "cached_input_tokens", "reasoning_output_tokens")
+    if (not values or not values.get("response_ids_complete")
+            or values.get("audit_complete") is not True
+            or any(values.get(field) is None for field in fields)):
+        raise RuntimeError("Reported response usage is incomplete; retain this attempt for review")
+
+
+def codex_usage(rows):
+    events, unidentified = [], 0
+    for row in rows:
+        if row.get("type") != "token_usage_record":
+            continue
+        payload = row.get("payload") or {}
+        if not payload.get("response_id"):
+            unidentified += 1
+            continue
+        usage = payload.get("usage") or {}
+        events.append({"event": "response.completed", "response": {
+            "id": payload["response_id"], "usage": {
+                "input_tokens": usage.get("input_tokens"),
+                "output_tokens": usage.get("output_tokens"),
+                "input_tokens_details": {"cached_tokens": usage.get("cached_input_tokens"),
+                                         "cache_write_tokens": usage.get("cache_write_input_tokens")},
+                "output_tokens_details": {"reasoning_tokens": usage.get("reasoning_output_tokens")}}}})
+    if not events:
+        return None
+    result = provider_usage(events)
+    result.update(source="Codex token_usage_record per response", unidentified_usage_records=unidentified)
+    if unidentified:
+        raise ValueError("Codex usage records without response identity cannot be deduplicated")
+    return result
+
+
+def load_usage(directory):
+    directory = Path(directory)
+    trace = directory / "trace.json"
+    audit = directory / "provider-requests.jsonl"
+    if audit.is_file():
+        rows = [json.loads(line) for line in audit.read_text().splitlines() if line.strip()]
+        if any(row.get("event") == "audit.started" for row in rows):
+            return audited_usage(rows)
+        result = provider_usage(rows)
+        # Pi hooks expose normalized messages, not raw terminal usage, and can
+        # omit SDK-internal compaction messages. The native session covers those.
+        if result.get("usage_source") == "pi-normalized" and trace.is_file():
+            return native_usage(json.loads(trace.read_text()))
+        if result.get("usage_message_count"):
+            return result
+        if result["response_count"]:
+            return result
+    if trace.is_file():
+        return native_usage(json.loads(trace.read_text()))
+    rows = [json.loads(line) for path in sorted((directory / "sessions").rglob("*.jsonl"))
+            for line in path.read_text().splitlines() if line.strip()]
+    result = codex_usage(rows)
+    if result is None:
+        return None
+    output = directory / "codex.txt"
+    events = []
+    if output.is_file():
+        for line in output.read_text().splitlines():
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(event, dict):
+                events.append(event)
+    completed = [event.get("usage", {}) for event in events if event.get("type") == "turn.completed"]
+    fields = ("input_tokens", "output_tokens", "cached_input_tokens", "reasoning_output_tokens")
+    totals = {field: total([count(row.get(field)) for row in completed]) for field in fields}
+    # Recovered transport errors do not represent missing reported usage.
+    # Failed turns can still reconcile all returned usage against Codex's
+    # per-turn cumulative counters; execution remains interrupted separately.
+    failed = sum(event.get("type") == "turn.failed" for event in events)
+    if failed:
+        turns = {}
+        for row in rows:
+            payload = row.get("payload") or {}
+            if row.get("type") == "token_usage_record" and payload.get("turn_id"):
+                turns[payload["turn_id"]] = payload.get("turn_token_usage") or {}
+        totals = ({field: total([count(turn.get(field)) for turn in turns.values()])
+                   for field in fields} if len(turns) == len(completed) + failed else {})
+    result.update(completed_turns=len(completed), failed_turns=failed,
+                  audit_complete=bool(completed or failed)
+                  and all(totals.get(field) is not None and totals[field] == result[field] for field in fields))
+    return result

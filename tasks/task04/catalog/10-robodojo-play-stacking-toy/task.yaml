@@ -1,0 +1,13 @@
+id: robodojo/play-stacking-toy
+robot: robodojo/robodojo-arx-x5
+instruction: >-
+  Place all stacking toy pieces onto their matching pegs, with the pieces neatly stacked and
+  fully seated, then release them and return both arms to their starting poses.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: play_stacking_toy
+  env_cfg_type: arx_x5
+  max_steps: 7500

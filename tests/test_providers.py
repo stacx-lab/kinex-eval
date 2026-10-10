@@ -8,6 +8,7 @@ import pytest
 from harbor.utils.env import resolve_env_vars
 
 from rlebench2 import runner
+from rlebench2.agent_adapters.request_policy import configure, request_policy
 from rlebench2.cli import main, parser
 from rlebench2.providers import COMPAT, resolve
 
@@ -20,6 +21,8 @@ def test_claude_compatible_endpoints(endpoint):
     assert result.agent == "claude-code" and result.model == "model"
     assert result.env[target] == "${" + keys[0] + "}"
     assert result.env["ANTHROPIC_BASE_URL"] == url
+    assert "reasoning_effort" not in result.kwargs
+    assert "CLAUDE_CODE_MAX_CONTEXT_TOKENS" not in result.env
     assert "CLAUDE_CODE_OAUTH_TOKEN" in result.unsets
     assert target not in result.unsets
     assert "private-key" not in repr(result)
@@ -31,18 +34,22 @@ def test_claude_compatible_endpoints(endpoint):
     ("codex-cli", "openai/api", "OPENAI_API_KEY", "codex"),
     ("codex", "openai/codex", "CODEX_FORCE_AUTH_JSON", "codex"),
     ("agy", "gemini/api", "GEMINI_API_KEY", "antigravity-cli"),
-    ("grok", "xai/api", "XAI_API_KEY", "rlebench2.agents.grok:GrokAgent"),
-    ("grok", "xai/grok-build", "GROK_FORCE_AUTH_JSON", "rlebench2.agents.grok:SubscriptionGrokAgent"),
-    ("kinex", "openai/api", "OPENAI_API_KEY", "rlebench2.agents.kinex:KinexAgent"),
-    ("kinex", "anthropic/api", "ANTHROPIC_API_KEY", "rlebench2.agents.kinex:KinexAgent"),
-    ("kinex", "kimi/api", "MOONSHOT_API_KEY", "rlebench2.agents.kinex:KinexAgent"),
-    ("kinex", "kimi/api-cn", "MOONSHOT_API_KEY", "rlebench2.agents.kinex:KinexAgent"),
+    ("grok", "xai/api", "XAI_API_KEY", "rlebench2.agent_adapters.grok:GrokAgent"),
+    ("grok", "xai/grok-build", "GROK_FORCE_AUTH_JSON", "rlebench2.agent_adapters.grok:SubscriptionGrokAgent"),
+    ("kinex", "openai/api", "OPENAI_API_KEY", "rlebench2.agent_adapters.kinex.adapter:KinexAgent"),
+    ("kinex", "anthropic/api", "ANTHROPIC_API_KEY", "rlebench2.agent_adapters.kinex.adapter:KinexAgent"),
+    ("kinex", "kimi/api", "MOONSHOT_API_KEY", "rlebench2.agent_adapters.kinex.adapter:KinexAgent"),
+    ("kinex", "kimi/api-cn", "MOONSHOT_API_KEY", "rlebench2.agent_adapters.kinex.adapter:KinexAgent"),
 ])
 def test_builtin_endpoint_matrix(agent, endpoint, credential, expected):
     result = resolve(agent, "vendor/model", endpoint, environ={credential: "1"})
     assert result.agent == expected
     assert result.endpoint == endpoint
-    assert "${" + credential + "}" in result.env.values()
+    if credential == "CODEX_FORCE_AUTH_JSON":
+        assert result.host_env[credential] == "1"
+        assert credential not in result.env
+    else:
+        assert "${" + credential + "}" in result.env.values()
 
 
 def test_custom_urls_model_aliases_and_auth_isolation():
@@ -56,7 +63,7 @@ def test_custom_urls_model_aliases_and_auth_isolation():
     assert claude.env["ANTHROPIC_AUTH_TOKEN"] == "${ANTHROPIC_AUTH_TOKEN}"
     assert "ANTHROPIC_API_KEY" not in claude.env
     assert resolve("agy", "gemini-test", environ={"GEMINI_API_KEY": "secret"}).model == "google/gemini-test"
-    assert resolve("kinex", "kimi/model", "kimi/api-cn", environ={"MOONSHOT_API_KEY": "secret"}).model == "moonshot-cn/model"
+    assert resolve("kinex", "kimi/model", "kimi/api-cn", environ={"MOONSHOT_API_KEY": "secret"}).model == "moonshotai-cn/model"
 
 
 @pytest.mark.parametrize("url", ["file:///tmp/key", "https://key@host/v1", "https://host:bad/v1",
@@ -96,7 +103,13 @@ def options(tmp_path, **changes):
             "name": "test", **changes}
 
 
-def test_endpoint_configuration_survives_harbor_serialization(tasks, tmp_path, monkeypatch):
+@pytest.fixture
+def endpoint_only(monkeypatch):
+    """Exercise endpoint serialization independently of native retry capability."""
+    monkeypatch.setattr(runner, "configure_request_policy", lambda agent, options, **kw: options)
+
+
+def test_endpoint_configuration_survives_harbor_serialization(tasks, tmp_path, monkeypatch, endpoint_only):
     monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "oauth-secret")
     config, _, unsets = runner.job_config(tasks, **options(tmp_path,
         agent="cc", model="anthropic/test", endpoint="anthropic/claude-code"))
@@ -104,6 +117,48 @@ def test_endpoint_configuration_survives_harbor_serialization(tasks, tmp_path, m
     assert "oauth-secret" not in json.dumps(config)
     assert "ANTHROPIC_API_KEY" in unsets
     assert resolve_env_vars(config["agents"][0]["env"])["CLAUDE_CODE_OAUTH_TOKEN"] == "oauth-secret"
+
+
+@pytest.mark.parametrize("agent", ["codex", "codex-cli", "kinex"])
+@pytest.mark.parametrize("tier", ["default", "priority"])
+def test_cli_model_options_override_local_config(tasks, tmp_path, monkeypatch, capsys, agent, tier):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    original = {"reasoning_effort": "high", "version": "fixture"}
+    if agent == "kinex":
+        original.update(effort="high", service_tier="priority")
+    else:
+        original["config"] = {"service_tier": "priority", "features": {
+            "fast_mode": True, "shell_tool": True}}
+    path = tmp_path / "agent.json"
+    path.write_text(json.dumps(original))
+    assert main(["run", str(tasks), "-a", agent, "-m", "openai/test",
+                 "--agent-config", str(path), "--reasoning-effort", "low",
+                 "--service-tier", tier, "--dry-run"]) == 0
+    options = json.loads(capsys.readouterr().out)["job"]["agents"][0]["kwargs"]
+    assert options["reasoning_effort"] == "low" and options["version"] == "fixture"
+    if agent == "kinex":
+        assert options["service_tier"] == tier and "effort" not in options
+    else:
+        assert options["config"]["service_tier"] == tier
+        assert options["config"]["features"] == {
+            "fast_mode": tier == "priority", "shell_tool": True}
+        assert options["config"]["model_providers"]["rlebench-openai"]["stream_max_retries"] == 50
+    assert json.loads(path.read_text()) == original
+
+
+def test_service_tier_rejects_unsupported_agents_and_config(tasks, tmp_path, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    for agent in ("cc", "kinex"):
+        with pytest.raises(ValueError, match="OpenAI endpoint"):
+            runner.job_config(tasks, **options(tmp_path, agent=agent, model="anthropic/test",
+                                              service_tier="default"))
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    path = tmp_path / "invalid.json"
+    for config in ([], {"features": []}):
+        path.write_text(json.dumps({"config": config}))
+        with pytest.raises(ValueError, match="JSON objects"):
+            runner.job_config(tasks, **options(tmp_path, agent="codex", model="openai/test",
+                                              agent_config=path, service_tier="default"))
 
 
 def test_device_pool_and_overlapping_targets(tasks, tmp_path):
@@ -140,7 +195,7 @@ def test_cpu_selection_rejects_gpu_task_and_invalid_pools(tasks, tmp_path):
     ("kinex", "openai/test", "OPENAI_API_KEY", "KinexAgent"),
 ])
 def test_resolved_configuration_creates_real_harbor_adapter(
-    tasks, tmp_path, monkeypatch, agent, model, credential, class_name,
+    tasks, tmp_path, monkeypatch, agent, model, credential, class_name, endpoint_only,
 ):
     from harbor.agents.factory import AgentFactory
     from harbor.models.trial.config import AgentConfig
@@ -153,7 +208,7 @@ def test_resolved_configuration_creates_real_harbor_adapter(
     assert installed.extra_env[credential] == "test-provider-key"
 
 
-def test_runtime_unsets_conflicting_auth_and_forwards_harbor_args(tasks, tmp_path, monkeypatch):
+def test_runtime_unsets_conflicting_auth_and_forwards_harbor_args(tasks, tmp_path, monkeypatch, endpoint_only):
     monkeypatch.setenv("ZAI_API_KEY", "private-key")
     monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "old-subscription")
     seen = []
@@ -197,14 +252,14 @@ def test_dry_run_redacts_inline_harbor_credentials(tasks, tmp_path):
     assert preview["command"][-1] == "CUSTOM_API_KEY=<redacted>"
 
 
-def test_acp_registry_agent_passes_through_as_a_harbor_name(tasks, tmp_path):
-    config, _, _ = runner.job_config(tasks, **options(tmp_path, agent="acp:example", model="vendor/model"))
-    assert config["agents"][0]["name"] == "acp:example"
-    assert "import_path" not in config["agents"][0]
+@pytest.mark.parametrize("agent", ["acp:example", "opencode", "gemini-cli", "aider"])
+def test_unverified_agents_cannot_silently_bypass_request_policy(tasks, tmp_path, agent):
+    with pytest.raises(ValueError, match="no verified native request-policy adapter"):
+        runner.job_config(tasks, **options(tmp_path, agent=agent, model="vendor/model"))
 
 
 def test_grok_starts_fresh_sessions_and_subscription_requires_file(tmp_path):
-    from rlebench2.agents.grok import GrokAgent, SubscriptionGrokAgent
+    from rlebench2.agent_adapters.grok import GrokAgent, SubscriptionGrokAgent
 
     agent = GrokAgent(tmp_path / "logs", model_name="xai/test")
     first = agent._build_run_script("'first'")
@@ -217,3 +272,74 @@ def test_grok_starts_fresh_sessions_and_subscription_requires_file(tmp_path):
                                       extra_env={"GROK_AUTH_JSON_PATH": str(tmp_path / "missing")})
     with pytest.raises(ValueError, match="not found"):
         subscribed._auth_json_path()
+
+
+def test_codex_auth_selector_does_not_corrupt_harbor_reports(tasks, tmp_path, monkeypatch):
+    from harbor.agents.factory import AgentFactory
+    from harbor.models.trial.config import AgentConfig
+    from harbor.trial.trial import Trial
+
+    auth = tmp_path / "auth.json"
+    auth.write_text("{}")
+    monkeypatch.setenv("CODEX_FORCE_AUTH_JSON", "1")
+    monkeypatch.setenv("CODEX_AUTH_JSON_PATH", str(auth))
+    config, variables, _ = runner.job_config(tasks, **options(
+        tmp_path, agent="codex", model="openai/test", endpoint="openai/codex"))
+    assert variables["CODEX_FORCE_AUTH_JSON"] == "1"
+    installed = AgentFactory.create_agent_from_config(
+        AgentConfig.model_validate(config["agents"][0]), logs_dir=tmp_path / "logs")
+    assert installed._resolve_auth_json_path() == auth
+    trial = SimpleNamespace()
+    trial.agent = installed
+    trial.user_agent = None
+    trial.task = SimpleNamespace(config=SimpleNamespace(verifier=SimpleNamespace(env={})))
+    trial.config = SimpleNamespace(verifier=SimpleNamespace(env={}))
+    trial.paths = SimpleNamespace(trial_dir=tmp_path / "output")
+    trial.paths.trial_dir.mkdir()
+    report = trial.paths.trial_dir / "result.json"
+    original = '{"episode": 1, "steps": 1949, "version": "0.155.0"}'
+    report.write_text(original)
+    Trial._scrub_jobs_dir(trial)
+    assert report.read_text() == original
+
+
+@pytest.mark.parametrize("endpoint", COMPAT)
+def test_compatible_claude_effort_and_context_are_explicit_run_options(tasks, tmp_path, monkeypatch, endpoint, endpoint_only):
+    _, keys, _ = COMPAT[endpoint]
+    monkeypatch.setenv(keys[0], "offline")
+    configuration = tmp_path / "agent.json"
+    configuration.write_text(json.dumps({"reasoning_effort": "low",
+                                        "extra_env": {"CLAUDE_CODE_MAX_CONTEXT_TOKENS": "64000"}}))
+    config, _, _ = runner.job_config(tasks, **options(tmp_path, agent="cc", model="vendor/model",
+        endpoint=endpoint, agent_config=configuration, reasoning_effort="medium"))
+    agent = config["agents"][0]
+    assert agent["kwargs"]["reasoning_effort"] == "medium"
+    assert agent["kwargs"]["extra_env"]["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] == "64000"
+    assert "CLAUDE_CODE_MAX_CONTEXT_TOKENS" not in agent["env"]
+
+
+def test_request_policy_preserves_codex_provider_and_prevents_retry_multiplication():
+    original = {"config": {"model_provider": "custom", "features": {"fast_mode": False},
+                "model_providers": {"custom": {"name": "Custom", "base_url": "https://example.test/v1",
+                    "request_max_retries": 7, "stream_max_retries": 4, "env_key": "CUSTOM_KEY"}}}}
+    result = configure("codex", original)
+    provider = result["config"]["model_providers"]["custom"]
+    assert provider["request_max_retries"] == 0 and provider["stream_max_retries"] == 50
+    assert provider["supports_websockets"] is False
+    assert provider["base_url"] == "https://example.test/v1" and provider["env_key"] == "CUSTOM_KEY"
+    assert original["config"]["model_providers"]["custom"]["stream_max_retries"] == 4
+    assert configure("codex", {}, base_url="https://gateway.test/v1")["config"]["model_providers"][
+        "rlebench-openai"]["base_url"] == "https://gateway.test/v1"
+
+
+def test_future_adapter_receives_the_same_policy(monkeypatch):
+    class FutureAgent:
+        @staticmethod
+        def configure_request_policy(options, policy):
+            assert policy == {"max_request_retries": 50, "usage_accounting": "reported-responses"}
+            return {**options, "native_retries": policy["max_request_retries"]}
+
+    monkeypatch.setitem(__import__("sys").modules, "future_agent", SimpleNamespace(Agent=FutureAgent))
+    assert configure("future_agent:Agent", {"model_option": True}) == {
+        "model_option": True, "native_retries": 50}
+    assert request_policy()["usage_accounting"] == "reported-responses"

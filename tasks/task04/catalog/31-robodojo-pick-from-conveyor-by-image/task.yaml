@@ -1,0 +1,15 @@
+id: robodojo/pick-from-conveyor-by-image
+robot: robodojo/robodojo-arx-x5
+instruction: >-
+  Identify the target object on the conveyor from the image on the board. Lift and hold the
+  basket more than 8 cm above its starting height, then pick up the matching object and place it
+  down inside the basket. Keep the basket raised, with the object resting at its bottom and more
+  than 8 cm above its original height.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: pick_from_conveyor_by_image
+  env_cfg_type: arx_x5
+  max_steps: 7500

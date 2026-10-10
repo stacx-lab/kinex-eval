@@ -4,10 +4,29 @@
 verification, and reporting. RoboEnv owns simulation, device facts, and native
 verdicts. Never import `roboenv.harbor` or its Kinex integration.
 
-Keep task-specific protocols, generators, templates and runtime utilities under
-`tasks/taskNN/`. Shared CLI, I/O, workspace and agent adapters belong in
-`src/rlebench2/`. Generated Harbor tasks,
+The Kinex companion is `stacx-lab/kinex`: Pi-powered standalone plus `@kinex/core`
+and the native host adapters. Target its current build, CLI and Pi session/auth
+contracts. `kinex-legacy` is historical and is not a supported runtime fallback.
+
+Keep each task's manifest, curated catalog, build entry point and README under
+`tasks/taskNN/`. All families use `src/rlebench2/task_harness/` for shared
+configuration, generation, images, coordinator and verifier; declare necessary
+backend differences explicitly, without duplicating harnesses. Native control
+and success remain in RoboEnv. Harbor agent adapters and their image support live
+in `src/rlebench2/agent_adapters/`; Kinex-specific modules belong in its `kinex/`
+subpackage. `family_loader.py` loads the family build hooks; shared CLI, I/O and
+workspace setup live directly under `src/rlebench2/`. Generated Harbor tasks,
 deployments, credentials, and experiment output are local artifacts.
+
+Commit only the benchmark runtime, task definitions, concise usage documentation,
+and tests needed to protect those contracts. Keep campaign review/publication
+tools, experiment plans, one-off configs, and their tests local and untracked.
+Shared runtime utilities belong in `src/rlebench2/`, not duplicated task harnesses.
+Local skills live under ignored `.agents/`; review tools under `tasks/taskNN/dev/`;
+one-off selection/configuration evidence and tool tests under `.local/`.
+Tracked tests must not import ignored helpers. Preserve local tools and evidence.
+Read each live manifest: episode counts, native limits and instance selection are
+backend-specific; historical run settings are not current defaults.
 
 All harnesses receive the same public environment facts. Kinex gets a `.kinex`
 projection; other agents receive Markdown references and the RoboEnv SDK/CLI.

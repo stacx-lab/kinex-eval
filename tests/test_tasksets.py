@@ -1,4 +1,4 @@
-"""Generated task publication and cleanup must preserve adjacent authored sources."""
+"""Generated task publication and cleanup must preserve separate authored sources."""
 
 from pathlib import Path
 
@@ -31,33 +31,36 @@ def test_publish_replaces_only_managed_tasks_and_clean_preserves_sources(
     repository, tmp_path, monkeypatch,
 ):
     root, family = repository
+    generated = root / "generated/task01"
     publish(root, "task01", staged(tmp_path / "first", ["01-first", "02-second"]))
     result = publish(root, "task01", staged(tmp_path / "second", ["02-second"]))
-    assert Path(result["taskset"]) == family
-    assert not (family / "01-first").exists()
-    assert (family / "02-second/task.toml").is_file()
-    assert discover(family) == [{"id": "02-second", "path": "02-second"}]
-    assert not (family / "taskset.json").exists()
+    assert Path(result["taskset"]) == generated
+    assert not (generated / "01-first").exists()
+    assert (generated / "02-second/task.toml").is_file()
+    assert discover(generated) == [{"id": "02-second", "path": "02-second"}]
+    assert not (generated / "taskset.json").exists()
     assert (family / "build.py").read_text() == "authored generator"
     monkeypatch.setattr(artifacts, "docker", lambda *args: "")
     preview = artifacts.clean(root, "task01", dry_run=True)
     assert str(family) not in preview["outputs"]
-    assert (family / "02-second/task.toml").is_file()
+    assert (generated / "02-second/task.toml").is_file()
     artifacts.clean(root, "task01")
+    assert not (generated / "02-second").exists()
     assert {p.name for p in family.iterdir()} == {"catalog", "build.py", "manifest.yaml"}
     assert (family / "catalog/01-authored/task.yaml").read_text() == "authored definition"
     assert artifacts.clean(root, "task01")["outputs"] == []
 
 
 def test_publish_rejects_unowned_directory_before_changing_current_tasks(repository, tmp_path):
-    root, family = repository
+    root, _ = repository
+    generated = root / "generated/task01"
     publish(root, "task01", staged(tmp_path / "first", ["01-first"]))
-    (family / "02-second").mkdir()
-    (family / "02-second/manual.txt").write_text("preserve")
+    (generated / "02-second").mkdir()
+    (generated / "02-second/manual.txt").write_text("preserve")
     with pytest.raises(ValueError, match="unowned task directory"):
         publish(root, "task01", staged(tmp_path / "second", ["02-second"]))
-    assert (family / "01-first/task.toml").is_file()
-    assert (family / "02-second/manual.txt").read_text() == "preserve"
+    assert (generated / "01-first/task.toml").is_file()
+    assert (generated / "02-second/manual.txt").read_text() == "preserve"
 
 
 def test_publish_preflights_source_names(repository, tmp_path):

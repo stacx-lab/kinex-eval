@@ -1,4 +1,4 @@
-"""Publish generated Harbor tasks beside family sources, tracking only generated entries."""
+"""Publish Harbor tasks under generated/, tracking only owned generated entries."""
 
 import re
 import shutil
@@ -28,7 +28,7 @@ def discover(root):
 def publish(root, family, staged):
     """Publish only complete task directories; never adopt the authored family directory."""
     root, staged = Path(root).resolve(), Path(staged)
-    target = root / "tasks" / family
+    target = root / "generated" / family
     names = sorted(path.name for path in staged.iterdir() if path.is_dir())
     if not names:
         raise ValueError("No generated task directories")

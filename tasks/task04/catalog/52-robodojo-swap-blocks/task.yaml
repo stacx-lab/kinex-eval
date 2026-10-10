@@ -1,0 +1,16 @@
+id: robodojo/swap-blocks
+robot: robodojo/robodojo-arx-x5
+instruction: >-
+  Swap the blocks in three moves using the empty mat as temporary space. Lift one block at
+  a time and release it centered on its destination mat. After each placement, press the
+  button once, withdraw the gripper completely, and wait for the button to rise fully
+  before continuing. Finish with the blocks on each other’s original mats and both arms
+  at their starting poses.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: swap_blocks
+  env_cfg_type: arx_x5
+  max_steps: 7500

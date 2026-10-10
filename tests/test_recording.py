@@ -1,0 +1,138 @@
+"""Archive protocol evidence and preserve RoboEnv spectator recording status."""
+
+import hashlib
+import json
+import tarfile
+
+import pytest
+
+from rlebench2 import recording as module
+
+
+def test_workspace_versions_do_not_follow_links(tmp_path):
+    workspace = tmp_path / "workspace"
+    (workspace / "tools").mkdir(parents=True)
+    tool = workspace / "tools/controller.py"
+    tool.write_text("first")
+    (workspace / "instruction.md").write_text("goal")
+    secret = tmp_path / "secret"
+    secret.write_text("never archive")
+    (workspace / "tools/link").symlink_to(secret)
+    before = tmp_path / "private/previous.json"
+    first = module.snapshot(workspace, tmp_path / "one", before)
+    assert first["added"] == ["instruction.md", "tools/controller.py"]
+    assert first["skipped_symlinks"] == ["tools/link"]
+    tool.write_text("second")
+    second = module.snapshot(workspace, tmp_path / "two", before)
+    assert second["modified"] == ["tools/controller.py"]
+    assert second["added"] == []
+    assert tool.read_text() == "second"
+
+
+def test_recording_completeness_is_separate_from_reward(tmp_path):
+    assert module.recording_status(tmp_path)["complete"] is False
+    directory = tmp_path / "recording"
+    directory.mkdir()
+    (directory / "manifest.json").write_text(json.dumps({
+        "complete": True, "files": {"camera_0.mp4": "absent"}}))
+    assert module.recording_status(tmp_path)["complete"] is False
+
+
+@pytest.mark.parametrize("recording", [False, True])
+def test_evidence_export_keeps_native_files_and_honors_recording_switch(tmp_path, monkeypatch, recording):
+    evidence, output = tmp_path / "episode", tmp_path / "out"
+    output.mkdir()
+    (evidence / "evidence/recording").mkdir(parents=True)
+    (evidence / "evidence/terminal.json").write_text("native verdict")
+    (evidence / "evidence/recording/camera.mp4").write_bytes(b"recorded video")
+    for name in ("cache", "tmp"):
+        (evidence / "evidence" / name).mkdir()
+        (evidence / "evidence" / name / "worker-data").write_bytes(b"runtime scratch")
+    link = evidence / "evidence/audio-runtime"
+    link.symlink_to(tmp_path / "expired-worker-directory", target_is_directory=True)
+    def inspect(_):
+        assert recording, "Disabled recording must not load recording APIs"
+        return {"complete": True}
+    monkeypatch.setattr(module, "recording_status", inspect)
+    result = module.export_evidence(evidence, output, recording=recording)
+    assert result["evidence"]["complete"]
+    assert result["recording"]["enabled"] is recording
+    with tarfile.open(output / "evidence.tar.gz") as archive:
+        assert archive.extractfile("episode/evidence/terminal.json").read() == b"native verdict"
+        assert ("episode/evidence/recording/camera.mp4" in archive.getnames()) is recording
+        assert not any(name.startswith(("episode/evidence/cache", "episode/evidence/tmp"))
+                       for name in archive.getnames())
+        archive.extractall(output / "unpacked", filter="data")
+        assert not (output / "unpacked/episode/evidence/audio-runtime").is_symlink()
+    assert link.is_symlink()
+    assert not (output / "evidence.tar.gz.partial").exists()
+
+
+
+@pytest.mark.parametrize("status,missing", [("complete", False), ("incomplete", False), ("complete", True)])
+def test_spectator_status_preserves_native_manifest(tmp_path, status, missing):
+    directory = tmp_path / "recording"
+    directory.mkdir()
+    manifest = {"schema": "roboenv/recording/1", "status": status, "state": "closed",
+                "views": [{"name": "front"}], "fps": 10, "captured_samples": 3,
+                "dropped_samples": 1, "encoded_frames": 4, "error": None}
+    (directory / "manifest.json").write_text(json.dumps(manifest))
+    if not missing:
+        (directory / "front.mp4").write_bytes(b"native spectator video")
+    report = module.recording_status(tmp_path)
+    assert report["complete"] is (status == "complete" and not missing)
+    assert report["video_available"] is (not missing)
+    assert report["manifest"] == manifest
+    assert "replay_supported" not in report
+    assert "playback_kind" not in report
+
+
+@pytest.mark.parametrize("tamper", [None, "checksum", "identity", "symlink"])
+def test_terminal_evidence_is_bound_and_exported_without_recording(tmp_path, tamper):
+    evidence, output = tmp_path / "episode", tmp_path / "out"
+    directory = evidence / "evidence"
+    directory.mkdir(parents=True)
+    output.mkdir()
+    terminal = {"task": "robodojo/build-tower", "seed": 0, "status": {"session": "s"},
+                "verdict": {"completed": False, "budget": {"used": 10}}}
+    snapshot = directory / "native-episode.json"
+    snapshot.write_text('{"state": {}}')
+    snapshot_entry = {"path": snapshot.name, "complete": True,
+                      "sha256": hashlib.sha256(snapshot.read_bytes()).hexdigest()}
+    diagnostic = directory / "native-diagnostics.json"
+    diagnostic.write_text(json.dumps({
+        "schema": "roboenv/native-diagnostics/1", "complete": True,
+        "session": "s", "task": terminal["task"], "seed": 1 if tamper == "identity" else 0,
+        "verdict": terminal["verdict"], "budget": terminal["verdict"]["budget"],
+        "observation": snapshot_entry,
+    }))
+    terminal["evidence"] = {
+        "schema": "roboenv/terminal-evidence/1", "complete": True,
+        "files": {snapshot.name: snapshot_entry, diagnostic.name: {
+            "path": diagnostic.name, "complete": True,
+            "sha256": hashlib.sha256(diagnostic.read_bytes()).hexdigest(),
+        }},
+    }
+    (directory / "terminal.json").write_text(json.dumps(terminal))
+    if tamper == "checksum":
+        snapshot.write_text("changed")
+    if tamper == "symlink":
+        snapshot.rename(tmp_path / "elsewhere")
+        snapshot.symlink_to(tmp_path / "elsewhere")
+    result = module.export_evidence(evidence, output)
+    status = result["terminal_evidence"]
+    assert status["available"] and status["complete"] is (tamper is None)
+    assert result["evidence"]["complete"]  # Diagnostic errors do not discard native evidence.
+    if tamper is None:
+        assert (output / diagnostic.name).read_bytes() == diagnostic.read_bytes()
+    else:
+        assert status["error"] and not (output / diagnostic.name).exists()
+    with tarfile.open(output / "evidence.tar.gz") as archive:
+        saved = json.load(archive.extractfile("episode/evidence/terminal.json"))
+        assert saved["verdict"] == terminal["verdict"]
+
+
+def test_historical_terminal_evidence_is_not_reinterpreted(tmp_path):
+    (tmp_path / "terminal.json").write_text('{"verdict": {"completed": false}}')
+    assert module.terminal_evidence_status(tmp_path, tmp_path) == {
+        "available": False, "complete": False}

@@ -1,0 +1,49 @@
+name: robodojo-benchmark
+version: 0.10.0
+backend: robodojo
+selection: all
+protocol:
+  episodes: 1
+  seeds:
+  - 0
+  safety_timeout_sec: 28800
+  instruction_overrides:
+  - robodojo/make-toast
+  - robodojo/store-laptop-and-headphones
+  - robodojo/cover-blocks
+  - robodojo/store-tools-in-toolbox
+  - robodojo/insert-tubes
+  - robodojo/deposit-coin
+  - robodojo/fasten-screws
+  - robodojo/play-stacking-toy
+  - robodojo/arrange-largest-number
+  - robodojo/build-tower
+  - robodojo/classify-objects
+  - robodojo/fill-egg-holder
+  - robodojo/fill-pen-holder
+  - robodojo/fold-clothes
+  - robodojo/hang-mugs
+  - robodojo/imitate-sorting-sequence
+  - robodojo/insert-key
+  - robodojo/make-kong
+  - robodojo/organize-table
+  - robodojo/pack-objects-into-box
+  - robodojo/pick-from-conveyor-by-image
+  - robodojo/play-tic-tac-toe
+  - robodojo/plug-in-charger
+  - robodojo/pour-balls-into-vase
+  - robodojo/pour-liquid-into-cup
+  - robodojo/press-by-number
+  - robodojo/push-t
+  - robodojo/put-bottles-into-dustbin
+  - robodojo/sort-nesting-dolls-by-size
+  - robodojo/stack-blocks
+  - robodojo/stack-bowls
+  - robodojo/swap-t
+  - robodojo/swap-blocks
+  - robodojo/sweep-blocks
+environment:
+  realtime: false
+  max_steps: 7500
+  stop_on_success: true
+  recording: true

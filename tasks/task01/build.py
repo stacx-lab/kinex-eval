@@ -1,181 +1,32 @@
-"""Generate standard Harbor tasks without RoboEnv's Harbor exporter."""
+"""Native simulator family hooks; protocol and selection live beside this module."""
 
-import json
-import re
-import shutil
-import tempfile
+from functools import partial
 from pathlib import Path
-from string import Template
 
-import yaml
+from rlebench2.task_harness import family_hooks
+from rlebench2.task_harness.generation import (
+    generate,  # noqa: F401 -- family hook
+    validate_task,  # noqa: F401 -- family hook
+)
+from rlebench2.task_harness.images import (
+    SIMULATOR_INPUTS,
+    prepare_task_image,  # noqa: F401 -- family hook
+)
+from rlebench2.task_harness.images import prepare_simulator as prepare_native_simulator
 
-from rlebench2.agents.instructions import SAVED_RESOURCES, environment_description
-from rlebench2.io import copy_public, write_json
-from rlebench2.roboenv import catalog, deployment
-
-from .catalog import prepare_tasks, task_source, validate_tasks  # noqa: F401 -- family hooks
-from .config import Benchmark
-from .image import prepare_task_image  # noqa: F401 -- family hook
-from .simulator import prepare_simulator  # noqa: F401 -- family hook
+DIRECTORY = Path(__file__).parent
+BACKEND = "robocasa"
+simulator_inputs = (f"tasks/{DIRECTORY.name}/build.py", *SIMULATOR_INPUTS)
 
 
 def configuration(path=None):
-    benchmark = Benchmark.load(path or Path(__file__).with_name("manifest.yaml"))
-    catalog(task_source(), benchmark)  # Fail on an unknown curated selection before building.
-    return benchmark
+    return family_hooks.configuration(DIRECTORY, BACKEND, path)
 
 
-def task_name(source_path):
-    name = Path(source_path).parent.name
-    if not re.fullmatch(r"[0-9]{2}-[a-z0-9]+(?:-[a-z0-9]+)*", name):
-        raise ValueError("Task definitions must live in numbered directories, e.g. 01-open-fridge")
-    return name
+def task_source():
+    return DIRECTORY / "catalog"
 
 
-def validate_task(path):
-    from harbor.models.task.task import Task
-
-    if not Task.is_valid_dir(Path(path)):
-        raise ValueError(f"Harbor rejected task directory: {path}")
-    return Task(Path(path))
-
-
-def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_image, identifiers=None):
-    out = Path(out).resolve()
-    if out.exists():
-        raise ValueError("Output exists; use a new generation directory")
-    selected = catalog(source, benchmark, identifiers)
-    if not selected:
-        raise ValueError("No tasks matched")
-    spec = deployment(deployment_path, benchmark.backend)
-    if not agent_image:
-        raise ValueError("Provide a prepared agent image")
-    resources = Path(__file__).parent / "_template"
-    runtime_paths = ["/opt/benchmark-harness"]
-    tasks = []
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=".generate-", dir=out.parent) as temporary:
-        root = Path(temporary)
-        for task, source_path in selected:
-            from roboenv.tasks.resolve import resolve_task
-
-            resolved = resolve_task(source_path, catalog=catalog_root)
-            slug = task_name(source_path)
-            robot_facts = yaml.safe_load((resolved.robot / "workspace.yaml").read_text())
-            profiles = [device.resolved_profile(resolved.robot) for device in resolved.bindings.devices]
-            directory = root / slug
-            env = directory / "environment"
-            private = env / "sim"
-            verifier = directory / "tests/harness"
-            verifier.mkdir(parents=True)
-            for name in ("__init__.py", "verify.py"):
-                shutil.copy2(Path(__file__).parent / "harness" / name, verifier / name)
-            robot = private / "catalog/robots" / task["robot"]
-            copy_public(resolved.robot, robot)
-            (robot / "bindings.yaml").write_text(yaml.safe_dump(resolved.bindings.as_dict()))
-            episodes = []
-            for index, seed in enumerate(benchmark.protocol.seeds, 1):
-                episode = f"episode_{index:02d}"
-                config = {**task, "seed": seed,
-                          "backend_kwargs": {**task["backend_kwargs"], **benchmark.environment}}
-                yaml_path = private / f"{episode}.yaml"
-                yaml_path.write_text(yaml.safe_dump(config, sort_keys=False))
-                episodes.append({"yaml": f"/opt/benchmark/{episode}.yaml", "seed": seed,
-                                 "max_steps": benchmark.environment["max_steps"]})
-                step = directory / "steps" / episode
-                (step / "workdir").mkdir(parents=True)
-                (step / "tests").mkdir()
-                instruction = Template(resources.joinpath("instruction.md").read_text()).substitute(
-                    task_id=task["id"], goal=task["instruction"],
-                    max_steps=benchmark.environment["max_steps"],
-                    timeout_seconds=benchmark.protocol.safety_timeout_sec,
-                    saved_resources=SAVED_RESOURCES,
-                    environment_description=environment_description(robot_facts, profiles),
-                )
-                (step / "instruction.md").write_text(instruction)
-                (step / "workdir/instruction.md").write_text(instruction)
-                setup = step / "workdir/setup.sh"
-                setup.write_text("#!/bin/sh\nset -eu\n"
-                                 "python -m rlebench2.workspace\n"
-                                 "rm -- \"$0\"\n")
-                setup.chmod(0o755)
-                test = step / "tests/test.sh"
-                test.write_text("#!/bin/sh\nset -eu\nchmod -R go-rwx /tests\n"
-                                f"/opt/agent-python/bin/python -I /tests/verify.py {index}\n")
-                test.chmod(0o755)
-            write_json(private / "coordinator.json", {
-                "catalog": "/opt/benchmark/catalog", "runtime_root": "/opt/roboenv/runtime",
-                "interpreter": "/opt/sim-env/bin/python", "episodes": episodes,
-                "python_path": runtime_paths,
-            })
-            (directory / "tests/verify.py").write_text(
-                "import sys\nsys.path.insert(0, '/tests')\nfrom harness.verify import main\nraise SystemExit(main())\n"
-            )
-            write_json(directory / "tests/protocol.json", {
-                "episodes": benchmark.protocol.episodes, "seeds": list(benchmark.protocol.seeds),
-                "max_steps": benchmark.environment["max_steps"],
-            })
-            artifacts = ["/workspace/memos", "/workspace/tools", "/workspace/skills",
-                         "/workspace/.kinex/memos", "/workspace/.kinex/tool", "/workspace/.kinex/skill"]
-            toml = f'''schema_version = "1.4"
-multi_step_reward_strategy = "final"
-artifacts = {json.dumps(artifacts)}
-[task]
-name = "rlebench/{slug}"
-version = {json.dumps(benchmark.version)}
-description = {json.dumps(task['instruction'])}
-keywords = ["robotics", "robocasa", "harbor", "interactive-control"]
-[metadata]
-backend = {json.dumps(benchmark.backend)}
-task_id = {json.dumps(task['id'])}
-protocol = "episodic-learning"
-[agent]
-user = "agent"
-timeout_sec = {benchmark.protocol.safety_timeout_sec}
-[verifier]
-user = "root"
-timeout_sec = 1800
-[environment]
-cpus = 4
-memory_mb = 8192
-storage_mb = 20480
-gpus = 0
-build_timeout_sec = 1800
-'''
-            toml += f'docker_image = {json.dumps(agent_image)}\n'
-            for index in range(1, benchmark.protocol.episodes + 1):
-                toml += f'\n[[steps]]\nname = "episode_{index:02d}"\nmin_reward = {{valid = 1.0}}\n'
-            (directory / "task.toml").write_text(toml)
-            sim_env = {**spec.get("environment", {}),
-                       "PYTHONPATH": ":".join([*runtime_paths, "/opt/benchmark"]),
-                       "PYTHONDONTWRITEBYTECODE": "1", "MUJOCO_GL": "egl"}
-            command = ["/opt/bootstrap/bin/python", "-m", "harness.coordinator",
-                       "/opt/benchmark/coordinator.json"]
-            volumes = ["./sim:/opt/benchmark:ro", "state:/run/rlebench"]
-            compose = {"services": {
-                "main": {"image": agent_image, "pull_policy": "never", "command": ["sleep", "infinity"],
-                         "depends_on": {"sim": {"condition": "service_healthy"}},
-                         "volumes": ["state:/run/rlebench"],
-                         "environment": {"ROBOENV_ENDPOINT": "http://sim:8123"},
-                         "security_opt": ["no-new-privileges:true"]},
-                "sim": {"image": spec["image"], "user": "0:0", "pull_policy": "never",
-                        "command": command,
-                        "environment": sim_env, "volumes": volumes,
-                        "shm_size": spec.get("runtime_options", {}).get("shm_size", "4gb"),
-                        "healthcheck": {"test": ["CMD", "test", "-S", "/run/rlebench/private/control.sock"],
-                                        "interval": "5s", "timeout": "5s", "retries": 180},
-                        "deploy": {"resources": {"reservations": {"devices": [{
-                            "driver": "nvidia", "capabilities": ["gpu"],
-                            "device_ids": ["${RLEBENCH_GPU:?select GPU}"],
-                        }]}}}},
-            }, "volumes": {"state": {}}}
-            (env / "docker-compose.yaml").write_text(yaml.safe_dump(compose, sort_keys=False))
-            (directory / "README.md").write_text(
-                f"# {task['id']}\n\n{benchmark.protocol.episodes} episodes, "
-                f"{benchmark.environment['max_steps']} steps each. "
-                "Fresh conversations retain workspace artifacts. Native success is graded by the owner.\n"
-            )
-            validate_task(directory)
-            tasks.append({"id": task["id"], "path": slug})
-        shutil.move(str(root), str(out))
-    return tasks
+validate_tasks = partial(family_hooks.validate_tasks, DIRECTORY)
+prepare_tasks = partial(family_hooks.prepare_tasks, DIRECTORY)
+prepare_simulator = partial(prepare_native_simulator, backend=BACKEND)

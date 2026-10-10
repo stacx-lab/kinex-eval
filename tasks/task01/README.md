@@ -1,68 +1,40 @@
-# Task 01 — RoboCasa
+# Task 01: RoboCasa
 
-Solve one kitchen task across five episodes. Each episode starts a fresh
-conversation and initialization while retaining tools, skills, and memos.
-Only owner-verified native success determines the reward.
+Ten composite kitchen tasks use the Panda–Omron embodiment. The eight existing
+tasks are retained; `PrepareVeggieDip` and `PrepareVegetableRoasting` add fridge,
+appliance and sequential washing/placement requirements. See the
+[catalog](catalog/README.md) for membership.
 
-## Run
+Each task runs one episode with seed 0, a 6,000-step budget (300 × 20 Hz), stepped
+execution, native stop-on-success and an eight-hour agent wall limit. These are
+RLE benchmark budgets; native success predicates remain unchanged. See
+[native budgets](../../docs/task-budgets.md).
+
+Reviewed instructions retain the native goals and clarify only ambiguous
+completion conditions. `roboenv describe` supplies sampled objects and fixture
+assignments; the reviewed goal in `instruction.md` owns completion requirements.
+The manifest explicitly lists these overrides. No numeric predicate thresholds,
+trajectories or grasp poses are supplied to agents.
 
 ```sh
 make sim-robocasa
 make task01
-rlebench run task01 -a kinex -m openai/MODEL --device cuda:0
+rlebench list task01
+rlebench run task01 -a kinex -m openai/MODEL --device cuda:0 --dry-run
 ```
 
-See [agents and endpoints](../../docs/agents.md) for credentials and other agents.
-Run a single task with `task01/01-open-fridge`. Rebuild only generated files with
-`make task01-assets`. Cleanup and image preparation are described in the
-[root README](../../README.md).
+The [manifest](manifest.yaml) is the default protocol. Explicit `--config` files
+belong under ignored `.local/`; regenerating tasks records their effective
+protocol. Generated packages live under `generated/task01/`.
+Docker must be able to read the generated directories and their simulator bind
+mounts. Keep any evaluation snapshot with its preparation receipt.
 
-## Protocol
+Only owner evidence determines success. The verifier preserves the terminal
+verdict, budget and journal; Harbor retains agent sessions and usage. RoboEnv
+captures spectator MP4s, archived unchanged with its manifest and frame mapping
+in `verifier/evidence.tar.gz`. `artifacts.json` records video/export failures
+separately from native scores. Workspace snapshots retain public inputs and
+agent resources. There is no RLE replay, re-rendering or video-editing stage.
 
-[manifest.yaml](manifest.yaml) defines the protocol. Use `--config PATH` on
-`prepare` or `generate` to override it.
-
-| Setting | Default |
-|---|---|
-| Episodes / seeds | 5 / `[0, 1, 2, 3, 4]` |
-| Step budget | 5,000 native control intervals per episode |
-| Clock | Synchronous |
-| Terminal condition | Native success, step exhaustion, or explicit stop |
-| Safety timeout | 8 hours per episode |
-| Reward | Successful episodes / 5 |
-
-Reads and local IK/FK are free; writes consume native control steps. Success on
-the final allowed step counts. Terminal worlds reject further motion.
-`roboenv status` reports state/budget; only `roboenv stop` returns the judgment.
-The verifier finalizes unfinished worlds and stops later episodes if evidence
-is invalid. Agent-written claims never establish success.
-
-The [curated catalog](catalog/README.md) contains OpenFridge, CloseCabinet,
-TurnOnStove, PickPlaceCounterToDrawer, and PickPlaceMicrowaveToCounter.
-RoboEnv discovery checks availability without changing benchmark membership.
-All tasks use the Panda–Omron embodiment.
-
-## Workspace and evidence
-
-Other agents receive `instruction.md`, `harness.md`, `tools/`, `skills/`, and
-`memos/`. The Kinex setup hook converts these to its `.kinex` layout. Every
-agent sees the same public facts and updates learned resources in place.
-See [architecture](../../docs/architecture.md) for the setup sequence.
-
-Generated numbered task directories sit beside the authored family files.
-`build.py` generates them; `harness/` owns lifecycle and verification.
-Each step retains `verifier/episode.json` and private `evidence.tar.gz`;
-Harbor records usage. `rlebench summarize jobs` combines these results.
-There is no supplied RoboCasa oracle controller.
-
-## CPU acceptance
-
-```sh
-python tasks/task01/dev/smoke.py --out .local/oracle-smoke
-python tasks/task01/dev/smoke.py --out .local/kinex-smoke --kinex-scripted
-```
-
-These build Docker images and exercise a CPU toy world with two episodes.
-The Kinex variant uses an offline scripted provider. They validate lifecycle,
-workspace persistence, privacy, and scoring, not RoboCasa task competence.
-GPU kitchen and paid-model evaluations are separate checks.
+See [architecture](../../docs/architecture.md) and
+[agents and endpoints](../../docs/agents.md) for lifecycle and credentials.

@@ -1,0 +1,70 @@
+"""Kinex adapter-owned device projection, refreshed without erasing learned skills."""
+
+import argparse
+import shutil
+import tempfile
+from pathlib import Path
+
+from roboenv.devices.export import export_devices
+
+from rlebench2.io import read_json
+from rlebench2.workspace import current_export
+
+from .instructions import adapt_instruction
+
+
+def move_resources(source, target):
+    """Project default resource directories without replacing learned files."""
+    if not source.exists():
+        return
+    if not target.exists():
+        # Overlay-backed container images may reject renaming a lower-layer
+        # directory with EXDEV. Preserve the same move semantics across mounts.
+        shutil.move(source, target)
+    elif source.is_dir() and target.is_dir() and not source.is_symlink() and not target.is_symlink():
+        for child in source.iterdir():
+            move_resources(child, target / child.name)
+        source.rmdir()
+    else:
+        raise FileExistsError(f"Cannot move {source}: {target} already exists")
+
+
+def remove_generated(path):
+    if path.is_symlink() or path.is_file():
+        path.unlink()
+    elif path.exists():
+        shutil.rmtree(path)
+
+
+def prepare(public="/run/rlebench/public", workspace="/workspace"):
+    info, source = current_export(public)
+    workspace = Path(workspace)
+    root = workspace / ".kinex"
+    root.mkdir(parents=True, exist_ok=True)
+    for previous, name in (("tools", "tool"), ("skills", "skill"), ("memos", "memos")):
+        move_resources(workspace / previous, root / name)
+        (root / name).mkdir(exist_ok=True)
+    remove_generated(workspace / "harness.md")
+    devices = root / "devices"
+    remove_generated(devices)
+    export_devices(read_json(source / "devices.json"), devices,
+                   read_json(source / "connection.json"))
+    shutil.copy2(source / "workspace.yaml", root / "workspace.yaml")
+    instruction = workspace / "instruction.md"
+    if instruction.is_file():
+        adapted = adapt_instruction(instruction.read_text())
+        # Harbor uploads public files with the host UID. Replace the generated
+        # instruction from our writable workspace instead of opening it in place.
+        with tempfile.TemporaryDirectory(prefix=".kinex-instruction-", dir=workspace) as temporary:
+            replacement = Path(temporary) / "instruction.md"
+            replacement.write_text(adapted)
+            replacement.replace(instruction)
+    return info
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--public", default="/run/rlebench/public")
+    parser.add_argument("--workspace", default="/workspace")
+    args = parser.parse_args()
+    prepare(args.public, args.workspace)

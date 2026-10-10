@@ -1,0 +1,14 @@
+id: robodojo/fill-pen-holder
+robot: robodojo/robodojo-arx-x5
+instruction: >-
+  Hold the pen holder with one hand and insert all the pens with the other, writing ends down
+  and fully seated inside. Put the holder down upright, release it, and return both arms to
+  their starting poses.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: fill_pen_holder
+  env_cfg_type: arx_x5
+  max_steps: 7500

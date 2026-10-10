@@ -1,12 +1,25 @@
-name: robocasa
-version: "0.1.0"
+name: robocasa-benchmark
+version: 0.10.0
 backend: robocasa
 selection: all
 protocol:
-  episodes: 5
-  seeds: [0, 1, 2, 3, 4]
+  episodes: 1
+  seeds:
+  - 0
   safety_timeout_sec: 28800
+  instruction_overrides:
+  - robocasa/load-condiments-in-fridge
+  - robocasa/filter-microwavable-item
+  - robocasa/store-dumplings
+  - robocasa/divide-buffet-trays
+  - robocasa/make-cheesecake-filling
+  - robocasa/multistep-steaming
+  - robocasa/scale-portioning
+  - robocasa/scrub-cutting-board
+  - robocasa/prepare-veggie-dip
+  - robocasa/prepare-vegetable-roasting
 environment:
   realtime: false
-  max_steps: 5000
+  max_steps: 6000
   stop_on_success: true
+  recording: true

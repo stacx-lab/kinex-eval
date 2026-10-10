@@ -1,10 +1,13 @@
 """Combine Harbor usage with owner-verified per-episode outcomes."""
 
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 
+from .activity import load_activity
 from .io import read_json, write_json
+from .usage import load_usage
 
 
 def duration(timing):
@@ -12,6 +15,34 @@ def duration(timing):
         return None
     return (datetime.fromisoformat(timing["finished_at"]) -
             datetime.fromisoformat(timing["started_at"])).total_seconds()
+
+
+def execution_status(step, directory):
+    exception = step.get("exception_info")
+    if not exception:
+        return {"status": "finished" if (step.get("agent_execution") or {}).get("finished_at")
+                else "unknown", "reason": None}
+    text = str(exception)
+    log = directory / "agent/kinex.log"
+    if log.is_file():
+        with log.open("rb") as stream:
+            stream.seek(max(0, log.stat().st_size - 65536))
+            output = stream.read().decode("utf-8", errors="replace")
+            text += "\n".join(line for line in output.splitlines()
+                              if line.startswith(("error:", "Error:", "RLE Kinex:"))
+                              or re.match(r"^[45][0-9]{2}:", line))
+    trace = directory / "agent/trace.json"
+    if trace.is_file():
+        text += "\n".join(str(message.get("errorMessage", ""))
+                          for message in read_json(trace).get("messages", []))
+    reason = "process_error"
+    if "usage_limit_reached" in text:
+        reason = "provider_usage_limit"
+    elif "rate_limit_exceeded" in text:
+        reason = "provider_rate_limit"
+    elif "AgentTimeoutError" in text:
+        reason = "agent_timeout"
+    return {"status": "interrupted", "reason": reason}
 
 
 def summarize(jobs, out=None):
@@ -23,16 +54,41 @@ def summarize(jobs, out=None):
         steps = []
         for step in result.get("step_results") or []:
             name = step["step_name"]
-            episode = path.parent / "steps" / name / "verifier/episode.json"
+            directory = path.parent / "steps" / name
+            episode = directory / "verifier/episode.json"
             measured = read_json(episode) if episode.exists() else {"valid": False, "success": None}
             usage = step.get("agent_result") or {}
+            execution = execution_status(step, directory)
+            details = load_usage(directory / "agent")
+            if details is None:
+                details = (usage.get("metadata") or {}).get("token_usage")
+            counts = {key: usage.get(key) for key in (
+                "n_input_tokens", "n_output_tokens", "n_cache_tokens", "cost_usd")}
+            if details is not None:
+                counts.update(n_input_tokens=details["input_tokens"],
+                              n_output_tokens=details["output_tokens"],
+                              n_cache_tokens=details["cached_input_tokens"])
+            native = {"evidence_valid": measured.get("valid") is True,
+                      "success": measured.get("success") if measured.get("valid") is True else None,
+                      "termination": measured.get("reason"), "steps": measured.get("steps")}
+            attribution = ("invalid_native_evidence" if not native["evidence_valid"] else
+                           "episode_transition_failure" if measured.get("transition_valid") is False else
+                           "execution_interruption" if execution["status"] == "interrupted" else
+                           "native_success" if native["success"] else "native_unsuccessful")
             steps.append({**measured, "step": name,
                           "evidence_valid": measured["valid"],
-                          "valid": measured["valid"] and not step.get("exception_info"),
+                          "valid": measured["valid"] and measured.get("transition_valid", True)
+                                   and not step.get("exception_info"),
                           "wall_time_sec": duration(step.get("agent_execution")),
-                          "usage": {key: usage.get(key) for key in (
-                              "n_input_tokens", "n_output_tokens", "n_cache_tokens", "cost_usd")},
-                          "usage_source": "Harbor agent_result", "exception": step.get("exception_info")})
+                          "usage": counts, "usage_details": details,
+                          "call_activity": load_activity(directory / "agent"),
+                          "model_response_count": details.get("response_count") if details else None,
+                          "usage_source": details["source"] if details else "Harbor agent_result",
+                          "execution": execution, "native": native,
+                          "failure_attribution": {"classification": attribution,
+                              "physical_cause": None,
+                              "physical_cause_evidence": None},
+                          "exception": step.get("exception_info")})
         rewards = (result.get("verifier_result") or {}).get("rewards", {}) or {}
         planned = {s.get("planned_episodes") for s in steps}
         complete = len(planned) == 1 and next(iter(planned), None) == len(steps)
@@ -51,10 +107,19 @@ def summarize(jobs, out=None):
         for index in sorted({e["episode"] for e in episodes if e.get("episode")}):
             rows = [e for e in episodes if e.get("episode") == index]
             valid = [e for e in rows if e["valid"]]
+            native_valid = [e for e in rows if e["evidence_valid"]]
             curve.append({"agent": json.loads(key), "episode": index,
                           "valid": len(valid), "observed": len(rows),
+                          "evidence_valid": len(native_valid),
+                          "native_denominator_count": len(native_valid),
+                          "native_success_rate": sum(e["success"] for e in native_valid)
+                              / len(native_valid) if native_valid else None,
+                          "execution_interrupted": sum(e["execution"]["status"] == "interrupted"
+                                                        for e in rows),
+                          "denominator": "native-valid episodes with valid transition and without agent exception",
                           "success_rate": sum(e["success"] for e in valid) / len(valid) if valid else None})
     report = {"schema": "rlebench/report/1", "trials": trials, "learning_curve": curve,
+              "learning_curve_interpretation": "Descriptive; changing initial states and retained resources can both affect episode order.",
               "valid_trials": sum(t["valid"] for t in trials), "total_trials": len(trials)}
     destination = Path(out or jobs)
     write_json(destination / "summary.json", report)
@@ -63,5 +128,17 @@ def summarize(jobs, out=None):
     for trial in trials:
         lines.append(f"| {trial['task']} | {(trial['agent'] or {}).get('name', 'unknown')} | "
                      f"{trial['reward']} | {trial['valid']} |")
+    lines.extend(["", "Native evidence validity, native success, and agent execution are reported "
+                  "separately. A provider interruption does not imply a physical failure cause. "
+                  "Reasoning tokens are a subset of output tokens; cached tokens are a subset "
+                  "of input tokens. Missing usage fields remain unknown.", "",
+                  "| Trial / Episode | Native success | Evidence valid | Execution | Native steps |",
+                  "|---|---|---|---|---:|"])
+    for trial in trials:
+        for episode in trial["episodes"]:
+            lines.append(f"| {trial['trial']} / {episode['step']} | "
+                         f"{episode['native']['success']} | {episode['evidence_valid']} | "
+                         f"{episode['execution']['status']} "
+                         f"{episode['execution']['reason'] or ''} | {episode.get('steps')} |")
     (destination / "report.md").write_text("\n".join(lines) + "\n")
     return report

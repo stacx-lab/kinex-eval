@@ -1,0 +1,11 @@
+id: robodojo/general-pickup
+robot: robodojo/robodojo-arx-x5
+instruction: Complete the episode's pickup instruction (read the scene)
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: general_pickup
+  env_cfg_type: arx_x5
+  max_steps: 7500

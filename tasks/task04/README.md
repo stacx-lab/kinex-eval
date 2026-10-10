@@ -1,0 +1,44 @@
+# Task 04: RoboDojo
+
+All **54** tasks discovered from the pinned RoboDojo `task/RoboDojo/config/*.yml`
+and matching task classes are included, including the native `_random` variants.
+The ten support-branch entries keep their numbered positions; remaining entries
+follow in native-name order. `rlebench list task04` prints the complete catalog.
+
+Tasks use the ARX X5 rig and native saved-layout resets. The single episode uses
+seed 0 as the native saved-layout selector. The 34 ordinary native tasks listed
+in `protocol.instruction_overrides` use reviewed instructions that clarify the
+native completion conditions. These instructions appear in the generated task
+prompt and take precedence over the native wording. `roboenv describe` still
+provides the episode's native description and any sampled object assignments.
+All other tasks, including all 12 `_random` variants, retain their native
+instructions. Instruction changes do not alter native predicates, task
+identities, layouts, or budgets.
+
+The [manifest](manifest.yaml) sets 7,500 action frames (300 × 25 Hz), stepped
+execution, native stop-on-success and an eight-hour agent wall limit. The explicit
+practice limit applies to both the RoboEnv owner and native EvalEnv counters.
+Native success and failure conditions remain unchanged. See
+[native budgets](../../docs/task-budgets.md).
+
+The verifier checks the effective saved layout, task and embodiment configuration,
+initial-state hash, owner journal, terminal budget and native verdict. Native
+partial reward is retained separately from binary success. Missing assets,
+layouts or unsupported native rig configurations are initialization errors, not
+scored task failures. Including every source task does not certify every task's
+GPU initialization or solvability.
+
+With existing Isaac license acceptance (`OMNI_KIT_ACCEPT_EULA=YES`):
+
+```sh
+make sim-robodojo
+make task04
+rlebench list task04
+rlebench run task04 -a kinex -m openai/MODEL --device cuda:0 --dry-run
+```
+
+Image preparation acquires and verifies RoboEnv's public ARX asset closure;
+YAM conversion is outside this embodiment. RoboEnv produces spectator MP4s
+during execution. RLE archives those original files, native manifest and frame
+mapping in `verifier/evidence.tar.gz`, reporting recording status separately in
+`artifacts.json`. No offline replay/render/edit stage is used.

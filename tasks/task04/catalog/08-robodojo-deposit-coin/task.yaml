@@ -1,0 +1,13 @@
+id: robodojo/deposit-coin
+robot: robodojo/robodojo-arx-x5
+instruction: >-
+  Pick up the coin from its holder and deposit it through the slot of the coin bank. Let the
+  coin fall fully inside the bank, then return both arms to their starting poses.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: deposit_coin
+  env_cfg_type: arx_x5
+  max_steps: 7500

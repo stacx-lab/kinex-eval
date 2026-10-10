@@ -9,7 +9,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import families, providers
+from . import family_loader, providers
 from .io import read_json, write_json
 
 
@@ -29,7 +29,7 @@ def parser():
     listing.add_argument("--source", type=Path)
     sim = commands.add_parser("prepare-sim", help="Build the shared simulator base explicitly")
     sim.add_argument("family")
-    sim.add_argument("--roboenv", type=Path, default=Path("../harness/RoboEnv"))
+    sim.add_argument("--roboenv", type=Path, default=Path("../RoboEnv"))
     sim.add_argument("--out", type=Path, help="Default: .local/simulators/BACKEND")
     sim.add_argument("--config", type=Path)
     sim_clean = commands.add_parser("clean-sim", help="Remove the simulator base; preserve third_party")
@@ -37,16 +37,19 @@ def parser():
     sim_clean.add_argument("--dry-run", action="store_true")
     prep = commands.add_parser("prepare", help="Build task images using an existing simulator base")
     prep.add_argument("family")
-    prep.add_argument("--roboenv", type=Path, default=Path("../harness/RoboEnv"),
+    prep.add_argument("--roboenv", type=Path, default=Path("../RoboEnv"),
                       help="Initial source for third_party/RoboEnv; populated staging is reused")
-    prep.add_argument("--kinex", type=Path, default=Path("../harness/kinex"),
-                      help="Initial source for third_party/kinex; populated staging is reused")
+    prep.add_argument("--kinex", type=Path, default=Path("../kinex"),
+                      help="With --variant: source to freeze; otherwise initial companion source")
+    prep.add_argument("--variant", help="Isolate prepared directory, generated tasks, images and source")
+    prep.add_argument("--kinex-ref", help="Freeze this Git revision; requires --variant; default freezes workspace")
     prep.add_argument("--out", type=Path, help="Default: .local/prepared/FAMILY")
     prep.add_argument("--config", type=Path)
     prep.add_argument("--ids", nargs="+")
     prep.add_argument("--simulator", type=Path, help="Explicit simulator.json receipt")
     cleaning = commands.add_parser("clean", help="Remove task outputs/images; preserve simulator base and third_party")
     cleaning.add_argument("family")
+    cleaning.add_argument("--variant")
     cleaning.add_argument("--dry-run", action="store_true", help="List cleanup targets without removing them")
     generation = commands.add_parser("generate")
     generation.add_argument("family")
@@ -61,6 +64,9 @@ def parser():
     run.add_argument("-m", "--model", help="provider/model; optional for oracle")
     run.add_argument("-e", "--endpoint", help="Model endpoint and credentials, e.g. kimi/kimi-code")
     run.add_argument("--agent-config", type=Path)
+    run.add_argument("--reasoning-effort", help="Override the agent's reasoning effort")
+    run.add_argument("--service-tier", choices=("default", "priority"),
+                     help="OpenAI service tier for Codex or Kinex; default disables Codex fast mode")
     placement = run.add_mutually_exclusive_group()
     placement.add_argument("--device", nargs="+", help="cpu | cuda:N [cuda:M ...]; default cuda:0")
     placement.add_argument("--gpu", help="Alias for --device cuda:N")
@@ -95,10 +101,11 @@ def execute(args):
         from .prepare import resolve_target
         from .runner import run
 
-        root = families.repository(args.repo)
+        root = family_loader.repository(args.repo)
         taskset = [resolve_target(root, target) for target in args.taskset]
         return run(taskset, agent=args.agent, model=args.model,
                    agent_config=args.agent_config, endpoint=args.endpoint,
+                   reasoning_effort=args.reasoning_effort, service_tier=args.service_tier,
                    gpu=args.gpu or "0", devices=args.device, concurrency=args.jobs, jobs=args.jobs_dir,
                    name=args.name or datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S"),
                    identifiers=args.ids, dry_run=args.dry_run, extra=getattr(args, "extra", ()))
@@ -106,10 +113,10 @@ def execute(args):
         from .report import summarize
 
         return summarize(args.jobs, args.out)
-    root = families.repository(args.repo)
+    root = family_loader.repository(args.repo)
     if args.command == "list" and not args.family:
         return {"families": sorted(p.parent.name for p in (root / "tasks").glob("*/manifest.yaml"))}
-    family = families.load(root, args.family)
+    family = family_loader.load(root, args.family)
     if args.command == "prepare-sim":
         from .prepare import prepare_simulator
 
@@ -123,7 +130,10 @@ def execute(args):
     if args.command == "clean":
         from .artifacts import clean
 
-        return clean(root, args.family, dry_run=args.dry_run)
+        if args.variant and ("/" in args.variant or ".." in args.variant):
+            raise ValueError("Invalid variant")
+        return clean(root, f"{args.family}-{args.variant}" if args.variant else args.family,
+                     dry_run=args.dry_run)
     if args.command == "list":
         config = family.configuration()
         from .roboenv import catalog
@@ -137,7 +147,8 @@ def execute(args):
         project = args.roboenv if args.roboenv.is_absolute() else root / args.roboenv
         kinex = args.kinex if args.kinex.is_absolute() else root / args.kinex
         return prepare(root, family, project, kinex, args.out,
-                       config=args.config, identifiers=args.ids, simulator=args.simulator)
+                       config=args.config, identifiers=args.ids, simulator=args.simulator,
+                       variant=args.variant, kinex_ref=args.kinex_ref)
     prepared = read_json(args.prepared)
     from .artifacts import operation_lock
     from .prepare import generate_tasks

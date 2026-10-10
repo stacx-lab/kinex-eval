@@ -1,53 +1,146 @@
 import shutil
-from dataclasses import asdict
+from dataclasses import replace
+from pathlib import Path
 
 import pytest
 import yaml
-from roboenv.tasks.catalog import load_catalog
+from roboenv.tasks.catalog import DISCOVERERS, load_catalog, native_identity, task_name
 from roboenv.tasks.model import Task
 
 from rlebench2.cli import execute, parser
+from rlebench2.family_loader import load
 from rlebench2.roboenv import catalog
 
-EXPECTED = {"OpenFridge", "CloseCabinet", "TurnOnStove", "PickPlaceCounterToDrawer",
-            "PickPlaceMicrowaveToCounter"}
+ROOT = Path(__file__).resolve().parents[1]
+FAMILIES = {"task01": (10, 6000), "task02": (10, 6000), "task03": (10, 7500),
+            "task04": (54, 7500), "task05": (10, 50000),
+            "task06": (12, 10000), "task07": (1, 420)}
+CASA = {"LoadCondimentsInFridge", "FilterMicrowavableItem", "StoreDumplings",
+        "DivideBuffetTrays", "MakeCheesecakeFilling", "MultistepSteaming",
+        "ScalePortioning", "ScrubCuttingBoard", "PrepareVeggieDip", "PrepareVegetableRoasting"}
+TWIN = ["handover_block", "place_dual_shoes", "put_bottles_dustbin", "scan_object",
+        "stack_bowls_three", "stack_blocks_three", "hanging_mug", "put_object_cabinet",
+        "blocks_ranking_size", "lift_pot"]
 
 
-def test_curated_tasks_match_public_task01_and_have_complete_configs(family):
+@pytest.mark.parametrize("name", FAMILIES)
+def test_formal_catalog_and_budget(name):
+    family = load(ROOT, name)
+    config = family.configuration()
     tasks = load_catalog(family.task_source())
-    assert set(tasks) == {f"robocasa/{name}" for name in EXPECTED}
+    count, maximum = FAMILIES[name]
+    assert len(tasks) == count
+    assert config.version == "0.10.0"
+    assert config.protocol.episodes == 1 and config.protocol.seeds == (0,)
+    assert config.protocol.safety_timeout_sec == 28800
+    assert config.environment == {"realtime": False, "max_steps": maximum,
+                                  "stop_on_success": True, "recording": True}
+    assert not config.protocol.task_step_limits
     for task, path in tasks.values():
         assert Task.from_dict(yaml.safe_load(path.read_text())) == task
-        assert task.backend_task == "robocasa." + task.backend_kwargs["task_name"]
-        assert task.robot == "robocasa/robocasa-panda-omron"
-        assert task.backend_kwargs["realtime"] is False
-        assert task.action_abstraction == "devices"
-    result = execute(parser().parse_args(["list", "task01"]))
-    assert set(result["tasks"]) == set(tasks)
+        assert task.execution_mode == "stepped" and task.stop_on_success
+        assert task.seed == 0
+        if name == "task06":
+            assert "max_steps" not in task.backend_kwargs
+        else:
+            assert task.backend_kwargs["max_steps"] == maximum
+        assert "stop_on_success" not in task.backend_kwargs
+        assert config.episode(task.as_dict(), 0) == task.as_dict()
+    assert execute(parser().parse_args(["list", name]))["tasks"] == list(tasks)
+    if name == "task01":
+        assert set(tasks) == {"robocasa/" + task_name(v) for v in CASA}
+    elif name == "task02":
+        assert config.protocol.initial_state_indices == (0,)
+        assert list(tasks) == [f"libero/libero-10-{i:02d}" for i in range(1, 11)]
+        assert [t.backend_kwargs["task_id"] for t, _ in tasks.values()] == list(range(10))
+        assert all(t.backend_kwargs["suite_name"] == "libero_10" for t, _ in tasks.values())
+    elif name == "task05":
+        assert config.protocol.activity_instance_ids == (0,)
+        assert all(t.backend_kwargs["activity_instance_id"] == 0 for t, _ in tasks.values())
+    elif name == "task03":
+        assert [t.backend_kwargs["task_name"] for t, _ in tasks.values()] == TWIN
+        assert all(t.backend_kwargs["embodiment"] == "aloha_agilex" for t, _ in tasks.values())
+    elif name == "task06":
+        assert all(t.robot == "simple/simple-g1" for t, _ in tasks.values())
+        assert len({t.backend_kwargs["env_id"] for t, _ in tasks.values()}) == 12
+        assert all(t.backend_kwargs["sim_mode"] == "mujoco_isaac"
+                   and t.backend_kwargs["dr_level"] == 0
+                   and t.backend_kwargs["arm_gravity_compensation"] is True for t, _ in tasks.values())
+    elif name == "task07":
+        task = tasks["isaaclab/roboballet-eight-arm"][0]
+        assert task.robot == "isaaclab/isaaclab-roboballet-eight-panda"
+        assert task.backend_kwargs["target_set_index"] == 1
 
 
-def test_discovery_cannot_expand_or_rewrite_curated_tasks(family, tmp_path):
+@pytest.mark.parametrize("name", FAMILIES)
+def test_native_source_membership_and_reviewed_instructions(name, roboenv_project, tmp_path):
+    family = load(ROOT, name)
+    backend = family.configuration().backend
+    if backend in {"simple", "isaaclab"}:
+        available = roboenv_project / "catalog/tasks" / backend
+        owned = family.validate_tasks(available)
+        native = load_catalog(available)
+        assert all(task.instruction == native[key][0].instruction for key, (task, _) in owned.items())
+        if backend == "simple":
+            assert set(owned) == set(native)
+        return
+    source_dir = {"libero": "LIBERO", "robotwin": "RoboTwin", "robodojo": "RoboDojo", "robocasa": "robocasa",
+                  "behavior": "BEHAVIOR-1K"}[backend]
+    if not any((roboenv_project / "third_party" / source_dir).iterdir()):
+        pytest.skip("requires pinned native source definitions")
+    examples = {native_identity(t): t for t, _ in load_catalog(roboenv_project / "catalog/tasks").values()}
+    native = {}
+    available = tmp_path / "available"
+    for task, _ in DISCOVERERS[backend](roboenv_project, []):
+        if previous := examples.get(native_identity(task)):
+            task = replace(task, id=previous.id, instruction=previous.instruction)
+        native[native_identity(task)] = task
+        path = available / task.id / "task.yaml"
+        path.parent.mkdir(parents=True)
+        path.write_text(yaml.safe_dump(task.as_dict()))
+    owned = family.validate_tasks(available)
+    for task, _ in owned.values():
+        if task.id not in family.configuration().protocol.instruction_overrides:
+            assert task.instruction == native[native_identity(task)].instruction
+    if backend == "robodojo":
+        assert {native_identity(t) for t, _ in owned.values()} == set(native)
+
+
+def test_discovery_cannot_expand_curated_selection(family, tmp_path):
     available = tmp_path / "available"
     shutil.copytree(family.task_source(), available)
-    path = next(available.rglob("task.yaml"))
-    value = asdict(Task.load(path))
-    value["instruction"] = "Upstream changed this instruction"
-    path.write_text(yaml.safe_dump(value))
-    value.update(id="robocasa/Extra", backend_task="robocasa.Extra")
+    value = Task.load(next(available.rglob("task.yaml"))).as_dict()
+    value.update(id="robocasa/extra", backend_kwargs={"task_name": "Extra"})
     (available / "extra").mkdir()
     (available / "extra/task.yaml").write_text(yaml.safe_dump(value))
     prepared = family.prepare_tasks(tmp_path / "prepared", available=available)
-    assert load_catalog(prepared["source"]).keys() == load_catalog(family.task_source()).keys()
+    assert set(load_catalog(prepared["source"])) == set(load_catalog(family.task_source()))
     for key, (task, _) in load_catalog(prepared["source"]).items():
         assert task == load_catalog(family.task_source())[key][0]
     with pytest.raises(ValueError, match="Unknown task IDs"):
-        catalog(prepared["source"], family.configuration(), ["robocasa/Extra"])
+        catalog(prepared["source"], family.configuration(), ["robocasa/extra"])
 
 
-def test_unavailable_curated_task_fails_preparation(family, tmp_path):
+@pytest.mark.parametrize("name", FAMILIES)
+@pytest.mark.parametrize("change", ["missing", "instruction", "robot", "selector"])
+def test_native_metadata_drift_fails_preparation(name, change, tmp_path):
+    family = load(ROOT, name)
     available = tmp_path / "available"
     shutil.copytree(family.task_source(), available)
-    next(available.rglob("task.yaml")).unlink()
-    with pytest.raises(ValueError, match="does not support curated tasks"):
+    path = next(available.rglob("task.yaml"))
+    value = yaml.safe_load(path.read_text())
+    if change == "missing":
+        path.unlink()
+    else:
+        if change == "selector":
+            key = {"task02": "task_id", "task05": "activity_name", "task06": "env_id"}.get(name, "task_name")
+            value["backend_kwargs"][key] = 999 if key == "task_id" else "DifferentTask"
+        else:
+            value[change] = "other/robot" if change == "robot" else "Rewritten instruction"
+        path.write_text(yaml.safe_dump(value))
+    if change == "instruction" and value["id"] in family.configuration().protocol.instruction_overrides:
+        assert family.validate_tasks(available)
+        return
+    with pytest.raises(ValueError, match="native metadata|does not support curated tasks|no task.yaml"):
         family.prepare_tasks(tmp_path / "prepared", available=available)
     assert not (tmp_path / "prepared").exists()
