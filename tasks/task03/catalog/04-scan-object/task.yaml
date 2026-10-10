@@ -1,8 +1,8 @@
 id: robotwin/scan-object-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: simultaneously pick up the scanner and the object with separate arms, then hold the scanner
-  face directly toward the center of the object from a few centimeters away, keeping both grippers closed
-  around the items
+instruction: Pick up the scanner and the object simultaneously with separate arms. Hold the scanner’s
+  scanning face close to and directly facing the object’s center, keeping both grippers closed around
+  the items.
 seed: 0
 budget_mode: practice
 execution_mode: stepped
