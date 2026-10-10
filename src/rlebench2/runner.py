@@ -10,6 +10,7 @@ from pathlib import Path
 
 import yaml
 
+from .agent_adapters.request_policy import configure as configure_request_policy
 from .io import read_json
 from .providers import resolve
 from .tasksets import discover
@@ -58,8 +59,10 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
             raise ValueError("--service-tier is supported only by Codex and Kinex")
     name_or_path = resolved.agent
     custom = ":" in name_or_path and not is_acp_registry_shorthand(name_or_path)
+    options = configure_request_policy(name_or_path, {**resolved.kwargs, **options},
+                                       base_url=resolved.env.get("OPENAI_BASE_URL"))
     configured = {"import_path" if custom else "name": name_or_path,
-                  "model_name": resolved.model, "kwargs": {**resolved.kwargs, **options},
+                  "model_name": resolved.model, "kwargs": options,
                   "env": resolved.env, "resume_trajectory": False}
     data = {"job_name": name, "jobs_dir": str(Path(jobs).resolve()),
             "tasks": [{"path": t["path"]} for t in tasks],

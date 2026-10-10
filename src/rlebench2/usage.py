@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+from .agent_adapters.request_policy import USAGE_ACCOUNTING
+
 
 def count(value):
     return value if type(value) is int and value >= 0 else None
@@ -77,12 +79,15 @@ def native_usage(trace):
     return result
 
 
-def provider_usage(events):
+def provider_usage(events, *, accounting=USAGE_ACCOUNTING):
     records, seen, sources = [], {}, set()
     for event in events:
         if event.get("event") not in {"response.completed", "response.incomplete", "response.failed"}:
             continue
         response = event.get("response") or {}
+        if (accounting == USAGE_ACCOUNTING and event.get("event") != "response.completed"
+                and response.get("usage") is None):
+            continue
         usage = response.get("usage") or {}
         sources.add(event.get("usage_source"))
         identifier = response.get("id")
@@ -110,6 +115,8 @@ def provider_usage(events):
         result["usage_message_count"] = result["response_count"]
         result["response_count"] = None
     result["response_ids_complete"] = len(seen) == len(records)
+    if accounting:
+        result["accounting"] = accounting
     return result
 
 
@@ -119,14 +126,15 @@ def audited_usage(events):
     reported_only = any(e.get("event") == "audit.started"
                         and e.get("accounting") == "reported-responses" for e in events)
     if reported_only:
-        failed = {e["attempt_id"] for e in events if e.get("event") == "request.failed"}
+        failed = {e["attempt_id"] for e in events if e.get("event") in {
+            "request.failed", "response.failed", "response.incomplete"}}
         # Preserve returned usage even for failed responses. Only failures with
         # no usage are excluded; old audits retain their original accounting.
         reported = {e.get("attempt_id") for e in events if e.get("usage_source") == "provider-raw"
                     and (e.get("response") or {}).get("usage") is not None}
         excluded = failed - reported
         events = [e for e in events if e.get("attempt_id") not in excluded]
-    result = provider_usage(events)
+    result = provider_usage(events, accounting=USAGE_ACCOUNTING if reported_only else None)
     started = {e["attempt_id"] for e in events if e.get("event") == "request.started"}
     rejected = {e["attempt_id"] for e in events if e.get("event") == "request.rejected"}
     terminals = {e["attempt_id"] for e in events if e.get("usage_source") == "provider-raw"
@@ -153,7 +161,7 @@ def require_complete_usage(values):
     if (not values or not values.get("response_ids_complete")
             or values.get("audit_complete") is not True
             or any(values.get(field) is None for field in fields)):
-        raise RuntimeError("Provider token usage is incomplete; pause evaluation and retain this attempt")
+        raise RuntimeError("Reported response usage is incomplete; retain this attempt for review")
 
 
 def codex_usage(rows):
@@ -219,8 +227,19 @@ def load_usage(directory):
     completed = [event.get("usage", {}) for event in events if event.get("type") == "turn.completed"]
     fields = ("input_tokens", "output_tokens", "cached_input_tokens", "reasoning_output_tokens")
     totals = {field: total([count(row.get(field)) for row in completed]) for field in fields}
-    errors = sum(event.get("type") in {"error", "turn.failed"} for event in events)
-    result.update(completed_turns=len(completed), cli_error_events=errors,
-                  audit_complete=bool(completed) and not errors
-                  and all(totals[field] is not None and totals[field] == result[field] for field in fields))
+    # Recovered transport errors do not represent missing reported usage.
+    # Failed turns can still reconcile all returned usage against Codex's
+    # per-turn cumulative counters; execution remains interrupted separately.
+    failed = sum(event.get("type") == "turn.failed" for event in events)
+    if failed:
+        turns = {}
+        for row in rows:
+            payload = row.get("payload") or {}
+            if row.get("type") == "token_usage_record" and payload.get("turn_id"):
+                turns[payload["turn_id"]] = payload.get("turn_token_usage") or {}
+        totals = ({field: total([count(turn.get(field)) for turn in turns.values()])
+                   for field in fields} if len(turns) == len(completed) + failed else {})
+    result.update(completed_turns=len(completed), failed_turns=failed,
+                  audit_complete=bool(completed or failed)
+                  and all(totals.get(field) is not None and totals[field] == result[field] for field in fields))
     return result

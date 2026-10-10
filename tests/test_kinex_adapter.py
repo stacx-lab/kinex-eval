@@ -17,6 +17,7 @@ import pytest
 
 from rlebench2.agent_adapters.kinex.adapter import KinexAgent
 from rlebench2.agent_adapters.kinex.instructions import adapt_instruction
+from rlebench2.agent_adapters.request_policy import request_policy
 from rlebench2.usage import load_usage, require_complete_usage
 
 
@@ -216,6 +217,7 @@ def responses_session(tmp_path, request):
                 "effort": "medium",
                 "transport": "sse",
                 "strict_usage": True,
+                **request_policy(),
             }
         )
     )

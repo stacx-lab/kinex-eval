@@ -9,6 +9,7 @@ from pathlib import Path
 
 from harbor.agents.base import BaseAgent
 
+from rlebench2.agent_adapters.request_policy import request_policy
 from rlebench2.usage import load_usage, native_usage, require_complete_usage
 
 from .auth import subscription_auth
@@ -28,6 +29,12 @@ def _harbor_usage(values):
 
 
 class KinexAgent(BaseAgent):
+    @staticmethod
+    def configure_request_policy(options, policy):
+        if policy != request_policy():
+            raise ValueError("Unsupported benchmark request policy")
+        return options
+
     def __init__(self, logs_dir, model_name=None, *, effort=None, reasoning_effort=None, models=None,
                  subscription=False, service_tier=None, max_steps=None, transport=None,
                  strict_usage=False, **kwargs):
@@ -130,7 +137,7 @@ class KinexAgent(BaseAgent):
             "fresh_session": True, "max_steps": None,
             "model_recording": False, "compaction": "native",
             "transport": self.transport, "strict_usage": self.strict_usage,
-            "max_request_retries": 50, "usage_accounting": "reported-responses",
+            **request_policy(),
         }, indent=2))
         await environment.upload_file(self.logs_dir / "effective-model.json", remote_config)
         try:

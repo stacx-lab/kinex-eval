@@ -27,8 +27,9 @@ independent of the agent: `cc -e kimi/kimi-code` runs Claude Code against Kimi.
 
 Kinex infers its endpoint from the model provider when `-e` is omitted.
 Other Harbor agents (such as `opencode`, `gemini-cli`, or `aider`) and
-`module:Class` adapters pass through with their own credential conventions;
-omit `-e`. `oracle` needs no model, but the task must provide a solution script.
+`module:Class` adapters retain their own credential conventions; omit `-e`.
+Launching any model-backed agent also requires the request-policy integration
+below. `oracle` needs no model, but the task must provide a solution script.
 The curated RoboCasa tasks do not ship oracle solutions.
 
 Kinex uses its native subscription login (not Codex CLI's `auth.json`):
@@ -70,6 +71,33 @@ reference credential environment variables instead of embedding their values.
 
 ## Agent options
 
+All benchmark agents share one request policy: up to **50 retries** of a
+retryable model request in the same session (51 attempts), with native backoff
+and the existing task timeout. Completed tools and robot actions are not replayed.
+Whole-task Harbor retries remain disabled. Failed requests without returned usage
+are excluded from token totals; returned usage is counted even on a failed
+response. A recovered error does not invalidate usage or block other tasks.
+Successful responses missing usage, inconsistent totals, and failed execution
+remain distinct errors. Original logs are retained.
+
+`agent_adapters/request_policy.py` applies this contract at the common launch
+entry point. Kinex uses Pi's session retry loop with provider retries disabled.
+Stock Codex uses its native Responses/SSE recovery loop with
+`stream_max_retries=50` and `request_max_retries=0`, avoiding multiplied retries
+and a separate WebSocket fallback budget. Its native OpenAI provider is configured
+under `rlebench-openai` because Codex reserves built-in provider IDs. Authentication,
+the selected model, effort, and service tier are preserved.
+
+Other agents must implement `configure_request_policy(options, policy)` on a
+`module:Class` adapter, returning native Harbor kwargs. `policy` supplies
+`max_request_retries` and `usage_accounting`; the adapter must implement them in
+its native request loop and expose reported usage. Validate recovery, exhaustion,
+and preservation of completed tools before enabling it. Unintegrated Harbor/ACP
+agents fail before launch instead of silently using their default retry limits.
+This includes Claude Code, Gemini, OpenCode and Grok until their native policies
+are verified; an environment variable alone is not proof (some CLIs clamp the
+limit or enable unbounded capacity retries). `oracle` is exempt.
+
 Set reasoning effort directly for each job. Codex and Kinex OpenAI endpoints
 also accept an explicit service tier:
 
@@ -109,10 +137,7 @@ values fail before execution. Omission preserves the provider's native default.
 
 Kinex has no outer model-loop cap; finite `max_steps` agent options are
 rejected. The task's native control budget and Harbor safety timeout still apply.
-RLE configures Pi for up to 50 retries after a retryable model-request failure
-within the same session (51 attempts including the initial request), with native
-backoff and cancellation. Provider-level retries are disabled to avoid multiplying
-that limit; whole-task Harbor retries remain disabled.
+Pi follows the common request policy above.
 Automatic compaction keeps Kinex's native threshold. Model-controlled recording
 remains disabled by default; optional owner recording is selected by the benchmark
 configuration and applies equally to all agents.
@@ -131,7 +156,7 @@ It does not depend on branch-specific Kinex CLI flags or provider-audit patches.
 
 The shared agent image builds the selected local Kinex source using npm and the
 exact Node version in `.nvmrc`. Its input identity includes the npm lockfile,
-all four workspace packages, assets and build scripts, including local changes.
+its declared workspace packages, assets and build scripts, including local changes.
 Kinex's robotics Python environment lives under `.kinex/python/`; ordinary
 shell commands keep the image's `/opt/agent-python` environment. The managed
 interpreter is selected from that same Python installation. Rebuild with

@@ -160,7 +160,7 @@ def test_reported_usage_excludes_failed_requests_but_keeps_returned_usage():
     assert values["input_tokens"] == 20 and values["output_tokens"] == 4
 
 
-def test_codex_gate_reconciles_cli_totals_and_blocks_recovered_stream_errors(tmp_path):
+def test_codex_gate_accepts_recovered_errors_but_rejects_failed_turns_and_mismatched_usage(tmp_path):
     values = {"input_tokens": 100, "cached_input_tokens": 80, "output_tokens": 8,
               "reasoning_output_tokens": 0}
     sessions = tmp_path / "sessions"
@@ -172,12 +172,31 @@ def test_codex_gate_reconciles_cli_totals_and_blocks_recovered_stream_errors(tmp
     output.write_text(terminal)
     require_complete_usage(load_usage(tmp_path))
     output.write_text(json.dumps({"type": "error", "message": "stream disconnected"}) + "\n" + terminal)
-    assert load_usage(tmp_path)["cli_error_events"] == 1
+    recovered = load_usage(tmp_path)
+    assert recovered["accounting"] == "reported-responses"
+    assert recovered["input_tokens"] == 100 and recovered["response_count"] == 1
+    require_complete_usage(recovered)
+    output.write_text(terminal + json.dumps({"type": "turn.failed", "error": {"message": "capacity"}}))
     with pytest.raises(RuntimeError, match="incomplete"):
         require_complete_usage(load_usage(tmp_path))
     output.write_text(json.dumps({"type": "turn.completed", "usage": {**values, "input_tokens": 101}}))
     with pytest.raises(RuntimeError, match="incomplete"):
         require_complete_usage(load_usage(tmp_path))
+
+
+def test_any_provider_excludes_unreported_failures_and_keeps_reported_failed_usage():
+    good = {"event": "response.completed", "response": {"id": "ok", "usage": {
+        "input_tokens": 10, "output_tokens": 2,
+        "input_tokens_details": {"cached_tokens": 0},
+        "output_tokens_details": {"reasoning_tokens": 0}}}}
+    failed = {"event": "response.failed", "response": {"id": "failed", "usage": None}}
+    result = provider_usage([failed, good])
+    assert result["input_tokens"] == 10 and result["response_count"] == 1
+    assert result["accounting"] == "reported-responses"
+    failed['response']['usage'] = good['response']['usage']
+    assert provider_usage([failed, good])["input_tokens"] == 20
+    good['response']['usage'] = None
+    assert provider_usage([failed, good])["input_tokens"] is None
 
 
 def test_activity_separates_nested_tools_rpc_attempts_and_missing_instrumentation():

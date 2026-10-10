@@ -458,6 +458,11 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         family, roboenv_project, tmp_path, monkeypatch, seeds, selection):
     from rlebench2.runner import job_config
 
+    # This test covers generated task isolation and Harbor serialization;
+    # request-policy capability is exercised in test_providers.py.
+    monkeypatch.setattr("rlebench2.runner.configure_request_policy",
+                        lambda agent, options, **kwargs: options)
+
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
 

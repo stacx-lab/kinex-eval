@@ -113,7 +113,7 @@ async function main() {
     report: text => console.log(text) });
   // Let Pi retry in the same session; avoid multiplying retries in the provider.
   app.host.services.settingsManager.applyOverrides({
-    retry: { enabled: true, maxRetries: 50, provider: { maxRetries: 0 } },
+    retry: { enabled: true, maxRetries: config.max_request_retries, provider: { maxRetries: 0 } },
   });
   const pending = [];
   const auditErrors = [];
@@ -123,7 +123,7 @@ async function main() {
   const agent = app.host.session.agent;
   const stream = agent.streamFunction;
   if (config.transport === 'sse') await emit({ event: 'audit.started', usage_source: 'provider-raw',
-    transport: 'sse', accounting: 'reported-responses', max_request_retries: 50 });
+    transport: 'sse', accounting: config.usage_accounting, max_request_retries: config.max_request_retries });
   agent.streamFunction = async (model, context, options = {}) => {
     await Promise.all(pending);
     if (config.strict_usage && auditErrors.length) throw auditErrors[0];
