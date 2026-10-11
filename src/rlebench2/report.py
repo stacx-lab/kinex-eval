@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .activity import load_activity
 from .io import read_json, write_json
-from .usage import load_usage
+from .usage import claude_events, load_usage
 
 
 def duration(timing):
@@ -19,6 +19,12 @@ def duration(timing):
 
 def execution_status(step, directory):
     exception = step.get("exception_info")
+    errors = [e for e in claude_events(directory / "agent")
+              if e.get("type") == "result" and e.get("is_error")]
+    if errors:
+        status = errors[-1].get("api_error_status")
+        return {"status": "interrupted", "reason": "provider_rate_limit" if status == 429
+                else "provider_error" if status else "process_error"}
     if not exception:
         return {"status": "finished" if (step.get("agent_execution") or {}).get("finished_at")
                 else "unknown", "reason": None}

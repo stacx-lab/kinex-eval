@@ -674,7 +674,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     config, env, _ = job_config(out, agent="claude-code", model="provider/test",
                                 gpu="2", jobs=tmp_path / "jobs", name="test")
     assert config["tasks"][0]["path"] == str(task)
-    assert config["agents"][0]["name"] == "claude-code"
+    assert config["agents"][0]["import_path"] == "rlebench2.agent_adapters.claude_code:ClaudeCodeAgent"
     assert not config["agents"][0]["resume_trajectory"]
     assert env["RLEBENCH_GPU"] == "2"
     selected, _, _ = job_config(out, agent="claude-code", model="provider/test",

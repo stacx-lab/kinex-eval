@@ -158,6 +158,10 @@ def audited_usage(events):
 
 def require_complete_usage(values):
     fields = ("input_tokens", "output_tokens", "cached_input_tokens", "reasoning_output_tokens")
+    if values and values.get("usage_source") == "claude-native":
+        # Claude fills absent thinking counts with zero. Only positive counts
+        # establish reasoning coverage; input/output/cache still reconcile fully.
+        fields = ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_input_tokens")
     if (not values or not values.get("response_ids_complete")
             or values.get("audit_complete") is not True
             or any(values.get(field) is None for field in fields)):
@@ -190,6 +194,91 @@ def codex_usage(rows):
     return result
 
 
+def claude_usage(rows, events):
+    """Reconcile all native sessions with cumulative per-model CLI counters.
+
+    Streamed content blocks share a message ID and initially contain incomplete
+    usage. Persisted messages contain the final usage. The last modelUsage is
+    cumulative across main turns, compaction and subagents; result.usage is not.
+    """
+    messages, unidentified = {}, 0
+    for row in rows:
+        message = row.get("message") or {}
+        if row.get("type") != "assistant" or message.get("model") == "<synthetic>":
+            continue
+        if not message.get("id"):
+            unidentified += 1
+            continue
+        identifier = message["id"]
+        previous = messages.get(identifier)
+        if previous is not None and previous.get("usage") != message.get("usage"):
+            raise ValueError("Conflicting final Claude usage for the same provider response")
+        messages[identifier] = message
+    records, per_model = [], {}
+    for message in messages.values():
+        usage = message.get("usage") or {}
+        fresh, write, cached, output = [count(usage.get(key)) for key in (
+            "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")]
+        input_tokens = total([fresh, write, cached])
+        thinking = count((usage.get("output_tokens_details") or {}).get("thinking_tokens"))
+        thinking = thinking if thinking else None
+        record = {"input_tokens": input_tokens, "output_tokens": output,
+                  "cached_input_tokens": cached, "cache_write_input_tokens": write,
+                  "cache_reported_input_tokens": input_tokens if cached is not None else None,
+                  "cache_write_reported_input_tokens": input_tokens if write is not None else None,
+                  "reasoning_output_tokens": thinking,
+                  "reasoning_reported_output_tokens": output if thinking is not None else None}
+        records.append(record)
+        per_model.setdefault(message.get("model"), []).append(record)
+    result = aggregate(records, "Claude Code native sessions reconciled with modelUsage")
+    terminals = [e for e in events if e.get("type") == "result"]
+    last = terminals[-1] if terminals else {}
+    native_models = last.get("modelUsage") or {}
+    observed = {model: aggregate(records, "Claude Code native sessions")
+                for model, records in per_model.items()}
+    fields = ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_input_tokens")
+    cumulative = {model: {
+        "input_tokens": total([count(usage.get(key)) for key in (
+            "inputTokens", "cacheReadInputTokens", "cacheCreationInputTokens")]),
+        "output_tokens": count(usage.get("outputTokens")),
+        "cached_input_tokens": count(usage.get("cacheReadInputTokens")),
+        "cache_write_input_tokens": count(usage.get("cacheCreationInputTokens"))}
+        for model, usage in native_models.items()}
+    reconciled = bool(messages and terminals) and set(observed) == set(cumulative) and all(
+        observed[model][key] is not None and observed[model][key] == cumulative[model][key]
+        for model in observed for key in fields)
+    result.update(usage_source="claude-native", accounting=USAGE_ACCOUNTING,
+                  response_ids_complete=bool(messages) and not unidentified,
+                  audit_complete=reconciled and not unidentified,
+                  reasoning_coverage="native-positive-values-only",
+                  unidentified_usage_records=unidentified,
+                  model_usage=native_models, models=sorted(per_model),
+                  completed_turns=sum(not e.get("is_error") for e in terminals),
+                  failed_turns=sum(bool(e.get("is_error")) for e in terminals),
+                  reported_retry_events=sum(e.get("subtype") == "api_retry" for e in events),
+                  request_attempts=None,
+                  estimated_cost_usd=last.get("total_cost_usd"),
+                  cost_basis="native list-price estimate; actual charge unknown")
+    if not reconciled:
+        for key in (*fields, "reasoning_output_tokens", "uncached_input_tokens", "cache_hit_rate"):
+            result[key] = None
+    return result
+
+
+def claude_events(directory):
+    path = Path(directory) / "claude-code.txt"
+    events = []
+    if path.is_file():
+        for line in path.read_text().splitlines():
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(row, dict):
+                events.append(row)
+    return events
+
+
 def load_usage(directory):
     directory = Path(directory)
     trace = directory / "trace.json"
@@ -211,6 +300,8 @@ def load_usage(directory):
         return native_usage(json.loads(trace.read_text()))
     rows = [json.loads(line) for path in sorted((directory / "sessions").rglob("*.jsonl"))
             for line in path.read_text().splitlines() if line.strip()]
+    if (directory / "claude-code.txt").is_file():
+        return claude_usage(rows, claude_events(directory))
     result = codex_usage(rows)
     if result is None:
         return None
