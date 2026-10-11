@@ -1,0 +1,15 @@
+id: robotwin/handover-mic-aloha-agilex
+robot: robotwin/robotwin-aloha-agilex
+instruction: Pick up the microphone with the arm on its starting side and hand it to the other gripper.
+  Open the first gripper and keep the microphone lifted high on the receiving arm's side, held by the
+  closed receiving gripper.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: handover_mic
+  embodiment: aloha_agilex
+  max_steps: 7500
+  task_config: demo_clean
+  allow_seed_substitution: false

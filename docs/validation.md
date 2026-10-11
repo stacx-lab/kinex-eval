@@ -23,7 +23,9 @@ separately from CPU tests and task-format validation.
 
 Set `ROBOENV_PROJECT` and `RLEBENCH_TEST_KINEX` to the selected companion
 checkouts to run source-catalog, real CPU-service and offline-provider checks.
-The catalog checks compare exact native instructions and require all 54 RoboDojo
-tasks, all ten LIBERO Long tasks and the selected ten tasks in each other family.
+The catalog checks compare native metadata and instructions, allowing only the
+instruction overrides listed in each manifest. They require all 54 RoboDojo tasks,
+all 40 LIBERO Spatial/Object/Goal/Long tasks, all 50 Aloha-AgileX RoboTwin tasks,
+and the selections declared by the other families.
 Missing native source checkouts or an unbuilt Kinex cause explicit integration
 skips; they must not be reported as validated boundaries.

@@ -1,0 +1,12 @@
+id: libero/libero-goal-04
+robot: libero/libero-panda-tabletop
+instruction: open the top drawer and put the bowl inside
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  suite_name: libero_goal
+  task_id: 3
+  init_state_index: 0
+  max_steps: 6000

@@ -1,7 +1,9 @@
 # Task 06: SIMPLE G1
 
-All 12 SIMPLE decoupled G1 teleoperation tasks exposed by RoboEnv, with the
-upstream catalog instructions and native success predicates preserved.
+All 12 SIMPLE decoupled G1 teleoperation tasks exposed by RoboEnv, with native
+success predicates preserved. Four tasks use instruction clarifications declared
+in the manifest: `transfer-between-tables`, `bend-pick-and-place`, `bend-handover`
+and `open-oven`. The remaining tasks retain the upstream catalog instructions.
 
 | Subtask | Task ID |
 |---|---|

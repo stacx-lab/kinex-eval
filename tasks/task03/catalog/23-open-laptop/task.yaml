@@ -1,0 +1,14 @@
+id: robotwin/open-laptop-aloha-agilex
+robot: robotwin/robotwin-aloha-agilex
+instruction: Use the arm on the opening side of the laptop to open its lid, and keep that gripper supporting
+  the open lid.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: open_laptop
+  embodiment: aloha_agilex
+  max_steps: 7500
+  task_config: demo_clean
+  allow_seed_substitution: false

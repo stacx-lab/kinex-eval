@@ -1,0 +1,14 @@
+id: robotwin/place-mouse-pad-aloha-agilex
+robot: robotwin/robotwin-aloha-agilex
+instruction: Place the mouse in the center of the colored mat, facing straight. Release it with both grippers
+  open.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: place_mouse_pad
+  embodiment: aloha_agilex
+  max_steps: 7500
+  task_config: demo_clean
+  allow_seed_substitution: false

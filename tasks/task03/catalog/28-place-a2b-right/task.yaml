@@ -1,0 +1,14 @@
+id: robotwin/place-a2b-right-aloha-agilex
+robot: robotwin/robotwin-aloha-agilex
+instruction: Set object A directly to the right of object B in an aligned row, leaving a small gap between
+  them. Release object A with both grippers open.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: place_a2b_right
+  embodiment: aloha_agilex
+  max_steps: 7500
+  task_config: demo_clean
+  allow_seed_substitution: false

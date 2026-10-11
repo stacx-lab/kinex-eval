@@ -1,0 +1,14 @@
+id: robotwin/move-can-pot-aloha-agilex
+robot: robotwin/robotwin-aloha-agilex
+instruction: Use the arm on the can's starting side to set the can upright on the table directly beside
+  the pot on that same side, aligned front to back with the pot. Release it with both grippers open.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: move_can_pot
+  embodiment: aloha_agilex
+  max_steps: 7500
+  task_config: demo_clean
+  allow_seed_substitution: false

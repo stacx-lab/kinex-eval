@@ -3,7 +3,7 @@
 Robotics tasks for coding agents, run through Harbor. RoboEnv owns simulation
 and native verdicts; `rlebench2` owns task protocols, workspaces, and reporting.
 
-This branch supports the current Kinex and RoboEnv companions: **107 tasks**, one episode
+This branch supports the current Kinex and RoboEnv companions: **177 tasks**, one episode
 each, seed **0**, and an eight-hour agent wall limit. Task01–06 use
 **300 × control frequency** native steps; RoboBallet uses its fixed 420-frame horizon. Reviewed instructions clarify completion while native verdicts remain
 unchanged; per-family manifests explicitly identify instruction revisions.
@@ -11,8 +11,8 @@ unchanged; per-family manifests explicitly identify instruction revisions.
 | Family | Tasks | Native steps |
 |---|---:|---:|
 | task01 / RoboCasa | 10 | 6,000 |
-| task02 / LIBERO Long (`libero_10`) | 10 | 6,000 |
-| task03 / RoboTwin | 10 | 7,500 |
+| task02 / LIBERO Spatial, Object, Goal and Long | 40 | 6,000 |
+| task03 / RoboTwin full suite | 50 | 7,500 |
 | task04 / RoboDojo, including native random variants | 54 | 7,500 |
 | task05 / BEHAVIOR | 10 | 9,000 |
 | [task06 / SIMPLE G1](tasks/task06/README.md) | 12 | 15,000 |
@@ -122,8 +122,8 @@ Kinex sources are unchanged. Prepared inputs include `@kinex/core`,
 - `src/rlebench2/task_harness/`: benchmark configuration, Harbor task generation, image recipes, coordinator, and verifier shared by all families.
 - `src/rlebench2/family_loader.py`: discover and load the build hooks in `tasks/taskNN/`.
 - `tasks/task01/`: ten native RoboCasa tasks, protocol, and shared-runtime build hooks.
-- `tasks/task02/`: all ten LIBERO Long tasks and official initial-state protocol.
-- `tasks/task03/`: ten native RoboTwin tasks with the Aloha-AgileX rig.
+- `tasks/task02/`: all 40 LIBERO Spatial, Object, Goal and Long tasks and official initial-state protocol.
+- `tasks/task03/`: all 50 native RoboTwin tasks with the Aloha-AgileX rig.
 - `tasks/task04/`: all 54 native RoboDojo tasks with ARX X5 saved layouts.
 - `tasks/task05/`: ten BEHAVIOR activities and their scene/instance protocol.
 - `third_party/`: companion sources and persistent assets.

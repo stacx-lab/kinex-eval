@@ -1,0 +1,14 @@
+id: robotwin/place-bread-skillet-aloha-agilex
+robot: robotwin/robotwin-aloha-agilex
+instruction: Use one arm to hold the skillet lifted near the middle of the table while the other places
+  the bread in its center. Keep the skillet and bread lifted clear of the table.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: place_bread_skillet
+  embodiment: aloha_agilex
+  max_steps: 7500
+  task_config: demo_clean
+  allow_seed_substitution: false

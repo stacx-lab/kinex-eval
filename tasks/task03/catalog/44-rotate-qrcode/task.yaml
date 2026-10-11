@@ -1,0 +1,14 @@
+id: robotwin/rotate-qrcode-aloha-agilex
+robot: robotwin/robotwin-aloha-agilex
+instruction: Pick up the QR-code sign, turn its QR face toward the robot, then put it back down on the
+  table and release it with both grippers open.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: rotate_qrcode
+  embodiment: aloha_agilex
+  max_steps: 7500
+  task_config: demo_clean
+  allow_seed_substitution: false

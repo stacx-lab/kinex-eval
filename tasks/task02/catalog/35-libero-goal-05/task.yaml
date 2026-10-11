@@ -1,0 +1,12 @@
+id: libero/libero-goal-05
+robot: libero/libero-panda-tabletop
+instruction: put the bowl on top of the cabinet
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  suite_name: libero_goal
+  task_id: 4
+  init_state_index: 0
+  max_steps: 6000

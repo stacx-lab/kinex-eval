@@ -1,0 +1,15 @@
+id: robotwin/pick-diverse-bottles-aloha-agilex
+robot: robotwin/robotwin-aloha-agilex
+instruction: Use the left gripper for the left bottle and the right gripper for the right bottle. Lift
+  both different bottles high and hold them close together near the front center of the table, with each
+  bottle remaining on its own side.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: pick_diverse_bottles
+  embodiment: aloha_agilex
+  max_steps: 7500
+  task_config: demo_clean
+  allow_seed_substitution: false
