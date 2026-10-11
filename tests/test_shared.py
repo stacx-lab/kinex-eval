@@ -100,6 +100,8 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
 
         async def exec(self, command, **kwargs):
             self.calls.append((command, kwargs))
+            if command.endswith("-m rlebench2.workspace --instruction"):
+                return SimpleNamespace(return_code=0, stdout=json.dumps(self.instruction_record))
             return SimpleNamespace(return_code=0, stdout='{"identity": "fixture"}')
 
         async def download_file(self, _, destination):
@@ -143,6 +145,13 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
     assert context.n_input_tokens == 5 and context.cost_usd is None
     cleanups = [command for command, _ in env.calls if command.startswith("rm -rf ")]
     assert all(path in command.split() for path, command in zip(env.configs, cleanups, strict=True))
+    from rlebench2.task_harness.instructions import MARKER
+
+    env.instruction_record = {"prompt_template": MARKER + "Pick {object}",
+                              "prompt": "Pick the green bottle.\n" + DEVICE_ACCESS}
+    asyncio.run(agent.run(env.instruction_record["prompt_template"], env, context))
+    assert env.instructions[-1].startswith("Pick the green bottle.\n")
+    assert "{object}" not in env.instructions[-1] and MARKER not in env.instructions[-1]
 
 
 def test_kinex_setup_requires_installed_runtime(tmp_path):

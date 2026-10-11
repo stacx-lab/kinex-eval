@@ -1,7 +1,7 @@
 id: robotwin/adjust-bottle-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: Pick up the bottle with the arm on its starting side, keep it head-up, and hold it high on
-  that same side of the table, farther out from the center.
+instruction: Pick up the {bottle_description} with the {arm} arm, keep it head-up,
+  and hold it high on the {side} side of the table, farther out from the center.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

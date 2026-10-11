@@ -17,6 +17,7 @@ from rlebench2.io import read_json, write_json
 
 from .backends import BACKENDS
 from .evidence import validate_initialization, validate_libero_initialization
+from .instructions import resolve_instruction
 
 
 class Coordinator:
@@ -81,6 +82,10 @@ class Coordinator:
             robot["safety"] = {"source": "user", "notes":
                                "Follow instruction.md for task-specific limits."}
             export_documentation(robot, devices, directory, connection)
+            if "instruction_template" in spec:
+                instruction = resolve_instruction(spec, owner.request("environment.describe"))
+                write_json(directory / "instruction.json", instruction)
+                write_json(Path(running.record["directory"]) / "evidence/instruction.json", instruction)
             write_json(self.public / "current.json", {
                 "episode": number, "episodes": len(self.config["episodes"]),
                 "directory": directory.name, "max_steps": spec["max_steps"],

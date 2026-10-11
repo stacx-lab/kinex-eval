@@ -7,6 +7,17 @@ protocol:
   seeds:
   - 0
   safety_timeout_sec: 28800
+  instruction_bindings:
+    robotwin/adjust-bottle-aloha-agilex:
+      bottle_description: bottle.description
+      arm: assigned_arm
+      side: target_side
+    robotwin/place-a2b-left-aloha-agilex:
+      movable_object_description: objects.A.description
+      reference_object_description: objects.B.description
+    robotwin/place-a2b-right-aloha-agilex:
+      movable_object_description: objects.A.description
+      reference_object_description: objects.B.description
   instruction_overrides:
   - robotwin/handover-block-aloha-agilex
   - robotwin/place-dual-shoes-aloha-agilex

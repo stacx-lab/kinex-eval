@@ -58,9 +58,16 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
         else:
             raise ValueError("--service-tier is supported only by Codex and Kinex")
     name_or_path = resolved.agent
-    custom = ":" in name_or_path and not is_acp_registry_shorthand(name_or_path)
     options = configure_request_policy(name_or_path, {**resolved.kwargs, **options},
                                        base_url=resolved.env.get("OPENAI_BASE_URL"))
+    if any("instruction_template" in spec for task in tasks
+           if (Path(task["path"]) / "tests/protocol.json").is_file()
+           for spec in read_json(Path(task["path"]) / "tests/protocol.json").get("episode_specs", [])):
+        if name_or_path == "codex":
+            name_or_path = "rlebench2.agent_adapters.codex:CodexAgent"
+        elif name_or_path != "rlebench2.agent_adapters.kinex.adapter:KinexAgent":
+            raise ValueError("Episode instruction templates currently require Codex or Kinex")
+    custom = ":" in name_or_path and not is_acp_registry_shorthand(name_or_path)
     configured = {"import_path" if custom else "name": name_or_path,
                   "model_name": resolved.model, "kwargs": options,
                   "env": resolved.env, "resume_trajectory": False}

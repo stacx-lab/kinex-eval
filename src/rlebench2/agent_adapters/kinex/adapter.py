@@ -90,6 +90,9 @@ class KinexAgent(BaseAgent):
             raise RuntimeError(result.stderr or result.stdout or "Kinex workspace setup failed")
 
     async def run(self, instruction, environment, context):
+        from rlebench2.agent_adapters.instructions import agent_instruction
+
+        instruction = await agent_instruction(instruction, environment)
         # Harbor's per-step setup restores the default files after agent setup.
         # Apply our hook again before each episode, using its fresh connection.
         await self._setup_workspace(environment)
