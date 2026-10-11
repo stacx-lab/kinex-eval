@@ -9,4 +9,4 @@ backend_kwargs:
   activity_name: attach_a_camera_to_a_tripod
   scene_model: house_double_floor_upper
   activity_instance_id: 0
-  max_steps: 9000
+  max_steps: 18000

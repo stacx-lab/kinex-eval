@@ -80,11 +80,47 @@ def test_spectator_status_preserves_native_manifest(tmp_path, status, missing):
     if not missing:
         (directory / "front.mp4").write_bytes(b"native spectator video")
     report = module.recording_status(tmp_path)
-    assert report["complete"] is (status == "complete" and not missing)
+    assert report["complete"] is False  # One source sample was dropped.
+    if not missing:
+        assert report["encoder_complete"] is (status == "complete")
+        assert report["source_samples_complete"] is False
     assert report["video_available"] is (not missing)
     assert report["manifest"] == manifest
     assert "replay_supported" not in report
     assert "playback_kind" not in report
+
+
+@pytest.mark.parametrize("captured,received,represented,dropped,expected", [
+    (3, 3, 3, 0, True), (3, 3, 2, 0, False), (3, 2, 2, 1, False),
+    (3, 3, None, 0, None),
+])
+def test_source_retention_is_not_encoder_completion(tmp_path, captured, received,
+                                                   represented, dropped, expected):
+    manifest = {"captured_samples": captured, "accepted_samples": received,
+                "received_samples": received, "represented_samples": represented,
+                "dropped_samples": dropped, "encoded_frames": 6}
+    report = module.recording_sample_status(tmp_path, manifest)
+    assert report["source_samples_complete"] is expected
+    assert report["source_sample_coverage"] == (
+        represented / captured if represented is not None else None
+    )
+
+
+@pytest.mark.parametrize("bad", [False, True])
+def test_legacy_timeline_counts_samples_instead_of_hold_frames(tmp_path, bad):
+    manifest = {"captured_samples": 2, "accepted_samples": 2, "received_samples": 2,
+                "dropped_samples": 0, "encoded_frames": 6, "end_time_s": .5}
+    rows = [{"source_time_s": 0, "frame_start": 0, "frame_stop": 5},
+            {"source_time_s": .5, "frame_start": 4 if bad else 5, "frame_stop": 6}]
+    (tmp_path / "frames.jsonl").write_text("\n".join(json.dumps(r) for r in rows))
+    if bad:
+        with pytest.raises(ValueError, match="timeline"):
+            module.recording_sample_status(tmp_path, manifest)
+    else:
+        assert module.recording_sample_status(tmp_path, manifest) == {
+            "source_samples_complete": True, "source_sample_coverage": 1.0,
+            "represented_samples": 2,
+        }
 
 
 @pytest.mark.parametrize("tamper", [None, "checksum", "identity", "symlink"])

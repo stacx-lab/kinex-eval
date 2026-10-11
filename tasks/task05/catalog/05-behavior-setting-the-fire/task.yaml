@@ -12,4 +12,4 @@ backend_kwargs:
   activity_name: setting_the_fire
   scene_model: house_double_floor_lower
   activity_instance_id: 0
-  max_steps: 9000
+  max_steps: 18000
