@@ -111,9 +111,10 @@ def endpoint_only(monkeypatch):
 
 def test_endpoint_configuration_survives_harbor_serialization(tasks, tmp_path, monkeypatch, endpoint_only):
     monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "oauth-secret")
-    config, _, unsets = runner.job_config(tasks, **options(tmp_path,
+    config, variables, unsets = runner.job_config(tasks, **options(tmp_path,
         agent="cc", model="anthropic/test", endpoint="anthropic/claude-code"))
-    assert config["agents"][0]["env"]["CLAUDE_FORCE_OAUTH"] == "1"
+    assert variables["CLAUDE_FORCE_OAUTH"] == "1"
+    assert "CLAUDE_FORCE_OAUTH" not in config["agents"][0]["env"]
     assert "oauth-secret" not in json.dumps(config)
     assert "ANTHROPIC_API_KEY" in unsets
     assert resolve_env_vars(config["agents"][0]["env"])["CLAUDE_CODE_OAUTH_TOKEN"] == "oauth-secret"
@@ -188,7 +189,7 @@ def test_cpu_selection_rejects_gpu_task_and_invalid_pools(tasks, tmp_path):
 
 
 @pytest.mark.parametrize("agent,model,credential,class_name", [
-    ("cc", "anthropic/test", "ANTHROPIC_API_KEY", "ClaudeCode"),
+    ("cc", "anthropic/test", "ANTHROPIC_API_KEY", "ClaudeCodeAgent"),
     ("codex", "openai/test", "OPENAI_API_KEY", "Codex"),
     ("agy", "google/test", "GEMINI_API_KEY", "AntigravityCli"),
     ("grok", "xai/test", "XAI_API_KEY", "GrokAgent"),
@@ -303,6 +304,31 @@ def test_codex_auth_selector_does_not_corrupt_harbor_reports(tasks, tmp_path, mo
     assert report.read_text() == original
 
 
+def test_claude_auth_selector_preserves_numbers_and_scrubs_the_actual_token(tasks, tmp_path, monkeypatch):
+    from harbor.agents.factory import AgentFactory
+    from harbor.models.trial.config import AgentConfig
+    from harbor.trial.trial import Trial
+
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "private-oauth-credential")
+    config, variables, _ = runner.job_config(tasks, **options(tmp_path, agent="cc",
+        model="anthropic/claude-opus-5-5", endpoint="anthropic/claude-code"))
+    monkeypatch.setenv("CLAUDE_FORCE_OAUTH", variables["CLAUDE_FORCE_OAUTH"])
+    installed = AgentFactory.create_agent_from_config(
+        AgentConfig.model_validate(config["agents"][0]), logs_dir=tmp_path / "logs")
+    assert installed._should_force_oauth()
+    trial = SimpleNamespace(agent=installed, user_agent=None,
+        task=SimpleNamespace(config=SimpleNamespace(verifier=SimpleNamespace(env={}))),
+        config=SimpleNamespace(verifier=SimpleNamespace(env={})),
+        paths=SimpleNamespace(trial_dir=tmp_path / "output"))
+    trial.paths.trial_dir.mkdir()
+    report = trial.paths.trial_dir / "result.json"
+    record = {"episode": 1, "steps": 1949, "version": "2.1.296",
+              "credential": "private-oauth-credential"}
+    report.write_text(json.dumps(record))
+    Trial._scrub_jobs_dir(trial)
+    assert json.loads(report.read_text()) == {**record, "credential": "[REDACTED]"}
+
+
 @pytest.mark.parametrize("endpoint", COMPAT)
 def test_compatible_claude_effort_and_context_are_explicit_run_options(tasks, tmp_path, monkeypatch, endpoint, endpoint_only):
     _, keys, _ = COMPAT[endpoint]
@@ -314,8 +340,24 @@ def test_compatible_claude_effort_and_context_are_explicit_run_options(tasks, tm
         endpoint=endpoint, agent_config=configuration, reasoning_effort="medium"))
     agent = config["agents"][0]
     assert agent["kwargs"]["reasoning_effort"] == "medium"
-    assert agent["kwargs"]["extra_env"]["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] == "64000"
-    assert "CLAUDE_CODE_MAX_CONTEXT_TOKENS" not in agent["env"]
+    assert agent["env"]["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] == "64000"
+    assert "extra_env" not in agent["kwargs"]
+
+
+def test_claude_request_policy_reaches_real_harbor_factory(tasks, tmp_path, monkeypatch):
+    from harbor.agents.factory import AgentFactory
+    from harbor.models.trial.config import AgentConfig
+
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "offline-oauth")
+    config, _, _ = runner.job_config(tasks, **options(tmp_path, agent="cc",
+        model="anthropic/claude-opus-5-5", endpoint="anthropic/claude-code",
+        reasoning_effort="high"))
+    agent = AgentFactory.create_agent_from_config(
+        AgentConfig.model_validate(config["agents"][0]), logs_dir=tmp_path / "logs")
+    assert agent.extra_env["CLAUDE_CODE_MAX_RETRIES"] == "50"
+    assert agent.extra_env["CLAUDE_CODE_RETRY_WATCHDOG"] == "1"
+    assert agent.extra_env["CLAUDE_CODE_OAUTH_TOKEN"] == "offline-oauth"
+    assert "--effort high" in agent.build_cli_flags()
 
 
 def test_request_policy_preserves_codex_provider_and_prevents_retry_multiplication():

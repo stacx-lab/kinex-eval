@@ -58,6 +58,8 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
         else:
             raise ValueError("--service-tier is supported only by Codex and Kinex")
     name_or_path = resolved.agent
+    if name_or_path == "claude-code":
+        name_or_path = "rlebench2.agent_adapters.claude_code:ClaudeCodeAgent"
     options = configure_request_policy(name_or_path, {**resolved.kwargs, **options},
                                        base_url=resolved.env.get("OPENAI_BASE_URL"))
     if any("instruction_template" in spec for task in tasks
@@ -65,12 +67,16 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
            for spec in read_json(Path(task["path"]) / "tests/protocol.json").get("episode_specs", [])):
         if name_or_path == "codex":
             name_or_path = "rlebench2.agent_adapters.codex:CodexAgent"
-        elif name_or_path != "rlebench2.agent_adapters.kinex.adapter:KinexAgent":
-            raise ValueError("Episode instruction templates currently require Codex or Kinex")
+        elif name_or_path not in {"rlebench2.agent_adapters.kinex.adapter:KinexAgent",
+                                  "rlebench2.agent_adapters.claude_code:ClaudeCodeAgent"}:
+            raise ValueError("Episode instruction templates require Codex, Claude Code or Kinex")
     custom = ":" in name_or_path and not is_acp_registry_shorthand(name_or_path)
+    # Harbor supplies extra_env from AgentConfig.env. Leaving it in kwargs
+    # passes the constructor argument twice, before the agent can start.
+    agent_env = {**options.pop("extra_env", {}), **resolved.env}
     configured = {"import_path" if custom else "name": name_or_path,
                   "model_name": resolved.model, "kwargs": options,
-                  "env": resolved.env, "resume_trajectory": False}
+                  "env": agent_env, "resume_trajectory": False}
     data = {"job_name": name, "jobs_dir": str(Path(jobs).resolve()),
             "tasks": [{"path": t["path"]} for t in tasks],
             "agents": [configured], "n_attempts": 1, "n_concurrent_trials": concurrency,

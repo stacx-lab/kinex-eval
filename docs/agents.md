@@ -71,7 +71,7 @@ reference credential environment variables instead of embedding their values.
 
 ## Agent options
 
-All benchmark agents share one request policy: up to **50 retries** of a
+The benchmark request policy is up to **50 retries** of a
 retryable model request in the same session (51 attempts), with native backoff
 and the existing task timeout. Completed tools and robot actions are not replayed.
 Whole-task Harbor retries remain disabled. Failed requests without returned usage
@@ -88,13 +88,34 @@ and a separate WebSocket fallback budget. Its native OpenAI provider is configur
 under `rlebench-openai` because Codex reserves built-in provider IDs. Authentication,
 the selected model, effort, and service tier are preserved.
 
+Claude Code uses Harbor's native adapter through `ClaudeCodeAgent`, with
+`CLAUDE_CODE_MAX_RETRIES=50` and `CLAUDE_CODE_RETRY_WATCHDOG=1`. Without the
+watchdog, Claude Code clamps this setting to 15. Its native 429/529 capacity
+recovery is a separate time-based policy, **not a 50-retry cap**. The adapter
+requires Claude Code >=2.1.295 and sets
+`CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS=28800000`; `capacity_retry_wait_ms` in
+agent JSON overrides that wait limit. The task's existing wall timeout also
+applies. Native recovery/exhaustion probes must preserve completed tool actions.
+The selected model and explicit effort apply to subagents as well; model aliases
+are pinned and automatic model fallback is disabled.
+
+Claude usage is deduplicated by message ID across native main and subagent
+sessions, then reconciled per model against the last cumulative `modelUsage`.
+The per-turn `result.usage` omits subagent usage and is not a campaign total.
+Normalized input tokens include fresh input, cache reads and cache writes;
+cache counts are subsets and are not added again. Claude's synthesized zero
+thinking counts cannot prove a provider-reported zero, so missing reasoning
+coverage stays unknown. Returned usage survives execution errors, while missing
+sessions or mismatched totals fail the complete-usage gate. Native list-price
+cost is exported as an estimate; actual account charges remain unknown.
+
 Other agents must implement `configure_request_policy(options, policy)` on a
 `module:Class` adapter, returning native Harbor kwargs. `policy` supplies
 `max_request_retries` and `usage_accounting`; the adapter must implement them in
 its native request loop and expose reported usage. Validate recovery, exhaustion,
 and preservation of completed tools before enabling it. Unintegrated Harbor/ACP
 agents fail before launch instead of silently using their default retry limits.
-This includes Claude Code, Gemini, OpenCode and Grok until their native policies
+This includes Gemini, OpenCode and Grok until their native policies
 are verified; an environment variable alone is not proof (some CLIs clamp the
 limit or enable unbounded capacity retries). `oracle` is exempt.
 

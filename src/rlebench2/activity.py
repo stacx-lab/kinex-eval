@@ -57,9 +57,14 @@ def load_activity(directory):
             if row.get("type") == "response_item" and part.get("type") in {
                     "function_call", "custom_tool_call"}:
                 calls[part["call_id"]] = part.get("name")
+            if row.get("type") == "assistant":
+                for part in (row.get("message") or {}).get("content", []):
+                    if isinstance(part, dict) and part.get("type") == "tool_use":
+                        calls[part["id"]] = part.get("name")
     if not sessions:
         return None
-    return {"schema": "rlebench/call-activity/1", "source": "Codex native sessions",
+    source = "Claude Code" if (directory / "claude-code.txt").is_file() else "Codex"
+    return {"schema": "rlebench/call-activity/1", "source": source + " native sessions",
             "model_tool_calls": len(calls), "model_tool_calls_by_name": dict(Counter(calls.values())),
             "python_instrumented_model_tool_calls": None, "python_tool_invocations": None,
             "nested_python_tool_invocations": None, "python_tool_invocations_by_origin": None,

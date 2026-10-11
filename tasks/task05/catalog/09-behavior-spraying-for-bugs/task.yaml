@@ -1,7 +1,6 @@
 id: behavior/spraying-for-bugs
 robot: behavior/behavior-r1pro
-instruction: Pick up the pesticide atomizer in the garden and spray insectifuge to cover each of the two
-  potted plants in the garden.
+instruction: Use the pesticide atomizer in the garden to spray insectifuge onto both potted plants.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

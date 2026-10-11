@@ -100,7 +100,10 @@ def resolve(agent, model=None, endpoint=None, *, environ=None):
     if agent == "claude-code":
         if endpoint == "anthropic/claude-code":
             credential("CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN")
-            result.env["CLAUDE_FORCE_OAUTH"] = "1"
+            # This controls Harbor authentication, not the container. Harbor
+            # treats AUTH keys as secrets and would replace every digit 1 in
+            # result/session files if the switch were in AgentConfig.env.
+            result.host_env["CLAUDE_FORCE_OAUTH"] = "1"
             result.unsets = [key for key in CLAUDE_AUTH if key not in result.env] + ["ANTHROPIC_BASE_URL"]
         elif endpoint == "anthropic/api":
             key = credential("ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
