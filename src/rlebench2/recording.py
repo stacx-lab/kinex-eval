@@ -62,12 +62,49 @@ def recording_status(evidence):
                 raise ValueError(f"Missing spectator video: {name}")
             videos.append({"path": f"recording/{name}.mp4", "bytes": path.stat().st_size})
         result.update(videos=videos, video_available=True,
-                      complete=manifest.get("status") == "complete"
+                      encoder_complete=manifest.get("status") == "complete"
                       and manifest.get("state") == "closed" and not manifest.get("error")
                       and manifest.get("encoded_frames", 0) > 0)
+        result.update(recording_sample_status(directory, manifest))
+        result["complete"] = result["encoder_complete"] and result["source_samples_complete"] is True
     except (OSError, ValueError, KeyError, TypeError) as exc:
         result["error"] = f"{type(exc).__name__}: {exc}"
     return result
+
+
+def recording_sample_status(directory, manifest):
+    """Distinguish retained source samples from CFR holds and published frames."""
+    represented = manifest.get("represented_samples")
+    timeline = Path(directory) / "frames.jsonl"
+    if timeline.is_file():
+        import json
+
+        stop, count, previous_time = 0, 0, -1.0
+        for line in timeline.read_text().splitlines():
+            frame = json.loads(line)
+            start, end, timestamp = frame["frame_start"], frame["frame_stop"], frame["source_time_s"]
+            if (type(start) is not int or type(end) is not int or start != stop
+                    or end <= start or not isinstance(timestamp, (int, float))
+                    or not previous_time < timestamp <= manifest["end_time_s"] + 1e-8):
+                raise ValueError("Invalid source recording timeline")
+            stop, previous_time = end, timestamp
+            count += 1
+        if stop != manifest["encoded_frames"] or represented is not None and represented != count:
+            raise ValueError("Recording timeline differs from encoder counters")
+        represented = count
+    captured, accepted, received, dropped = (
+        manifest.get(key) for key in
+        ("captured_samples", "accepted_samples", "received_samples", "dropped_samples")
+    )
+    known = all(type(value) is int and value >= 0
+                for value in (captured, accepted, received, represented, dropped))
+    complete = (captured > 0 and dropped == 0 and captured == accepted == received == represented
+                if known else False if type(dropped) is int and dropped > 0 else None)
+    coverage = (represented / captured
+                if type(captured) is int and captured > 0 and type(represented) is int
+                and 0 <= represented <= captured else None)
+    return {"source_samples_complete": complete, "source_sample_coverage": coverage,
+            "represented_samples": represented}
 
 
 def terminal_evidence_status(directory, output):

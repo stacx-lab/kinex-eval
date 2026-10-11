@@ -27,6 +27,26 @@ def state_hash(value):
                                      allow_nan=False).encode()).hexdigest()
 
 
+def validate_behavior_scene(observation):
+    """Reject cropped BEHAVIOR scenes before invoking an agent."""
+    scene = observation.get("initialization", {}).get("scene_loading", {})
+    expected = scene.get("expected_floor_names")
+    loaded = scene.get("loaded_floor_names")
+    objects = (observation.get("initial_state", {}).get("state", {}).get("0", {})
+               .get("registry", {}).get("object_registry", {}))
+    if (scene.get("schema") != "roboenv/behavior-scene-loading/1"
+            or "load_room_instances" not in scene or scene["load_room_instances"] is not None
+            or not isinstance(scene.get("template_file"), str) or not scene["template_file"]
+            or not re.fullmatch(r"[a-f0-9]{64}", scene.get("template_sha256", ""))
+            or not isinstance(expected, list) or not expected
+            or not isinstance(loaded, list)
+            or any(not isinstance(name, str) or not name for name in expected + loaded)
+            or len(set(expected)) != len(expected) or len(set(loaded)) != len(loaded)
+            or not set(expected) <= set(loaded) or not set(loaded) <= objects.keys()
+            or scene.get("missing_floor_names") != []):
+        raise ValueError("BEHAVIOR full-scene floor evidence is missing or incomplete")
+
+
 def validate_simple_initialization(observation, spec):
     """SIMPLE records the post-stabilization MuJoCo integration state directly."""
     kwargs = spec["task"]["backend_kwargs"]
@@ -128,6 +148,7 @@ def validate_initialization(observation, spec):
                 or init.get("instance", {}).get("split") != "train"
                 or not re.fullmatch(r"[a-f0-9]{64}", init.get("instance", {}).get("sha256", ""))):
             raise ValueError("BEHAVIOR native instance differs from the protocol")
+        validate_behavior_scene(observation)
         key = "loaded_state_sha256"
     else:
         raise ValueError("Unsupported native backend")

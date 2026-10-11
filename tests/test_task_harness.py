@@ -217,6 +217,8 @@ def evidence(name, tmp_path):
     task = config.episode(asdict(task), 0)
     spec = {"task": task, "seed": 0, "max_steps": task["backend_kwargs"]["max_steps"]}
     state = {"fixture": [0.0]}
+    if config.backend == "behavior":
+        state = {"0": {"registry": {"object_registry": {"kitchen_floor": {}, "corridor_floor": {}}}}}
     digest = state_hash(state)
     init = {"requested_seed": 0}
     environment = {k: v for k, v in task["backend_kwargs"].items() if k != "stop_on_success"}
@@ -231,6 +233,12 @@ def evidence(name, tmp_path):
             init.update(activity=task["backend_kwargs"]["activity_name"],
                         scene_model=task["backend_kwargs"]["scene_model"], activity_instance_id=0,
                         seed_selects_instance=False, grasping_mode="physical",
+                        scene_loading={"schema": "roboenv/behavior-scene-loading/1",
+                                       "template_file": "native_template.json", "template_sha256": "b" * 64,
+                                       "load_room_instances": None,
+                                       "expected_floor_names": ["corridor_floor", "kitchen_floor"],
+                                       "loaded_floor_names": ["corridor_floor", "kitchen_floor"],
+                                       "missing_floor_names": []},
                         instance={"split": "train", "sha256": "a" * 64}, loaded_state_sha256=digest)
         else:
             assert config.backend == "robodojo"
@@ -251,6 +259,30 @@ def evidence(name, tmp_path):
     journal.write_text("".join(json.dumps({"phase": p, "request": request}) + "\n"
                                for p in ("intent", "commit")))
     return record, spec, observation, journal
+
+
+@pytest.mark.parametrize("mutation", ["absent", "filtered", "missing", "state", "hash"])
+def test_behavior_rejects_incomplete_scene_before_agent(tmp_path, mutation):
+    from rlebench2.task_harness.evidence import validate_initialization
+
+    _, spec, observation, _ = evidence("task05", tmp_path)
+    validate_initialization(observation, spec)
+    scene = observation["initialization"]["scene_loading"]
+    if mutation == "absent":
+        del observation["initialization"]["scene_loading"]
+    elif mutation == "filtered":
+        scene["load_room_instances"] = ["kitchen_0"]
+    elif mutation == "missing":
+        scene["loaded_floor_names"].remove("corridor_floor")
+    elif mutation == "hash":
+        scene["template_sha256"] = "unknown"
+    else:
+        initial = observation["initial_state"]
+        del initial["state"]["0"]["registry"]["object_registry"]["corridor_floor"]
+        initial["sha256"] = state_hash(initial["state"])
+        observation["initialization"]["loaded_state_sha256"] = initial["sha256"]
+    with pytest.raises(ValueError, match="full-scene floor evidence"):
+        validate_initialization(observation, spec)
 
 
 @pytest.mark.parametrize("name", ["task03", "task04", "task05"])
@@ -444,6 +476,8 @@ def test_native_verifier_keeps_spectator_status_separate_from_native_evidence(
         write_json(directory / "manifest.json", {
             "schema": "roboenv/recording/1", "state": "closed", "views": [{"name": "front"}],
             "status": "complete" if mode == "recording" else "incomplete", "encoded_frames": 1,
+            "captured_samples": 1, "accepted_samples": 1, "received_samples": 1,
+            "represented_samples": 1, "dropped_samples": 0,
         })
     # No removed RoboEnv inspector API may be loaded, even when recording is enabled.
     monkeypatch.setitem(sys.modules, "roboenv.recording", None)

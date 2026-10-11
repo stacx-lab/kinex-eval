@@ -19,8 +19,8 @@ not measured v0.10 success or difficulty.
 | 10 | `attach_a_camera_to_a_tripod` |
 
 The [manifest](manifest.yaml) uses one seed-0 episode and released training
-instance 0, stepped execution, native stop-on-success, 9,000 native action
-frames (300 simulation seconds at 30 Hz) and a 28,800-second wall limit.
+instance 0, stepped execution, native stop-on-success, 18,000 native action
+frames (600 simulation seconds at 30 Hz) and a 28,800-second wall limit.
 The instance index is separate from the random seed.
 
 Reviewed instructions make small clarifications to containment, distribution,
@@ -28,6 +28,9 @@ final object states and attachment. They preserve native BDDL predicates and
 avoid adding numeric thresholds or action recipes. Preparation validates task,
 scene and robot identity; the verifier checks the restored instance and state
 hash, physical grasping, owner journal and native verdict.
+Before agent startup, initialization also requires RoboEnv's full-scene loading
+receipt: all support floors from the selected native template must be loaded
+and present in the sealed initial state, with no room filter.
 
 ```sh
 make sim-behavior

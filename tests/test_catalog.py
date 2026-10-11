@@ -13,7 +13,7 @@ from rlebench2.roboenv import catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMILIES = {"task01": (10, 6000), "task02": (40, 6000), "task03": (50, 7500),
-            "task04": (54, 7500), "task05": (10, 9000),
+            "task04": (54, 7500), "task05": (10, 18000),
             "task06": (12, 15000), "task07": (1, 420)}
 CASA = {"LoadCondimentsInFridge", "FilterMicrowavableItem", "StoreDumplings",
         "DivideBuffetTrays", "MakeCheesecakeFilling", "MultistepSteaming",

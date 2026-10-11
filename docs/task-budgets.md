@@ -1,9 +1,10 @@
 # Native episode budgets
 
 The v0.10.0 benchmark runs one episode per task with seed **0**, a native step
-budget of **300 × control frequency** for task01–06, and an independent **28,800-second**
+budget of **300 × control frequency** for task01–04 and task06,
+**600 × control frequency** for BEHAVIOR (task05), and an independent **28,800-second**
 agent wall-clock timeout. LIBERO uses official initial-state index **0**. BEHAVIOR uses training instance **0**, selected independently of
-the seed. BEHAVIOR uses **9,000 action frames** at 30 Hz; SIMPLE uses
+the seed. BEHAVIOR uses **18,000 action frames** at 30 Hz; SIMPLE uses
 **15,000 control intervals** at 50 Hz.
 
 | Family | Control frequency | Native step budget | Nominal simulated time |
@@ -12,7 +13,7 @@ the seed. BEHAVIOR uses **9,000 action frames** at 30 Hz; SIMPLE uses
 | task02 / LIBERO | 20 Hz | 6,000 | 300 seconds including initialization |
 | task03 / RoboTwin | 25 Hz | 7,500 | 300 seconds |
 | task04 / RoboDojo | 25 Hz | 7,500 | 300 seconds |
-| task05 / BEHAVIOR | 30 Hz | 9,000 | 300 seconds |
+| task05 / BEHAVIOR | 30 Hz | 18,000 | 600 seconds |
 | task06 / SIMPLE G1 | 50 Hz | 15,000 | 300 seconds, excluding standing initialization |
 | task07 / RoboBallet eight-arm | 10 Hz | 420 | 42 seconds |
 

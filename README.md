@@ -4,9 +4,10 @@ Robotics tasks for coding agents, run through Harbor. RoboEnv owns simulation
 and native verdicts; `rlebench2` owns task protocols, workspaces, and reporting.
 
 This branch supports the current Kinex and RoboEnv companions: **177 tasks**, one episode
-each, seed **0**, and an eight-hour agent wall limit. Task01–06 use
-**300 × control frequency** native steps; RoboBallet uses its fixed 420-frame horizon. Reviewed instructions clarify completion while native verdicts remain
-unchanged; per-family manifests explicitly identify instruction revisions.
+each, seed **0**, and an eight-hour agent wall limit. Task01–04 and task06 use
+**300 × control frequency** native steps; BEHAVIOR uses **600 × control frequency**.
+RoboBallet uses its fixed 420-frame horizon. Reviewed instructions clarify completion
+while native verdicts remain unchanged; per-family manifests explicitly identify instruction revisions.
 
 | Family | Tasks | Native steps |
 |---|---:|---:|
@@ -14,7 +15,7 @@ unchanged; per-family manifests explicitly identify instruction revisions.
 | task02 / LIBERO Spatial, Object, Goal and Long | 40 | 6,000 |
 | task03 / RoboTwin full suite | 50 | 7,500 |
 | task04 / RoboDojo, including native random variants | 54 | 7,500 |
-| task05 / BEHAVIOR | 10 | 9,000 |
+| task05 / BEHAVIOR | 10 | 18,000 |
 | [task06 / SIMPLE G1](tasks/task06/README.md) | 12 | 15,000 |
 | [task07 / RoboBallet eight-arm reaching](tasks/task07/README.md) | 1 | 420 |
 
