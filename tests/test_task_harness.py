@@ -191,6 +191,9 @@ def test_native_families_generate_all_steps_and_private_selectors(
         compose = yaml.safe_load((directory / "environment/docker-compose.yaml").read_text())
         assert compose["services"]["main"]["volumes"] == ["state:/run/rlebench"]
         assert "task_harness.coordinator" in " ".join(compose["services"]["sim"]["command"])
+        health = compose["services"]["sim"]["healthcheck"]
+        assert health["interval"] == "5s"
+        assert health["retries"] == (420 if backend == "behavior" else 180)
 
 
 @pytest.mark.parametrize("name", ["task01", "task02", "task03", "task04", "task05"])
@@ -356,6 +359,26 @@ def test_invalid_native_selectors_fail_before_effects(tmp_path, change):
         family.configuration(path)
 
 
+@pytest.mark.parametrize("backend,timeout", [
+    ("behavior", 1800), ("robocasa", 900), ("libero", 900), ("robotwin", 900),
+    ("robodojo", 900), ("simple", 900), ("isaaclab", 900),
+])
+def test_coordinator_passes_backend_startup_deadline(tmp_path, monkeypatch, backend, timeout):
+    from rlebench2.task_harness import coordinator
+
+    def launch(*args, **kwargs):
+        assert kwargs["timeout"] == timeout
+        raise RuntimeError("startup probe")
+
+    monkeypatch.setattr(coordinator, "launch", launch)
+    spec = {"yaml": "episode.yaml", "task": {"id": backend + "/task"}}
+    owner = coordinator.Coordinator({"episodes": [spec], "catalog": "catalog",
+                                     "interpreter": "python", "runtime_root": "runtime"}, tmp_path)
+    with pytest.raises(RuntimeError, match="startup probe"):
+        owner.start_next()
+    assert owner.running is None and owner.index == 0
+
+
 @pytest.mark.parametrize("failure", [None, "budget", "initialization", "export"])
 @pytest.mark.parametrize("mode", ["recording", "disabled", "main", "instruction"])
 def test_coordinator_retains_native_initialization_without_recording_dependency(tmp_path, monkeypatch, failure, mode):
@@ -377,6 +400,7 @@ def test_coordinator_retains_native_initialization_without_recording_dependency(
                                       "endpoint": "http://sim:8123"}, close=lambda: closed.append(True))
     def launch(*args, **kwargs):
         assert "instruction_override" not in kwargs
+        assert kwargs["timeout"] == 900
         if mode == "recording":
             assert kwargs.pop("recording") == {}
         assert "recording" not in kwargs and "record_episode" not in kwargs

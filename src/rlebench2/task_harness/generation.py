@@ -199,7 +199,7 @@ build_timeout_sec = 1800
                         "environment": sim_env, "volumes": volumes,
                         "shm_size": spec.get("runtime_options", {}).get("shm_size", "4gb"),
                         "healthcheck": {"test": ["CMD", "test", "-S", "/run/rlebench/private/control.sock"],
-                                        "interval": "5s", "timeout": "5s", "retries": 180},
+                                        "interval": "5s", "timeout": "5s", "retries": backend.healthcheck_retries},
                         "deploy": {"resources": {"reservations": {"devices": [{
                             "driver": "nvidia", "capabilities": ["gpu"],
                             "device_ids": ["${RLEBENCH_GPU:?select GPU}"],
