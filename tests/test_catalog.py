@@ -12,7 +12,7 @@ from rlebench2.family_loader import load
 from rlebench2.roboenv import catalog
 
 ROOT = Path(__file__).resolve().parents[1]
-FAMILIES = {"task01": (10, 6000), "task02": (10, 6000), "task03": (10, 7500),
+FAMILIES = {"task01": (10, 6000), "task02": (40, 6000), "task03": (50, 7500),
             "task04": (54, 7500), "task05": (10, 9000),
             "task06": (12, 15000), "task07": (1, 420)}
 CASA = {"LoadCondimentsInFridge", "FilterMicrowavableItem", "StoreDumplings",
@@ -21,6 +21,7 @@ CASA = {"LoadCondimentsInFridge", "FilterMicrowavableItem", "StoreDumplings",
 TWIN = ["handover_block", "place_dual_shoes", "put_bottles_dustbin", "scan_object",
         "stack_bowls_three", "stack_blocks_three", "hanging_mug", "put_object_cabinet",
         "blocks_ranking_size", "lift_pot"]
+LIBERO_SUITES = ("libero_10", "libero_spatial", "libero_object", "libero_goal")
 
 
 @pytest.mark.parametrize("name", FAMILIES)
@@ -48,15 +49,24 @@ def test_formal_catalog_and_budget(name):
         assert set(tasks) == {"robocasa/" + task_name(v) for v in CASA}
     elif name == "task02":
         assert config.protocol.initial_state_indices == (0,)
-        assert list(tasks) == [f"libero/libero-10-{i:02d}" for i in range(1, 11)]
-        assert [t.backend_kwargs["task_id"] for t, _ in tasks.values()] == list(range(10))
-        assert all(t.backend_kwargs["suite_name"] == "libero_10" for t, _ in tasks.values())
+        assert list(tasks) == [f"libero/{suite.replace('_', '-')}-{i:02d}"
+                               for suite in LIBERO_SUITES for i in range(1, 11)]
+        assert [(t.backend_kwargs["suite_name"], t.backend_kwargs["task_id"])
+                for t, _ in tasks.values()] == [(suite, i) for suite in LIBERO_SUITES
+                                              for i in range(10)]
+        assert all(t.backend_kwargs["init_state_index"] == 0 for t, _ in tasks.values())
     elif name == "task05":
         assert config.protocol.activity_instance_ids == (0,)
         assert all(t.backend_kwargs["activity_instance_id"] == 0 for t, _ in tasks.values())
     elif name == "task03":
-        assert [t.backend_kwargs["task_name"] for t, _ in tasks.values()] == TWIN
+        names = [t.backend_kwargs["task_name"] for t, _ in tasks.values()]
+        assert names[:len(TWIN)] == TWIN
+        assert len(set(names)) == count
+        assert names[len(TWIN):] == sorted(set(names) - set(TWIN))
         assert all(t.backend_kwargs["embodiment"] == "aloha_agilex" for t, _ in tasks.values())
+        assert all(t.backend_kwargs["task_config"] == "demo_clean"
+                   and t.backend_kwargs["allow_seed_substitution"] is False
+                   for t, _ in tasks.values())
     elif name == "task06":
         assert all(t.robot == "simple/simple-g1" for t, _ in tasks.values())
         assert len({t.backend_kwargs["env_id"] for t, _ in tasks.values()}) == 12
@@ -77,7 +87,9 @@ def test_native_source_membership_and_reviewed_instructions(name, roboenv_projec
         available = roboenv_project / "catalog/tasks" / backend
         owned = family.validate_tasks(available)
         native = load_catalog(available)
-        assert all(task.instruction == native[key][0].instruction for key, (task, _) in owned.items())
+        overrides = family.configuration().protocol.instruction_overrides
+        assert all(task.instruction == native[key][0].instruction
+                   for key, (task, _) in owned.items() if task.id not in overrides)
         if backend == "simple":
             assert set(owned) == set(native)
         return
@@ -101,6 +113,11 @@ def test_native_source_membership_and_reviewed_instructions(name, roboenv_projec
             assert task.instruction == native[native_identity(task)].instruction
     if backend == "robodojo":
         assert {native_identity(t) for t, _ in owned.values()} == set(native)
+    elif backend in {"libero", "robotwin"}:
+        expected = {identity for identity, task in native.items()
+                    if (task.backend_kwargs["suite_name"] in LIBERO_SUITES if backend == "libero"
+                        else task.backend_kwargs["embodiment"] == "aloha_agilex")}
+        assert {native_identity(t) for t, _ in owned.values()} == expected
 
 
 def test_discovery_cannot_expand_curated_selection(family, tmp_path):

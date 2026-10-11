@@ -1,0 +1,14 @@
+id: robotwin/adjust-bottle-aloha-agilex
+robot: robotwin/robotwin-aloha-agilex
+instruction: Pick up the bottle with the arm on its starting side, keep it head-up, and hold it high on
+  that same side of the table, farther out from the center.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: adjust_bottle
+  embodiment: aloha_agilex
+  max_steps: 7500
+  task_config: demo_clean
+  allow_seed_substitution: false

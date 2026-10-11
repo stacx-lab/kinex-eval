@@ -1,0 +1,13 @@
+id: robotwin/place-container-plate-aloha-agilex
+robot: robotwin/robotwin-aloha-agilex
+instruction: Set the container down in the center of the plate, then release it with both grippers open.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: place_container_plate
+  embodiment: aloha_agilex
+  max_steps: 7500
+  task_config: demo_clean
+  allow_seed_substitution: false

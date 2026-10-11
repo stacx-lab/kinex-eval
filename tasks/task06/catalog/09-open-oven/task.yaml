@@ -1,6 +1,6 @@
 id: simple/open-oven
 robot: simple/simple-g1
-instruction: move forward to the oven and open it
+instruction: Move to the oven and open either door fully, to roughly a right angle.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

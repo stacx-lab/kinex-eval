@@ -1,0 +1,14 @@
+id: robotwin/dump-bin-bigbin-aloha-agilex
+robot: robotwin/robotwin-aloha-agilex
+instruction: Lift the small bin high and tip it over the large bin so all the balls fall into the bottom
+  of the large bin. Keep the empty small bin raised while the balls settle.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: dump_bin_bigbin
+  embodiment: aloha_agilex
+  max_steps: 7500
+  task_config: demo_clean
+  allow_seed_substitution: false

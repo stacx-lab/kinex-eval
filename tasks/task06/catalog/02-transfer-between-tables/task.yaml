@@ -1,7 +1,7 @@
 id: simple/transfer-between-tables
 robot: simple/simple-g1
-instruction: pick up the cracker box from table1,locomotion to table2,and place  on
-  table2.
+instruction: Pick up the cracker box from table1, carry it to table2, and release it
+  inside the basket on table2.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

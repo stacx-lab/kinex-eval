@@ -1,0 +1,13 @@
+id: robotwin/press-stapler-aloha-agilex
+robot: robotwin/robotwin-aloha-agilex
+instruction: Press the top of the stapler down with a gripper.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: press_stapler
+  embodiment: aloha_agilex
+  max_steps: 7500
+  task_config: demo_clean
+  allow_seed_substitution: false

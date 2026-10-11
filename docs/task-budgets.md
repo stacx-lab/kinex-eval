@@ -9,7 +9,7 @@ the seed. BEHAVIOR uses **9,000 action frames** at 30 Hz; SIMPLE uses
 | Family | Control frequency | Native step budget | Nominal simulated time |
 |---|---:|---:|---:|
 | task01 / RoboCasa | 20 Hz | 6,000 | 300 seconds |
-| task02 / LIBERO Long | 20 Hz | 6,000 | 300 seconds including initialization |
+| task02 / LIBERO | 20 Hz | 6,000 | 300 seconds including initialization |
 | task03 / RoboTwin | 25 Hz | 7,500 | 300 seconds |
 | task04 / RoboDojo | 25 Hz | 7,500 | 300 seconds |
 | task05 / BEHAVIOR | 30 Hz | 9,000 | 300 seconds |

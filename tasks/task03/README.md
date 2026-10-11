@@ -1,9 +1,8 @@
 # Task 03: RoboTwin
 
-Ten native tasks use the Aloha-AgileX rig, `demo_clean`, and absolute joint
-control at 25 Hz. The four support-branch tasks are retained and six tasks add
-multi-object, bimanual and orientation requirements. These are structural
-selection reasons, not a measured difficulty ranking.
+All 50 tasks in the pinned RoboTwin `env_cfg/eval/all_tasks.yml` use the
+Aloha-AgileX rig, `demo_clean`, and absolute joint control at 25 Hz. The existing
+ten task definitions, IDs and directory positions are unchanged:
 
 | Order | Native task | Selection context |
 |---|---|---|
@@ -18,13 +17,26 @@ selection reasons, not a measured difficulty ranking.
 | 09 | `blocks_ranking_size` | Size ordering and multiple placements |
 | 10 | `lift_pot` | Coordinated bimanual grasp and upright lifting |
 
-`handover_block`, `place_dual_shoes`, `scan_object` and `blocks_ranking_size`
-apply the matching [BenchMend clarifications](https://benchmend-gallery.static.hf.space/gallery/robotwin/index.html?version=revision)
-to the native `full_description`. Sampled object appearances from other episodes
-are not imported. The other instructions are unchanged. `roboenv describe`
-provides the current scene details; explicitly reviewed goals govern completion.
-Native predicates remain unchanged, including their imperfect coverage of
-intermediate actions, stable release and containment.
+The remaining 40 tasks are appended in native registry order at positions 11–50.
+They use the matching
+[BenchMend revisions](https://benchmend-gallery.static.hf.space/gallery/robotwin/index.html?version=revision)
+where available, otherwise the
+[Gallery original goals](https://benchmend-gallery.static.hf.space/gallery/robotwin/index.html?version=original).
+Sampled appearances, mat colors and arm assignments from other episodes are
+generalized to the current scene. Small clarifications cover native placement
+alignment, orientation, lift height, gripper release and lid support. All additions
+are listed in `instruction_overrides`; `roboenv describe` provides current scene
+details while the reviewed goal governs completion.
+
+For `dump_bin_bigbin`, the Gallery revision's tabletop destination conflicts
+with the pinned predicate: the small bin must remain above 1 m and all balls
+must settle at heights of 0.13–0.25 m, below the 0.74 m table. Its instruction
+therefore retains the high lift and directs pouring into the floor-mounted large
+bin, matching the native scene and expert. The predicate itself only checks
+heights. Native predicates remain unchanged, including their incomplete checks
+of shaking and stamping history, stable release and containment. Instructions
+clarify the required terminal state without establishing that every intended
+intermediate action is verified.
 
 The [manifest](manifest.yaml) uses one episode, seed 0, 7,500 action frames
 (300 × 25 Hz), stepped execution and an eight-hour wall limit. Seed substitution
