@@ -17,6 +17,7 @@ class Protocol:
     safety_timeout_sec: int
     task_step_limits: dict[str, int] = field(default_factory=dict)
     instruction_overrides: tuple[str, ...] = ()
+    instruction_bindings: dict[str, dict[str, str]] = field(default_factory=dict)
     activity_instance_ids: tuple[int, ...] = ()
     initial_state_indices: tuple[int, ...] = ()
     version: str = "episodic-learning-v1"
@@ -43,6 +44,14 @@ class Protocol:
         if (any(not isinstance(v, str) or not v for v in self.instruction_overrides)
                 or len(set(self.instruction_overrides)) != len(self.instruction_overrides)):
             raise ValueError("instruction_overrides must contain distinct task IDs")
+        if not isinstance(self.instruction_bindings, dict) or any(
+            task not in self.instruction_overrides or not isinstance(bindings, dict) or not bindings
+            or any(not isinstance(name, str) or not name.isidentifier()
+                   or not isinstance(path, str) or not all(k.isidentifier() for k in path.split("."))
+                   for name, path in bindings.items())
+            for task, bindings in self.instruction_bindings.items()
+        ):
+            raise ValueError("instruction_bindings must map overridden tasks to public context fields")
         if self.version not in {"episodic-learning-v1", "episodic-learning-v2"}:
             raise ValueError("Unknown learning protocol version")
         if type(self.previous_episode_feedback) is not bool or self.memory_retention not in {"retain", "reset"}:
@@ -105,7 +114,8 @@ class Benchmark:
         value = asdict(self)
         for key in ("seeds", "activity_instance_ids", "initial_state_indices", "instruction_overrides"):
             value["protocol"][key] = list(value["protocol"][key])
-        for key in ("activity_instance_ids", "initial_state_indices", "task_step_limits", "instruction_overrides"):
+        for key in ("activity_instance_ids", "initial_state_indices", "task_step_limits", "instruction_overrides",
+                    "instruction_bindings"):
             if not value["protocol"][key]:
                 value["protocol"].pop(key)
         if self.protocol.version == "episodic-learning-v1":

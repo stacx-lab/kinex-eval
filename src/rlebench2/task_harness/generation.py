@@ -15,6 +15,7 @@ from rlebench2.roboenv import catalog, deployment
 
 from . import RUNTIME_SCHEMA
 from .backends import BACKENDS
+from .instructions import MARKER
 
 
 def task_name(source_path):
@@ -106,6 +107,14 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                         "It describes the previous attempt, not the current scene. "
                         "Reconcile retained claims with that result; do not infer a physical "
                         "failure cause from a failed native verdict alone.\n")
+                if bindings := benchmark.protocol.instruction_bindings.get(task["id"]):
+                    instruction = instruction.replace(
+                        "Use `roboenv describe` for this episode's sampled objects and target assignments. "
+                        "Apply those details to the goal above; its completion requirements",
+                        "It identifies the objects and target assignments for this episode. Its completion requirements",
+                    )
+                    instruction = MARKER + instruction
+                    episodes[-1]["instruction_template"] = {"bindings": bindings, "prompt": instruction}
                 (step / "instruction.md").write_text(instruction)
                 (step / "workdir/instruction.md").write_text(instruction)
                 setup = step / "workdir/setup.sh"

@@ -20,6 +20,93 @@ from rlebench2.task_harness.verifier import validate_episode
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@pytest.mark.parametrize("side,color", [("left", "green"), ("right", "blue")])
+def test_episode_goal_resolves_public_sample_without_private_state(side, color):
+    from rlebench2.task_harness.instructions import MARKER, resolve_instruction
+
+    goal = "Pick up the {bottle_description} with the {arm} arm and hold it on the {side} side."
+    spec = {"task": {"id": "robotwin/adjust-bottle-aloha-agilex", "instruction": goal},
+            "instruction_template": {"prompt": MARKER + goal,
+                                     "bindings": {"bottle_description": "bottle.description",
+                                                  "arm": "assigned_arm", "side": "target_side"}}}
+    public = {"task": {"context": {"bottle": {"description": f"{color} bottle"},
+                                   "assigned_arm": side, "target_side": side}}}
+    result = resolve_instruction(spec, public)
+    assert result["instruction"] == f"Pick up the {color} bottle with the {side} arm and hold it on the {side} side."
+    assert result["prompt"] == result["instruction"]
+    assert result["template"] == goal and result["bindings"]["arm"] == side
+    del public["task"]["context"]["bottle"]
+    with pytest.raises(KeyError):
+        resolve_instruction(spec, public)
+
+
+@pytest.mark.parametrize("a,b", [("brown cylinder", "teal toy car"), ("red can", "blue cup")])
+def test_object_goal_uses_roles_without_exposing_placeholders(a, b):
+    from rlebench2.task_harness.instructions import MARKER, resolve_instruction
+
+    goal = "Set the {movable} left of the {reference}. Release the {movable}."
+    spec = {"task": {"id": "robotwin/place-a2b-left-aloha-agilex", "instruction": goal},
+            "instruction_template": {"prompt": MARKER + "Goal: " + goal,
+                                     "bindings": {"movable": "objects.A.description",
+                                                  "reference": "objects.B.description"}}}
+    public = {"task": {"context": {"objects": {"A": {"description": a}, "B": {"description": b}}}}}
+    assert resolve_instruction(spec, public)["instruction"] == f"Set the {a} left of the {b}. Release the {a}."
+    public["task"]["context"]["objects"]["A"]["description"] = "{unresolved}"
+    with pytest.raises(ValueError, match="binding"):
+        resolve_instruction(spec, public)
+
+
+def test_agent_instruction_uses_current_owner_export_and_preserves_plain_tasks():
+    import asyncio
+    from types import SimpleNamespace
+
+    from rlebench2.agent_adapters.instructions import MARKER, agent_instruction
+
+    class Environment:
+        calls = 0
+        record = {"prompt_template": MARKER + "Pick {object}", "prompt": "Pick the blue bottle"}
+
+        async def exec(self, *args, **kwargs):
+            self.calls += 1
+            return SimpleNamespace(return_code=0, stdout=json.dumps(self.record))
+
+    env = Environment()
+    original = "Native task goal.\nUse exactly the existing workflow.\n"
+    assert asyncio.run(agent_instruction(original, env)) == original
+    assert env.calls == 0
+    assert asyncio.run(agent_instruction(env.record["prompt_template"], env)) == "Pick the blue bottle"
+    env.record["prompt"] = "Pick the red cup"
+    assert asyncio.run(agent_instruction(env.record["prompt_template"], env)) == "Pick the red cup"
+    with pytest.raises(ValueError, match="different task"):
+        asyncio.run(agent_instruction(MARKER + "A different task", env))
+
+
+def test_codex_resolves_instruction_before_stock_run(tmp_path, monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+
+    from harbor.agents.installed.codex import Codex
+
+    from rlebench2.agent_adapters.codex import CodexAgent
+    from rlebench2.task_harness.instructions import MARKER
+
+    calls = []
+
+    async def stock_run(self, instruction, environment, context):
+        calls.append(instruction)
+
+    class Environment:
+        async def exec(self, *args, **kwargs):
+            return SimpleNamespace(return_code=0, stdout=json.dumps({
+                "prompt_template": MARKER + "Pick {object}", "prompt": "Pick the green bottle"}))
+
+    monkeypatch.setattr(Codex, "run", stock_run)
+    agent = CodexAgent(tmp_path, model_name="openai/test")
+    asyncio.run(agent.run(MARKER + "Pick {object}", Environment(), SimpleNamespace()))
+    assert calls == ["Pick the green bottle"]
+    assert agent.name() == "codex"
+
+
 @pytest.fixture
 def libero():
     return load(ROOT, "task02")
@@ -238,7 +325,7 @@ def test_invalid_native_selectors_fail_before_effects(tmp_path, change):
 
 
 @pytest.mark.parametrize("failure", [None, "budget", "initialization", "export"])
-@pytest.mark.parametrize("mode", ["recording", "disabled", "main"])
+@pytest.mark.parametrize("mode", ["recording", "disabled", "main", "instruction"])
 def test_coordinator_retains_native_initialization_without_recording_dependency(tmp_path, monkeypatch, failure, mode):
     from types import SimpleNamespace
 
@@ -271,6 +358,9 @@ def test_coordinator_retains_native_initialization_without_recording_dependency(
         def request(self, op):
             if op == "observe":
                 return captured
+            if op == "environment.describe":
+                assert mode == "instruction"
+                return {"task": {"context": {"object": "green bottle"}}}
             assert op == "simulation.status"
             return {"capabilities": {"bounded_episodes": True},
                     "budget": {"max": 1 if failure == "budget" else spec["max_steps"]}}
@@ -285,6 +375,12 @@ def test_coordinator_retains_native_initialization_without_recording_dependency(
 
     monkeypatch.setattr(coordinator, "export_documentation", export)
     spec["yaml"] = "episode.yaml"
+    if mode == "instruction":
+        from rlebench2.task_harness.instructions import MARKER
+
+        spec["task"]["instruction"] = "Pick the {object}."
+        spec["instruction_template"] = {"prompt": MARKER + "Pick the {object}.",
+                                        "bindings": {"object": "object"}}
     config = {"episodes": [spec], "catalog": "catalog", "interpreter": "python", "runtime_root": "runtime"}
     if mode != "main":
         config["recording"] = mode == "recording"
@@ -301,6 +397,12 @@ def test_coordinator_retains_native_initialization_without_recording_dependency(
     assert read_json(native / "evidence/native-initialization.json") == captured
     current = read_json(tmp_path / "state/public/current.json")
     assert set(current) == {"episode", "episodes", "directory", "max_steps"}
+    instruction_path = tmp_path / "state/public/episode_01/instruction.json"
+    assert instruction_path.exists() is (mode == "instruction")
+    if mode == "instruction":
+        resolved = read_json(instruction_path)
+        assert resolved == read_json(native / "evidence/instruction.json")
+        assert resolved["prompt"] == "Pick the green bottle."
     owner.close()
 
 
