@@ -9,6 +9,8 @@ class Backend:
     evidence: str
     selector: str | None = None
     task_selector: str | None = None
+    startup_timeout_s: int = 900
+    healthcheck_retries: int = 180
 
     @property
     def step_unit(self):
@@ -22,5 +24,8 @@ BACKENDS = {
     "libero": Backend(("suite_name", "task_id"), "mujoco", "initial_state_indices", "init_state_index"),
     "robotwin": Backend(("task_name", "embodiment"), "native"),
     "robodojo": Backend(("task_name", "env_cfg_type"), "native"),
-    "behavior": Backend(("activity_name", "scene_model"), "native", "activity_instance_ids", "activity_instance_id"),
+    # Complete scenes can exceed 15 minutes during concurrent cold starts.
+    # Health checks also allow time for coordinator evidence and device export.
+    "behavior": Backend(("activity_name", "scene_model"), "native", "activity_instance_ids", "activity_instance_id",
+                        startup_timeout_s=1800, healthcheck_retries=420),
 }

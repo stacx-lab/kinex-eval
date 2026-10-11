@@ -40,6 +40,7 @@ class Coordinator:
         if self.running is not None:
             raise RuntimeError("Previous environment is still owned")
         spec = self.config["episodes"][self.index]
+        backend = spec["task"]["id"].split("/", 1)[0]
         options = {"recording": {}} if self.config.get("recording", False) else {}
         running = launch(
             spec["yaml"], catalog=self.config["catalog"],
@@ -47,6 +48,7 @@ class Coordinator:
             run_dir=self.private / "runs", host="0.0.0.0", port=self.config.get("port", 8123),
             advertise_host=self.config.get("advertise_host", "sim"), allow_stop=True,
             python_path=self.config.get("python_path", []),
+            timeout=BACKENDS[backend].startup_timeout_s,
             **options,
         )
         self.running = running
@@ -57,7 +59,6 @@ class Coordinator:
                 raise RuntimeError("RoboEnv runtime does not enforce bounded episodes")
             if status["budget"]["max"] != spec["max_steps"]:
                 raise RuntimeError("RoboEnv step limit differs from the benchmark")
-            backend = spec["task"]["id"].split("/", 1)[0]
             initialization = None
             if BACKENDS[backend].evidence != "mujoco":
                 # Retain native initialization independently of spectator recording.

@@ -31,6 +31,9 @@ hash, physical grasping, owner journal and native verdict.
 Before agent startup, initialization also requires RoboEnv's full-scene loading
 receipt: all support floors from the selected native template must be loaded
 and present in the sealed initial state, with no room filter.
+Complete scenes have a 1,800-second native startup deadline and a 2,100-second
+container health-check allowance for concurrent cold starts. These initialization
+limits are separate from the agent wall limit and native action-frame budget.
 
 ```sh
 make sim-behavior
