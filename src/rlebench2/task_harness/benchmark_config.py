@@ -105,9 +105,9 @@ class Benchmark:
             if type(limit) is not int or limit <= (5 if backend == "libero" else 0):
                 raise ValueError("Native step limit must exceed the backend's initialization frames")
         selection = data["selection"]
-        if selection != "all" and (not isinstance(selection, list) or not selection
+        if selection != "all" and (not isinstance(selection, list)
                                    or any(not isinstance(v, str) for v in selection)):
-            raise ValueError("selection must be all or a nonempty task ID list")
+            raise ValueError("selection must be all or a task ID list")
         return cls(**data)
 
     def as_dict(self):

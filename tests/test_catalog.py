@@ -13,8 +13,8 @@ from rlebench2.roboenv import catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMILIES = {"task01": (10, 10), "task02": (40, 40), "task03": (50, 50),
-            "task04": (54, 42), "task05": (10, 10),
-            "task06": (12, 12), "task07": (1, 1)}
+            "task04": (54, 42), "task05": (10, 0),
+            "task06": (12, 12), "task07": (1, 0)}
 CASA = {"LoadCondimentsInFridge", "FilterMicrowavableItem", "StoreDumplings",
         "DivideBuffetTrays", "MakeCheesecakeFilling", "MultistepSteaming",
         "ScalePortioning", "ScrubCuttingBoard", "PrepareVeggieDip", "PrepareVegetableRoasting"}
@@ -124,18 +124,15 @@ def test_native_source_membership_and_reviewed_instructions(name, roboenv_projec
     if backend == "robodojo":
         assert {native_identity(t) for t, _ in owned.values()} == set(native)
     if backend in {"robodojo", "robotwin"}:
-        # Check against the pinned upstream evaluation limits, independently of
-        # the manifest/catalog duplication used to generate task packages.
-        import re
-
+        # Check the budget formula independently of manifest/catalog duplication.
         source = roboenv_project / "third_party" / source_dir
         if backend == "robotwin":
             limits = yaml.safe_load((source / "env_cfg/task_config/_eval_step_limit.yml").read_text())
         for task, _ in owned.values():
             name = task.backend_kwargs["task_name"]
             if backend == "robodojo":
-                code = (source / "task/RoboDojo/tasks" / f"{name}.py").read_text()
-                expected = int(re.search(r"self\.step_lim\s*=\s*(\d+)", code).group(1))
+                frequency = yaml.safe_load((source / "env_cfg/arx_x5.yml").read_text())["observation"]["collect_freq"]
+                expected = 72 * frequency
             else:
                 expected = 5 * limits[name]
             assert task.backend_kwargs["max_steps"] == expected
@@ -184,3 +181,25 @@ def test_native_metadata_drift_fails_preparation(name, change, tmp_path):
     with pytest.raises(ValueError, match="native metadata|does not support curated tasks|no task.yaml"):
         family.prepare_tasks(tmp_path / "prepared", available=available)
     assert not (tmp_path / "prepared").exists()
+
+
+@pytest.mark.parametrize("name", ["task05", "task07"])
+def test_paused_family_selection_requires_explicit_opt_in(name, tmp_path, monkeypatch):
+    from rlebench2 import prepare
+
+    family = load(ROOT, name)
+    config = family.configuration()
+    assert config.selection == []
+    assert catalog(family.task_source(), config) == []
+    assert execute(parser().parse_args(["list", name]))["tasks"] == []
+    task_id = next(iter(load_catalog(family.task_source())))
+    assert [task["id"] for task, _ in catalog(family.task_source(), config, [task_id])] == [task_id]
+    assert catalog(family.task_source(), replace(config, selection="all"), []) == []
+    monkeypatch.setattr(prepare, "command", lambda *a, **kw: pytest.fail("No build may start"))
+    with pytest.raises(ValueError, match="No tasks selected"):
+        prepare.prepare(ROOT, family, tmp_path / "roboenv", tmp_path / "kinex", tmp_path / "prepared")
+    with pytest.raises(ValueError, match="No tasks matched"):
+        family.generate(config, family.task_source(), tmp_path / "catalog", tmp_path / "deployment.json",
+                        tmp_path / "generated", agent_image="unused")
+    assert not (tmp_path / "prepared").exists()
+    assert not (tmp_path / "generated").exists()

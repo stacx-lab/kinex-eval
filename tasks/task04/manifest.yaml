@@ -50,60 +50,60 @@ protocol:
   - 0
   safety_timeout_sec: 28800
   task_step_limits:
-    robodojo/make-toast: 1400
-    robodojo/classify-objects-by-language: 1100
-    robodojo/store-laptop-and-headphones: 800
-    robodojo/cover-blocks: 800
-    robodojo/play-xylophone: 500
-    robodojo/store-tools-in-toolbox: 900
-    robodojo/insert-tubes: 500
-    robodojo/deposit-coin: 300
-    robodojo/fasten-screws: 1900
-    robodojo/play-stacking-toy: 1200
-    robodojo/align-blocks: 200
-    robodojo/arrange-largest-number: 1050
-    robodojo/arrange-largest-number-random: 1050
-    robodojo/build-tower: 1050
-    robodojo/classify-objects: 1100
-    robodojo/fill-egg-holder: 700
-    robodojo/fill-pen-holder: 1100
-    robodojo/fold-clothes: 500
-    robodojo/fold-clothes-random: 500
-    robodojo/general-pickup: 200
-    robodojo/hang-mugs: 800
-    robodojo/hang-mugs-random: 800
-    robodojo/imitate-sorting-sequence: 1600
-    robodojo/insert-key: 300
-    robodojo/make-kong: 600
-    robodojo/make-toast-random: 1400
-    robodojo/match-and-pick-from-conveyor: 700
-    robodojo/organize-table: 1000
-    robodojo/pack-objects-into-box: 1300
-    robodojo/pack-objects-into-box-random: 1300
-    robodojo/pick-from-conveyor-by-image: 700
-    robodojo/play-tic-tac-toe: 1100
-    robodojo/plug-in-charger: 400
-    robodojo/pour-balls-into-vase: 600
-    robodojo/pour-by-language: 800
-    robodojo/pour-liquid-into-cup: 400
-    robodojo/pour-liquid-into-cup-random: 400
-    robodojo/press-by-number: 700
-    robodojo/push-t: 600
-    robodojo/push-t-random: 600
-    robodojo/put-bottles-into-dustbin: 700
-    robodojo/solve-equation: 300
-    robodojo/sort-nesting-dolls-by-size: 1050
-    robodojo/sort-nesting-dolls-by-size-random: 1050
-    robodojo/stack-blocks: 550
-    robodojo/stack-blocks-by-language: 400
-    robodojo/stack-blocks-random: 550
-    robodojo/stack-bowls: 800
-    robodojo/stack-bowls-random: 800
-    robodojo/store-laptop-and-headphones-random: 800
-    robodojo/swap-t: 400
-    robodojo/swap-blocks: 700
-    robodojo/sweep-blocks: 1000
-    robodojo/sweep-blocks-random: 1000
+    robodojo/make-toast: 1800
+    robodojo/classify-objects-by-language: 1800
+    robodojo/store-laptop-and-headphones: 1800
+    robodojo/cover-blocks: 1800
+    robodojo/play-xylophone: 1800
+    robodojo/store-tools-in-toolbox: 1800
+    robodojo/insert-tubes: 1800
+    robodojo/deposit-coin: 1800
+    robodojo/fasten-screws: 1800
+    robodojo/play-stacking-toy: 1800
+    robodojo/align-blocks: 1800
+    robodojo/arrange-largest-number: 1800
+    robodojo/arrange-largest-number-random: 1800
+    robodojo/build-tower: 1800
+    robodojo/classify-objects: 1800
+    robodojo/fill-egg-holder: 1800
+    robodojo/fill-pen-holder: 1800
+    robodojo/fold-clothes: 1800
+    robodojo/fold-clothes-random: 1800
+    robodojo/general-pickup: 1800
+    robodojo/hang-mugs: 1800
+    robodojo/hang-mugs-random: 1800
+    robodojo/imitate-sorting-sequence: 1800
+    robodojo/insert-key: 1800
+    robodojo/make-kong: 1800
+    robodojo/make-toast-random: 1800
+    robodojo/match-and-pick-from-conveyor: 1800
+    robodojo/organize-table: 1800
+    robodojo/pack-objects-into-box: 1800
+    robodojo/pack-objects-into-box-random: 1800
+    robodojo/pick-from-conveyor-by-image: 1800
+    robodojo/play-tic-tac-toe: 1800
+    robodojo/plug-in-charger: 1800
+    robodojo/pour-balls-into-vase: 1800
+    robodojo/pour-by-language: 1800
+    robodojo/pour-liquid-into-cup: 1800
+    robodojo/pour-liquid-into-cup-random: 1800
+    robodojo/press-by-number: 1800
+    robodojo/push-t: 1800
+    robodojo/push-t-random: 1800
+    robodojo/put-bottles-into-dustbin: 1800
+    robodojo/solve-equation: 1800
+    robodojo/sort-nesting-dolls-by-size: 1800
+    robodojo/sort-nesting-dolls-by-size-random: 1800
+    robodojo/stack-blocks: 1800
+    robodojo/stack-blocks-by-language: 1800
+    robodojo/stack-blocks-random: 1800
+    robodojo/stack-bowls: 1800
+    robodojo/stack-bowls-random: 1800
+    robodojo/store-laptop-and-headphones-random: 1800
+    robodojo/swap-t: 1800
+    robodojo/swap-blocks: 1800
+    robodojo/sweep-blocks: 1800
+    robodojo/sweep-blocks-random: 1800
   instruction_overrides:
   - robodojo/make-toast
   - robodojo/store-laptop-and-headphones
@@ -159,6 +159,6 @@ protocol:
       color_2: color_2
 environment:
   realtime: false
-  max_steps: 1900
+  max_steps: 1800
   stop_on_success: true
   recording: true

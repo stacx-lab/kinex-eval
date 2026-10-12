@@ -24,17 +24,23 @@ separately from CPU tests and task-format validation.
 Set `ROBOENV_PROJECT` and `RLEBENCH_TEST_KINEX` to the selected companion
 checkouts to run source-catalog, real CPU-service and offline-provider checks.
 The catalog checks compare native metadata and instructions, allowing only the
-instruction overrides listed in each manifest. They require all 54 RoboDojo catalog tasks
-(42 ordinary tasks selected by default),
+instruction overrides listed in each manifest. They require all 54 RoboDojo tasks,
 all 40 LIBERO Spatial/Object/Goal/Long tasks, all 50 Aloha-AgileX RoboTwin tasks,
 and the selections declared by the other families.
 Budget checks require complete per-task manifest/catalog agreement, preserve
 LIBERO's agent allowance after initialization, and compare RoboDojo/RoboTwin
-limits against the available pinned upstream definitions. Generation checks
+limits against the 72-second control-frequency formula and pinned upstream
+definitions, respectively. Generation checks
 verify effective limits in owner, verifier, episode and agent inputs. Owner
 instruction checks reject task-name placeholders and unresolved scene fields,
-preserve reviewed goals, and supply native episode text before model dispatch.
-Offline adapter checks verify that concrete scene instructions reach the actual
+preserve catalog goals, and resolve public context fields before model dispatch.
+Native episode text remains reference metadata. Offline adapter checks verify
+that concrete catalog instructions reach the actual
 Kinex session and provider request.
 Missing native source checkouts or an unbuilt Kinex cause explicit integration
 skips; they must not be reported as validated boundaries.
+
+The default selection totals 154 tasks: 42 ordinary RoboDojo tasks, with all
+12 random variants excluded, and no BEHAVIOR or RoboBallet tasks. Catalog checks
+still cover all 177 definitions. Paused-family checks verify that empty selections
+remain empty and fail before build effects, while explicit task IDs opt back in.

@@ -12,4 +12,4 @@ stop_on_success: true
 backend_kwargs:
   task_name: pack_objects_into_box
   env_cfg_type: arx_x5
-  max_steps: 1300
+  max_steps: 1800

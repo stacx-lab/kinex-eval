@@ -8,4 +8,4 @@ stop_on_success: true
 backend_kwargs:
   task_name: play_Xylophone
   env_cfg_type: arx_x5
-  max_steps: 500
+  max_steps: 1800

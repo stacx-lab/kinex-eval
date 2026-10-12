@@ -1,7 +1,7 @@
 name: isaaclab-benchmark
 version: 0.10.3-native-steps
 backend: isaaclab
-selection: all
+selection: []
 protocol:
   episodes: 1
   seeds:

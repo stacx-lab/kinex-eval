@@ -8,4 +8,4 @@ stop_on_success: true
 backend_kwargs:
   task_name: match_and_pick_from_conveyor
   env_cfg_type: arx_x5
-  max_steps: 700
+  max_steps: 1800

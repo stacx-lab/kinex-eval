@@ -25,9 +25,11 @@ per-task integer budget with the run. Carry native verdicts, evidence links,
 original recording manifests/videos, agent sessions, and usage into the paired
 Dataset; report missing evidence, usage, or recording loss explicitly.
 
-Label RoboCasa's three estimated horizons and RoboTwin's fixed conversion as
+Label RoboCasa's three estimated horizons, RoboTwin's fixed conversion, and
+RoboDojo's 72-second benchmark override as
 documented in [native control budgets](task-budgets.md). The default selection
-is 165 tasks; the 12 retained RoboDojo random variants are excluded. A result
+is 154 tasks; the 12 RoboDojo random variants, BEHAVIOR and RoboBallet are
+excluded from the default selection. A result
 using another selection or budget needs its own effective protocol record.
 Historical 300/600-second results must not be relabeled as this version.
 

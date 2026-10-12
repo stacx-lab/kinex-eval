@@ -1,19 +1,21 @@
 # Native control budgets
 
 Benchmark version **`0.10.3-native-steps`** replaces the uniform 300/600-second
-limits with task-specific horizons from native evaluation sources. The default
-selection contains **165 tasks**. All **177 catalog entries** have explicit
-budgets, including the 12 RoboDojo random variants excluded from evaluation.
+limits with the family horizons below. Most use native evaluation sources;
+RoboDojo uses an explicit 72-second control budget. The default
+selection contains **154 tasks**. All **177 catalog entries** retain explicit
+control budgets; the 12 RoboDojo random variants are excluded, and BEHAVIOR
+and RoboBallet are temporarily paused.
 
 | Family | Selected / catalog | Budget in current RoboEnv units | Basis |
 |---|---:|---:|---|
 | task01 / RoboCasa | 10 / 10 | 1,200–7,200 | Seven official registry horizons; three estimates |
 | task02 / LIBERO | 40 / 40 | 225 / 285 / 305 / 525 | OpenVLA suite horizons plus five charged initialization steps |
 | task03 / RoboTwin | 50 / 50 | 2,000–8,500 | Five current action frames per native policy-action limit |
-| task04 / RoboDojo | 42 / 54 | 200–1,900 | Native task `step_lim` |
-| task05 / BEHAVIOR | 10 / 10 | 5,867–39,090 | Official evaluator formula and released human statistics |
+| task04 / RoboDojo | 42 / 54 | 1,800 | Benchmark override: 72 × 25 Hz |
+| task05 / BEHAVIOR | 0 / 10 | 5,867–39,090 | Official evaluator formula and released human statistics |
 | task06 / SIMPLE G1 | 12 / 12 | 450–1,200 | Standard evaluation CLI task metadata horizons |
-| task07 / RoboBallet eight-arm | 1 / 1 | 420 | Existing fixed native horizon |
+| task07 / RoboBallet eight-arm | 0 / 1 | 420 | Existing fixed native horizon |
 
 These are control intervals or action frames, not model turns, tool calls, or
 physics substeps. Each manifest's `protocol.task_step_limits` and each catalog
@@ -116,36 +118,14 @@ Positions cover all 50 tasks; names are in the [manifest](../tasks/task03/manife
 
 ## RoboDojo
 
-Use each task class's literal `self.step_lim` in the [official sources at
-`cb2a37d`](https://github.com/RoboDojo-Benchmark/RoboDojo/tree/cb2a37d58dbbeb2777b0c2b30e97ecb8ab91095c/task/RoboDojo/tasks).
-These are released evaluation limits; do not apply another multiplier. The
-explicit budget reaches both the existing RoboEnv owner and native EvalEnv.
-The ARX X5 control cadence is 25 Hz.
+All 54 catalog tasks use **72 × control frequency** action frames. The pinned
+ARX X5 configuration in `env_cfg/arx_x5.yml` declares `observation.collect_freq: 25`,
+so each task receives **1,800 steps**. This benchmark override replaces the native
+per-task `step_lim`; it is not a claim about the upstream evaluation protocol.
+The explicit budget reaches both the RoboEnv owner and native EvalEnv counters.
 
-| Steps | Catalog positions |
-|---:|---|
-| 200 | 11, 20 |
-| 300 | 08, 24, 42 |
-| 400 | 33, 36, 37, 46, 51 |
-| 500 | 05, 07, 18, 19 |
-| 550 | 45, 47 |
-| 600 | 25, 34, 39, 40 |
-| 700 | 16, 27, 31, 38, 41, 52 |
-| 800 | 03, 04, 21, 22, 35, 48, 49, 50 |
-| 900 | 06 |
-| 1,000 | 28, 53, 54 |
-| 1,050 | 12, 13, 14, 43, 44 |
-| 1,100 | 02, 15, 17, 32 |
-| 1,200 | 10 |
-| 1,300 | 29, 30 |
-| 1,400 | 01, 26 |
-| 1,600 | 23 |
-| 1,900 | 09 |
-
-The default manifest selects **42 ordinary tasks**. Random variants at
-positions **13, 19, 22, 26, 30, 37, 40, 44, 47, 49, 50, 54** retain corrected
-catalog budgets but are excluded. Include them only through an explicit
-alternate selection and report that protocol separately.
+The default manifest selects **42 ordinary tasks** and excludes all 12 `_random`
+variants. All 54 catalog tasks retain the same 1,800-step budget.
 
 ## BEHAVIOR
 

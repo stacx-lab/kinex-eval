@@ -169,7 +169,8 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
     benchmark = family.configuration(config)
     from .roboenv import catalog
 
-    catalog(family.task_source(), benchmark, identifiers)
+    if not catalog(family.task_source(), benchmark, identifiers):
+        raise ValueError("No tasks selected; set --ids or provide a config with an active selection")
     uv = shutil.which("uv")
     if not uv:
         raise ValueError("Install uv (also required by make install)")

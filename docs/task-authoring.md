@@ -29,6 +29,11 @@ Use Harbor's loader to validate every generated task.
 Shared preparation publishes these packages under `generated/taskNN/`, which is
 ignored by Git; keep authored files under `tasks/taskNN/`.
 
+Use `selection: all` for the full catalog or a task ID list for a subset. An empty
+list (`selection: []`) pauses a family by default: listing returns no selected
+tasks, and preparation/generation stops before building images or writing tasks.
+An explicit `--ids` selection or alternate `--config` can opt retained tasks back in.
+
 The catalog's `task.yaml.instruction` is the sole task goal, whether native or
 reviewed. `protocol.instruction_overrides` records reviewed differences from
 source metadata; it does not select a different goal at runtime. Declare every
