@@ -1,6 +1,6 @@
 id: robodojo/fold-clothes-random
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: fold clothes random.'
+instruction: Fold the clothes neatly.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

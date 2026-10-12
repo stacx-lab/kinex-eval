@@ -1,6 +1,6 @@
 id: robodojo/stack-bowls-random
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: stack bowls random.'
+instruction: Stack the three bowls together.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

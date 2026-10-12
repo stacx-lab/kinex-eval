@@ -41,8 +41,8 @@ def prepare(public="/run/rlebench/public", workspace="/workspace"):
     workspace = Path(workspace)
     root = workspace / ".kinex"
     root.mkdir(parents=True, exist_ok=True)
-    for previous, name in (("tools", "tool"), ("skills", "skill"), ("memos", "memos")):
-        move_resources(workspace / previous, root / name)
+    for name in ("tools", "skills", "memos"):
+        move_resources(workspace / name, root / name)
         (root / name).mkdir(exist_ok=True)
     remove_generated(workspace / "harness.md")
     devices = root / "devices"

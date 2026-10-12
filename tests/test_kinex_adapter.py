@@ -383,6 +383,8 @@ def test_permanent_errors_are_not_retried(responses_session, failure):
 
 
 def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp_path, request):
+    from rlebench2.task_harness.instructions import MARKER, resolve_instruction
+
     kinex = Path(os.environ.get("RLEBENCH_TEST_KINEX", Path(__file__).resolve().parents[1] / "third_party/kinex"))
     kinex = kinex.resolve()
     node = shutil.which("node")
@@ -445,6 +447,8 @@ def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp
 
         async def exec(self, command, *, cwd=None, env=None, timeout_sec=30):
             calls.append((command, env))
+            if command == "/opt/agent-python/bin/python -m rlebench2.workspace --instruction":
+                return SimpleNamespace(return_code=0, stdout=json.dumps(resolved))
             if command == "/opt/agent-python/bin/python -m rlebench2.agent_adapters.kinex.workspace":
                 # Workspace projection has separate tests; this exercises the native application.
                 return SimpleNamespace(return_code=0)
@@ -471,14 +475,24 @@ def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp
     for index in range(2):
         agent.service_tier = ("default", "priority")[index]
         instruction = f'--literal "quotes" $HOME $(touch {marker})\nEpisode {index}'
+        native = "Pick up the " + ("green bottle", "red cup")[index] + " by 10 cm."
+        goal = "Lift the specified object and return home."
+        spec = {"task": {"id": "robodojo/general-pickup", "instruction": goal},
+                "instruction_template": {"policy": "modified", "bindings": {},
+                    "prompt": MARKER + instruction + "\n\n# Task: robodojo/general-pickup\n\n" + goal}}
+        resolved = resolve_instruction(spec, {"task": {
+            "id": spec["task"]["id"], "native_instruction": native, "context": {}}})
         context = SimpleNamespace()
-        asyncio.run(agent.run(instruction, Environment(), context))
+        asyncio.run(agent.run(spec["instruction_template"]["prompt"], Environment(), context))
         trace = json.loads((agent.logs_dir / "trace.json").read_text())
         sessions.add(trace["info"]["id"])
         users = [message for message in trace["messages"]
                  if message["role"] == "user" and not message.get("context")]
         assert len(users) == 1
-        assert users[0]["parts"][0]["text"] == adapt_instruction(instruction).rstrip("\n")
+        assert users[0]["parts"][0]["text"] == adapt_instruction(resolved["prompt"]).rstrip("\n")
+        initial_request = json.dumps(requests[index * 102])
+        assert goal in initial_request and native in initial_request
+        assert MARKER.strip() not in initial_request
         assert context.n_input_tokens == 408 and context.n_output_tokens == 306
         assert len([m for m in trace["messages"] if m["role"] == "assistant"]) == 102
         assert context.metadata["max_steps"] is None

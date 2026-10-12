@@ -1,6 +1,6 @@
 id: robodojo/store-laptop-and-headphones-random
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: store laptop and headphones random.'
+instruction: Hang the headphones on the headphone stand, close the laptop, then place it into the vertical laptop stand.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

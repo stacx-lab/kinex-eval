@@ -31,6 +31,10 @@ and the selections declared by the other families.
 Budget checks require complete per-task manifest/catalog agreement, preserve
 LIBERO's agent allowance after initialization, and compare RoboDojo/RoboTwin
 limits against the available pinned upstream definitions. Generation checks
-verify effective limits in owner, verifier, episode and agent inputs.
+verify effective limits in owner, verifier, episode and agent inputs. Owner
+instruction checks reject task-name placeholders and unresolved scene fields,
+preserve reviewed goals, and supply native episode text before model dispatch.
+Offline adapter checks verify that concrete scene instructions reach the actual
+Kinex session and provider request.
 Missing native source checkouts or an unbuilt Kinex cause explicit integration
 skips; they must not be reported as validated boundaries.

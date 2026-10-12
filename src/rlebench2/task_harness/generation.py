@@ -68,6 +68,8 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
             copy_public(resolved.robot, robot)
             (robot / "bindings.yaml").write_text(yaml.safe_dump(resolved.bindings.as_dict()))
             episodes = []
+            policy = ("modified" if task["id"] in benchmark.protocol.instruction_overrides
+                      else "original_native")
             for index, seed in enumerate(benchmark.protocol.seeds, 1):
                 episode = f"episode_{index:02d}"
                 config = benchmark.episode(task, index - 1)
@@ -82,13 +84,10 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 instruction = Template(resources.joinpath("episode-instruction.md").read_text()).substitute(
                     task_id=task["id"], goal=task["instruction"],
                     instruction_guidance=(
-                        "The goal above is the modified benchmark instruction. Use `roboenv describe` "
-                        "for this episode's sampled objects and target assignments. Apply those details "
-                        "to the goal above; its completion requirements take precedence over the native wording."
-                        if task["id"] in benchmark.protocol.instruction_overrides else
-                        "Before acting, use `roboenv describe` and follow its native `task.instruction` "
-                        "for this episode, including any sampled objects and target assignments. The text "
-                        "above is the upstream catalog description; the live native instruction is authoritative."
+                        "Follow the benchmark goal above, including its completion requirements. "
+                        "Any episode scene instruction supplies this episode's objects and target assignments."
+                        if policy == "modified" else
+                        "Follow the original task instruction above, resolved for this episode."
                     ),
                     max_steps="no limit on" if maximum is None else str(maximum),
                     step_unit=backend.step_unit, control_guidance=control_guidance,
@@ -107,14 +106,11 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                         "It describes the previous attempt, not the current scene. "
                         "Reconcile retained claims with that result; do not infer a physical "
                         "failure cause from a failed native verdict alone.\n")
-                if bindings := benchmark.protocol.instruction_bindings.get(task["id"]):
-                    instruction = instruction.replace(
-                        "Use `roboenv describe` for this episode's sampled objects and target assignments. "
-                        "Apply those details to the goal above; its completion requirements",
-                        "It identifies the objects and target assignments for this episode. Its completion requirements",
-                    )
-                    instruction = MARKER + instruction
-                    episodes[-1]["instruction_template"] = {"bindings": bindings, "prompt": instruction}
+                instruction = MARKER + instruction
+                episodes[-1]["instruction_template"] = {
+                    "policy": policy, "bindings": benchmark.protocol.instruction_bindings.get(task["id"], {}),
+                    "prompt": instruction,
+                }
                 (step / "instruction.md").write_text(instruction)
                 (step / "workdir/instruction.md").write_text(instruction)
                 setup = step / "workdir/setup.sh"
@@ -145,12 +141,11 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 "step_unit": backend.step_unit,
                 "previous_episode_feedback": benchmark.protocol.previous_episode_feedback,
                 "memory_retention": benchmark.protocol.memory_retention,
-                "instruction_policy": ("modified" if task["id"] in benchmark.protocol.instruction_overrides
-                                       else "original_native"),
+                "instruction_policy": policy,
             }
             write_json(directory / "tests/protocol.json", protocol)
             artifacts = ["/workspace/memos", "/workspace/tools", "/workspace/skills",
-                         "/workspace/.kinex/memos", "/workspace/.kinex/tool", "/workspace/.kinex/skill"]
+                         "/workspace/.kinex/memos", "/workspace/.kinex/tools", "/workspace/.kinex/skills"]
             toml = f'''schema_version = "1.4"
 multi_step_reward_strategy = "final"
 artifacts = {json.dumps(artifacts)}

@@ -1,6 +1,6 @@
 id: robodojo/arrange-largest-number-random
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: arrange largest number random.'
+instruction: Arrange the numbers from left to right to form the largest possible number, and place them on the pad.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

@@ -1,6 +1,6 @@
 id: robodojo/stack-blocks-by-language
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: stack blocks by language.'
+instruction: stack the blocks from bottom to top in the order of {color_0}, {color_1}, and {color_2}, then reset the robot arm.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

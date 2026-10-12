@@ -1,6 +1,6 @@
 id: robodojo/hang-mugs-random
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: hang mugs random.'
+instruction: Hang all the mugs on the mug rack.
 seed: 0
 budget_mode: practice
 execution_mode: stepped
