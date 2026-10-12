@@ -10,7 +10,6 @@ protocol:
   instruction_bindings:
     robotwin/adjust-bottle-aloha-agilex:
       bottle_description: bottle.description
-      arm: assigned_arm
       side: target_side
     robotwin/place-a2b-left-aloha-agilex:
       movable_object_description: objects.A.description
