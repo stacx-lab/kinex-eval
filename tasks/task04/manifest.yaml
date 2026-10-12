@@ -1,6 +1,8 @@
 name: robodojo-benchmark
 version: 0.10.3-native-steps
 backend: robodojo
+# Run only the 42 original tasks. Keep random variants in the catalog for
+# source correspondence; exclude them from benchmark runs and HF publication.
 selection:
 - robodojo/make-toast
 - robodojo/classify-objects-by-language
@@ -50,95 +52,106 @@ protocol:
   - 0
   safety_timeout_sec: 28800
   task_step_limits:
-    robodojo/make-toast: 1800
-    robodojo/classify-objects-by-language: 1800
-    robodojo/store-laptop-and-headphones: 1800
-    robodojo/cover-blocks: 1800
-    robodojo/play-xylophone: 1800
-    robodojo/store-tools-in-toolbox: 1800
-    robodojo/insert-tubes: 1800
-    robodojo/deposit-coin: 1800
-    robodojo/fasten-screws: 1800
-    robodojo/play-stacking-toy: 1800
-    robodojo/align-blocks: 1800
-    robodojo/arrange-largest-number: 1800
-    robodojo/arrange-largest-number-random: 1800
-    robodojo/build-tower: 1800
-    robodojo/classify-objects: 1800
-    robodojo/fill-egg-holder: 1800
-    robodojo/fill-pen-holder: 1800
-    robodojo/fold-clothes: 1800
-    robodojo/fold-clothes-random: 1800
-    robodojo/general-pickup: 1800
-    robodojo/hang-mugs: 1800
-    robodojo/hang-mugs-random: 1800
-    robodojo/imitate-sorting-sequence: 1800
-    robodojo/insert-key: 1800
-    robodojo/make-kong: 1800
-    robodojo/make-toast-random: 1800
-    robodojo/match-and-pick-from-conveyor: 1800
-    robodojo/organize-table: 1800
-    robodojo/pack-objects-into-box: 1800
-    robodojo/pack-objects-into-box-random: 1800
-    robodojo/pick-from-conveyor-by-image: 1800
-    robodojo/play-tic-tac-toe: 1800
-    robodojo/plug-in-charger: 1800
-    robodojo/pour-balls-into-vase: 1800
-    robodojo/pour-by-language: 1800
-    robodojo/pour-liquid-into-cup: 1800
-    robodojo/pour-liquid-into-cup-random: 1800
-    robodojo/press-by-number: 1800
-    robodojo/push-t: 1800
-    robodojo/push-t-random: 1800
-    robodojo/put-bottles-into-dustbin: 1800
-    robodojo/solve-equation: 1800
-    robodojo/sort-nesting-dolls-by-size: 1800
-    robodojo/sort-nesting-dolls-by-size-random: 1800
-    robodojo/stack-blocks: 1800
-    robodojo/stack-blocks-by-language: 1800
-    robodojo/stack-blocks-random: 1800
-    robodojo/stack-bowls: 1800
-    robodojo/stack-bowls-random: 1800
-    robodojo/store-laptop-and-headphones-random: 1800
-    robodojo/swap-t: 1800
-    robodojo/swap-blocks: 1800
-    robodojo/sweep-blocks: 1800
-    robodojo/sweep-blocks-random: 1800
+    robodojo/make-toast: 1875
+    robodojo/classify-objects-by-language: 1875
+    robodojo/store-laptop-and-headphones: 1875
+    robodojo/cover-blocks: 1875
+    robodojo/play-xylophone: 1875
+    robodojo/store-tools-in-toolbox: 1875
+    robodojo/insert-tubes: 1875
+    robodojo/deposit-coin: 1875
+    robodojo/fasten-screws: 1875
+    robodojo/play-stacking-toy: 1875
+    robodojo/align-blocks: 1875
+    robodojo/arrange-largest-number: 1875
+    robodojo/arrange-largest-number-random: 1875
+    robodojo/build-tower: 1875
+    robodojo/classify-objects: 1875
+    robodojo/fill-egg-holder: 1875
+    robodojo/fill-pen-holder: 1875
+    robodojo/fold-clothes: 1875
+    robodojo/fold-clothes-random: 1875
+    robodojo/general-pickup: 1875
+    robodojo/hang-mugs: 1875
+    robodojo/hang-mugs-random: 1875
+    robodojo/imitate-sorting-sequence: 1875
+    robodojo/insert-key: 1875
+    robodojo/make-kong: 1875
+    robodojo/make-toast-random: 1875
+    robodojo/match-and-pick-from-conveyor: 1875
+    robodojo/organize-table: 1875
+    robodojo/pack-objects-into-box: 1875
+    robodojo/pack-objects-into-box-random: 1875
+    robodojo/pick-from-conveyor-by-image: 1875
+    robodojo/play-tic-tac-toe: 1875
+    robodojo/plug-in-charger: 1875
+    robodojo/pour-balls-into-vase: 1875
+    robodojo/pour-by-language: 1875
+    robodojo/pour-liquid-into-cup: 1875
+    robodojo/pour-liquid-into-cup-random: 1875
+    robodojo/press-by-number: 1875
+    robodojo/push-t: 1875
+    robodojo/push-t-random: 1875
+    robodojo/put-bottles-into-dustbin: 1875
+    robodojo/solve-equation: 1875
+    robodojo/sort-nesting-dolls-by-size: 1875
+    robodojo/sort-nesting-dolls-by-size-random: 1875
+    robodojo/stack-blocks: 1875
+    robodojo/stack-blocks-by-language: 1875
+    robodojo/stack-blocks-random: 1875
+    robodojo/stack-bowls: 1875
+    robodojo/stack-bowls-random: 1875
+    robodojo/store-laptop-and-headphones-random: 1875
+    robodojo/swap-t: 1875
+    robodojo/swap-blocks: 1875
+    robodojo/sweep-blocks: 1875
+    robodojo/sweep-blocks-random: 1875
   instruction_overrides:
   - robodojo/make-toast
   - robodojo/store-laptop-and-headphones
   - robodojo/cover-blocks
-  - robodojo/store-tools-in-toolbox
   - robodojo/insert-tubes
   - robodojo/deposit-coin
   - robodojo/fasten-screws
   - robodojo/play-stacking-toy
   - robodojo/arrange-largest-number
+  - robodojo/arrange-largest-number-random
   - robodojo/build-tower
   - robodojo/classify-objects
   - robodojo/fill-egg-holder
   - robodojo/fill-pen-holder
   - robodojo/fold-clothes
+  - robodojo/fold-clothes-random
   - robodojo/hang-mugs
+  - robodojo/hang-mugs-random
   - robodojo/imitate-sorting-sequence
   - robodojo/insert-key
   - robodojo/make-kong
+  - robodojo/make-toast-random
   - robodojo/organize-table
   - robodojo/pack-objects-into-box
+  - robodojo/pack-objects-into-box-random
   - robodojo/pick-from-conveyor-by-image
   - robodojo/play-tic-tac-toe
   - robodojo/plug-in-charger
   - robodojo/pour-balls-into-vase
   - robodojo/pour-liquid-into-cup
+  - robodojo/pour-liquid-into-cup-random
   - robodojo/press-by-number
   - robodojo/push-t
+  - robodojo/push-t-random
   - robodojo/put-bottles-into-dustbin
   - robodojo/sort-nesting-dolls-by-size
+  - robodojo/sort-nesting-dolls-by-size-random
   - robodojo/stack-blocks
+  - robodojo/stack-blocks-random
   - robodojo/stack-bowls
+  - robodojo/stack-bowls-random
+  - robodojo/store-laptop-and-headphones-random
   - robodojo/swap-t
   - robodojo/swap-blocks
   - robodojo/sweep-blocks
+  - robodojo/sweep-blocks-random
   instruction_bindings:
     robodojo/classify-objects-by-language:
       cat0: cat0
@@ -159,6 +172,6 @@ protocol:
       color_2: color_2
 environment:
   realtime: false
-  max_steps: 1800
+  max_steps: 1875
   stop_on_success: true
   recording: true

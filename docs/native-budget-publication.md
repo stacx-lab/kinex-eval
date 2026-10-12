@@ -5,19 +5,12 @@ Hugging Face publication:
 
 | Resource | Intended destination | Current status |
 |---|---|---|
-| Space | **Kinex Benchmark (Native Control Budget)** | Not created; owner and repository ID to be set at run/publication time |
-| Dataset | Dedicated result/evidence Dataset paired with that Space | Not created; owner and repository ID to be set at run/publication time |
+| Space | [RLE-Bench/kinex-benchmark-native-control-budget](https://huggingface.co/spaces/RLE-Bench/kinex-benchmark-native-control-budget) | Established |
+| Dataset | [RLE-Bench/kinex-benchmark-native-control-budget](https://huggingface.co/datasets/RLE-Bench/kinex-benchmark-native-control-budget) | Established |
 
-Create these resources only when the user requests their creation for an actual
-run or publication. The display title above is not a repository ID. Do not infer
-an owner or slug, create resources as part of preparing these task definitions,
-or publish these results into the existing `RLE-Bench/kinex-benchmark` Dataset
-or its existing Spaces.
-
-When the destinations are established, record the exact Space and Dataset IDs
-in the run/publication receipt and explicitly select them in the publication
-workflow. The new Space should read its result rows and evidence from the new
-Dataset. Preserve prior benchmark publications and historical raw results.
+Use these exact repository IDs for authorized runs and publication. Do not
+publish native-control-budget results into the existing `RLE-Bench/kinex-benchmark`
+Dataset or its Space. Preserve previous publications and historical raw results.
 
 Retain the effective source commit, task manifest/version, task selection,
 seed/instance selectors, generated protocols, image/runtime identities, and
@@ -25,8 +18,8 @@ per-task integer budget with the run. Carry native verdicts, evidence links,
 original recording manifests/videos, agent sessions, and usage into the paired
 Dataset; report missing evidence, usage, or recording loss explicitly.
 
-Label RoboCasa's three estimated horizons, RoboTwin's fixed conversion, and
-RoboDojo's 72-second benchmark override as
+Label RoboTwin's fixed conversion and the RoboCasa 300-second and
+RoboDojo/SIMPLE 75-second benchmark overrides as
 documented in [native control budgets](task-budgets.md). The default selection
 is 154 tasks; the 12 RoboDojo random variants, BEHAVIOR and RoboBallet are
 excluded from the default selection. A result

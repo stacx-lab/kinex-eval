@@ -30,8 +30,8 @@ backend-specific; historical run settings are not current defaults.
 
 Results using manifest version `0.10.3-native-steps` target the separate Hugging
 Face Space **Kinex Benchmark (Native Control Budget)** and its dedicated paired
-Dataset. Both are pending creation; create them only when the user requests it
-for an actual run/publication, then record their exact repository IDs. Follow
+Dataset, both at `RLE-Bench/kinex-benchmark-native-control-budget`. Publish only
+when requested and record the exact destination revisions. Follow
 [the destination policy](docs/native-budget-publication.md); keep these results
 separate from existing benchmark publications and preserve historical budgets.
 

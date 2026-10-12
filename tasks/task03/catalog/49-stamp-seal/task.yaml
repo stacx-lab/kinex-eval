@@ -1,7 +1,6 @@
 id: robotwin/stamp-seal-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: Press the seal onto the center of the colored mat, then leave the seal there and release
-  it with both grippers open.
+instruction: "Grab the stamp and stamp onto the center of the colored mat, leaving the stamp there and both grippers open."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

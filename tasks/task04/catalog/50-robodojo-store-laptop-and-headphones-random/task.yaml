@@ -1,6 +1,6 @@
 id: robodojo/store-laptop-and-headphones-random
 robot: robodojo/robodojo-arx-x5
-instruction: Hang the headphones on the headphone stand, close the laptop, then place it into the vertical laptop stand.
+instruction: "Hang the headphones on the headphone stand, close the laptop, then place it into the vertical laptop stand. Return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped
@@ -8,4 +8,4 @@ stop_on_success: true
 backend_kwargs:
   task_name: store_laptop_and_headphones_random
   env_cfg_type: arx_x5
-  max_steps: 1800
+  max_steps: 1875

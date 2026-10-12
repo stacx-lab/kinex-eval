@@ -1,7 +1,6 @@
 id: robotwin/stack-blocks-two-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: Stack the green block centrally on top of the red block, then release both blocks with both
-  grippers open.
+instruction: "there are two blocks on the table, the color of the blocks is red, green, move the blocks to the center of the table, and stack the green block on the red block"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

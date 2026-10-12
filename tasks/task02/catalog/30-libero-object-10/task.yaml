@@ -1,6 +1,6 @@
 id: libero/libero-object-10
 robot: libero/libero-panda-floor
-instruction: pick up the orange juice and place it in the basket
+instruction: "Pick the orange juice and place it in the basket"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

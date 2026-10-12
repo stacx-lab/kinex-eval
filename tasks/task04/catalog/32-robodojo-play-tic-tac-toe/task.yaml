@@ -1,10 +1,6 @@
 id: robodojo/play-tic-tac-toe
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Take the first turn and alternate with the opponent until the tic-tac-toe board is full,
-  placing one ring flat in an empty cell on each turn. After each move, release the piece and
-  return both arms to their starting poses, waiting there until the opponent finishes its
-  move.
+instruction: "Play tic-tac-toe as the first player and fill the board with the opponent. Return both arms to their starting poses after each move and wait there during the opponent's turn."
 seed: 0
 budget_mode: practice
 execution_mode: stepped
@@ -12,4 +8,4 @@ stop_on_success: true
 backend_kwargs:
   task_name: play_tic_tac_toe
   env_cfg_type: arx_x5
-  max_steps: 1800
+  max_steps: 1875

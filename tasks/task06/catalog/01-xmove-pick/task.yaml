@@ -1,6 +1,6 @@
 id: simple/xmove-pick
 robot: simple/simple-g1
-instruction: move forward to pick up the apple
+instruction: "move forward to pick up the apple"
 seed: 0
 budget_mode: practice
 execution_mode: stepped
@@ -10,4 +10,4 @@ backend_kwargs:
   sim_mode: mujoco_isaac
   dr_level: 0
   arm_gravity_compensation: true
-  max_steps: 800
+  max_steps: 3750

@@ -1,8 +1,6 @@
 id: robodojo/fasten-screws
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Fit each nut upright onto the bolt of the same color and seat it fully. Release the nuts,
-  fully open both grippers, and return both arms to their starting poses.
+instruction: "Fit each nut upright onto the bolt of the same color and seat it fully. Release the nuts, fully open both grippers, and return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped
@@ -10,4 +8,4 @@ stop_on_success: true
 backend_kwargs:
   task_name: fasten_screws
   env_cfg_type: arx_x5
-  max_steps: 1800
+  max_steps: 1875

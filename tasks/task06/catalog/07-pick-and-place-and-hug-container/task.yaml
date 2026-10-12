@@ -1,7 +1,6 @@
 id: simple/pick-and-place-and-hug-container
 robot: simple/simple-g1
-instruction: pick up the apple from table1,hug the container,walk to table2,and place
-  the container on table2.
+instruction: "pick up the apple from table1,hug the container,walk to table2,and place the container on table2."
 seed: 0
 budget_mode: practice
 execution_mode: stepped
@@ -11,4 +10,4 @@ backend_kwargs:
   sim_mode: mujoco_isaac
   dr_level: 0
   arm_gravity_compensation: true
-  max_steps: 1000
+  max_steps: 3750

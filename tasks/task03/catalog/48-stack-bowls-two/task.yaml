@@ -1,7 +1,6 @@
 id: robotwin/stack-bowls-two-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: Stack one bowl neatly on top of the other on the table, with their centers aligned, then
-  release both bowls with both grippers open.
+instruction: "stack the two bowls on top of each other in a nested stack on the table, leaving both grippers open"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

@@ -1,6 +1,6 @@
 id: libero/libero-goal-10
 robot: libero/libero-panda-tabletop
-instruction: put the wine bottle on the upper rack, with its base against the lower rail
+instruction: "Put the wine bottle on the upper rack"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

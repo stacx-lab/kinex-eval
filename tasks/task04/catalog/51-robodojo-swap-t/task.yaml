@@ -1,9 +1,6 @@
 id: robodojo/swap-t
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Swap the two T-shaped blocks. Put each block at the other block's original position, matching
-  the orientation that the other block had there. Place both flat on the table, release them,
-  and return both arms to their starting poses.
+instruction: "Swap the positions and orientations of the two T-shaped blocks. Return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped
@@ -11,4 +8,4 @@ stop_on_success: true
 backend_kwargs:
   task_name: swap_T
   env_cfg_type: arx_x5
-  max_steps: 1800
+  max_steps: 1875

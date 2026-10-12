@@ -1,8 +1,6 @@
 id: behavior/freeze-pies
 robot: behavior/behavior-r1pro
-instruction: In the kitchen, take the two apple pies from the plates on the countertop, put each pie into
-  a separate tupperware container taken from the cabinet, place both tupperwares inside the refrigerator,
-  close the refrigerator, and leave both pies inside until both are frozen.
+instruction: "In the kitchen, take the two apple pies from the plates on the countertop, put each pie into a separate tupperware container taken from the cabinet, place both tupperwares inside the refrigerator, close the refrigerator, and leave both pies inside until both are frozen."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

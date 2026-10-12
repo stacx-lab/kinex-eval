@@ -1,9 +1,6 @@
 id: robodojo/store-laptop-and-headphones
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Hang the headphones by the middle of their headband, aligned with the stand cradle so both
-  earcups hang evenly below it. Close the laptop fully and seat it upright in its vertical
-  stand. Release both objects and return both arms to their starting poses.
+instruction: "Hang the headphones on the headphone stand, close the laptop, then place it into the vertical laptop stand. Return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped
@@ -11,4 +8,4 @@ stop_on_success: true
 backend_kwargs:
   task_name: store_laptop_and_headphones
   env_cfg_type: arx_x5
-  max_steps: 1800
+  max_steps: 1875

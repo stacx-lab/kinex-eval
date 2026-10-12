@@ -772,7 +772,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         assert yaml.safe_load((task / "environment/sim/episode_01.yaml").read_text())["instruction"] in prompt
         assert "Solve the task efficiently." in prompt
         assert "previous-result" not in prompt
-        assert "3000 native control steps" in prompt
+        assert f"{benchmark.protocol.task_step_limits[generated_tasks[0]['id']]} native control steps" in prompt
         assert "It does not report success or failure" in prompt
         assert 'roboenv status --endpoint "$ROBOENV_ENDPOINT" --json' in prompt
         assert 'roboenv stop --endpoint "$ROBOENV_ENDPOINT" --json' in prompt
@@ -815,7 +815,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     for index, seed in enumerate(benchmark.protocol.seeds, 1):
         config = yaml.safe_load((task / f"environment/sim/episode_{index:02d}.yaml").read_text())
         assert config["seed"] == seed
-        assert config["backend_kwargs"]["max_steps"] == 3000
+        assert config["backend_kwargs"]["max_steps"] == benchmark.protocol.task_step_limits[generated_tasks[0]["id"]]
         assert config["execution_mode"] == "stepped"
         assert "realtime" not in config["backend_kwargs"]
     config, env, _ = job_config(out, agent="claude-code", model="provider/test",

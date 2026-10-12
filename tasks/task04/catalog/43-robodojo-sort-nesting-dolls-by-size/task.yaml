@@ -1,9 +1,6 @@
 id: robodojo/sort-nesting-dolls-by-size
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Arrange all five nesting dolls upright in a straight row from left to right, from smallest to
-  largest. Keep their centers aligned front to back and leave the dolls clearly separated.
-  Release them and return both arms to their starting poses.
+instruction: "Arrange the five nesting dolls upright in a row from left to right, from smallest to largest. Return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped
@@ -11,4 +8,4 @@ stop_on_success: true
 backend_kwargs:
   task_name: sort_nesting_dolls_by_size
   env_cfg_type: arx_x5
-  max_steps: 1800
+  max_steps: 1875

@@ -50,6 +50,7 @@ def test_formal_catalog_and_budget(name):
     assert execute(parser().parse_args(["list", name]))["tasks"] == selected
     if name == "task01":
         assert set(tasks) == {"robocasa/" + task_name(v) for v in CASA}
+        assert set(limits.values()) == {300 * 20}
     elif name == "task02":
         assert config.protocol.initial_state_indices == (0,)
         assert list(tasks) == [f"libero/{suite.replace('_', '-')}-{i:02d}"
@@ -78,6 +79,7 @@ def test_formal_catalog_and_budget(name):
                    and t.backend_kwargs["allow_seed_substitution"] is False
                    for t, _ in tasks.values())
     elif name == "task06":
+        assert set(limits.values()) == {75 * 50}
         assert all(t.robot == "simple/simple-g1" for t, _ in tasks.values())
         assert len({t.backend_kwargs["env_id"] for t, _ in tasks.values()}) == 12
         assert all(t.backend_kwargs["sim_mode"] == "mujoco_isaac"
@@ -132,7 +134,7 @@ def test_native_source_membership_and_reviewed_instructions(name, roboenv_projec
             name = task.backend_kwargs["task_name"]
             if backend == "robodojo":
                 frequency = yaml.safe_load((source / "env_cfg/arx_x5.yml").read_text())["observation"]["collect_freq"]
-                expected = 72 * frequency
+                expected = 75 * frequency
             else:
                 expected = 5 * limits[name]
             assert task.backend_kwargs["max_steps"] == expected

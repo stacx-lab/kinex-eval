@@ -1,6 +1,6 @@
 id: simple/open-faucet
 robot: simple/simple-g1
-instruction: turn the faucet
+instruction: "turn the faucet"
 seed: 0
 budget_mode: practice
 execution_mode: stepped
@@ -10,4 +10,4 @@ backend_kwargs:
   sim_mode: mujoco_isaac
   dr_level: 0
   arm_gravity_compensation: true
-  max_steps: 1000
+  max_steps: 3750

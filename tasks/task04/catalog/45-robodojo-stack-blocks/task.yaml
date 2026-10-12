@@ -1,9 +1,6 @@
 id: robodojo/stack-blocks
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Stack all three differently textured blocks in a single vertical tower, in any order. Center
-  each block over the one below, release the completed stack, and return both arms to their
-  starting poses.
+instruction: "Stack the three blocks with different textures. Return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped
@@ -11,4 +8,4 @@ stop_on_success: true
 backend_kwargs:
   task_name: stack_blocks
   env_cfg_type: arx_x5
-  max_steps: 1800
+  max_steps: 1875

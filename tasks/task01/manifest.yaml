@@ -8,16 +8,16 @@ protocol:
   - 0
   safety_timeout_sec: 28800
   task_step_limits:
-    robocasa/load-condiments-in-fridge: 3000
-    robocasa/filter-microwavable-item: 1650
-    robocasa/store-dumplings: 3750
-    robocasa/divide-buffet-trays: 7200
-    robocasa/make-cheesecake-filling: 3150
-    robocasa/multistep-steaming: 3450
-    robocasa/scale-portioning: 2100
-    robocasa/scrub-cutting-board: 1200
-    robocasa/prepare-veggie-dip: 3000
-    robocasa/prepare-vegetable-roasting: 1650
+    robocasa/load-condiments-in-fridge: 6000
+    robocasa/filter-microwavable-item: 6000
+    robocasa/store-dumplings: 6000
+    robocasa/divide-buffet-trays: 6000
+    robocasa/make-cheesecake-filling: 6000
+    robocasa/multistep-steaming: 6000
+    robocasa/scale-portioning: 6000
+    robocasa/scrub-cutting-board: 6000
+    robocasa/prepare-veggie-dip: 6000
+    robocasa/prepare-vegetable-roasting: 6000
   instruction_overrides:
   - robocasa/load-condiments-in-fridge
   - robocasa/filter-microwavable-item
@@ -50,6 +50,6 @@ protocol:
       vegetable: objects.vegetable
 environment:
   realtime: false
-  max_steps: 7200
+  max_steps: 6000
   stop_on_success: true
   recording: true

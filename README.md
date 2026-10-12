@@ -8,23 +8,24 @@ companions: **154 selected tasks**, one episode each, seed **0**, and an eight-h
 agent wall limit. All **177 catalog entries** have explicit control budgets;
 the default selection excludes 12 RoboDojo random variants and temporarily
 pauses BEHAVIOR and RoboBallet (`selection: []`). All definitions remain available.
-Reviewed instructions and native verdicts remain unchanged. See
+Reviewed instructions are shared with the standard checkout; native predicates
+remain unchanged. See
 [native control budgets](docs/task-budgets.md) for source revisions, all limits,
-the RoboCasa estimates, RoboTwin conversion, and RoboDojo 72-second override.
+the RoboTwin conversion and fixed control-time overrides.
 
-| Family | Selected tasks | Native steps |
+| Family | Selected tasks | Control steps |
 |---|---:|---:|
-| task01 / RoboCasa | 10 | 1,200–7,200 |
+| task01 / RoboCasa | 10 | 6,000 (300 × 20 Hz) |
 | task02 / LIBERO Spatial, Object, Goal and Long | 40 | 225 / 285 / 305 / 525, including five initialization steps |
 | task03 / RoboTwin full suite | 50 | 2,000–8,500 |
-| task04 / RoboDojo ordinary tasks | 42 | 1,800 (72 × 25 Hz) |
+| task04 / RoboDojo ordinary tasks | 42 | 1,875 (75 × 25 Hz) |
 | task05 / BEHAVIOR (paused) | 0 | 5,867–39,090 |
-| [task06 / SIMPLE G1](tasks/task06/README.md) | 12 | 450–1,200 |
+| [task06 / SIMPLE G1](tasks/task06/README.md) | 12 | 3,750 (75 × 50 Hz) |
 | [task07 / RoboBallet eight-arm reaching](tasks/task07/README.md) (paused) | 0 | 420 |
 
-Results target the new **Kinex Benchmark (Native Control Budget)** Hugging Face
-Space and a dedicated paired Dataset. Both will be created when requested for
-an actual run/publication; repository IDs are pending. See the
+Results target the **Kinex Benchmark (Native Control Budget)**
+[Space](https://huggingface.co/spaces/RLE-Bench/kinex-benchmark-native-control-budget)
+and its [paired Dataset](https://huggingface.co/datasets/RLE-Bench/kinex-benchmark-native-control-budget). See the
 [publication destination policy](docs/native-budget-publication.md).
 
 ## Setup

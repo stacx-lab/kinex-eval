@@ -1,6 +1,6 @@
 id: simple/open-oven
 robot: simple/simple-g1
-instruction: Move to the oven and open either door fully, to roughly a right angle.
+instruction: "Move to the oven and open either door fully, to roughly a right angle."
 seed: 0
 budget_mode: practice
 execution_mode: stepped
@@ -10,4 +10,4 @@ backend_kwargs:
   sim_mode: mujoco_isaac
   dr_level: 0
   arm_gravity_compensation: true
-  max_steps: 1000
+  max_steps: 3750

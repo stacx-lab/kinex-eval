@@ -1,7 +1,6 @@
 id: robotwin/place-object-scale-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: Set the object down in the center of the scale's weighing platform and open the placing gripper
-  to release it.
+instruction: "Set the object down in the center of the scale's weighing platform and open the placing gripper to release it."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

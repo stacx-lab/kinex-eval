@@ -1,9 +1,10 @@
 # Task 06: SIMPLE G1
 
 All 12 SIMPLE decoupled G1 teleoperation tasks exposed by RoboEnv, with native
-success predicates preserved. Four tasks use instruction clarifications declared
-in the manifest: `transfer-between-tables`, `bend-pick-and-place`, `bend-handover`
-and `open-oven`. The remaining tasks retain the upstream catalog instructions.
+success predicates preserved. Five tasks use instruction clarifications declared
+in the manifest: `transfer-between-tables`, `bend-pick-and-place`, `bend-handover`,
+`pick-and-place-and-hug-container`, and `open-oven`. The remaining tasks retain
+the upstream catalog instructions.
 
 | Subtask | Task ID |
 |---|---|
@@ -22,10 +23,10 @@ and `open-oven`. The remaining tasks retain the upstream catalog instructions.
 
 The default protocol is one fresh episode per task, seed 0, native domain
 randomization level 0, stepped execution, and stop on native success. Each
-episode uses its standard evaluation CLI task horizon: 450–1,200 intervals at 50 Hz,
+episode uses 3,750 control intervals at 50 Hz (`75 × control frequency`),
 with an eight-hour agent wall limit and spectator recording enabled. Native
 standing initialization is outside that step budget. This is RoboEnv's metric
-WBC practice protocol with fixed native task horizons; it does not reproduce
+WBC practice protocol with a fixed benchmark control-time budget; it does not reproduce
 the full SIMPLE policy-evaluation protocol or the separate SONIC evaluator's
 demonstration-dependent limits. See [native budgets](../../docs/task-budgets.md).
 

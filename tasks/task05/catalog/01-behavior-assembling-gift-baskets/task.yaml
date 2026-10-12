@@ -1,7 +1,6 @@
 id: behavior/assembling-gift-baskets
 robot: behavior/behavior-r1pro
-instruction: Place one candle, one butter cookie, one piece of Swiss cheese, and one bow from the table
-  inside each of the four wicker baskets on the floor in the living room.
+instruction: "Place one candle, one butter cookie, one piece of Swiss cheese, and one bow from the table inside each of the four wicker baskets on the floor in the living room."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

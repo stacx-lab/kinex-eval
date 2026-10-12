@@ -1,20 +1,20 @@
 # Native control budgets
 
-Benchmark version **`0.10.3-native-steps`** replaces the uniform 300/600-second
-limits with the family horizons below. Most use native evaluation sources;
-RoboDojo uses an explicit 72-second control budget. The default
-selection contains **154 tasks**. All **177 catalog entries** retain explicit
-control budgets; the 12 RoboDojo random variants are excluded, and BEHAVIOR
+Benchmark version **`0.10.3-native-steps`** uses the family budgets below.
+LIBERO and RoboTwin retain their native-derived horizons. RoboCasa uses
+300 seconds of control; RoboDojo and SIMPLE use 75 seconds of control.
+The default selection contains **154 tasks**. All **177 catalog entries** have
+explicit budgets; the 12 RoboDojo random variants are excluded, and BEHAVIOR
 and RoboBallet are temporarily paused.
 
 | Family | Selected / catalog | Budget in current RoboEnv units | Basis |
 |---|---:|---:|---|
-| task01 / RoboCasa | 10 / 10 | 1,200–7,200 | Seven official registry horizons; three estimates |
+| task01 / RoboCasa | 10 / 10 | 6,000 | Benchmark override: 300 × 20 Hz |
 | task02 / LIBERO | 40 / 40 | 225 / 285 / 305 / 525 | OpenVLA suite horizons plus five charged initialization steps |
 | task03 / RoboTwin | 50 / 50 | 2,000–8,500 | Five current action frames per native policy-action limit |
-| task04 / RoboDojo | 42 / 54 | 1,800 | Benchmark override: 72 × 25 Hz |
+| task04 / RoboDojo | 42 / 54 | 1,875 | Benchmark override: 75 × 25 Hz |
 | task05 / BEHAVIOR | 0 / 10 | 5,867–39,090 | Official evaluator formula and released human statistics |
-| task06 / SIMPLE G1 | 12 / 12 | 450–1,200 | Standard evaluation CLI task metadata horizons |
+| task06 / SIMPLE G1 | 12 / 12 | 3,750 | Benchmark override: 75 × 50 Hz |
 | task07 / RoboBallet eight-arm | 0 / 1 | 420 | Existing fixed native horizon |
 
 These are control intervals or action frames, not model turns, tool calls, or
@@ -34,35 +34,10 @@ controllers, observations, seeds, instances, or trial count.
 
 ## RoboCasa
 
-Source: the [official registry at `456174f`](https://github.com/robocasa/robocasa/blob/456174f62b89b8fca99eaaf33949c29fec9cfc2a/robocasa/utils/dataset_registry.py).
-The seven available horizons already include its version adjustment; do not
-multiply them by 1.5 again. Current RoboEnv runs at 20 Hz.
-
-| Position | Native task | Steps | Status |
-|---|---|---:|---|
-| 01 | `LoadCondimentsInFridge` | 3,000 | Official registry |
-| 02 | `FilterMicrowavableItem` | 1,650 | Official registry |
-| 03 | `StoreDumplings` | 3,750 | Official registry |
-| 04 | `DivideBuffetTrays` | 7,200 | Official registry |
-| 05 | `MakeCheesecakeFilling` | 3,150 | Estimated |
-| 06 | `MultistepSteaming` | 3,450 | Official registry |
-| 07 | `ScalePortioning` | 2,100 | Official registry |
-| 08 | `ScrubCuttingBoard` | 1,200 | Official registry |
-| 09 | `PrepareVeggieDip` | 3,000 | Estimated |
-| 10 | `PrepareVegetableRoasting` | 1,650 | Estimated |
-
-The pinned registry has no horizons for these three tasks. Their fixed
-estimates use the closest available task structures:
-
-- `MakeCheesecakeFilling`: `MixCakeFrosting` (2,550) plus 600 steps for the extra
-  ingredient transfer, giving 3,150.
-- `PrepareVeggieDip`: `BlendMarinade` (3,000), with similar fridge-to-blender
-  transfers and lid/appliance handling.
-- `PrepareVegetableRoasting`: `WashFish` (1,350) plus 300 steps for vegetable
-  handling, giving 1,650.
-
-These are benchmark estimates, not disclosed official limits. Fix them before
-evaluation and label them as estimates in published results.
+All ten tasks use **300 × control frequency** steps. RoboEnv runs this family
+at 20 Hz, giving **6,000 steps per task**. This uniform benchmark budget replaces
+the earlier task-specific registry horizons and three estimates. Historical
+runs retain their recorded limits.
 
 ## LIBERO
 
@@ -118,14 +93,14 @@ Positions cover all 50 tasks; names are in the [manifest](../tasks/task03/manife
 
 ## RoboDojo
 
-All 54 catalog tasks use **72 × control frequency** action frames. The pinned
+All 54 catalog tasks use **75 × control frequency** action frames. The pinned
 ARX X5 configuration in `env_cfg/arx_x5.yml` declares `observation.collect_freq: 25`,
-so each task receives **1,800 steps**. This benchmark override replaces the native
+so each task receives **1,875 steps**. This benchmark override replaces the native
 per-task `step_lim`; it is not a claim about the upstream evaluation protocol.
 The explicit budget reaches both the RoboEnv owner and native EvalEnv counters.
 
 The default manifest selects **42 ordinary tasks** and excludes all 12 `_random`
-variants. All 54 catalog tasks retain the same 1,800-step budget.
+variants. All 54 catalog tasks retain the same 1,875-step budget.
 
 ## BEHAVIOR
 
@@ -155,30 +130,11 @@ not reproduce the challenge's held-out evaluation split.
 
 ## SIMPLE G1
 
-Use the standard [evaluation CLI at `6d10628`](https://github.com/physical-superintelligence-lab/SIMPLE/blob/6d10628794d9c7de4596b4f2afb2c054a637c2bc/src/simple/cli/eval.py)
-and fixed horizons in its [G1 teleoperation task metadata](https://github.com/physical-superintelligence-lab/SIMPLE/tree/6d10628794d9c7de4596b4f2afb2c054a637c2bc/src/simple/tasks).
-
-| Position | Task | Steps |
-|---|---|---:|
-| 01 | `xmove-pick` | 800 |
-| 02 | `transfer-between-tables` | 1,200 |
-| 03 | `bend-pick` | 800 |
-| 04 | `bend-pick-and-place` | 800 |
-| 05 | `bend-handover` | 800 |
-| 06 | `handover` | 800 |
-| 07 | `pick-and-place-and-hug-container` | 1,000 |
-| 08 | `close-door` | 450 |
-| 09 | `open-oven` | 1,000 |
-| 10 | `open-faucet` | 1,000 |
-| 11 | `push-office-chair` | 800 |
-| 12 | `open-trash-can` | 800 |
-
-Current control intervals are 0.02 seconds (50 Hz); standing initialization is
-outside the budget. The RoboEnv integration and controller remain unchanged.
-These limits adopt standard task metadata, not the separate SONIC evaluator's
-demonstration-dependent `max(2 * demo_length, 1500)` rule or the generic API's
-15,000-step default. They align the fixed horizon only, not the full SIMPLE
-policy-evaluation protocol.
+All twelve tasks use **75 × control frequency** steps. The current control
+interval is 0.02 seconds (50 Hz), giving **3,750 steps per task**. Standing
+initialization remains outside the budget. This benchmark override replaces
+the earlier 450–1,200-step task horizons; it does not change the controller,
+native predicates, or simulation cadence.
 
 ## RoboBallet eight-arm
 
@@ -200,5 +156,6 @@ episode YAML, coordinator/verifier limits, and source/image identities. This
 source change does not rebuild deployments or run GPU/model evaluations.
 
 Results belong in the dedicated **Kinex Benchmark (Native Control Budget)**
-Space and paired Dataset, to be created when requested. Follow the
+[Space](https://huggingface.co/spaces/RLE-Bench/kinex-benchmark-native-control-budget)
+and [paired Dataset](https://huggingface.co/datasets/RLE-Bench/kinex-benchmark-native-control-budget). Follow the
 [publication destination policy](native-budget-publication.md).
