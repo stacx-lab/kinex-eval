@@ -9,8 +9,10 @@ Tasks use the ARX X5 rig and native saved-layout resets. The single episode uses
 seed 0 as the native saved-layout selector. The 34 ordinary native tasks listed
 in `protocol.instruction_overrides` use reviewed instructions that clarify the
 native completion conditions. These instructions appear in the generated task
-prompt and take precedence over the native wording. `roboenv describe` still
-provides the episode's native description and any sampled object assignments.
+prompt and take precedence over the native wording. Before the first model call,
+the owner adds the cached native episode description with its sampled objects
+and target assignments. `roboenv describe` exposes this native text separately
+from the catalog fallback.
 All other tasks, including all 12 `_random` variants, retain their native
 instructions. Instruction changes do not alter native predicates, task
 identities, layouts, or budgets.

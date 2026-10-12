@@ -9,7 +9,11 @@ from .io import read_json
 def catalog(source, benchmark, identifiers=None):
     from roboenv.tasks.catalog import load_catalog
 
+    from .task_harness.instructions import validate_instruction
+
     inventory = load_catalog(source)
+    for task, _ in inventory.values():
+        validate_instruction(task.instruction)
     selected = identifiers or (None if benchmark.selection == "all" else benchmark.selection)
     if selected and set(selected) - inventory.keys():
         raise ValueError(f"Unknown task IDs: {sorted(set(selected) - inventory.keys())}")

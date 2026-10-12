@@ -8,7 +8,7 @@ from pathlib import Path
 from rlebench2.io import read_json, write_json
 
 PUBLIC_INPUTS = ("instruction.md", "harness.md", ".kinex/workspace.yaml", ".kinex/devices")
-LEARNED = ("tools", "skills", "memos", ".kinex/tool", ".kinex/skill", ".kinex/memos")
+LEARNED = ("tools", "skills", "memos", ".kinex/tools", ".kinex/skills", ".kinex/memos")
 
 
 def snapshot(workspace, output, previous):

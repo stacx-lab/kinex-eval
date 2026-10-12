@@ -12,8 +12,8 @@ and returns its final judgment.
 Improve existing tools, skills, and memos in place.
 """
 
-KINEX_SAVED_RESOURCES = SAVED_RESOURCES.replace("`tools/`", "`.kinex/tool/`").replace(
-    "`skills/`", "`.kinex/skill/`"
+KINEX_SAVED_RESOURCES = SAVED_RESOURCES.replace("`tools/`", "`.kinex/tools/`").replace(
+    "`skills/`", "`.kinex/skills/`"
 ).replace("`memos/`", "`.kinex/memos/`")
 
 

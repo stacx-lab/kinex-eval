@@ -1,6 +1,6 @@
 id: robodojo/make-toast-random
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: make toast random.'
+instruction: Pick up two slices of bread, place them into the toaster, and press the lever down.
 seed: 0
 budget_mode: practice
 execution_mode: stepped
