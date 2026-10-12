@@ -1,9 +1,6 @@
 id: robodojo/pour-liquid-into-cup
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Pour nearly all the liquid into the cup with almost no spillage. Keep the bottle tilted
-  over the cup until the flow stops and the liquid settles, then return it upright,
-  leaving only a small residue inside.
+instruction: "Pour the liquid from the bottle into the cup with minimal spillage, leaving the bottle nearly empty and upright."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

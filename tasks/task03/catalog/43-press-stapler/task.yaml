@@ -1,6 +1,6 @@
 id: robotwin/press-stapler-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: Press the top of the stapler down with a gripper.
+instruction: "Use one arm to press the stapler."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

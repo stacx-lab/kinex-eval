@@ -1,6 +1,6 @@
 id: robodojo/general-pickup
 robot: robodojo/robodojo-arx-x5
-instruction: Pick up the {target} by 10 cm.
+instruction: "Pick up the {target} by 10 cm."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

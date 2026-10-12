@@ -1,6 +1,6 @@
 id: robodojo/fold-clothes-random
 robot: robodojo/robodojo-arx-x5
-instruction: Fold the clothes neatly.
+instruction: "Fold the clothes neatly into a compact rectangle, then release them and return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

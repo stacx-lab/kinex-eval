@@ -1,6 +1,6 @@
 id: simple/push-office-chair
 robot: simple/simple-g1
-instruction: move forward to the office chair and push it to the table
+instruction: "move forward to the office chair and push it to the table"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

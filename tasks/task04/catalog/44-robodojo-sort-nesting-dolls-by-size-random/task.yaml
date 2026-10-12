@@ -1,6 +1,6 @@
 id: robodojo/sort-nesting-dolls-by-size-random
 robot: robodojo/robodojo-arx-x5
-instruction: Arrange the five nesting dolls in a row from left to right, from smallest to largest.
+instruction: "Arrange the five nesting dolls upright in a row from left to right, from smallest to largest. Return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

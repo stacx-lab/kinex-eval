@@ -1,6 +1,6 @@
 id: robotwin/click-bell-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: Use the arm on the bell's side to press its top center with the gripper closed.
+instruction: "Use the arm on the bell's side to press its top center with the gripper closed."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

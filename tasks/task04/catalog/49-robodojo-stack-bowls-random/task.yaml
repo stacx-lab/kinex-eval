@@ -1,6 +1,6 @@
 id: robodojo/stack-bowls-random
 robot: robodojo/robodojo-arx-x5
-instruction: Stack the three bowls together.
+instruction: "Stack the three bowls together with their openings facing up. Return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

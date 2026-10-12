@@ -1,6 +1,6 @@
 id: libero/libero-spatial-06
 robot: libero/libero-panda-tabletop
-instruction: pick up the black bowl on the ramekin and place it in the center of the plate
+instruction: "Pick the akita black bowl on the ramekin and place it on the plate"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

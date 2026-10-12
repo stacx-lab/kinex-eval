@@ -1,8 +1,6 @@
 id: robotwin/hanging-mug-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: Use the left arm to pick up the mug on the table, rotate it and put it down in the middle
-  of the table, then use the right arm to hang the mug by its handle on the rack's peg. Seat the handle
-  near the middle of the peg and open the right gripper to leave the mug hanging.
+instruction: "Use left arm to pick the mug on the table, rotate the mug and put the mug down in the middle of the table, use the right arm to pick the mug and hang it onto the rack."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

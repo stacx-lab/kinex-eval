@@ -1,6 +1,6 @@
 id: robodojo/make-toast-random
 robot: robodojo/robodojo-arx-x5
-instruction: Pick up two slices of bread, place them into the toaster, and press the lever down.
+instruction: "Pick up two slices of bread, place them into the toaster, and press the lever down. Return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

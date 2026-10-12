@@ -1,8 +1,6 @@
 id: robodojo/make-toast
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Place two bread slices upright in the toaster, one per slot, leaving the other two on the
-  rack. Press the lever down, then return both arms to their starting poses.
+instruction: "Pick up two slices of bread, place them into the toaster, and press the lever down. Return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

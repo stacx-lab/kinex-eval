@@ -1,6 +1,6 @@
 id: robodojo/hang-mugs-random
 robot: robodojo/robodojo-arx-x5
-instruction: Hang all the mugs on the mug rack.
+instruction: "Hang all the mugs on the mug rack. Return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

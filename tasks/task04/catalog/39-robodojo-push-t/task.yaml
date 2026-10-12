@@ -1,9 +1,6 @@
 id: robodojo/push-t
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Slide the T-shaped block along the table until it neatly matches the gray T-shaped pad in
-  position and orientation. Keep the block on the table and return both arms to their starting
-  poses when finished.
+instruction: "Push the T-shaped block to align it precisely with the gray T-shaped pad. Return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

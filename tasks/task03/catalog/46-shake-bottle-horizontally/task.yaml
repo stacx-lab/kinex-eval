@@ -1,7 +1,6 @@
 id: robotwin/shake-bottle-horizontally-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: Pick up the bottle with the arm on its starting side and shake it horizontally while holding
-  it well clear of the table.
+instruction: "Shake the bottle horizontally with proper arm"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

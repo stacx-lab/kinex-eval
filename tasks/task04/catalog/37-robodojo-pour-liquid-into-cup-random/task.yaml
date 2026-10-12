@@ -1,6 +1,6 @@
 id: robodojo/pour-liquid-into-cup-random
 robot: robodojo/robodojo-arx-x5
-instruction: Pour the liquid from the bottle into the cup.
+instruction: "Pour the liquid from the bottle into the cup with minimal spillage, leaving the bottle nearly empty and upright."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

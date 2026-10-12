@@ -1,7 +1,6 @@
 id: robotwin/place-bread-basket-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: Place every piece of bread on the table inside the basket near its center, then release the
-  bread with both grippers open.
+instruction: "place every bread on the table into the basket near its center, using the available arm or arms, and leave both grippers open"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

@@ -1,11 +1,6 @@
 id: robodojo/make-kong
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Wait with both arms at their starting poses until the opponent finishes discarding. Declare
-  a kong by laying your three matching tiles face up, leaving the rest of your hand upright.
-  Draw the top replacement tile from the nearer stack on your left, keeping it face down and
-  parallel to your row, then stand it in the vacant place at the right end of your hand and
-  release it.
+instruction: "Wait for the opponent to discard a tile, then declare a kong with the matching tiles and add the replacement tile to the right end of your hand. Keep both arms at their starting poses during the opponent's turn."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

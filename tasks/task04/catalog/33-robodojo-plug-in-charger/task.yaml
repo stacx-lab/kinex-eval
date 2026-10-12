@@ -1,8 +1,6 @@
 id: robodojo/plug-in-charger
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Plug the charger fully into a socket on the power strip, then release it and return both
-  arms to their starting poses.
+instruction: "Plug the charger into the power strip. Return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

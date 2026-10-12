@@ -1,7 +1,6 @@
 id: simple/handover
 robot: simple/simple-g1
-instruction: Hand over cracker box from right hand to left hand and place it on the
-  container.
+instruction: "Hand over cracker box from right hand to left hand and place it on the container."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

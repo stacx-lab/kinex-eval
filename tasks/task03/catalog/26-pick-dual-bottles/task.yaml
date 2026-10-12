@@ -1,8 +1,6 @@
 id: robotwin/pick-dual-bottles-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: Use the left gripper for the left bottle and the right gripper for the right bottle. Lift
-  both bottles high and hold them close together near the front center of the table, with each bottle
-  remaining on its own side.
+instruction: "simultaneously pick up one bottle with each arm, and hold them high near the front center of the table, each on its original side"
 seed: 0
 budget_mode: practice
 execution_mode: stepped
