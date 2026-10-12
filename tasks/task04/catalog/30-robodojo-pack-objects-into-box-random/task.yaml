@@ -1,6 +1,6 @@
 id: robodojo/pack-objects-into-box-random
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: pack objects into box random.'
+instruction: Place all the objects into the box with their front sides facing left.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

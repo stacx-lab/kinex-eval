@@ -1,6 +1,6 @@
 id: robodojo/stack-blocks-random
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: stack blocks random.'
+instruction: Stack the three blocks with different textures.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

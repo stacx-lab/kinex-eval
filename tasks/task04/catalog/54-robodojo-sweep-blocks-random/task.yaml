@@ -1,6 +1,6 @@
 id: robodojo/sweep-blocks-random
 robot: robodojo/robodojo-arx-x5
-instruction: 'Complete the benchmark task: sweep blocks random.'
+instruction: Pick up the broom, hand it over to the right hand, then use the dustpan to sweep the objects.
 seed: 0
 budget_mode: practice
 execution_mode: stepped

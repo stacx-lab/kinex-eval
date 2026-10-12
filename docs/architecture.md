@@ -67,8 +67,8 @@ Common setup copies `instruction.md` and a self-contained `harness.md`, and
 creates `tools/`, `skills/`, and `memos/`. Every harness gets the same public facts.
 
 `-a kinex` selects the Kinex adapter, whose hook converts the instruction and
-resources to `.kinex/workspace.yaml`, `.kinex/devices/`, `.kinex/tool/`,
-`.kinex/skill/`, and `.kinex/memos/`. It removes the default references and runs
+resources to `.kinex/workspace.yaml`, `.kinex/devices/`, `.kinex/tools/`,
+`.kinex/skills/`, and `.kinex/memos/`. It removes the default references and runs
 again before each episode because Harbor uploads step files after agent setup.
 Device connections refresh; learned resources persist. Common setup never
 selects or detects an agent.

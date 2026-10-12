@@ -127,7 +127,7 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
     assert all("device-support" not in options["env"]["PYTHONPATH"] for options in runs)
     assert all(text.startswith("Follow instruction.md") and ".kinex/devices/" in text
                for text in env.instructions)
-    assert all("harness.md" not in text and ".kinex/tool/" in text and ".kinex/skill/" in text
+    assert all("harness.md" not in text and ".kinex/tools/" in text and ".kinex/skills/" in text
                and ".kinex/memos/" in text for text in env.instructions)
     hook = "/opt/agent-python/bin/python -m rlebench2.agent_adapters.kinex.workspace"
     assert env.calls[1][0] == hook  # Kinex's setup hook runs during agent setup.
@@ -148,9 +148,11 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
     from rlebench2.task_harness.instructions import MARKER
 
     env.instruction_record = {"prompt_template": MARKER + "Pick {object}",
-                              "prompt": "Pick the green bottle.\n" + DEVICE_ACCESS}
+                              "prompt": "Pick the specified bottle.\n\n## Episode scene instruction\n\n"
+                                        "Pick the green bottle.\n" + DEVICE_ACCESS}
     asyncio.run(agent.run(env.instruction_record["prompt_template"], env, context))
-    assert env.instructions[-1].startswith("Pick the green bottle.\n")
+    assert env.instructions[-1].startswith("Pick the specified bottle.\n")
+    assert "Episode scene instruction\n\nPick the green bottle." in env.instructions[-1]
     assert "{object}" not in env.instructions[-1] and MARKER not in env.instructions[-1]
 
 
@@ -242,8 +244,8 @@ def test_real_service_episode_cycle_and_workspace_carryover(roboenv_project, tmp
             assert not (kinex_only / name).exists()
         prompt = (kinex_only / "instruction.md").read_text()
         assert "harness.md" not in prompt
-        assert ".kinex/skill/" in prompt and ".kinex/tool/" in prompt
-        assert (kinex_only / ".kinex/tool/controller.py").read_text() == "# Learned controller\n"
+        assert ".kinex/skills/" in prompt and ".kinex/tools/" in prompt
+        assert (kinex_only / ".kinex/tools/controller.py").read_text() == "# Learned controller\n"
         assert (kinex_only / ".kinex/devices/_roboenv.py").is_file()
         assert not list((kinex_only / ".kinex/devices").glob("*/_roboenv.py"))
         with roboenv.connect(owner.running.endpoint) as env:
@@ -254,7 +256,7 @@ def test_real_service_episode_cycle_and_workspace_carryover(roboenv_project, tmp
             assert "success" not in env.status()
         assert not (workspace / "reflections").exists()
         (workspace / "memos/controller.md").write_text("A single push worked. Reuse it.")
-        (kinex_only / ".kinex/skill/learned.md").write_text("agent-authored skill")
+        (kinex_only / ".kinex/skills/learned.md").write_text("agent-authored skill")
         (kinex_only / ".kinex/memos/controller.md").write_text("Reuse the controller.")
         report = owner.finish(1)
         assert owner.finish(1) == report
@@ -283,9 +285,9 @@ def test_real_service_episode_cycle_and_workspace_carryover(roboenv_project, tmp
         (workspace / "memos/controller.md").write_text("Updated controller notes.")
         prepare(owner.public, workspace)
         assert (workspace / "memos/controller.md").read_text() == "Updated controller notes."
-        assert (kinex_only / ".kinex/skill/learned.md").read_text() == "agent-authored skill"
+        assert (kinex_only / ".kinex/skills/learned.md").read_text() == "agent-authored skill"
         assert (kinex_only / ".kinex/memos/controller.md").read_text() == "Reuse the controller."
-        assert (kinex_only / ".kinex/tool/controller.py").is_file()
+        assert (kinex_only / ".kinex/tools/controller.py").is_file()
         connection = read_json(kinex_only / ".kinex/devices/controller/connection.json")
         assert connection["session"] == owner.running.record["session"]
         second = owner.finish(2)
@@ -299,7 +301,7 @@ def test_real_service_episode_cycle_and_workspace_carryover(roboenv_project, tmp
 def test_kinex_resource_migration_does_not_replace_learned_files(tmp_path):
     from rlebench2.agent_adapters.kinex.workspace import move_resources
 
-    previous, native = tmp_path / "tools", tmp_path / ".kinex/tool"
+    previous, native = tmp_path / "tools", tmp_path / ".kinex/tools"
     previous.mkdir()
     native.mkdir(parents=True)
     (previous / "controller.py").write_text("previous controller")
@@ -316,7 +318,7 @@ def test_kinex_resource_migration_handles_overlay_rename(tmp_path, monkeypatch):
 
     from rlebench2.agent_adapters.kinex.workspace import move_resources
 
-    previous, native = tmp_path / "tools", tmp_path / ".kinex/tool"
+    previous, native = tmp_path / "tools", tmp_path / ".kinex/tools"
     previous.mkdir()
     native.parent.mkdir()
     (previous / "controller.py").write_text("retained controller")
