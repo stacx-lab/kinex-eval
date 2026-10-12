@@ -12,10 +12,12 @@ veggie dip and vegetable roasting use fixed estimates based on related tasks.
 See [native budgets](../../docs/task-budgets.md) for every limit and its source.
 
 Reviewed instructions retain the native goals and clarify only ambiguous
-completion conditions. `roboenv describe` supplies sampled objects and fixture
-assignments; the reviewed goal in `instruction.md` owns completion requirements.
-The manifest explicitly lists these overrides. No numeric predicate thresholds,
-trajectories or grasp poses are supplied to agents.
+completion conditions. The catalog is the authoritative goal. Seven tasks declare
+dynamic object/burner fields in `protocol.instruction_bindings`; after environment
+initialization, the owner fills them from `roboenv describe` public context before
+the first model call. Native wording remains reference text and is never appended
+to the goal. The manifest explicitly lists reviewed differences as overrides.
+No numeric predicate thresholds, trajectories or grasp poses are supplied to agents.
 
 ```sh
 make sim-robocasa

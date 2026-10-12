@@ -476,12 +476,12 @@ def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp
         agent.service_tier = ("default", "priority")[index]
         instruction = f'--literal "quotes" $HOME $(touch {marker})\nEpisode {index}'
         native = "Pick up the " + ("green bottle", "red cup")[index] + " by 10 cm."
-        goal = "Lift the specified object and return home."
+        goal = "Lift the {target} and return home."
         spec = {"task": {"id": "robodojo/general-pickup", "instruction": goal},
-                "instruction_template": {"policy": "modified", "bindings": {},
+                "instruction_template": {"policy": "modified", "bindings": {"target": "target"},
                     "prompt": MARKER + instruction + "\n\n# Task: robodojo/general-pickup\n\n" + goal}}
         resolved = resolve_instruction(spec, {"task": {
-            "id": spec["task"]["id"], "native_instruction": native, "context": {}}})
+            "id": spec["task"]["id"], "native_instruction": native, "context": {"target": ("green bottle", "red cup")[index]}}})
         context = SimpleNamespace()
         asyncio.run(agent.run(spec["instruction_template"]["prompt"], Environment(), context))
         trace = json.loads((agent.logs_dir / "trace.json").read_text())
@@ -491,7 +491,8 @@ def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp
         assert len(users) == 1
         assert users[0]["parts"][0]["text"] == adapt_instruction(resolved["prompt"]).rstrip("\n")
         initial_request = json.dumps(requests[index * 102])
-        assert goal in initial_request and native in initial_request
+        assert resolved["instruction"] in initial_request and native not in initial_request
+        assert "{target}" not in initial_request
         assert MARKER.strip() not in initial_request
         assert context.n_input_tokens == 408 and context.n_output_tokens == 306
         assert len([m for m in trace["messages"] if m["role"] == "assistant"]) == 102

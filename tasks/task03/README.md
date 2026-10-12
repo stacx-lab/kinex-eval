@@ -31,11 +31,11 @@ details while the reviewed goal governs completion.
 `adjust_bottle`, `place_a2b_left`, and `place_a2b_right` opt into
 `protocol.instruction_bindings`. Their catalog goals are templates: after native
 initialization, the owner fills them from public object descriptions and arm/side
-assignments. Codex and Kinex receive the complete goal before their first model
-call. Missing bindings stop initialization. The template, bindings, and resolved
-instruction are retained in owner evidence as `instruction.json`; other tasks
-keep their existing instruction path. These three templates currently support
-the Codex and Kinex adapters.
+assignments. All supported adapters receive the complete goal before their first
+model call. Missing bindings stop initialization. The template, bindings, and
+resolved instruction are retained in owner evidence as `instruction.json`.
+Static catalog goals use the same path without substitution; native wording
+never replaces or extends the catalog goal.
 
 For `dump_bin_bigbin`, the Gallery revision's tabletop destination conflicts
 with the pinned predicate: the small bin must remain above 1 m and all balls

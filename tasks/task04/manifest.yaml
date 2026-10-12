@@ -139,6 +139,24 @@ protocol:
   - robodojo/swap-t
   - robodojo/swap-blocks
   - robodojo/sweep-blocks
+  instruction_bindings:
+    robodojo/classify-objects-by-language:
+      cat0: cat0
+      cat1: cat1
+      cat2: cat2
+    robodojo/general-pickup:
+      target: target
+    robodojo/pour-by-language:
+      bottle_color_0: bottle_color_0
+      bottle_color_1: bottle_color_1
+      bottle_color_2: bottle_color_2
+      bowl_color_3: bowl_color_3
+      bowl_color_4: bowl_color_4
+      bowl_color_5: bowl_color_5
+    robodojo/stack-blocks-by-language:
+      color_0: color_0
+      color_1: color_1
+      color_2: color_2
 environment:
   realtime: false
   max_steps: 1900

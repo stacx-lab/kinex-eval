@@ -148,11 +148,9 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
     from rlebench2.task_harness.instructions import MARKER
 
     env.instruction_record = {"prompt_template": MARKER + "Pick {object}",
-                              "prompt": "Pick the specified bottle.\n\n## Episode scene instruction\n\n"
-                                        "Pick the green bottle.\n" + DEVICE_ACCESS}
+                              "prompt": "Pick the green bottle.\n" + DEVICE_ACCESS}
     asyncio.run(agent.run(env.instruction_record["prompt_template"], env, context))
-    assert env.instructions[-1].startswith("Pick the specified bottle.\n")
-    assert "Episode scene instruction\n\nPick the green bottle." in env.instructions[-1]
+    assert env.instructions[-1].startswith("Pick the green bottle.\n")
     assert "{object}" not in env.instructions[-1] and MARKER not in env.instructions[-1]
 
 

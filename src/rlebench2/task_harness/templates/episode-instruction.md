@@ -5,7 +5,10 @@ ${goal}
 ## Work to do
 
 Solve the task efficiently. The simulation is already running.
-${instruction_guidance}
+Follow the task instruction above, including its completion requirements.
+Use `roboenv describe --endpoint "$$ROBOENV_ENDPOINT"` to inspect the environment
+and public task context. Its native instruction is reference text; the task
+instruction above already includes this episode's required assignments.
 Reuse your saved tools, skills, and memos.
 
 ## Limits
