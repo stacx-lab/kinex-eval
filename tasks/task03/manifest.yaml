@@ -19,12 +19,9 @@ protocol:
       movable_object_description: objects.A.description
       reference_object_description: objects.B.description
   instruction_overrides:
-  - robotwin/handover-block-aloha-agilex
   - robotwin/place-dual-shoes-aloha-agilex
   - robotwin/scan-object-aloha-agilex
   - robotwin/stack-bowls-three-aloha-agilex
-  - robotwin/hanging-mug-aloha-agilex
-  - robotwin/blocks-ranking-size-aloha-agilex
   - robotwin/lift-pot-aloha-agilex
   - robotwin/adjust-bottle-aloha-agilex
   - robotwin/beat-block-hammer-aloha-agilex
@@ -35,7 +32,6 @@ protocol:
   - robotwin/grab-roller-aloha-agilex
   - robotwin/handover-mic-aloha-agilex
   - robotwin/move-can-pot-aloha-agilex
-  - robotwin/move-pillbottle-pad-aloha-agilex
   - robotwin/move-playingcard-away-aloha-agilex
   - robotwin/move-stapler-pad-aloha-agilex
   - robotwin/open-laptop-aloha-agilex
@@ -45,9 +41,7 @@ protocol:
   - robotwin/place-a2b-left-aloha-agilex
   - robotwin/place-a2b-right-aloha-agilex
   - robotwin/place-bread-basket-aloha-agilex
-  - robotwin/place-bread-skillet-aloha-agilex
   - robotwin/place-burger-fries-aloha-agilex
-  - robotwin/place-can-basket-aloha-agilex
   - robotwin/place-cans-plasticbox-aloha-agilex
   - robotwin/place-container-plate-aloha-agilex
   - robotwin/place-empty-cup-aloha-agilex
@@ -58,10 +52,6 @@ protocol:
   - robotwin/place-object-stand-aloha-agilex
   - robotwin/place-phone-stand-aloha-agilex
   - robotwin/place-shoe-aloha-agilex
-  - robotwin/press-stapler-aloha-agilex
-  - robotwin/rotate-qrcode-aloha-agilex
-  - robotwin/shake-bottle-aloha-agilex
-  - robotwin/shake-bottle-horizontally-aloha-agilex
   - robotwin/stack-blocks-two-aloha-agilex
   - robotwin/stack-bowls-two-aloha-agilex
   - robotwin/stamp-seal-aloha-agilex

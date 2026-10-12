@@ -1,6 +1,6 @@
 id: robodojo/push-t-random
 robot: robodojo/robodojo-arx-x5
-instruction: Push the T-shaped block to align it precisely with the gray T-shaped pad.
+instruction: "Push the T-shaped block to align it precisely with the gray T-shaped pad. Return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

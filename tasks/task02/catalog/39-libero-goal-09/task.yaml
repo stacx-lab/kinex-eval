@@ -1,6 +1,6 @@
 id: libero/libero-goal-09
 robot: libero/libero-panda-tabletop
-instruction: put the bowl in the center of the plate
+instruction: "Put the bowl on the plate"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

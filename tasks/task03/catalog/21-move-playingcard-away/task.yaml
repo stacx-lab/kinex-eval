@@ -1,7 +1,6 @@
 id: robotwin/move-playingcard-away-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: Pick up the playing-card box and set it farther outward toward the table edge on its starting
-  side, away from the middle. Release it with both grippers open.
+instruction: "Pick up the playing-card box and move it farther outward on its starting side, leaving both grippers open."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

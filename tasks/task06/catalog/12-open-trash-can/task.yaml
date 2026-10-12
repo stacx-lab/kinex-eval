@@ -1,6 +1,6 @@
 id: simple/open-trash-can
 robot: simple/simple-g1
-instruction: move forward to the trash can and open it
+instruction: "move forward to the trash can and open it"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

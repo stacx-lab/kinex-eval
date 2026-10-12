@@ -1,9 +1,6 @@
 id: robodojo/arrange-largest-number
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Arrange all the digits on the pads to form the largest possible number when read from left
-  to right. Leave one digit lying flat on each pad, readable from the robot's side, then
-  return both arms to their starting poses.
+instruction: "Arrange the numbers on the pads from left to right to form the largest possible number, readable from the robot's side. Return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

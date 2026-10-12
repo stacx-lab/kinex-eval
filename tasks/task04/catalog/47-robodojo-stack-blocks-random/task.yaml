@@ -1,6 +1,6 @@
 id: robodojo/stack-blocks-random
 robot: robodojo/robodojo-arx-x5
-instruction: Stack the three blocks with different textures.
+instruction: "Stack the three blocks with different textures. Return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

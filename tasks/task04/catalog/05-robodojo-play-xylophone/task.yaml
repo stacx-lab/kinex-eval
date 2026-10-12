@@ -1,6 +1,6 @@
 id: robodojo/play-xylophone
 robot: robodojo/robodojo-arx-x5
-instruction: Pick up the mallet and strike all xylophone keys from left to right.
+instruction: "Pick up the mallet and strike all xylophone keys from left to right."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

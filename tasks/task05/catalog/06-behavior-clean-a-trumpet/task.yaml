@@ -1,7 +1,6 @@
 id: behavior/clean-a-trumpet
 robot: behavior/behavior-r1pro
-instruction: In the bedroom, use the scrub brush from the desk to remove all dust from the cornet
-  (trumpet) on the desk.
+instruction: "In the bedroom, use the scrub brush from the desk to remove all dust from the cornet (trumpet) on the desk."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

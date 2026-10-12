@@ -1,7 +1,6 @@
 id: simple/bend-handover
 robot: simple/simple-g1
-instruction: Bend down, pick up the cracker box, then release it above the basket
-  opening so it drops inside.
+instruction: "Bend down, pick up the cracker box, then release it above the basket opening so it drops inside."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

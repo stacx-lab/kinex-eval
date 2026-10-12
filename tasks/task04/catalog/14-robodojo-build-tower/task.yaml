@@ -1,13 +1,6 @@
 id: robodojo/build-tower
 robot: robodojo/robodojo-arx-x5
-instruction: >-
-  Build a tower, from bottom to top: two white blocks, the long board, two white blocks,
-  the short board, the small plank, and the green roof. Use one white block from each
-  original side in each pair. Keep the white blocks, boards and plank horizontal on
-  their original bottom faces, and the roof upright on its base. Center the short board,
-  plank and roof over the piece directly below. Align the plank lengthwise with the
-  short board, with the roof ridge perpendicular to the plank’s long edges. Release
-  everything, open both grippers, and return both arms to their starting poses.
+instruction: "Build a tower using all the wooden blocks and boards, with the green roof on top and its ridge perpendicular to the plank's long edges. Return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

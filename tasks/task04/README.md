@@ -5,9 +5,12 @@ and matching task classes remain in the catalog, including `_random` variants.
 The ten support-branch entries keep their numbered positions; remaining entries
 follow in native-name order. The default manifest excludes the 12 `_random`
 variants; `rlebench list task04` prints the **42 selected ordinary tasks**.
+Only these 42 original tasks are run and published to Hugging Face, including
+the instructions audit. The 12 random variants remain in the source catalog
+for upstream correspondence and are excluded from HF task content.
 
 Tasks use the ARX X5 rig and native saved-layout resets. The single episode uses
-seed 0 as the native saved-layout selector. The 34 ordinary native tasks listed
+seed 0 as the native saved-layout selector. The reviewed tasks listed
 in `protocol.instruction_overrides` use reviewed instructions that clarify the
 native completion conditions. Every task uses its catalog instruction as the
 authoritative goal. Four language tasks declare dynamic fields for categories,

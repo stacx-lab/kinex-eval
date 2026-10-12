@@ -1,6 +1,8 @@
 name: robodojo-benchmark
 version: 0.10.0
 backend: robodojo
+# Run only the 42 original tasks. Keep random variants in the catalog for
+# source correspondence; exclude them from benchmark runs and HF publication.
 selection:
 - robodojo/make-toast
 - robodojo/classify-objects-by-language
@@ -53,37 +55,48 @@ protocol:
   - robodojo/make-toast
   - robodojo/store-laptop-and-headphones
   - robodojo/cover-blocks
-  - robodojo/store-tools-in-toolbox
   - robodojo/insert-tubes
   - robodojo/deposit-coin
   - robodojo/fasten-screws
   - robodojo/play-stacking-toy
   - robodojo/arrange-largest-number
+  - robodojo/arrange-largest-number-random
   - robodojo/build-tower
   - robodojo/classify-objects
   - robodojo/fill-egg-holder
   - robodojo/fill-pen-holder
   - robodojo/fold-clothes
+  - robodojo/fold-clothes-random
   - robodojo/hang-mugs
+  - robodojo/hang-mugs-random
   - robodojo/imitate-sorting-sequence
   - robodojo/insert-key
   - robodojo/make-kong
+  - robodojo/make-toast-random
   - robodojo/organize-table
   - robodojo/pack-objects-into-box
+  - robodojo/pack-objects-into-box-random
   - robodojo/pick-from-conveyor-by-image
   - robodojo/play-tic-tac-toe
   - robodojo/plug-in-charger
   - robodojo/pour-balls-into-vase
   - robodojo/pour-liquid-into-cup
+  - robodojo/pour-liquid-into-cup-random
   - robodojo/press-by-number
   - robodojo/push-t
+  - robodojo/push-t-random
   - robodojo/put-bottles-into-dustbin
   - robodojo/sort-nesting-dolls-by-size
+  - robodojo/sort-nesting-dolls-by-size-random
   - robodojo/stack-blocks
+  - robodojo/stack-blocks-random
   - robodojo/stack-bowls
+  - robodojo/stack-bowls-random
+  - robodojo/store-laptop-and-headphones-random
   - robodojo/swap-t
   - robodojo/swap-blocks
   - robodojo/sweep-blocks
+  - robodojo/sweep-blocks-random
   instruction_bindings:
     robodojo/classify-objects-by-language:
       cat0: cat0
