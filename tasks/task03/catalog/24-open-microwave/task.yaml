@@ -1,6 +1,6 @@
 id: robotwin/open-microwave-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "Use one arm to swing the microwave door widely open."
+instruction: "Open the microwave door widely."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

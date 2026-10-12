@@ -1,6 +1,6 @@
 id: robotwin/place-bread-basket-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "place every bread on the table into the basket near its center, using the available arm or arms, and leave both grippers open"
+instruction: "Place all the bread in the basket near its center, leaving both grippers open."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

@@ -1,6 +1,6 @@
 id: robotwin/adjust-bottle-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "Pick up the {bottle_description} head-up with the {arm} arm and hold it high toward the {side} edge of the table"
+instruction: "Pick up the {bottle_description} head-up and hold it high toward the {side} edge of the table."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

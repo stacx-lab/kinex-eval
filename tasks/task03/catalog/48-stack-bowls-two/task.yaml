@@ -1,6 +1,6 @@
 id: robotwin/stack-bowls-two-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "stack the two bowls on top of each other in a nested stack on the table, leaving both grippers open"
+instruction: "Nest the two bowls on the table, leaving both grippers open."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

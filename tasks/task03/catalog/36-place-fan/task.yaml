@@ -1,6 +1,6 @@
 id: robotwin/place-fan-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "Place the fan in the center of the colored mat, facing the robot. Release it with both grippers open."
+instruction: "Place the fan in the center of the colored mat, facing the robot, leaving both grippers open."
 seed: 0
 budget_mode: practice
 execution_mode: stepped
