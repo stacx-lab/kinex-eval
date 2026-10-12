@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 import sys
+from dataclasses import replace
 from importlib import import_module
 from pathlib import Path
 
@@ -22,21 +23,20 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.mark.parametrize("policy", ["original_native", "modified"])
 @pytest.mark.parametrize("object_name", ["red bottle", "blue cup"])
-def test_every_episode_receives_its_specific_scene_before_model_call(policy, object_name):
+def test_catalog_goal_is_bound_before_model_call_without_native_appendix(policy, object_name):
     from rlebench2.task_harness.instructions import MARKER, resolve_instruction
 
-    goal = "Pick up the <target> by 10 cm." if policy == "original_native" else "Lift the specified object and return home."
+    goal = "Lift the {target} and return home."
     native = f"Pick up the {object_name} by 10 cm."
     spec = {"task": {"id": "robodojo/general-pickup", "instruction": goal},
-            "instruction_template": {"policy": policy, "bindings": {}, "prompt": MARKER + goal}}
-    public = {"task": {"id": spec["task"]["id"], "native_instruction": native, "context": {}}}
+            "instruction_template": {"policy": policy, "bindings": {"target": "target"},
+                                     "prompt": MARKER + goal}}
+    public = {"task": {"id": spec["task"]["id"], "native_instruction": native,
+                       "context": {"target": object_name}}}
     resolved = resolve_instruction(spec, public)
-    assert native in resolved["prompt"] and "<target>" not in resolved["prompt"]
-    assert resolved["instruction"] == (native if policy == "original_native" else goal)
+    assert resolved["instruction"] == resolved["prompt"] == f"Lift the {object_name} and return home."
     assert resolved["native_instruction"] == native
-    if policy == "modified":
-        assert resolved["prompt"].startswith(goal)
-        assert "benchmark goal controls completion requirements" in resolved["prompt"]
+    assert resolved["source"] == "catalog"
     public["task"]["id"] = "robodojo/other"
     with pytest.raises(ValueError, match="different task"):
         resolve_instruction(spec, public)
@@ -55,17 +55,33 @@ def test_unresolved_or_placeholder_goals_cannot_reach_a_model(bad):
         resolve_instruction(spec, public)
 
 
-@pytest.mark.parametrize("backend", ["robocasa", "libero", "robodojo", "behavior", "simple"])
 @pytest.mark.parametrize("policy", ["original_native", "modified"])
-def test_native_language_backends_cannot_fall_back_to_a_general_goal(backend, policy):
+@pytest.mark.parametrize("native", [None, "", "Do a different task.", "Pick <target>."])
+def test_static_catalog_goal_does_not_depend_on_native_language(policy, native):
     from rlebench2.task_harness.instructions import MARKER, resolve_instruction
 
-    task = {"id": backend + "/example", "instruction": "Pick the specified object."}
+    task = {"id": "robocasa/example", "instruction": "Put the apple in the bowl."}
     spec = {"task": task, "instruction_template": {"policy": policy, "bindings": {},
                                                     "prompt": MARKER + task["instruction"]}}
-    public = {"task": {"id": task["id"], "native_instruction": "", "context": {}}}
-    with pytest.raises(ValueError, match="Missing native episode instruction"):
-        resolve_instruction(spec, public)
+    public = {"task": {"id": task["id"], "instruction": "Ignored catalog fallback", "context": {}}}
+    if native is not None:
+        public["task"]["native_instruction"] = native
+    result = resolve_instruction(spec, public)
+    assert result["instruction"] == result["prompt"] == task["instruction"]
+
+
+@pytest.mark.parametrize("goal,bindings", [
+    ("Pick {target}.", {}), ("Pick the apple.", {"target": "target"}),
+    ("Pick {target.name}.", {"target": "target"}),
+    ("Pick {target!r}.", {"target": "target"}),
+    ("Pick {target:10}.", {"target": "target"}),
+    ("Pick <target>.", {}), ("Pick {{target}}.", {}),
+])
+def test_instruction_field_contract_is_checked_before_startup(goal, bindings):
+    from rlebench2.task_harness.instructions import validate_bindings
+
+    with pytest.raises(ValueError):
+        validate_bindings(goal, bindings)
 
 
 @pytest.mark.parametrize("side,color", [("left", "green"), ("right", "blue")])
@@ -84,7 +100,7 @@ def test_episode_goal_resolves_public_sample_without_private_state(side, color):
     assert result["prompt"] == result["instruction"]
     assert result["template"] == goal and result["bindings"]["arm"] == side
     del public["task"]["context"]["bottle"]
-    with pytest.raises(KeyError):
+    with pytest.raises(ValueError, match="Missing public instruction binding"):
         resolve_instruction(spec, public)
 
 
@@ -147,12 +163,12 @@ def test_codex_resolves_instruction_before_stock_run(tmp_path, monkeypatch):
         async def exec(self, *args, **kwargs):
             return SimpleNamespace(return_code=0, stdout=json.dumps({
                 "prompt_template": MARKER + "Pick {object}",
-                "prompt": "Pick the specified bottle.\n\nEpisode scene instruction: Pick the green bottle."}))
+                "prompt": "Pick the green bottle."}))
 
     monkeypatch.setattr(Codex, "run", stock_run)
     agent = CodexAgent(tmp_path, model_name="openai/test")
     asyncio.run(agent.run(MARKER + "Pick {object}", Environment(), SimpleNamespace()))
-    assert calls == ["Pick the specified bottle.\n\nEpisode scene instruction: Pick the green bottle."]
+    assert calls == ["Pick the green bottle."]
     assert agent.name() == "codex"
 
 
@@ -170,6 +186,8 @@ def test_native_families_generate_all_steps_and_private_selectors(
         tmp_path, roboenv_project, name, backend, recording):
     family = load(ROOT, name)
     config = family.configuration()
+    if config.selection == []:
+        config = replace(config, selection="all")
     if recording is not None:
         data = config.as_dict()
         data["environment"]["recording"] = recording
@@ -178,13 +196,16 @@ def test_native_families_generate_all_steps_and_private_selectors(
         config = family.configuration(path)
     assert config.backend == backend and config.protocol.episodes == 1
     write_json(tmp_path / "deployment.json", {
-        "schema": "roboenv/deployment/1", "benchmark_runtime": "rlebench/task-harness/4", "backend": backend,
+        "schema": "roboenv/deployment/1", "benchmark_runtime": "rlebench/task-harness/5", "backend": backend,
         "image": "sha256:" + "a" * 64, "legacy_tree_required": False,
     })
     output = tmp_path / "generated"
     tasks = family.generate(config, family.task_source(), roboenv_project / "catalog",
                             tmp_path / "deployment.json", output, agent_image="sha256:" + "b" * 64)
-    assert len(tasks) == len(load_catalog(family.task_source()))
+    from rlebench2.roboenv import catalog
+
+    assert [task["id"] for task in tasks] == [
+        task["id"] for task, _ in catalog(family.task_source(), config)]
     for entry in tasks:
         directory = output / entry["path"]
         loaded = family.validate_task(directory)
@@ -226,8 +247,9 @@ def test_native_families_generate_all_steps_and_private_selectors(
             assert protocol["instruction_policy"] == ("modified" if modified else "original_native")
             assert spec["instruction_template"]["policy"] == protocol["instruction_policy"]
             assert prompt.startswith("<!-- rlebench:resolved-episode-instruction -->")
-            assert ("Follow the benchmark goal above" in prompt) is modified
-            assert ("Follow the original task instruction above" in prompt) is not modified
+            assert "Follow the task instruction above" in prompt
+            assert "roboenv describe" in prompt
+            assert "Episode scene instruction" not in prompt
             step_unit = "native control steps" if backend == "libero" else "native action frames"
             assert f'{spec["max_steps"]} {step_unit}' in prompt
             assert f"{config.protocol.safety_timeout_sec} seconds" in prompt
@@ -248,10 +270,12 @@ def test_native_families_generate_all_steps_and_private_selectors(
 
 
 @pytest.mark.parametrize("name", ["task01", "task02", "task03", "task04", "task05"])
-@pytest.mark.parametrize("runtime_schema", [None, "rlebench/native-tasks/2"])
+@pytest.mark.parametrize("runtime_schema", [None, "rlebench/native-tasks/2", "rlebench/task-harness/4"])
 def test_incompatible_images_are_rejected_before_generation(tmp_path, name, runtime_schema):
     family = load(ROOT, name)
     config = family.configuration()
+    if config.selection == []:
+        config = replace(config, selection="all")
     deployment = tmp_path / "deployment.json"
     write_json(deployment, {"schema": "roboenv/deployment/1", "backend": config.backend,
                            "benchmark_runtime": runtime_schema,
@@ -399,6 +423,8 @@ def test_terminal_outcomes_use_completion_independently_of_partial_reward(tmp_pa
 
 @pytest.mark.parametrize("change", [
     {"seeds": [0, 0, 0]}, {"seeds": []}, {"task_step_limits": {"missing": 300}},
+    {"instruction_bindings": {"missing": {"target": "target"}}},
+    {"instruction_bindings": {}},
 ])
 def test_invalid_native_selectors_fail_before_effects(tmp_path, change):
     family = load(ROOT, "task04")
@@ -681,7 +707,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
 
     deployment = tmp_path / "deployment.json"
-    write_json(deployment, {"schema": "roboenv/deployment/1", "benchmark_runtime": "rlebench/task-harness/4", "backend": "robocasa",
+    write_json(deployment, {"schema": "roboenv/deployment/1", "benchmark_runtime": "rlebench/task-harness/5", "backend": "robocasa",
                            "image": "sha256:" + "a" * 64, "legacy_tree_required": False,
                            "mounts": [], "environment": {}})
     import shutil

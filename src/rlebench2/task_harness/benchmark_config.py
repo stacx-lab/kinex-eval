@@ -45,13 +45,13 @@ class Protocol:
                 or len(set(self.instruction_overrides)) != len(self.instruction_overrides)):
             raise ValueError("instruction_overrides must contain distinct task IDs")
         if not isinstance(self.instruction_bindings, dict) or any(
-            task not in self.instruction_overrides or not isinstance(bindings, dict) or not bindings
+            not isinstance(task, str) or not task or not isinstance(bindings, dict) or not bindings
             or any(not isinstance(name, str) or not name.isidentifier()
                    or not isinstance(path, str) or not all(k.isidentifier() for k in path.split("."))
                    for name, path in bindings.items())
             for task, bindings in self.instruction_bindings.items()
         ):
-            raise ValueError("instruction_bindings must map overridden tasks to public context fields")
+            raise ValueError("instruction_bindings must map task IDs to public context fields")
         if self.version not in {"episodic-learning-v1", "episodic-learning-v2"}:
             raise ValueError("Unknown learning protocol version")
         if type(self.previous_episode_feedback) is not bool or self.memory_retention not in {"retain", "reset"}:
@@ -105,9 +105,9 @@ class Benchmark:
             if type(limit) is not int or limit <= (5 if backend == "libero" else 0):
                 raise ValueError("Native step limit must exceed the backend's initialization frames")
         selection = data["selection"]
-        if selection != "all" and (not isinstance(selection, list) or not selection
+        if selection != "all" and (not isinstance(selection, list)
                                    or any(not isinstance(v, str) for v in selection)):
-            raise ValueError("selection must be all or a nonempty task ID list")
+            raise ValueError("selection must be all or a task ID list")
         return cls(**data)
 
     def as_dict(self):

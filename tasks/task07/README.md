@@ -1,5 +1,10 @@
 # Task 07: RoboBallet eight-arm reaching
 
+This family is temporarily paused in the default benchmark (`selection: []`).
+Its catalog and native protocol are retained. To resume, use an alternate
+manifest with an explicit selection or pass task IDs to `rlebench prepare --ids`.
+The commands below apply after opting back in.
+
 One task, `isaaclab/roboballet-eight-arm`, using RoboEnv's
 `isaaclab/isaaclab-roboballet-eight-panda` robot catalog. Eight Panda arms share
 one clock and must complete all 40 oriented tool-tip targets, finish their

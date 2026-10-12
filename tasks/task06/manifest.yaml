@@ -11,6 +11,7 @@ protocol:
   - simple/transfer-between-tables
   - simple/bend-pick-and-place
   - simple/bend-handover
+  - simple/pick-and-place-and-hug-container
   - simple/open-oven
 environment:
   realtime: false

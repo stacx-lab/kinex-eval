@@ -29,6 +29,31 @@ Use Harbor's loader to validate every generated task.
 Shared preparation publishes these packages under `generated/taskNN/`, which is
 ignored by Git; keep authored files under `tasks/taskNN/`.
 
+Use `selection: all` for the full catalog or a task ID list for a subset. An empty
+list (`selection: []`) pauses a family by default: listing returns no selected
+tasks, and preparation/generation stops before building images or writing tasks.
+An explicit `--ids` selection or alternate `--config` can opt retained tasks back in.
+
+The catalog's `task.yaml.instruction` is the sole task goal, whether native or
+reviewed. `protocol.instruction_overrides` records reviewed differences from
+source metadata; it does not select a different goal at runtime. Declare every
+`{field}` in `protocol.instruction_bindings` as a path into the public
+`environment.describe` response's `task.context`. Native and reviewed goals use
+the same binding mechanism. Catalog validation rejects missing or extra fields
+before generation.
+
+After reset, the coordinator reads the initialized public context and fills only
+those fields. Static goals retain their catalog text exactly. The resolved goal,
+bindings, prompt, and native reference text are saved in `instruction.json` in
+both public state and owner evidence before the agent service becomes ready.
+Workspace setup and all supported adapters deliver that same resolved prompt
+before the first model call. Native text never replaces or extends the catalog
+goal. Agents can still use `roboenv describe` for environment and device context.
+
+Instruction construction requires task-harness schema 5. Re-prepare affected
+images and regenerate tasks after updating; existing generated tasks and frozen
+run artifacts are not rewritten.
+
 Publish public facts through RoboEnv's `export_documentation`. Common workspace
 setup uses `harness.md`; the Kinex adapter alone provides its native projection.
 Never put hidden seeds, owner observations, or verifier code in agent inputs.

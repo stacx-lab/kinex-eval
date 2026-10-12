@@ -1,20 +1,21 @@
 # Task 04: RoboDojo
 
 All **54** tasks discovered from the pinned RoboDojo `task/RoboDojo/config/*.yml`
-and matching task classes are included, including the native `_random` variants.
+and matching task classes remain in the catalog, including `_random` variants.
 The ten support-branch entries keep their numbered positions; remaining entries
-follow in native-name order. `rlebench list task04` prints the complete catalog.
+follow in native-name order. The default manifest excludes the 12 `_random`
+variants; `rlebench list task04` prints the **42 selected ordinary tasks**.
 
 Tasks use the ARX X5 rig and native saved-layout resets. The single episode uses
 seed 0 as the native saved-layout selector. The 34 ordinary native tasks listed
 in `protocol.instruction_overrides` use reviewed instructions that clarify the
-native completion conditions. These instructions appear in the generated task
-prompt and take precedence over the native wording. Before the first model call,
-the owner adds the cached native episode description with its sampled objects
-and target assignments. `roboenv describe` exposes this native text separately
-from the catalog fallback.
-All other tasks, including all 12 `_random` variants, retain their native
-instructions. Instruction changes do not alter native predicates, task
+native completion conditions. Every task uses its catalog instruction as the
+authoritative goal. Four language tasks declare dynamic fields for categories,
+target descriptions, or colors. Before the first model call, the owner fills
+these fields from the initialized public `task.context`. `roboenv describe`
+also exposes native text as reference; it never extends or replaces the catalog
+goal. All other tasks, including all 12 `_random` variants, keep their catalog
+text unchanged. Instruction changes do not alter native predicates, task
 identities, layouts, or budgets.
 
 The [manifest](manifest.yaml) sets 7,500 action frames (300 × 25 Hz), stepped
