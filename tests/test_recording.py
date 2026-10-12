@@ -9,22 +9,23 @@ import pytest
 from rlebench2 import recording as module
 
 
-def test_workspace_versions_do_not_follow_links(tmp_path):
+@pytest.mark.parametrize("resources", ["tools", "skills", ".kinex/tools", ".kinex/skills"])
+def test_workspace_versions_do_not_follow_links(tmp_path, resources):
     workspace = tmp_path / "workspace"
-    (workspace / "tools").mkdir(parents=True)
-    tool = workspace / "tools/controller.py"
+    (workspace / resources).mkdir(parents=True)
+    tool = workspace / resources / "controller.py"
     tool.write_text("first")
     (workspace / "instruction.md").write_text("goal")
     secret = tmp_path / "secret"
     secret.write_text("never archive")
-    (workspace / "tools/link").symlink_to(secret)
+    (workspace / resources / "link").symlink_to(secret)
     before = tmp_path / "private/previous.json"
     first = module.snapshot(workspace, tmp_path / "one", before)
-    assert first["added"] == ["instruction.md", "tools/controller.py"]
-    assert first["skipped_symlinks"] == ["tools/link"]
+    assert first["added"] == sorted(["instruction.md", f"{resources}/controller.py"])
+    assert first["skipped_symlinks"] == [f"{resources}/link"]
     tool.write_text("second")
     second = module.snapshot(workspace, tmp_path / "two", before)
-    assert second["modified"] == ["tools/controller.py"]
+    assert second["modified"] == [f"{resources}/controller.py"]
     assert second["added"] == []
     assert tool.read_text() == "second"
 
