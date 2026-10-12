@@ -11,4 +11,4 @@ stop_on_success: true
 backend_kwargs:
   task_name: hang_mugs
   env_cfg_type: arx_x5
-  max_steps: 7500
+  max_steps: 800

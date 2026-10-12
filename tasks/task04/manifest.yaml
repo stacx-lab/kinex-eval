@@ -1,12 +1,109 @@
 name: robodojo-benchmark
-version: 0.10.0
+version: 0.10.3-native-steps
 backend: robodojo
-selection: all
+selection:
+- robodojo/make-toast
+- robodojo/classify-objects-by-language
+- robodojo/store-laptop-and-headphones
+- robodojo/cover-blocks
+- robodojo/play-xylophone
+- robodojo/store-tools-in-toolbox
+- robodojo/insert-tubes
+- robodojo/deposit-coin
+- robodojo/fasten-screws
+- robodojo/play-stacking-toy
+- robodojo/align-blocks
+- robodojo/arrange-largest-number
+- robodojo/build-tower
+- robodojo/classify-objects
+- robodojo/fill-egg-holder
+- robodojo/fill-pen-holder
+- robodojo/fold-clothes
+- robodojo/general-pickup
+- robodojo/hang-mugs
+- robodojo/imitate-sorting-sequence
+- robodojo/insert-key
+- robodojo/make-kong
+- robodojo/match-and-pick-from-conveyor
+- robodojo/organize-table
+- robodojo/pack-objects-into-box
+- robodojo/pick-from-conveyor-by-image
+- robodojo/play-tic-tac-toe
+- robodojo/plug-in-charger
+- robodojo/pour-balls-into-vase
+- robodojo/pour-by-language
+- robodojo/pour-liquid-into-cup
+- robodojo/press-by-number
+- robodojo/push-t
+- robodojo/put-bottles-into-dustbin
+- robodojo/solve-equation
+- robodojo/sort-nesting-dolls-by-size
+- robodojo/stack-blocks
+- robodojo/stack-blocks-by-language
+- robodojo/stack-bowls
+- robodojo/swap-t
+- robodojo/swap-blocks
+- robodojo/sweep-blocks
 protocol:
   episodes: 1
   seeds:
   - 0
   safety_timeout_sec: 28800
+  task_step_limits:
+    robodojo/make-toast: 1400
+    robodojo/classify-objects-by-language: 1100
+    robodojo/store-laptop-and-headphones: 800
+    robodojo/cover-blocks: 800
+    robodojo/play-xylophone: 500
+    robodojo/store-tools-in-toolbox: 900
+    robodojo/insert-tubes: 500
+    robodojo/deposit-coin: 300
+    robodojo/fasten-screws: 1900
+    robodojo/play-stacking-toy: 1200
+    robodojo/align-blocks: 200
+    robodojo/arrange-largest-number: 1050
+    robodojo/arrange-largest-number-random: 1050
+    robodojo/build-tower: 1050
+    robodojo/classify-objects: 1100
+    robodojo/fill-egg-holder: 700
+    robodojo/fill-pen-holder: 1100
+    robodojo/fold-clothes: 500
+    robodojo/fold-clothes-random: 500
+    robodojo/general-pickup: 200
+    robodojo/hang-mugs: 800
+    robodojo/hang-mugs-random: 800
+    robodojo/imitate-sorting-sequence: 1600
+    robodojo/insert-key: 300
+    robodojo/make-kong: 600
+    robodojo/make-toast-random: 1400
+    robodojo/match-and-pick-from-conveyor: 700
+    robodojo/organize-table: 1000
+    robodojo/pack-objects-into-box: 1300
+    robodojo/pack-objects-into-box-random: 1300
+    robodojo/pick-from-conveyor-by-image: 700
+    robodojo/play-tic-tac-toe: 1100
+    robodojo/plug-in-charger: 400
+    robodojo/pour-balls-into-vase: 600
+    robodojo/pour-by-language: 800
+    robodojo/pour-liquid-into-cup: 400
+    robodojo/pour-liquid-into-cup-random: 400
+    robodojo/press-by-number: 700
+    robodojo/push-t: 600
+    robodojo/push-t-random: 600
+    robodojo/put-bottles-into-dustbin: 700
+    robodojo/solve-equation: 300
+    robodojo/sort-nesting-dolls-by-size: 1050
+    robodojo/sort-nesting-dolls-by-size-random: 1050
+    robodojo/stack-blocks: 550
+    robodojo/stack-blocks-by-language: 400
+    robodojo/stack-blocks-random: 550
+    robodojo/stack-bowls: 800
+    robodojo/stack-bowls-random: 800
+    robodojo/store-laptop-and-headphones-random: 800
+    robodojo/swap-t: 400
+    robodojo/swap-blocks: 700
+    robodojo/sweep-blocks: 1000
+    robodojo/sweep-blocks-random: 1000
   instruction_overrides:
   - robodojo/make-toast
   - robodojo/store-laptop-and-headphones
@@ -44,6 +141,6 @@ protocol:
   - robodojo/sweep-blocks
 environment:
   realtime: false
-  max_steps: 7500
+  max_steps: 1900
   stop_on_success: true
   recording: true

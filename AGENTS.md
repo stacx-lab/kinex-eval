@@ -28,6 +28,13 @@ Tracked tests must not import ignored helpers. Preserve local tools and evidence
 Read each live manifest: episode counts, native limits and instance selection are
 backend-specific; historical run settings are not current defaults.
 
+Results using manifest version `0.10.3-native-steps` target the separate Hugging
+Face Space **Kinex Benchmark (Native Control Budget)** and its dedicated paired
+Dataset. Both are pending creation; create them only when the user requests it
+for an actual run/publication, then record their exact repository IDs. Follow
+[the destination policy](docs/native-budget-publication.md); keep these results
+separate from existing benchmark publications and preserve historical budgets.
+
 All harnesses receive the same public environment facts. Kinex gets a `.kinex`
 projection; other agents receive Markdown references and the RoboEnv SDK/CLI.
 Never include owner observations, hidden seeds, or verifier code in agent inputs.

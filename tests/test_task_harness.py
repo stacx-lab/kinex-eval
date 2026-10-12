@@ -135,10 +135,14 @@ def test_native_families_generate_all_steps_and_private_selectors(
     output = tmp_path / "generated"
     tasks = family.generate(config, family.task_source(), roboenv_project / "catalog",
                             tmp_path / "deployment.json", output, agent_image="sha256:" + "b" * 64)
-    assert len(tasks) == len(load_catalog(family.task_source()))
+    from rlebench2.roboenv import catalog
+
+    assert [task["id"] for task in tasks] == [
+        task["id"] for task, _ in catalog(family.task_source(), config)]
     for entry in tasks:
         directory = output / entry["path"]
         loaded = family.validate_task(directory)
+        assert loaded.config.task.version == config.version
         assert len(loaded.config.steps) == config.protocol.episodes
         assert loaded.config.agent.timeout_sec == config.protocol.safety_timeout_sec
         protocol = read_json(directory / "tests/protocol.json")
@@ -668,6 +672,16 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         assert first.task.id == entry["id"]
         assert first.bindings.backend == "robocasa"
         assert first.bindings.embodiment == "panda_omron"
+        assert family.validate_task(generated).config.task.version == benchmark.version
+        protocol = read_json(generated / "tests/protocol.json")
+        owner = read_json(private / "coordinator.json")
+        assert protocol["episode_specs"] == owner["episodes"]
+        limit = benchmark.protocol.task_step_limits[first.task.id]
+        for index, spec in enumerate(owner["episodes"], 1):
+            episode = yaml.safe_load((private / f"episode_{index:02d}.yaml").read_text())
+            assert episode["backend_kwargs"]["max_steps"] == spec["max_steps"] == limit
+            prompt = (generated / f"steps/episode_{index:02d}/instruction.md").read_text()
+            assert f"{limit} native control steps" in prompt
         assert {device.name for device in first.bindings.devices} >= {
             "arm", "gripper", "camera_left", "camera_right", "camera_wrist",
         }
@@ -683,7 +697,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         assert yaml.safe_load((task / "environment/sim/episode_01.yaml").read_text())["instruction"] in prompt
         assert "Solve the task efficiently." in prompt
         assert "previous-result" not in prompt
-        assert "6000 native control steps" in prompt
+        assert "3000 native control steps" in prompt
         assert "It does not report success or failure" in prompt
         assert 'roboenv status --endpoint "$ROBOENV_ENDPOINT" --json' in prompt
         assert 'roboenv stop --endpoint "$ROBOENV_ENDPOINT" --json' in prompt
@@ -726,7 +740,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     for index, seed in enumerate(benchmark.protocol.seeds, 1):
         config = yaml.safe_load((task / f"environment/sim/episode_{index:02d}.yaml").read_text())
         assert config["seed"] == seed
-        assert config["backend_kwargs"]["max_steps"] == 6000
+        assert config["backend_kwargs"]["max_steps"] == 3000
         assert config["execution_mode"] == "stepped"
         assert "realtime" not in config["backend_kwargs"]
     config, env, _ = job_config(out, agent="claude-code", model="provider/test",

@@ -10,4 +10,4 @@ backend_kwargs:
   activity_name: clean_a_trumpet
   scene_model: house_double_floor_upper
   activity_instance_id: 0
-  max_steps: 18000
+  max_steps: 7960

@@ -8,4 +8,4 @@ execution_mode: stepped
 stop_on_success: true
 backend_kwargs:
   task_name: StoreDumplings
-  max_steps: 6000
+  max_steps: 3750

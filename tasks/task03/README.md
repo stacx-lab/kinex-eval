@@ -47,11 +47,13 @@ of shaking and stamping history, stable release and containment. Instructions
 clarify the required terminal state without establishing that every intended
 intermediate action is verified.
 
-The [manifest](manifest.yaml) uses one episode, seed 0, 7,500 action frames
-(300 × 25 Hz), stepped execution and an eight-hour wall limit. Seed substitution
-is disabled. RoboEnv's native expert prepass remains part of initialization;
-it is not an agent demonstration or measured task success. See
-[native budgets](../../docs/task-budgets.md).
+The [manifest](manifest.yaml) uses one episode, seed 0, stepped execution and an
+eight-hour wall limit. Per-task limits are five times the official policy-action
+horizons: 2,000–8,500 current RoboEnv frames at 25 Hz. This fixed conversion is a
+permissive approximation for the different accounting units, not an exact
+native-policy equivalence. RoboEnv counting remains unchanged. Seed substitution
+is disabled; the native expert prepass remains initialization, not an agent
+demonstration or measured task success. See [native budgets](../../docs/task-budgets.md).
 
 ```sh
 make sim-robotwin

@@ -3,21 +3,28 @@
 Robotics tasks for coding agents, run through Harbor. RoboEnv owns simulation
 and native verdicts; `rlebench2` owns task protocols, workspaces, and reporting.
 
-This branch supports the current Kinex and RoboEnv companions: **177 tasks**, one episode
-each, seed **0**, and an eight-hour agent wall limit. Task01–04 and task06 use
-**300 × control frequency** native steps; BEHAVIOR uses **600 × control frequency**.
-RoboBallet uses its fixed 420-frame horizon. Reviewed instructions clarify completion
-while native verdicts remain unchanged; per-family manifests explicitly identify instruction revisions.
+Benchmark version **`0.10.3-native-steps`** supports the current Kinex and RoboEnv
+companions: **165 selected tasks**, one episode each, seed **0**, and an eight-hour
+agent wall limit. All **177 catalog entries** have task-specific control budgets;
+the 12 RoboDojo random variants remain available but are excluded by default.
+Reviewed instructions and native verdicts remain unchanged. See
+[native control budgets](docs/task-budgets.md) for source revisions, all limits,
+and the RoboCasa estimates and RoboTwin conversion.
 
-| Family | Tasks | Native steps |
+| Family | Selected tasks | Native steps |
 |---|---:|---:|
-| task01 / RoboCasa | 10 | 6,000 |
-| task02 / LIBERO Spatial, Object, Goal and Long | 40 | 6,000 |
-| task03 / RoboTwin full suite | 50 | 7,500 |
-| task04 / RoboDojo, including native random variants | 54 | 7,500 |
-| task05 / BEHAVIOR | 10 | 18,000 |
-| [task06 / SIMPLE G1](tasks/task06/README.md) | 12 | 15,000 |
+| task01 / RoboCasa | 10 | 1,200–7,200 |
+| task02 / LIBERO Spatial, Object, Goal and Long | 40 | 225 / 285 / 305 / 525, including five initialization steps |
+| task03 / RoboTwin full suite | 50 | 2,000–8,500 |
+| task04 / RoboDojo ordinary tasks | 42 | 200–1,900 |
+| task05 / BEHAVIOR | 10 | 5,867–39,090 |
+| [task06 / SIMPLE G1](tasks/task06/README.md) | 12 | 450–1,200 |
 | [task07 / RoboBallet eight-arm reaching](tasks/task07/README.md) | 1 | 420 |
+
+Results target the new **Kinex Benchmark (Native Control Budget)** Hugging Face
+Space and a dedicated paired Dataset. Both will be created when requested for
+an actual run/publication; repository IDs are pending. See the
+[publication destination policy](docs/native-budget-publication.md).
 
 ## Setup
 
@@ -125,7 +132,7 @@ Kinex sources are unchanged. Prepared inputs include `@kinex/core`,
 - `tasks/task01/`: ten native RoboCasa tasks, protocol, and shared-runtime build hooks.
 - `tasks/task02/`: all 40 LIBERO Spatial, Object, Goal and Long tasks and official initial-state protocol.
 - `tasks/task03/`: all 50 native RoboTwin tasks with the Aloha-AgileX rig.
-- `tasks/task04/`: all 54 native RoboDojo tasks with ARX X5 saved layouts.
+- `tasks/task04/`: 54 native RoboDojo catalog tasks; 42 ordinary tasks selected by default.
 - `tasks/task05/`: ten BEHAVIOR activities and their scene/instance protocol.
 - `third_party/`: companion sources and persistent assets.
 - `generated/taskNN/`: generated Harbor packages, ignored by Git.

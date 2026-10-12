@@ -10,4 +10,4 @@ backend_kwargs:
   sim_mode: mujoco_isaac
   dr_level: 0
   arm_gravity_compensation: true
-  max_steps: 15000
+  max_steps: 800

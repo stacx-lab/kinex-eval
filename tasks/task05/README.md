@@ -19,9 +19,11 @@ not measured v0.10 success or difficulty.
 | 10 | `attach_a_camera_to_a_tripod` |
 
 The [manifest](manifest.yaml) uses one seed-0 episode and released training
-instance 0, stepped execution, native stop-on-success, 18,000 native action
-frames (600 simulation seconds at 30 Hz) and a 28,800-second wall limit.
-The instance index is separate from the random seed.
+instance 0, stepped execution, native stop-on-success and a 28,800-second wall
+limit. Task-specific budgets use the official evaluator's
+`int(1.5 * mean_human_episode_length)` formula: 5,867–39,090 action frames at
+30 Hz. The instance index is separate from the random seed. See
+[native budgets](../../docs/task-budgets.md) for the frozen statistics and limits.
 
 Reviewed instructions make small clarifications to containment, distribution,
 final object states and attachment. They preserve native BDDL predicates and

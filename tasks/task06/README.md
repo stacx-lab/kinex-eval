@@ -22,10 +22,12 @@ and `open-oven`. The remaining tasks retain the upstream catalog instructions.
 
 The default protocol is one fresh episode per task, seed 0, native domain
 randomization level 0, stepped execution, and stop on native success. Each
-episode allows 15,000 control intervals at 50 Hz (300 simulation seconds),
+episode uses its standard evaluation CLI task horizon: 450–1,200 intervals at 50 Hz,
 with an eight-hour agent wall limit and spectator recording enabled. Native
 standing initialization is outside that step budget. This is RoboEnv's metric
-WBC practice protocol, not the official SIMPLE evaluation protocol.
+WBC practice protocol with fixed native task horizons; it does not reproduce
+the full SIMPLE policy-evaluation protocol or the separate SONIC evaluator's
+demonstration-dependent limits. See [native budgets](../../docs/task-budgets.md).
 
 MuJoCo owns physics; Isaac renders stereo RGB (`sim_mode: mujoco_isaac`). Arm
 gravity compensation remains enabled. Kinex and ordinary Codex receive the

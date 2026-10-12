@@ -12,4 +12,4 @@ backend_kwargs:
   activity_name: clean_up_your_desk
   scene_model: house_single_floor
   activity_instance_id: 0
-  max_steps: 18000
+  max_steps: 32126

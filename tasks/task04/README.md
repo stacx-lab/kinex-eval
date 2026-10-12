@@ -1,9 +1,10 @@
 # Task 04: RoboDojo
 
 All **54** tasks discovered from the pinned RoboDojo `task/RoboDojo/config/*.yml`
-and matching task classes are included, including the native `_random` variants.
+and matching task classes remain in the catalog, including `_random` variants.
 The ten support-branch entries keep their numbered positions; remaining entries
-follow in native-name order. `rlebench list task04` prints the complete catalog.
+follow in native-name order. The default manifest excludes the 12 `_random`
+variants; `rlebench list task04` prints the **42 selected ordinary tasks**.
 
 Tasks use the ARX X5 rig and native saved-layout resets. The single episode uses
 seed 0 as the native saved-layout selector. The 34 ordinary native tasks listed
@@ -15,9 +16,11 @@ All other tasks, including all 12 `_random` variants, retain their native
 instructions. Instruction changes do not alter native predicates, task
 identities, layouts, or budgets.
 
-The [manifest](manifest.yaml) sets 7,500 action frames (300 × 25 Hz), stepped
-execution, native stop-on-success and an eight-hour agent wall limit. The explicit
-practice limit applies to both the RoboEnv owner and native EvalEnv counters.
+The [manifest](manifest.yaml) uses each task's native `step_lim`: 200–1,900 action
+frames at 25 Hz, with stepped execution, native stop-on-success and an eight-hour
+agent wall limit. The explicit practice limit applies to both the RoboEnv owner
+and native EvalEnv counters. All 54 catalog budgets are updated, including the
+12 random variants excluded from the default evaluation.
 Native success and failure conditions remain unchanged. See
 [native budgets](../../docs/task-budgets.md).
 

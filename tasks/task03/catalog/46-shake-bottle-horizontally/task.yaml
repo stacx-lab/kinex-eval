@@ -9,6 +9,6 @@ stop_on_success: true
 backend_kwargs:
   task_name: shake_bottle_horizontally
   embodiment: aloha_agilex
-  max_steps: 7500
+  max_steps: 3500
   task_config: demo_clean
   allow_seed_substitution: false

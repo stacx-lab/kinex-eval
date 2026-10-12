@@ -9,4 +9,4 @@ execution_mode: stepped
 stop_on_success: true
 backend_kwargs:
   task_name: ScalePortioning
-  max_steps: 6000
+  max_steps: 2100

@@ -12,9 +12,9 @@ from rlebench2.family_loader import load
 from rlebench2.roboenv import catalog
 
 ROOT = Path(__file__).resolve().parents[1]
-FAMILIES = {"task01": (10, 6000), "task02": (40, 6000), "task03": (50, 7500),
-            "task04": (54, 7500), "task05": (10, 18000),
-            "task06": (12, 15000), "task07": (1, 420)}
+FAMILIES = {"task01": (10, 10), "task02": (40, 40), "task03": (50, 50),
+            "task04": (54, 42), "task05": (10, 10),
+            "task06": (12, 12), "task07": (1, 1)}
 CASA = {"LoadCondimentsInFridge", "FilterMicrowavableItem", "StoreDumplings",
         "DivideBuffetTrays", "MakeCheesecakeFilling", "MultistepSteaming",
         "ScalePortioning", "ScrubCuttingBoard", "PrepareVeggieDip", "PrepareVegetableRoasting"}
@@ -29,22 +29,25 @@ def test_formal_catalog_and_budget(name):
     family = load(ROOT, name)
     config = family.configuration()
     tasks = load_catalog(family.task_source())
-    count, maximum = FAMILIES[name]
+    count, selected_count = FAMILIES[name]
+    limits = config.protocol.task_step_limits
     assert len(tasks) == count
-    assert config.version == "0.10.0"
+    assert config.version == "0.10.3-native-steps"
     assert config.protocol.episodes == 1 and config.protocol.seeds == (0,)
     assert config.protocol.safety_timeout_sec == 28800
-    assert config.environment == {"realtime": False, "max_steps": maximum,
+    assert config.environment == {"realtime": False, "max_steps": max(limits.values()),
                                   "stop_on_success": True, "recording": True}
-    assert not config.protocol.task_step_limits
+    assert set(limits) == set(tasks)
     for task, path in tasks.values():
         assert Task.from_dict(yaml.safe_load(path.read_text())) == task
         assert task.execution_mode == "stepped" and task.stop_on_success
         assert task.seed == 0
-        assert task.backend_kwargs["max_steps"] == maximum
+        assert task.backend_kwargs["max_steps"] == limits[task.id]
         assert "stop_on_success" not in task.backend_kwargs
         assert config.episode(task.as_dict(), 0) == task.as_dict()
-    assert execute(parser().parse_args(["list", name]))["tasks"] == list(tasks)
+    selected = [task["id"] for task, _ in catalog(family.task_source(), config)]
+    assert len(selected) == selected_count
+    assert execute(parser().parse_args(["list", name]))["tasks"] == selected
     if name == "task01":
         assert set(tasks) == {"robocasa/" + task_name(v) for v in CASA}
     elif name == "task02":
@@ -55,6 +58,13 @@ def test_formal_catalog_and_budget(name):
                 for t, _ in tasks.values()] == [(suite, i) for suite in LIBERO_SUITES
                                               for i in range(10)]
         assert all(t.backend_kwargs["init_state_index"] == 0 for t, _ in tasks.values())
+        action_limits = {"libero_10": 520, "libero_spatial": 220,
+                         "libero_object": 280, "libero_goal": 300}
+        assert all(limits[t.id] - 5 == action_limits[t.backend_kwargs["suite_name"]]
+                   for t, _ in tasks.values())
+    elif name == "task04":
+        assert selected == [key for key, (task, _) in tasks.items()
+                            if not task.backend_kwargs["task_name"].endswith("_random")]
     elif name == "task05":
         assert config.protocol.activity_instance_ids == (0,)
         assert all(t.backend_kwargs["activity_instance_id"] == 0 for t, _ in tasks.values())
@@ -113,7 +123,23 @@ def test_native_source_membership_and_reviewed_instructions(name, roboenv_projec
             assert task.instruction == native[native_identity(task)].instruction
     if backend == "robodojo":
         assert {native_identity(t) for t, _ in owned.values()} == set(native)
-    elif backend in {"libero", "robotwin"}:
+    if backend in {"robodojo", "robotwin"}:
+        # Check against the pinned upstream evaluation limits, independently of
+        # the manifest/catalog duplication used to generate task packages.
+        import re
+
+        source = roboenv_project / "third_party" / source_dir
+        if backend == "robotwin":
+            limits = yaml.safe_load((source / "env_cfg/task_config/_eval_step_limit.yml").read_text())
+        for task, _ in owned.values():
+            name = task.backend_kwargs["task_name"]
+            if backend == "robodojo":
+                code = (source / "task/RoboDojo/tasks" / f"{name}.py").read_text()
+                expected = int(re.search(r"self\.step_lim\s*=\s*(\d+)", code).group(1))
+            else:
+                expected = 5 * limits[name]
+            assert task.backend_kwargs["max_steps"] == expected
+    if backend in {"libero", "robotwin"}:
         expected = {identity for identity, task in native.items()
                     if (task.backend_kwargs["suite_name"] in LIBERO_SUITES if backend == "libero"
                         else task.backend_kwargs["embodiment"] == "aloha_agilex")}

@@ -25,8 +25,10 @@ task and initial-state selectors and success predicates are unchanged.
 
 The [manifest](manifest.yaml) specifies one episode, seed 0, official initial-state
 index 0, stepped execution, native stop-on-success, and an eight-hour agent wall
-limit. The 6,000-step budget is 300 × 20 Hz and includes the five native
-initialization frames. See [native budgets](../../docs/task-budgets.md).
+limit. OpenVLA action horizons plus RoboEnv's five charged initialization steps
+give total limits of 525 for Long, 225 for Spatial, 285 for Object, and 305 for
+Goal. Initialization itself remains unchanged. See
+[native budgets](../../docs/task-budgets.md).
 
 The verifier checks suite/task/state selectors, seed, controller, asset and
 initial-state hashes, terminal budget, owner journal and native verdict. A valid

@@ -1,5 +1,5 @@
 name: simple-benchmark
-version: 0.10.0
+version: 0.10.3-native-steps
 backend: simple
 selection: all
 protocol:
@@ -7,6 +7,19 @@ protocol:
   seeds:
   - 0
   safety_timeout_sec: 28800
+  task_step_limits:
+    simple/xmove-pick: 800
+    simple/transfer-between-tables: 1200
+    simple/bend-pick: 800
+    simple/bend-pick-and-place: 800
+    simple/bend-handover: 800
+    simple/handover: 800
+    simple/pick-and-place-and-hug-container: 1000
+    simple/close-door: 450
+    simple/open-oven: 1000
+    simple/open-faucet: 1000
+    simple/push-office-chair: 800
+    simple/open-trash-can: 800
   instruction_overrides:
   - simple/transfer-between-tables
   - simple/bend-pick-and-place
@@ -14,6 +27,6 @@ protocol:
   - simple/open-oven
 environment:
   realtime: false
-  max_steps: 15000
+  max_steps: 1200
   stop_on_success: true
   recording: true

@@ -5,10 +5,11 @@ tasks are retained; `PrepareVeggieDip` and `PrepareVegetableRoasting` add fridge
 appliance and sequential washing/placement requirements. See the
 [catalog](catalog/README.md) for membership.
 
-Each task runs one episode with seed 0, a 6,000-step budget (300 × 20 Hz), stepped
-execution, native stop-on-success and an eight-hour agent wall limit. These are
-RLE benchmark budgets; native success predicates remain unchanged. See
-[native budgets](../../docs/task-budgets.md).
+Each task runs one seed-0 episode with a task-specific budget of 1,200–7,200
+steps at 20 Hz, stepped execution, native stop-on-success and an eight-hour
+agent wall limit. Seven limits use the official registry; cheesecake filling,
+veggie dip and vegetable roasting use fixed estimates based on related tasks.
+See [native budgets](../../docs/task-budgets.md) for every limit and its source.
 
 Reviewed instructions retain the native goals and clarify only ambiguous
 completion conditions. `roboenv describe` supplies sampled objects and fixture

@@ -1,5 +1,5 @@
 name: robotwin-benchmark
-version: 0.10.0
+version: 0.10.3-native-steps
 backend: robotwin
 selection: all
 protocol:
@@ -7,6 +7,57 @@ protocol:
   seeds:
   - 0
   safety_timeout_sec: 28800
+  task_step_limits:
+    robotwin/handover-block-aloha-agilex: 4000
+    robotwin/place-dual-shoes-aloha-agilex: 3000
+    robotwin/put-bottles-dustbin-aloha-agilex: 8500
+    robotwin/scan-object-aloha-agilex: 2500
+    robotwin/stack-bowls-three-aloha-agilex: 6000
+    robotwin/stack-blocks-three-aloha-agilex: 6000
+    robotwin/hanging-mug-aloha-agilex: 4500
+    robotwin/put-object-cabinet-aloha-agilex: 3500
+    robotwin/blocks-ranking-size-aloha-agilex: 6000
+    robotwin/lift-pot-aloha-agilex: 2000
+    robotwin/adjust-bottle-aloha-agilex: 2000
+    robotwin/beat-block-hammer-aloha-agilex: 2000
+    robotwin/blocks-ranking-rgb-aloha-agilex: 6000
+    robotwin/click-alarmclock-aloha-agilex: 2000
+    robotwin/click-bell-aloha-agilex: 2000
+    robotwin/dump-bin-bigbin-aloha-agilex: 3000
+    robotwin/grab-roller-aloha-agilex: 2000
+    robotwin/handover-mic-aloha-agilex: 3000
+    robotwin/move-can-pot-aloha-agilex: 2000
+    robotwin/move-pillbottle-pad-aloha-agilex: 2000
+    robotwin/move-playingcard-away-aloha-agilex: 2000
+    robotwin/move-stapler-pad-aloha-agilex: 2000
+    robotwin/open-laptop-aloha-agilex: 3500
+    robotwin/open-microwave-aloha-agilex: 7500
+    robotwin/pick-diverse-bottles-aloha-agilex: 2000
+    robotwin/pick-dual-bottles-aloha-agilex: 2000
+    robotwin/place-a2b-left-aloha-agilex: 2000
+    robotwin/place-a2b-right-aloha-agilex: 2000
+    robotwin/place-bread-basket-aloha-agilex: 3500
+    robotwin/place-bread-skillet-aloha-agilex: 2500
+    robotwin/place-burger-fries-aloha-agilex: 2500
+    robotwin/place-can-basket-aloha-agilex: 3500
+    robotwin/place-cans-plasticbox-aloha-agilex: 4000
+    robotwin/place-container-plate-aloha-agilex: 2000
+    robotwin/place-empty-cup-aloha-agilex: 2500
+    robotwin/place-fan-aloha-agilex: 2000
+    robotwin/place-mouse-pad-aloha-agilex: 2000
+    robotwin/place-object-basket-aloha-agilex: 3500
+    robotwin/place-object-scale-aloha-agilex: 2000
+    robotwin/place-object-stand-aloha-agilex: 2000
+    robotwin/place-phone-stand-aloha-agilex: 2000
+    robotwin/place-shoe-aloha-agilex: 2500
+    robotwin/press-stapler-aloha-agilex: 2000
+    robotwin/rotate-qrcode-aloha-agilex: 2000
+    robotwin/shake-bottle-aloha-agilex: 3500
+    robotwin/shake-bottle-horizontally-aloha-agilex: 3500
+    robotwin/stack-blocks-two-aloha-agilex: 4000
+    robotwin/stack-bowls-two-aloha-agilex: 4500
+    robotwin/stamp-seal-aloha-agilex: 2000
+    robotwin/turn-switch-aloha-agilex: 2000
   instruction_bindings:
     robotwin/adjust-bottle-aloha-agilex:
       bottle_description: bottle.description
@@ -68,6 +119,6 @@ protocol:
   - robotwin/turn-switch-aloha-agilex
 environment:
   realtime: false
-  max_steps: 7500
+  max_steps: 8500
   stop_on_success: true
   recording: true
