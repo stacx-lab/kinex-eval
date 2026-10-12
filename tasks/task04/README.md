@@ -1,9 +1,10 @@
 # Task 04: RoboDojo
 
 All **54** tasks discovered from the pinned RoboDojo `task/RoboDojo/config/*.yml`
-and matching task classes are included, including the native `_random` variants.
+and matching task classes remain in the catalog, including `_random` variants.
 The ten support-branch entries keep their numbered positions; remaining entries
-follow in native-name order. `rlebench list task04` prints the complete catalog.
+follow in native-name order. The default manifest excludes the 12 `_random`
+variants; `rlebench list task04` prints the **42 selected ordinary tasks**.
 
 Tasks use the ARX X5 rig and native saved-layout resets. The single episode uses
 seed 0 as the native saved-layout selector. The 34 ordinary native tasks listed

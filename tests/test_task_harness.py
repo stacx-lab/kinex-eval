@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 import sys
+from dataclasses import replace
 from importlib import import_module
 from pathlib import Path
 
@@ -185,6 +186,8 @@ def test_native_families_generate_all_steps_and_private_selectors(
         tmp_path, roboenv_project, name, backend, recording):
     family = load(ROOT, name)
     config = family.configuration()
+    if config.selection == []:
+        config = replace(config, selection="all")
     if recording is not None:
         data = config.as_dict()
         data["environment"]["recording"] = recording
@@ -199,7 +202,10 @@ def test_native_families_generate_all_steps_and_private_selectors(
     output = tmp_path / "generated"
     tasks = family.generate(config, family.task_source(), roboenv_project / "catalog",
                             tmp_path / "deployment.json", output, agent_image="sha256:" + "b" * 64)
-    assert len(tasks) == len(load_catalog(family.task_source()))
+    from rlebench2.roboenv import catalog
+
+    assert [task["id"] for task in tasks] == [
+        task["id"] for task, _ in catalog(family.task_source(), config)]
     for entry in tasks:
         directory = output / entry["path"]
         loaded = family.validate_task(directory)
@@ -268,6 +274,8 @@ def test_native_families_generate_all_steps_and_private_selectors(
 def test_incompatible_images_are_rejected_before_generation(tmp_path, name, runtime_schema):
     family = load(ROOT, name)
     config = family.configuration()
+    if config.selection == []:
+        config = replace(config, selection="all")
     deployment = tmp_path / "deployment.json"
     write_json(deployment, {"schema": "roboenv/deployment/1", "backend": config.backend,
                            "benchmark_runtime": runtime_schema,

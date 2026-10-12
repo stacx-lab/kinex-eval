@@ -29,3 +29,8 @@ all 40 LIBERO Spatial/Object/Goal/Long tasks, all 50 Aloha-AgileX RoboTwin tasks
 and the selections declared by the other families.
 Missing native source checkouts or an unbuilt Kinex cause explicit integration
 skips; they must not be reported as validated boundaries.
+
+The default selection totals 154 tasks: 42 ordinary RoboDojo tasks, with all
+12 random variants excluded, and no BEHAVIOR or RoboBallet tasks. Catalog checks
+still cover all 177 definitions. Paused-family checks verify that empty selections
+remain empty and fail before build effects, while explicit task IDs opt back in.

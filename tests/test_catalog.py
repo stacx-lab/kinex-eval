@@ -44,7 +44,12 @@ def test_formal_catalog_and_budget(name):
         assert task.backend_kwargs["max_steps"] == maximum
         assert "stop_on_success" not in task.backend_kwargs
         assert config.episode(task.as_dict(), 0) == task.as_dict()
-    assert execute(parser().parse_args(["list", name]))["tasks"] == list(tasks)
+    selected = [task["id"] for task, _ in catalog(family.task_source(), config)]
+    expected = ([] if name in {"task05", "task07"} else
+                [key for key, (task, _) in tasks.items()
+                 if name != "task04" or not task.backend_kwargs["task_name"].endswith("_random")])
+    assert selected == expected
+    assert execute(parser().parse_args(["list", name]))["tasks"] == selected
     if name == "task01":
         assert set(tasks) == {"robocasa/" + task_name(v) for v in CASA}
     elif name == "task02":
@@ -158,3 +163,25 @@ def test_native_metadata_drift_fails_preparation(name, change, tmp_path):
     with pytest.raises(ValueError, match="native metadata|does not support curated tasks|no task.yaml"):
         family.prepare_tasks(tmp_path / "prepared", available=available)
     assert not (tmp_path / "prepared").exists()
+
+
+@pytest.mark.parametrize("name", ["task05", "task07"])
+def test_paused_family_selection_requires_explicit_opt_in(name, tmp_path, monkeypatch):
+    from rlebench2 import prepare
+
+    family = load(ROOT, name)
+    config = family.configuration()
+    assert config.selection == []
+    assert catalog(family.task_source(), config) == []
+    assert execute(parser().parse_args(["list", name]))["tasks"] == []
+    task_id = next(iter(load_catalog(family.task_source())))
+    assert [task["id"] for task, _ in catalog(family.task_source(), config, [task_id])] == [task_id]
+    assert catalog(family.task_source(), replace(config, selection="all"), []) == []
+    monkeypatch.setattr(prepare, "command", lambda *a, **kw: pytest.fail("No build may start"))
+    with pytest.raises(ValueError, match="No tasks selected"):
+        prepare.prepare(ROOT, family, tmp_path / "roboenv", tmp_path / "kinex", tmp_path / "prepared")
+    with pytest.raises(ValueError, match="No tasks matched"):
+        family.generate(config, family.task_source(), tmp_path / "catalog", tmp_path / "deployment.json",
+                        tmp_path / "generated", agent_image="unused")
+    assert not (tmp_path / "prepared").exists()
+    assert not (tmp_path / "generated").exists()

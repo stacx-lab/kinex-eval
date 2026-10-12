@@ -16,12 +16,14 @@ def catalog(source, benchmark, identifiers=None):
         raise ValueError("Unknown task in instruction_bindings")
     for task, _ in inventory.values():
         validate_bindings(task.instruction, benchmark.protocol.instruction_bindings.get(task.id, {}))
-    selected = identifiers or (None if benchmark.selection == "all" else benchmark.selection)
+    selected = (None if benchmark.selection == "all" else benchmark.selection)
+    if identifiers is not None:
+        selected = identifiers
     if selected and set(selected) - inventory.keys():
         raise ValueError(f"Unknown task IDs: {sorted(set(selected) - inventory.keys())}")
     # RoboEnv loads paths in order; numbered curated directories define the order.
     return [(asdict(task), path) for key, (task, path) in inventory.items()
-            if task.backend == benchmark.backend and (not selected or key in selected)]
+            if task.backend == benchmark.backend and (selected is None or key in selected)]
 
 
 def deployment(path, backend):
