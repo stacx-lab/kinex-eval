@@ -18,6 +18,25 @@ protocol:
   - robocasa/scrub-cutting-board
   - robocasa/prepare-veggie-dip
   - robocasa/prepare-vegetable-roasting
+  instruction_bindings:
+    robocasa/load-condiments-in-fridge:
+      condiment1: objects.condiment1
+      condiment2: objects.condiment2
+    robocasa/filter-microwavable-item:
+      fruit: objects.fruit
+      meat: objects.meat
+    robocasa/divide-buffet-trays:
+      vegetables: vegetables
+      meats: meats
+    robocasa/multistep-steaming:
+      vegetable: objects.vegetable1
+      burner: burner
+    robocasa/scale-portioning:
+      meat: objects.meat
+    robocasa/prepare-veggie-dip:
+      vegetable: objects.vegetable
+    robocasa/prepare-vegetable-roasting:
+      vegetable: objects.vegetable
 environment:
   realtime: false
   max_steps: 6000

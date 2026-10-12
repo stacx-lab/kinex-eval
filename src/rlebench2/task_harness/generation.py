@@ -83,12 +83,6 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 (step / "tests").mkdir()
                 instruction = Template(resources.joinpath("episode-instruction.md").read_text()).substitute(
                     task_id=task["id"], goal=task["instruction"],
-                    instruction_guidance=(
-                        "Follow the benchmark goal above, including its completion requirements. "
-                        "Any episode scene instruction supplies this episode's objects and target assignments."
-                        if policy == "modified" else
-                        "Follow the original task instruction above, resolved for this episode."
-                    ),
                     max_steps="no limit on" if maximum is None else str(maximum),
                     step_unit=backend.step_unit, control_guidance=control_guidance,
                     timeout_seconds=benchmark.protocol.safety_timeout_sec,

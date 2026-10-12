@@ -1,3 +1,3 @@
 """Shared benchmark configuration, Harbor generation, and owner-side episode harness."""
 
-RUNTIME_SCHEMA = "rlebench/task-harness/4"
+RUNTIME_SCHEMA = "rlebench/task-harness/5"

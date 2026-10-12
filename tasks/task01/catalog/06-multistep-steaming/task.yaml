@@ -1,8 +1,8 @@
 id: robocasa/multistep-steaming
 robot: robocasa/robocasa-panda-omron
-instruction: Turn on the sink faucet. Move the specified vegetable from the counter into the sink while
+instruction: Turn on the sink faucet. Move the {vegetable} from the counter into the sink while
   the water is running. Turn off the faucet, move the vegetable into the pot next to the stove, and move
-  the pot to the specified burner.
+  the pot to the {burner} burner.
 seed: 0
 budget_mode: official
 execution_mode: stepped
