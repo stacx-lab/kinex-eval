@@ -6,6 +6,11 @@ protocol:
   episodes: 1
   seeds:
   - 0
+  task_seeds:
+    robotwin/dump-bin-bigbin-aloha-agilex: [5]
+    robotwin/pick-diverse-bottles-aloha-agilex: [1]
+    robotwin/shake-bottle-aloha-agilex: [2]
+    robotwin/shake-bottle-horizontally-aloha-agilex: [2]
   safety_timeout_sec: 28800
   instruction_bindings:
     robotwin/adjust-bottle-aloha-agilex:
@@ -31,6 +36,7 @@ protocol:
   - robotwin/grab-roller-aloha-agilex
   - robotwin/handover-mic-aloha-agilex
   - robotwin/move-can-pot-aloha-agilex
+  - robotwin/move-pillbottle-pad-aloha-agilex
   - robotwin/move-playingcard-away-aloha-agilex
   - robotwin/move-stapler-pad-aloha-agilex
   - robotwin/open-laptop-aloha-agilex
@@ -40,7 +46,9 @@ protocol:
   - robotwin/place-a2b-left-aloha-agilex
   - robotwin/place-a2b-right-aloha-agilex
   - robotwin/place-bread-basket-aloha-agilex
+  - robotwin/place-bread-skillet-aloha-agilex
   - robotwin/place-burger-fries-aloha-agilex
+  - robotwin/place-can-basket-aloha-agilex
   - robotwin/place-cans-plasticbox-aloha-agilex
   - robotwin/place-container-plate-aloha-agilex
   - robotwin/place-empty-cup-aloha-agilex
@@ -51,6 +59,8 @@ protocol:
   - robotwin/place-object-stand-aloha-agilex
   - robotwin/place-phone-stand-aloha-agilex
   - robotwin/place-shoe-aloha-agilex
+  - robotwin/shake-bottle-aloha-agilex
+  - robotwin/shake-bottle-horizontally-aloha-agilex
   - robotwin/stack-blocks-two-aloha-agilex
   - robotwin/stack-bowls-two-aloha-agilex
   - robotwin/stamp-seal-aloha-agilex

@@ -40,7 +40,11 @@ def test_formal_catalog_and_budget(name):
     for task, path in tasks.values():
         assert Task.from_dict(yaml.safe_load(path.read_text())) == task
         assert task.execution_mode == "stepped" and task.stop_on_success
-        assert task.seed == 0
+        expected_seed = {"robotwin/dump-bin-bigbin-aloha-agilex": 5,
+                         "robotwin/pick-diverse-bottles-aloha-agilex": 1,
+                         "robotwin/shake-bottle-aloha-agilex": 2,
+                         "robotwin/shake-bottle-horizontally-aloha-agilex": 2}.get(task.id, 0)
+        assert task.seed == expected_seed
         assert task.backend_kwargs["max_steps"] == maximum
         assert "stop_on_success" not in task.backend_kwargs
         assert config.episode(task.as_dict(), 0) == task.as_dict()

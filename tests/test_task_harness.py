@@ -223,7 +223,10 @@ def test_native_families_generate_all_steps_and_private_selectors(
         prompts = []
         for index, spec in enumerate(owner["episodes"]):
             resolved = resolve_task(private / f"episode_{index + 1:02d}.yaml", catalog=private / "catalog")
-            assert resolved.task.seed == index
+            expected_seed = config.protocol.task_seeds.get(
+                resolved.task.id, config.protocol.seeds)[index]
+            assert resolved.task.seed == spec["seed"] == spec["task"]["seed"] == expected_seed
+            assert protocol["seeds"][index] == expected_seed
             assert resolved.task.backend_kwargs["max_steps"] == spec["max_steps"]
             assert spec["max_steps"] == config.protocol.task_step_limits.get(
                 resolved.task.id, config.environment["max_steps"])
@@ -423,6 +426,11 @@ def test_terminal_outcomes_use_completion_independently_of_partial_reward(tmp_pa
 
 @pytest.mark.parametrize("change", [
     {"seeds": [0, 0, 0]}, {"seeds": []}, {"task_step_limits": {"missing": 300}},
+    {"task_seeds": {"missing": [5]}},
+    {"task_seeds": {"robodojo/make-toast": 5}},
+    {"task_seeds": {"robodojo/make-toast": [-1]}},
+    {"task_seeds": {"robodojo/make-toast": [True]}},
+    {"task_seeds": {"robodojo/make-toast": [0, 1]}},
     {"instruction_bindings": {"missing": {"target": "target"}}},
     {"instruction_bindings": {}},
 ])

@@ -1,6 +1,6 @@
 id: robotwin/move-stapler-pad-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "Place the stapler straight in the center of the colored mat, leaving both grippers open."
+instruction: "place the stapler straight in the center of the colored mat, leaving both grippers open."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

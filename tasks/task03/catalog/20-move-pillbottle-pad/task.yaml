@@ -1,6 +1,6 @@
 id: robotwin/move-pillbottle-pad-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "Use one arm to pick the pillbottle and place it onto the pad."
+instruction: "Pick up the pill bottle and set it down in the center of the pad. Release it with both grippers open."
 seed: 0
 budget_mode: practice
 execution_mode: stepped
