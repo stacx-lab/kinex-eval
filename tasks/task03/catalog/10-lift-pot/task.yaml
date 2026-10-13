@@ -1,6 +1,6 @@
 id: robotwin/lift-pot-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "grasp the round kitchenpot with handles and elevate together."
+instruction: "grasp the round kitchenpot with handles and lift it well clear of the tabletop. keep each gripper centered on its handle while holding the pot up."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

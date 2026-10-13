@@ -1,6 +1,6 @@
 id: robotwin/put-object-cabinet-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "use one arm to hold the object and the other arm to open the cabinet drawer, then place the object inside"
+instruction: "use one arm to hold the object and the other arm to open the bottom cabinet drawer. Set the object down near the center of the drawer interior and release it."
 seed: 0
 budget_mode: practice
 execution_mode: stepped
