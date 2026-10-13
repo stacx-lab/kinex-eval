@@ -8,6 +8,6 @@ stop_on_success: true
 backend_kwargs:
   task_name: stack_bowls_two
   embodiment: aloha_agilex
-  max_steps: 4500
+  max_steps: 900
   task_config: demo_clean
   allow_seed_substitution: false

@@ -11,13 +11,13 @@ pauses BEHAVIOR and RoboBallet (`selection: []`). All definitions remain availab
 Reviewed instructions are shared with the standard checkout; native predicates
 remain unchanged. See
 [native control budgets](docs/task-budgets.md) for source revisions, all limits,
-the RoboTwin conversion and fixed control-time overrides.
+the RoboTwin accounting and fixed control-time overrides.
 
 | Family | Selected tasks | Control steps |
 |---|---:|---:|
 | task01 / RoboCasa | 10 | 6,000 (300 × 20 Hz) |
-| task02 / LIBERO Spatial, Object, Goal and Long | 40 | 225 / 285 / 305 / 525, including five initialization steps |
-| task03 / RoboTwin full suite | 50 | 2,000–8,500 |
+| task02 / LIBERO Spatial, Object, Goal and Long | 40 | 605: 600 agent steps + five initialization steps |
+| task03 / RoboTwin full suite | 50 | 400–1,700, using the official per-task integers |
 | task04 / RoboDojo ordinary tasks | 42 | 1,875 (75 × 25 Hz) |
 | task05 / BEHAVIOR (paused) | 0 | 5,867–39,090 |
 | [task06 / SIMPLE G1](tasks/task06/README.md) | 12 | 3,750 (75 × 50 Hz) |

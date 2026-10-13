@@ -63,11 +63,9 @@ def test_formal_catalog_and_budget(name):
                 for t, _ in tasks.values()] == [(suite, i) for suite in LIBERO_SUITES
                                               for i in range(10)]
         assert all(t.backend_kwargs["init_state_index"] == 0 for t, _ in tasks.values())
-        action_limits = {"libero_10": 520, "libero_spatial": 220,
-                         "libero_object": 280, "libero_goal": 300}
-        assert all(limits[t.id] - 5 == action_limits[t.backend_kwargs["suite_name"]]
-                   for t, _ in tasks.values())
+        assert set(limits.values()) == {600 + 5}
     elif name == "task04":
+        assert set(limits.values()) == {75 * 25}
         assert selected == [key for key, (task, _) in tasks.items()
                             if not task.backend_kwargs["task_name"].endswith("_random")]
     elif name == "task05":
@@ -140,7 +138,7 @@ def test_native_source_membership_and_reviewed_instructions(name, roboenv_projec
                 frequency = yaml.safe_load((source / "env_cfg/arx_x5.yml").read_text())["observation"]["collect_freq"]
                 expected = 75 * frequency
             else:
-                expected = 5 * limits[name]
+                expected = limits[name]
             assert task.backend_kwargs["max_steps"] == expected
     if backend in {"libero", "robotwin"}:
         expected = {identity for identity, task in native.items()

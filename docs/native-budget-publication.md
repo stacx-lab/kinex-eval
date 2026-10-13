@@ -18,7 +18,16 @@ per-task integer budget with the run. Carry native verdicts, evidence links,
 original recording manifests/videos, agent sessions, and usage into the paired
 Dataset; report missing evidence, usage, or recording loss explicitly.
 
-Label RoboTwin's fixed conversion and the RoboCasa 300-second and
+Public LIBERO action-step counts and limits exclude the five initialization
+steps: the current 605-step runtime budget is displayed as 600 action steps.
+Subtract five from each recorded episode's own count and limit, flooring used
+steps at zero and preserving unavailable values. Keep raw verifier counters,
+measured protocols and historical results unchanged; do not relabel historical
+episodes as having the current budget. Apply the same display convention in
+task lists, episode details and CSV exports, retaining raw counters in exports.
+
+Label RoboTwin's use of the official per-task integers under unchanged RoboEnv
+execution, and the RoboCasa 300-second and
 RoboDojo/SIMPLE 75-second benchmark overrides as
 documented in [native control budgets](task-budgets.md). The default selection
 is 154 tasks; the 12 RoboDojo random variants, BEHAVIOR and RoboBallet are

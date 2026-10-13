@@ -8,6 +8,6 @@ stop_on_success: true
 backend_kwargs:
   task_name: handover_mic
   embodiment: aloha_agilex
-  max_steps: 3000
+  max_steps: 600
   task_config: demo_clean
   allow_seed_substitution: false

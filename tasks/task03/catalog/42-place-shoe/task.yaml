@@ -8,6 +8,6 @@ stop_on_success: true
 backend_kwargs:
   task_name: place_shoe
   embodiment: aloha_agilex
-  max_steps: 2500
+  max_steps: 500
   task_config: demo_clean
   allow_seed_substitution: false

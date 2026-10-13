@@ -25,9 +25,10 @@ task and initial-state selectors and success predicates are unchanged.
 
 The [manifest](manifest.yaml) specifies one episode, seed 0, official initial-state
 index 0, stepped execution, native stop-on-success, and an eight-hour agent wall
-limit. OpenVLA action horizons plus RoboEnv's five charged initialization steps
-give total limits of 525 for Long, 225 for Spatial, 285 for Object, and 305 for
-Goal. Initialization itself remains unchanged. See
+limit. All four suites use 600 agent action steps plus RoboEnv's five charged
+initialization steps, giving a total runtime limit of 605 at 20 Hz. Public
+action-step counts and limits exclude initialization; raw verifier evidence
+retains it. Initialization itself remains unchanged. See
 [native budgets](../../docs/task-budgets.md).
 
 The verifier checks suite/task/state selectors, seed, controller, asset and

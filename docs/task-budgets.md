@@ -10,8 +10,8 @@ and RoboBallet are temporarily paused.
 | Family | Selected / catalog | Budget in current RoboEnv units | Basis |
 |---|---:|---:|---|
 | task01 / RoboCasa | 10 / 10 | 6,000 | Benchmark override: 300 × 20 Hz |
-| task02 / LIBERO | 40 / 40 | 225 / 285 / 305 / 525 | OpenVLA suite horizons plus five charged initialization steps |
-| task03 / RoboTwin | 50 / 50 | 2,000–8,500 | Five current action frames per native policy-action limit |
+| task02 / LIBERO | 40 / 40 | 605 | 600 agent steps plus five charged initialization steps |
+| task03 / RoboTwin | 50 / 50 | 400–1,700 | Official per-task integers, without conversion |
 | task04 / RoboDojo | 42 / 54 | 1,875 | Benchmark override: 75 × 25 Hz |
 | task05 / BEHAVIOR | 0 / 10 | 5,867–39,090 | Official evaluator formula and released human statistics |
 | task06 / SIMPLE G1 | 12 / 12 | 3,750 | Benchmark override: 75 × 50 Hz |
@@ -41,55 +41,53 @@ runs retain their recorded limits.
 
 ## LIBERO
 
-Use the widely adopted [OpenVLA evaluator at `c8f03f4`](https://github.com/openvla/openvla/blob/c8f03f48af692657d3060c19588038c7220e9af9/experiments/robot/libero/run_libero_eval.py)
-as the horizon reference.
+Use the original [LIBERO evaluation configuration at `8f1084e`](https://github.com/Lifelong-Robot-Learning/LIBERO/blob/8f1084e3132a39270c3a13ebe37270a43ece2a01/libero/configs/eval/default.yaml),
+which specifies 600 action steps, as the horizon reference for all four suites.
 
 | Positions | Suite | Agent steps | Charged initialization | Total limit |
 |---|---|---:|---:|---:|
-| 01–10 | Long (`libero_10`) | 520 | 5 | 525 |
-| 11–20 | Spatial | 220 | 5 | 225 |
-| 21–30 | Object | 280 | 5 | 285 |
-| 31–40 | Goal | 300 | 5 | 305 |
+| 01–10 | Long (`libero_10`) | 600 | 5 | 605 |
+| 11–20 | Spatial | 600 | 5 | 605 |
+| 21–30 | Object | 600 | 5 | 605 |
+| 31–40 | Goal | 600 | 5 | 605 |
 
 Current RoboEnv charges five initialization steps at 20 Hz. Adding five to the
 limit preserves the intended agent allowance without changing its accounting.
-OpenVLA separately waits ten steps; this benchmark retains RoboEnv's existing
-five-step initialization. It adopts the action horizons, not all of OpenVLA's
-evaluation settings.
+Public action steps equal the raw used steps minus five, floored at zero;
+unavailable counts remain unavailable. Public limits similarly exclude the five
+initialization steps, so the current budget is displayed as 600. Raw verifier
+counts and measured protocols remain unchanged. Historical episodes use their
+own recorded limits rather than the current default. This adopts the original
+LIBERO horizon without changing RoboEnv's initialization or controller.
 
 ## RoboTwin
 
 Source: [native per-task limits at `ea8b211`](https://github.com/RoboTwin-Platform/RoboTwin/blob/ea8b21121ebb3cd201ff5b3fe361944ac94eda3f/env_cfg/task_config/_eval_step_limit.yml)
 and the [native action implementation](https://github.com/RoboTwin-Platform/RoboTwin/blob/ea8b21121ebb3cd201ff5b3fe361944ac94eda3f/envs/_base_task.py).
-For native policy-action limit `H`, configure **`max_steps = 5 * H`**.
+For native policy-action limit `H`, configure **`max_steps = H`**.
 
 Native `take_action()` counts once per policy action and executes a variable
 number of 250 Hz physics ticks through trajectory interpolation. Current
 RoboEnv charges one action frame per ten physics ticks: 0.04 seconds at 25 Hz.
-The native integer therefore cannot be copied directly.
-
-The factor five assigns 0.2 seconds per native policy action, using the native
-interpolation fallback of 50 physics ticks as a reference duration. It also
-leaves more time than the clean demonstration sampling interval of 15 ticks
-(0.06 seconds). Neither is a measured average or upper bound on policy-action
-duration. This is a deliberately permissive engineering approximation, not a
-calibrated conversion or exact equivalence. Current RoboEnv accepts the explicit
-frame limits without counting changes. Seed substitution stays disabled; the
+This benchmark uses the same per-task integers under unchanged RoboEnv execution,
+giving 16–68 seconds of control. Equal integer limits do not establish equivalent
+native policy-action duration. No conversion factor is applied.
+Seed substitution stays disabled; the
 existing expert prepass remains initialization, outside agent evaluation.
 
 Positions cover all 50 tasks; names are in the [manifest](../tasks/task03/manifest.yaml).
 
 | Native `H` | Current frame limit | Catalog positions |
 |---:|---:|---|
-| 400 | 2,000 | 10, 11, 12, 14, 15, 17, 19, 20, 21, 22, 25, 26, 27, 28, 34, 36, 37, 39, 40, 41, 43, 44, 49, 50 |
-| 500 | 2,500 | 04, 30, 31, 35, 42 |
-| 600 | 3,000 | 02, 16, 18 |
-| 700 | 3,500 | 08, 23, 29, 32, 38, 45, 46 |
-| 800 | 4,000 | 01, 33, 47 |
-| 900 | 4,500 | 07, 48 |
-| 1,200 | 6,000 | 05, 06, 09, 13 |
-| 1,500 | 7,500 | 24 |
-| 1,700 | 8,500 | 03 |
+| 400 | 400 | 10, 11, 12, 14, 15, 17, 19, 20, 21, 22, 25, 26, 27, 28, 34, 36, 37, 39, 40, 41, 43, 44, 49, 50 |
+| 500 | 500 | 04, 30, 31, 35, 42 |
+| 600 | 600 | 02, 16, 18 |
+| 700 | 700 | 08, 23, 29, 32, 38, 45, 46 |
+| 800 | 800 | 01, 33, 47 |
+| 900 | 900 | 07, 48 |
+| 1,200 | 1,200 | 05, 06, 09, 13 |
+| 1,500 | 1,500 | 24 |
+| 1,700 | 1,700 | 03 |
 
 ## RoboDojo
 

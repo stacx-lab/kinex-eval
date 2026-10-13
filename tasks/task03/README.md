@@ -48,10 +48,10 @@ clarify the required terminal state without establishing that every intended
 intermediate action is verified.
 
 The [manifest](manifest.yaml) uses one episode, seed 0, stepped execution and an
-eight-hour wall limit. Per-task limits are five times the official policy-action
-horizons: 2,000–8,500 current RoboEnv frames at 25 Hz. This fixed conversion is a
-permissive approximation for the different accounting units, not an exact
-native-policy equivalence. RoboEnv counting remains unchanged. Seed substitution
+eight-hour wall limit. Per-task limits use the official integers directly:
+400–1,700 current RoboEnv frames at 25 Hz, without a conversion factor.
+RoboEnv execution and counting remain unchanged; matching the integer limits
+does not equate its fixed-duration frames with native policy actions. Seed substitution
 is disabled; the native expert prepass remains initialization, not an agent
 demonstration or measured task success. See [native budgets](../../docs/task-budgets.md).
 
