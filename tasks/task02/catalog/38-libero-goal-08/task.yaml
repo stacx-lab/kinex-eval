@@ -1,6 +1,6 @@
 id: libero/libero-goal-08
 robot: libero/libero-panda-tabletop
-instruction: "Turn on the stove."
+instruction: "Turn on the stove"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

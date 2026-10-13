@@ -1,6 +1,6 @@
 id: simple/open-faucet
 robot: simple/simple-g1
-instruction: "turn the faucet."
+instruction: "turn the faucet"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

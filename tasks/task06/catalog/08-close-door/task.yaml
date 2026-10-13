@@ -1,6 +1,6 @@
 id: simple/close-door
 robot: simple/simple-g1
-instruction: "move forward to the door and close it."
+instruction: "move forward to the door and close it"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

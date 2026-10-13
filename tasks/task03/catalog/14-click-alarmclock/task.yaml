@@ -1,6 +1,6 @@
 id: robotwin/click-alarmclock-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "click the center of the alarm clock's top button, keeping the gripper on the clock's side closed."
+instruction: "click the center of the alarm clock's top button, keeping the gripper on the clock's side closed"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

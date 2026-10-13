@@ -1,6 +1,6 @@
 id: robotwin/place-bread-skillet-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "use one arm to keep the skillet lifted clear of the table while the other places the bread in its center."
+instruction: "use one arm to keep the skillet lifted clear of the table while the other places the bread in its center"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

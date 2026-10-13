@@ -1,6 +1,6 @@
 id: robotwin/dump-bin-bigbin-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "Grab the small bin and pour the balls into the big bin, keeping the empty small bin held high."
+instruction: "Grab the small bin and pour the balls into the big bin, keeping the empty small bin held high"
 seed: 5
 budget_mode: practice
 execution_mode: stepped

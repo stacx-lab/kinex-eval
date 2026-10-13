@@ -1,6 +1,6 @@
 id: robotwin/place-shoe-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "place the shoe straight in the center of the mat with its toe pointing left, leaving both grippers open."
+instruction: "place the shoe straight in the center of the mat with its toe pointing left, leaving both grippers open"
 seed: 0
 budget_mode: practice
 execution_mode: stepped
