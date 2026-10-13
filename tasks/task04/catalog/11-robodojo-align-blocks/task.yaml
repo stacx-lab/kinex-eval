@@ -1,6 +1,6 @@
 id: robodojo/align-blocks
 robot: robodojo/robodojo-arx-x5
-instruction: "Use the set square to push the three blocks into a straight, aligned row, then reset the robot arm."
+instruction: "Use the set square to push the three blocks into a straight, aligned row. Keep all three blocks on the table, then return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

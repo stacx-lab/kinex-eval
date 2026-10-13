@@ -1,6 +1,6 @@
 id: libero/libero-goal-01
 robot: libero/libero-panda-tabletop
-instruction: "Open the middle layer of the drawer"
+instruction: "Fully open the middle layer of the drawer"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

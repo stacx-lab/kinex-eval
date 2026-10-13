@@ -1,6 +1,6 @@
 id: robodojo/stack-bowls
 robot: robodojo/robodojo-arx-x5
-instruction: "Stack the three bowls together with their openings facing up. Return both arms to their starting poses."
+instruction: "Stack the three bowls into one centered, nested stack with their openings facing up. Return both arms to their starting poses."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

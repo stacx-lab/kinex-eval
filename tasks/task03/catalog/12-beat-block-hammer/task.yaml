@@ -1,6 +1,6 @@
 id: robotwin/beat-block-hammer-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "Pick up the hammer and hit the center of the block."
+instruction: "pick up the hammer and hit the center of the block."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

@@ -1,6 +1,6 @@
 id: robotwin/move-playingcard-away-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "Pick up the playing-card box and move it farther outward on its starting side, leaving both grippers open."
+instruction: "pick up the playing-card box and move it farther outward on its starting side, leaving both grippers open."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

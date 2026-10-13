@@ -51,9 +51,30 @@ protocol:
   initial_state_indices:
   - 0
   instruction_overrides:
+  - libero/libero-10-01
+  - libero/libero-10-02
+  - libero/libero-10-05
   - libero/libero-10-06
+  - libero/libero-10-07
+  - libero/libero-10-08
   - libero/libero-10-09
+  - libero/libero-spatial-01
+  - libero/libero-spatial-02
+  - libero/libero-spatial-03
+  - libero/libero-spatial-04
+  - libero/libero-spatial-05
+  - libero/libero-spatial-06
+  - libero/libero-spatial-07
+  - libero/libero-spatial-08
+  - libero/libero-spatial-09
+  - libero/libero-spatial-10
+  - libero/libero-object-01
+  - libero/libero-object-02
+  - libero/libero-object-05
+  - libero/libero-goal-01
   - libero/libero-goal-06
+  - libero/libero-goal-07
+  - libero/libero-goal-09
   - libero/libero-goal-10
 environment:
   realtime: false

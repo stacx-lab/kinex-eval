@@ -1,6 +1,6 @@
 id: robotwin/grab-roller-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "use both arms to grab the roller on the table and hold it well above the table"
+instruction: "use both grippers to grasp the roller and lift it well clear of the table. Keep both grippers closed while holding it up."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

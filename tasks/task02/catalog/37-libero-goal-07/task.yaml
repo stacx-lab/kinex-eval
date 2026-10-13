@@ -1,6 +1,6 @@
 id: libero/libero-goal-07
 robot: libero/libero-panda-tabletop
-instruction: "Put the cream cheese on the bowl"
+instruction: "Put the white-and-blue cream cheese box in the center of the bowl"
 seed: 0
 budget_mode: practice
 execution_mode: stepped
