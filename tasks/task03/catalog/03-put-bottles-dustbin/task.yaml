@@ -1,6 +1,6 @@
 id: robotwin/put-bottles-dustbin-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "use arms to grab the bottles and put them into the dustbin to the left of the table"
+instruction: "use arms to grab the bottles and put them into the dustbin to the left of the table."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

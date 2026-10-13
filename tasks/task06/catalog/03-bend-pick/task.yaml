@@ -1,6 +1,6 @@
 id: simple/bend-pick
 robot: simple/simple-g1
-instruction: "bend the robot and pick up the cracker box"
+instruction: "bend the robot and pick up the cracker box."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

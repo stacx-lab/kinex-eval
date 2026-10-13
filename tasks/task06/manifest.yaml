@@ -13,6 +13,12 @@ protocol:
   - simple/bend-handover
   - simple/pick-and-place-and-hug-container
   - simple/open-oven
+  - simple/xmove-pick
+  - simple/bend-pick
+  - simple/close-door
+  - simple/open-faucet
+  - simple/push-office-chair
+  - simple/open-trash-can
 environment:
   realtime: false
   max_steps: 15000

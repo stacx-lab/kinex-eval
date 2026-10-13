@@ -1,6 +1,6 @@
 id: libero/libero-object-03
 robot: libero/libero-panda-floor
-instruction: "Pick the salad dressing and place it in the basket"
+instruction: "Pick the salad dressing and place it in the basket."
 seed: 0
 budget_mode: practice
 execution_mode: stepped
