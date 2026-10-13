@@ -1,6 +1,6 @@
 id: robotwin/open-laptop-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "open the laptop, keeping the gripper on its opening side near the lid."
+instruction: "open the laptop, keeping the gripper on its opening side near the lid"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

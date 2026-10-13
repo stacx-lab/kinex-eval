@@ -1,6 +1,6 @@
 id: robotwin/place-object-scale-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "place the object in the center of the scale's weighing platform. Leave the gripper on the object's starting side open."
+instruction: "place the object in the center of the scale's weighing platform. Leave the gripper on the object's starting side open"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

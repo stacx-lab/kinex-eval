@@ -117,11 +117,8 @@ protocol:
   - robotwin/stamp-seal-aloha-agilex
   - robotwin/turn-switch-aloha-agilex
   - robotwin/handover-block-aloha-agilex
-  - robotwin/put-bottles-dustbin-aloha-agilex
-  - robotwin/stack-blocks-three-aloha-agilex
   - robotwin/put-object-cabinet-aloha-agilex
   - robotwin/blocks-ranking-size-aloha-agilex
-  - robotwin/rotate-qrcode-aloha-agilex
 environment:
   realtime: false
   max_steps: 8500

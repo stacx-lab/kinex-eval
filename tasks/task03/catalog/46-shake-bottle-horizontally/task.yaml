@@ -1,6 +1,6 @@
 id: robotwin/shake-bottle-horizontally-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "Shake the bottle with proper arm horizontally while holding it well clear of the table."
+instruction: "Shake the bottle with proper arm horizontally while holding it well clear of the table"
 seed: 2
 budget_mode: practice
 execution_mode: stepped

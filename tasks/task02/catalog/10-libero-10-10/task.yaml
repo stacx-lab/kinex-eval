@@ -1,6 +1,6 @@
 id: libero/libero-10-10
 robot: libero/libero-panda-kitchen
-instruction: "put the yellow and white mug in the microwave and close it."
+instruction: "put the yellow and white mug in the microwave and close it"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

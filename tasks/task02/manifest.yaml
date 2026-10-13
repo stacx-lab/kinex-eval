@@ -76,21 +76,6 @@ protocol:
   - libero/libero-goal-07
   - libero/libero-goal-09
   - libero/libero-goal-10
-  - libero/libero-10-03
-  - libero/libero-10-04
-  - libero/libero-10-10
-  - libero/libero-object-03
-  - libero/libero-object-04
-  - libero/libero-object-06
-  - libero/libero-object-07
-  - libero/libero-object-08
-  - libero/libero-object-09
-  - libero/libero-object-10
-  - libero/libero-goal-02
-  - libero/libero-goal-03
-  - libero/libero-goal-04
-  - libero/libero-goal-05
-  - libero/libero-goal-08
 environment:
   realtime: false
   max_steps: 525

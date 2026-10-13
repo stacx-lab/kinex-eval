@@ -1,6 +1,6 @@
 id: libero/libero-goal-02
 robot: libero/libero-panda-tabletop
-instruction: "Put the bowl on the stove."
+instruction: "Put the bowl on the stove"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

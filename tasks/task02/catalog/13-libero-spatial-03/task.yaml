@@ -1,6 +1,6 @@
 id: libero/libero-spatial-03
 robot: libero/libero-panda-tabletop
-instruction: "Pick the akita black bowl from table center and place it in the center of the plate."
+instruction: "Pick the akita black bowl from table center and place it in the center of the plate"
 seed: 0
 budget_mode: practice
 execution_mode: stepped
