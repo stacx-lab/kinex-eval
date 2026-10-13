@@ -1,6 +1,6 @@
 id: libero/libero-10-07
 robot: libero/libero-panda-living-room
-instruction: "put the white mug on the plate and put the chocolate pudding to the right of the plate"
+instruction: "put the white mug in the center of the plate and put the chocolate pudding immediately to the right of the plate"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

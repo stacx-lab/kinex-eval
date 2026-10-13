@@ -16,6 +16,7 @@ class Protocol:
     seeds: tuple[int, ...]
     safety_timeout_sec: int
     task_step_limits: dict[str, int] = field(default_factory=dict)
+    task_seeds: dict[str, list[int]] = field(default_factory=dict)
     instruction_overrides: tuple[str, ...] = ()
     instruction_bindings: dict[str, dict[str, str]] = field(default_factory=dict)
     activity_instance_ids: tuple[int, ...] = ()
@@ -27,7 +28,12 @@ class Protocol:
     def __post_init__(self):
         if type(self.episodes) is not int or self.episodes < 1:
             raise ValueError("episodes must be a positive integer")
-        selectors = [self.seeds]
+        if not isinstance(self.task_seeds, dict) or any(
+            not isinstance(task, str) or not task or not isinstance(values, list)
+            for task, values in self.task_seeds.items()
+        ):
+            raise ValueError("task_seeds must map native task IDs to seed lists")
+        selectors = [self.seeds, *self.task_seeds.values()]
         selectors.extend(values for values in (self.activity_instance_ids, self.initial_state_indices) if values)
         for values in selectors:
             if (len(values) != self.episodes or len(set(values)) != self.episodes
@@ -114,7 +120,7 @@ class Benchmark:
         value = asdict(self)
         for key in ("seeds", "activity_instance_ids", "initial_state_indices", "instruction_overrides"):
             value["protocol"][key] = list(value["protocol"][key])
-        for key in ("activity_instance_ids", "initial_state_indices", "task_step_limits", "instruction_overrides",
+        for key in ("activity_instance_ids", "initial_state_indices", "task_step_limits", "task_seeds", "instruction_overrides",
                     "instruction_bindings"):
             if not value["protocol"][key]:
                 value["protocol"].pop(key)
@@ -133,5 +139,5 @@ class Benchmark:
         if backend.selector:
             kwargs[backend.task_selector] = getattr(self.protocol, backend.selector)[index]
         return {**task, "execution_mode": "stepped", "stop_on_success": stop_on_success,
-                "seed": self.protocol.seeds[index],
+                "seed": self.protocol.task_seeds.get(task["id"], self.protocol.seeds)[index],
                 "backend_kwargs": kwargs}

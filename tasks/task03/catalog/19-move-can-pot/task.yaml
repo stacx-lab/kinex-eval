@@ -1,6 +1,6 @@
 id: robotwin/move-can-pot-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "Place the can upright directly beside the pot on the can's starting side. Leave both grippers open."
+instruction: "place the can upright directly beside the pot on the can's starting side. Leave both grippers open."
 seed: 0
 budget_mode: practice
 execution_mode: stepped

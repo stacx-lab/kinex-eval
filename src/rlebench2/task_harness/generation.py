@@ -70,7 +70,8 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
             episodes = []
             policy = ("modified" if task["id"] in benchmark.protocol.instruction_overrides
                       else "original_native")
-            for index, seed in enumerate(benchmark.protocol.seeds, 1):
+            seeds = benchmark.protocol.task_seeds.get(task["id"], benchmark.protocol.seeds)
+            for index, seed in enumerate(seeds, 1):
                 episode = f"episode_{index:02d}"
                 config = benchmark.episode(task, index - 1)
                 maximum = benchmark.protocol.task_step_limits.get(task["id"], benchmark.environment["max_steps"])
@@ -126,7 +127,7 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 "from rlebench2.task_harness.verifier import main\nraise SystemExit(main())\n"
             )
             protocol = {
-                "episodes": benchmark.protocol.episodes, "seeds": list(benchmark.protocol.seeds),
+                "episodes": benchmark.protocol.episodes, "seeds": list(seeds),
                 "max_steps": maximum, "episode_specs": episodes,
                 "version": benchmark.protocol.version,
                 "safety_timeout_sec": benchmark.protocol.safety_timeout_sec,

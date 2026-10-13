@@ -1,6 +1,6 @@
 id: libero/libero-10-02
 robot: libero/libero-panda-living-room
-instruction: "put both the cream cheese box and the butter in the basket"
+instruction: "put both the white-and-blue cream cheese box and the butter in the basket"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

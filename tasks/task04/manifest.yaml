@@ -55,10 +55,12 @@ protocol:
   - robodojo/make-toast
   - robodojo/store-laptop-and-headphones
   - robodojo/cover-blocks
+  - robodojo/store-tools-in-toolbox
   - robodojo/insert-tubes
   - robodojo/deposit-coin
   - robodojo/fasten-screws
   - robodojo/play-stacking-toy
+  - robodojo/align-blocks
   - robodojo/arrange-largest-number
   - robodojo/arrange-largest-number-random
   - robodojo/build-tower
@@ -73,6 +75,7 @@ protocol:
   - robodojo/insert-key
   - robodojo/make-kong
   - robodojo/make-toast-random
+  - robodojo/match-and-pick-from-conveyor
   - robodojo/organize-table
   - robodojo/pack-objects-into-box
   - robodojo/pack-objects-into-box-random
@@ -86,9 +89,11 @@ protocol:
   - robodojo/push-t
   - robodojo/push-t-random
   - robodojo/put-bottles-into-dustbin
+  - robodojo/solve-equation
   - robodojo/sort-nesting-dolls-by-size
   - robodojo/sort-nesting-dolls-by-size-random
   - robodojo/stack-blocks
+  - robodojo/stack-blocks-by-language
   - robodojo/stack-blocks-random
   - robodojo/stack-bowls
   - robodojo/stack-bowls-random
