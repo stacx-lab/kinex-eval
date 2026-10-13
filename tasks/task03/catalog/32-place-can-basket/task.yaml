@@ -1,6 +1,6 @@
 id: robotwin/place-can-basket-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "use one arm to put the can inside the basket, then use the other arm to lift the basket with the can inside. Keep the basket upright and both the can and basket clear of the table."
+instruction: "use one arm to put the can inside the basket, then use the other arm to lift the basket with the can inside. Keep the basket upright and both the can and basket clear of the table"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

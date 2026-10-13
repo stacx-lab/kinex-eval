@@ -1,6 +1,6 @@
 id: robotwin/stack-blocks-two-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "move the red and green blocks to the center of the table and stack the green block centrally on the red block, leaving both grippers open."
+instruction: "move the red and green blocks to the center of the table and stack the green block centrally on the red block, leaving both grippers open"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

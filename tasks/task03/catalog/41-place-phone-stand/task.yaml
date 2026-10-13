@@ -1,6 +1,6 @@
 id: robotwin/place-phone-stand-aloha-agilex
 robot: robotwin/robotwin-aloha-agilex
-instruction: "place the phone on the phone stand, centered against its support, leaving both grippers open."
+instruction: "place the phone on the phone stand, centered against its support, leaving both grippers open"
 seed: 0
 budget_mode: practice
 execution_mode: stepped

@@ -1,6 +1,6 @@
 id: libero/libero-10-01
 robot: libero/libero-panda-living-room
-instruction: "put both the blue-and-yellow alphabet soup can and the tomato sauce in the basket."
+instruction: "put both the blue-and-yellow alphabet soup can and the tomato sauce in the basket"
 seed: 0
 budget_mode: practice
 execution_mode: stepped
