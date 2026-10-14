@@ -8,6 +8,6 @@ stop_on_success: true
 backend_kwargs:
   task_name: move_stapler_pad
   embodiment: aloha_agilex
-  max_steps: 7500
+  max_steps: 400
   task_config: demo_clean
   allow_seed_substitution: false

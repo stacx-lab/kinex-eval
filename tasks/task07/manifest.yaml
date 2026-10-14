@@ -1,5 +1,5 @@
 name: isaaclab-benchmark
-version: 0.10.0
+version: 0.10.3-native-steps
 backend: isaaclab
 selection: []
 protocol:
@@ -7,6 +7,8 @@ protocol:
   seeds:
   - 0
   safety_timeout_sec: 28800
+  task_step_limits:
+    isaaclab/roboballet-eight-arm: 420
 environment:
   realtime: false
   max_steps: 420

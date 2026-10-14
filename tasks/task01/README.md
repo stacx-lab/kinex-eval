@@ -5,10 +5,10 @@ tasks are retained; `PrepareVeggieDip` and `PrepareVegetableRoasting` add fridge
 appliance and sequential washing/placement requirements. See the
 [catalog](catalog/README.md) for membership.
 
-Each task runs one episode with seed 0, a 6,000-step budget (300 × 20 Hz), stepped
-execution, native stop-on-success and an eight-hour agent wall limit. These are
-RLE benchmark budgets; native success predicates remain unchanged. See
-[native budgets](../../docs/task-budgets.md).
+Each task runs one seed-0 episode with **6,000 steps at 20 Hz**
+(`300 × control frequency`), stepped execution, native stop-on-success and an
+eight-hour agent wall limit. This uniform benchmark override replaces the
+earlier task-specific horizons. See [control budgets](../../docs/task-budgets.md).
 
 Reviewed instructions retain the native goals and clarify only ambiguous
 completion conditions. The catalog is the authoritative goal. Seven tasks declare

@@ -21,9 +21,12 @@ goal. All other tasks, including all 12 `_random` variants, keep their catalog
 text unchanged. Instruction changes do not alter native predicates, task
 identities, layouts, or budgets.
 
-The [manifest](manifest.yaml) sets 7,500 action frames (300 × 25 Hz), stepped
-execution, native stop-on-success and an eight-hour agent wall limit. The explicit
-practice limit applies to both the RoboEnv owner and native EvalEnv counters.
+The [manifest](manifest.yaml) uses a uniform `75 × control frequency` budget:
+1,875 action frames at 25 Hz, with stepped execution, native stop-on-success and
+an eight-hour agent wall limit. This is an explicit benchmark horizon, replacing
+the native per-task `step_lim`. The explicit practice limit applies to both the
+RoboEnv owner and native EvalEnv counters. All 54 catalog tasks, including the
+12 random variants, use this budget. The random variants are excluded by default.
 Native success and failure conditions remain unchanged. See
 [native budgets](../../docs/task-budgets.md).
 

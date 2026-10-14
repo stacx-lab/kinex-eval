@@ -27,6 +27,17 @@ The catalog checks compare native metadata and instructions, allowing only the
 instruction overrides listed in each manifest. They require all 54 RoboDojo tasks,
 all 40 LIBERO Spatial/Object/Goal/Long tasks, all 50 Aloha-AgileX RoboTwin tasks,
 and the selections declared by the other families.
+Budget checks require complete per-task manifest/catalog agreement, preserve
+LIBERO's agent allowance after initialization, and compare RoboDojo/RoboTwin
+limits against the 75-second control-frequency formula and pinned upstream
+definitions, respectively. RoboCasa and SIMPLE checks require 300 × 20 Hz and
+75 × 50 Hz. Generation checks
+verify effective limits in owner, verifier, episode and agent inputs. Owner
+instruction checks reject task-name placeholders and unresolved scene fields,
+preserve catalog goals, and resolve public context fields before model dispatch.
+Native episode text remains reference metadata. Offline adapter checks verify
+that concrete catalog instructions reach the actual
+Kinex session and provider request.
 Missing native source checkouts or an unbuilt Kinex cause explicit integration
 skips; they must not be reported as validated boundaries.
 

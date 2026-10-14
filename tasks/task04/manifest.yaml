@@ -1,5 +1,5 @@
 name: robodojo-benchmark
-version: 0.10.0
+version: 0.10.3-native-steps
 backend: robodojo
 # Run only the 42 original tasks. Keep random variants in the catalog for
 # source correspondence; exclude them from benchmark runs and HF publication.
@@ -51,6 +51,61 @@ protocol:
   seeds:
   - 0
   safety_timeout_sec: 28800
+  task_step_limits:
+    robodojo/make-toast: 1875
+    robodojo/classify-objects-by-language: 1875
+    robodojo/store-laptop-and-headphones: 1875
+    robodojo/cover-blocks: 1875
+    robodojo/play-xylophone: 1875
+    robodojo/store-tools-in-toolbox: 1875
+    robodojo/insert-tubes: 1875
+    robodojo/deposit-coin: 1875
+    robodojo/fasten-screws: 1875
+    robodojo/play-stacking-toy: 1875
+    robodojo/align-blocks: 1875
+    robodojo/arrange-largest-number: 1875
+    robodojo/arrange-largest-number-random: 1875
+    robodojo/build-tower: 1875
+    robodojo/classify-objects: 1875
+    robodojo/fill-egg-holder: 1875
+    robodojo/fill-pen-holder: 1875
+    robodojo/fold-clothes: 1875
+    robodojo/fold-clothes-random: 1875
+    robodojo/general-pickup: 1875
+    robodojo/hang-mugs: 1875
+    robodojo/hang-mugs-random: 1875
+    robodojo/imitate-sorting-sequence: 1875
+    robodojo/insert-key: 1875
+    robodojo/make-kong: 1875
+    robodojo/make-toast-random: 1875
+    robodojo/match-and-pick-from-conveyor: 1875
+    robodojo/organize-table: 1875
+    robodojo/pack-objects-into-box: 1875
+    robodojo/pack-objects-into-box-random: 1875
+    robodojo/pick-from-conveyor-by-image: 1875
+    robodojo/play-tic-tac-toe: 1875
+    robodojo/plug-in-charger: 1875
+    robodojo/pour-balls-into-vase: 1875
+    robodojo/pour-by-language: 1875
+    robodojo/pour-liquid-into-cup: 1875
+    robodojo/pour-liquid-into-cup-random: 1875
+    robodojo/press-by-number: 1875
+    robodojo/push-t: 1875
+    robodojo/push-t-random: 1875
+    robodojo/put-bottles-into-dustbin: 1875
+    robodojo/solve-equation: 1875
+    robodojo/sort-nesting-dolls-by-size: 1875
+    robodojo/sort-nesting-dolls-by-size-random: 1875
+    robodojo/stack-blocks: 1875
+    robodojo/stack-blocks-by-language: 1875
+    robodojo/stack-blocks-random: 1875
+    robodojo/stack-bowls: 1875
+    robodojo/stack-bowls-random: 1875
+    robodojo/store-laptop-and-headphones-random: 1875
+    robodojo/swap-t: 1875
+    robodojo/swap-blocks: 1875
+    robodojo/sweep-blocks: 1875
+    robodojo/sweep-blocks-random: 1875
   instruction_overrides:
   - robodojo/make-toast
   - robodojo/store-laptop-and-headphones
@@ -122,6 +177,6 @@ protocol:
       color_2: color_2
 environment:
   realtime: false
-  max_steps: 7500
+  max_steps: 1875
   stop_on_success: true
   recording: true

@@ -9,4 +9,4 @@ backend_kwargs:
   suite_name: libero_object
   task_id: 6
   init_state_index: 0
-  max_steps: 6000
+  max_steps: 605

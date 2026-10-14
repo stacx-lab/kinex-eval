@@ -1,5 +1,5 @@
 name: robocasa-benchmark
-version: 0.10.0
+version: 0.10.3-native-steps
 backend: robocasa
 selection: all
 protocol:
@@ -7,6 +7,17 @@ protocol:
   seeds:
   - 0
   safety_timeout_sec: 28800
+  task_step_limits:
+    robocasa/load-condiments-in-fridge: 6000
+    robocasa/filter-microwavable-item: 6000
+    robocasa/store-dumplings: 6000
+    robocasa/divide-buffet-trays: 6000
+    robocasa/make-cheesecake-filling: 6000
+    robocasa/multistep-steaming: 6000
+    robocasa/scale-portioning: 6000
+    robocasa/scrub-cutting-board: 6000
+    robocasa/prepare-veggie-dip: 6000
+    robocasa/prepare-vegetable-roasting: 6000
   instruction_overrides:
   - robocasa/load-condiments-in-fridge
   - robocasa/filter-microwavable-item
