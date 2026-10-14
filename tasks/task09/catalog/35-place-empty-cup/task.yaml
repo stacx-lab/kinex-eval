@@ -1,0 +1,10 @@
+id: robotwin/place-empty-cup-aloha-agilex
+instruction: place the empty cup in the center of the coaster, leaving both grippers
+  open
+seed: 0
+backend_kwargs:
+  task_name: place_empty_cup
+  embodiment: aloha-agilex
+  max_steps: 500
+  task_config: demo_clean
+  action_type: qpos

@@ -40,33 +40,43 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
     selected = catalog(source, benchmark, identifiers)
     if not selected:
         raise ValueError("No tasks matched")
-    spec = deployment(deployment_path, benchmark.backend)
+    spec = deployment(deployment_path, benchmark.backend, benchmark.provider)
     if spec.get("benchmark_runtime") != RUNTIME_SCHEMA:
         raise ValueError("Prepared images predate the shared task runtime; rerun rlebench prepare for this family")
     if not agent_image:
         raise ValueError("Provide a prepared agent image")
     resources = Path(__file__).parent / "templates"
     backend = BACKENDS[benchmark.backend]
+    bridge = benchmark.provider == "robobridge"
     guidance = resources / f"{benchmark.backend}-control.md"
-    control_guidance = guidance.read_text() if guidance.is_file() else ""
+    control_guidance = guidance.read_text() if guidance.is_file() and not bridge else ""
     tasks = []
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".generate-", dir=out.parent) as temporary:
         root = Path(temporary)
         for task, source_path in selected:
-            from roboenv.tasks.resolve import resolve_task
+            if not bridge:
+                from roboenv.tasks.resolve import resolve_task
 
-            resolved = resolve_task(source_path, catalog=catalog_root)
+                resolved = resolve_task(source_path, catalog=catalog_root)
             slug = task_name(source_path)
-            robot_facts = yaml.safe_load((resolved.robot / "workspace.yaml").read_text())
-            profiles = [device.resolved_profile(resolved.robot) for device in resolved.bindings.devices]
+            if bridge:
+                from .bridge_runtime import NATIVE_ACCESS
+
+                description = NATIVE_ACCESS
+            else:
+                robot_facts = yaml.safe_load((resolved.robot / "workspace.yaml").read_text())
+                profiles = [device.resolved_profile(resolved.robot) for device in resolved.bindings.devices]
+                description = environment_description(robot_facts, profiles)
             directory = root / slug
             env = directory / "environment"
             private = env / "sim"
             (directory / "tests").mkdir(parents=True)
-            robot = private / "catalog/robots" / task["robot"]
-            copy_public(resolved.robot, robot)
-            (robot / "bindings.yaml").write_text(yaml.safe_dump(resolved.bindings.as_dict()))
+            private.mkdir(parents=True)
+            if not bridge:
+                robot = private / "catalog/robots" / task["robot"]
+                copy_public(resolved.robot, robot)
+                (robot / "bindings.yaml").write_text(yaml.safe_dump(resolved.bindings.as_dict()))
             episodes = []
             policy = ("modified" if task["id"] in benchmark.protocol.instruction_overrides
                       else "original_native")
@@ -78,17 +88,19 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 yaml_path = private / f"{episode}.yaml"
                 yaml_path.write_text(yaml.safe_dump(config, sort_keys=False))
                 episodes.append({"yaml": f"/opt/benchmark/{episode}.yaml", "seed": seed,
-                                 "max_steps": maximum, "task": config})
+                                 "max_steps": maximum, "task": config, "provider": benchmark.provider,
+                                 **({"source_identities": spec["source_identities"]}
+                                    if bridge and "source_identities" in spec else {})})
                 step = directory / "steps" / episode
                 (step / "workdir").mkdir(parents=True)
                 (step / "tests").mkdir()
-                instruction = Template(resources.joinpath("episode-instruction.md").read_text()).substitute(
+                instruction = Template(resources.joinpath("native-episode-instruction.md" if bridge else "episode-instruction.md").read_text()).substitute(
                     task_id=task["id"], goal=task["instruction"],
                     max_steps="no limit on" if maximum is None else str(maximum),
                     step_unit=backend.step_unit, control_guidance=control_guidance,
                     timeout_seconds=benchmark.protocol.safety_timeout_sec,
                     saved_resources=SAVED_RESOURCES,
-                    environment_description=environment_description(robot_facts, profiles),
+                    environment_description=description,
                 )
                 if benchmark.protocol.memory_retention == "reset":
                     instruction = instruction.replace(SAVED_RESOURCES,
@@ -118,7 +130,9 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                                 f"/opt/agent-python/bin/python -I /tests/verify.py {index}\n")
                 test.chmod(0o755)
             write_json(private / "coordinator.json", {
-                "catalog": "/opt/benchmark/catalog", "runtime_root": "/opt/roboenv/runtime",
+                "provider": benchmark.provider, "port": benchmark.environment.get("port", 8123),
+                "catalog": "/opt/benchmark/catalog",
+                "runtime_root": "/opt/robobridge" if bridge else "/opt/roboenv/runtime",
                 "interpreter": "/opt/sim-env/bin/python", "episodes": episodes,
                 "python_path": [],
                 "recording": benchmark.environment.get("recording", False),
@@ -127,6 +141,7 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 "from rlebench2.task_harness.verifier import main\nraise SystemExit(main())\n"
             )
             protocol = {
+                "provider": benchmark.provider,
                 "episodes": benchmark.protocol.episodes, "seeds": list(seeds),
                 "max_steps": maximum, "episode_specs": episodes,
                 "version": benchmark.protocol.version,
@@ -145,11 +160,12 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
 multi_step_reward_strategy = "final"
 artifacts = {json.dumps(artifacts)}
 [task]
-name = "rlebench/{slug}"
+name = "rlebench/{benchmark.name + "-" if bridge else ""}{slug}"
 version = {json.dumps(benchmark.version)}
 description = {json.dumps(task['instruction'])}
 keywords = ["robotics", {json.dumps(benchmark.backend)}, "harbor", "interactive-control"]
 [metadata]
+provider = {json.dumps(benchmark.provider)}
 backend = {json.dumps(benchmark.backend)}
 task_id = {json.dumps(task['id'])}
 protocol = {json.dumps(benchmark.protocol.version if benchmark.protocol.version != 'episodic-learning-v1' else 'episodic-learning')}
@@ -182,7 +198,8 @@ build_timeout_sec = 1800
                 "main": {"image": agent_image, "pull_policy": "never", "command": ["sleep", "infinity"],
                          "depends_on": {"sim": {"condition": "service_healthy"}},
                          "volumes": ["state:/run/rlebench"],
-                         "environment": {"ROBOENV_ENDPOINT": "http://sim:8123"},
+                         "environment": ({"ROBOBRIDGE_CONNECTION_FILE": "/run/rlebench/public/connection.json"}
+                                         if bridge else {"ROBOENV_ENDPOINT": f"http://sim:{benchmark.environment.get('port', 8123)}"}),
                          "security_opt": ["no-new-privileges:true"]},
                 "sim": {"image": spec["image"], "user": "0:0", "pull_policy": "never",
                         "command": command,

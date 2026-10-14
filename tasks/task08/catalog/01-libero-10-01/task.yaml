@@ -1,0 +1,11 @@
+id: libero/libero-10-01
+instruction: put both the blue-and-yellow alphabet soup can and the tomato sauce in
+  the basket
+seed: 0
+backend_kwargs:
+  task_id: 0
+  init_state_index: 0
+  max_steps: 600
+  suite: libero_10
+  env:
+    controller: OSC_POSE

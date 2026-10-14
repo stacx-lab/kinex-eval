@@ -14,6 +14,7 @@ from roboenv.tasks.resolve import resolve_task
 
 from rlebench2.family_loader import load
 from rlebench2.io import read_json, write_json
+from rlebench2.task_harness import RUNTIME_SCHEMA
 from rlebench2.task_harness.evidence import state_hash
 from rlebench2.task_harness.verifier import validate_episode
 
@@ -193,7 +194,7 @@ def test_native_families_generate_all_steps_and_private_selectors(
         config = family.configuration(path)
     assert config.backend == backend and config.protocol.episodes == 1
     write_json(tmp_path / "deployment.json", {
-        "schema": "roboenv/deployment/1", "benchmark_runtime": "rlebench/task-harness/5", "backend": backend,
+        "schema": "roboenv/deployment/1", "benchmark_runtime": RUNTIME_SCHEMA, "backend": backend,
         "image": "sha256:" + "a" * 64, "legacy_tree_required": False,
     })
     output = tmp_path / "generated"
@@ -270,7 +271,7 @@ def test_native_families_generate_all_steps_and_private_selectors(
 
 
 @pytest.mark.parametrize("name", ["task01", "task02", "task03", "task04", "task05"])
-@pytest.mark.parametrize("runtime_schema", [None, "rlebench/native-tasks/2", "rlebench/task-harness/4"])
+@pytest.mark.parametrize("runtime_schema", [None, "rlebench/native-tasks/2", "rlebench/task-harness/4", "rlebench/task-harness/5"])
 def test_incompatible_images_are_rejected_before_generation(tmp_path, name, runtime_schema):
     family = load(ROOT, name)
     config = family.configuration()
@@ -710,7 +711,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
 
     deployment = tmp_path / "deployment.json"
-    write_json(deployment, {"schema": "roboenv/deployment/1", "benchmark_runtime": "rlebench/task-harness/5", "backend": "robocasa",
+    write_json(deployment, {"schema": "roboenv/deployment/1", "benchmark_runtime": RUNTIME_SCHEMA, "backend": "robocasa",
                            "image": "sha256:" + "a" * 64, "legacy_tree_required": False,
                            "mounts": [], "environment": {}})
     import shutil

@@ -1,0 +1,10 @@
+id: libero/libero-goal-08
+instruction: Turn on the stove
+seed: 0
+backend_kwargs:
+  task_id: 7
+  init_state_index: 0
+  max_steps: 600
+  suite: libero_goal
+  env:
+    controller: OSC_POSE

@@ -1,0 +1,10 @@
+id: robotwin/adjust-bottle-aloha-agilex
+instruction: Pick up the {bottle_description} head-up and hold it high toward the
+  {side} edge of the table
+seed: 0
+backend_kwargs:
+  task_name: adjust_bottle
+  embodiment: aloha-agilex
+  max_steps: 400
+  task_config: demo_clean
+  action_type: qpos

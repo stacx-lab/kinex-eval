@@ -1,0 +1,10 @@
+id: robotwin/rotate-qrcode-aloha-agilex
+instruction: Use arm to catch the qrcode board on the table, pick it up, rotate to
+  let the qrcode face towards you, then put it back on the table and release it
+seed: 0
+backend_kwargs:
+  task_name: rotate_qrcode
+  embodiment: aloha-agilex
+  max_steps: 400
+  task_config: demo_clean
+  action_type: qpos

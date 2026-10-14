@@ -1,0 +1,10 @@
+id: robotwin/put-bottles-dustbin-aloha-agilex
+instruction: use arms to grab the bottles and put them into the dustbin to the left
+  of the table
+seed: 0
+backend_kwargs:
+  task_name: put_bottles_dustbin
+  embodiment: aloha-agilex
+  max_steps: 1700
+  task_config: demo_clean
+  action_type: qpos

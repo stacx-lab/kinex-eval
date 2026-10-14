@@ -1,0 +1,10 @@
+id: robotwin/shake-bottle-horizontally-aloha-agilex
+instruction: Shake the bottle with proper arm horizontally while holding it well clear
+  of the table
+seed: 2
+backend_kwargs:
+  task_name: shake_bottle_horizontally
+  embodiment: aloha-agilex
+  max_steps: 700
+  task_config: demo_clean
+  action_type: qpos

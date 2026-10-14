@@ -1,0 +1,10 @@
+id: robotwin/place-bread-basket-aloha-agilex
+instruction: place all the bread in the basket near its center, leaving both grippers
+  open
+seed: 0
+backend_kwargs:
+  task_name: place_bread_basket
+  embodiment: aloha-agilex
+  max_steps: 700
+  task_config: demo_clean
+  action_type: qpos

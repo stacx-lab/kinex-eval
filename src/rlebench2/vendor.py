@@ -15,6 +15,12 @@ ROBOENV_INPUTS = (
     "runtime/src", "runtime/environments.json", "runtime/locks", "catalog",
     "upstreams.lock.json", "third_party/patches", "docs/validation",
 )
+ROBOBRIDGE_INPUTS = (
+    "pyproject.toml", "README.md", "src", "runtime/pyproject.toml", "runtime/README.md",
+    "runtime/src", "runtime/environments.json", "runtime/locks", "catalog",
+    "upstreams.lock.json", "third_party/patches",
+)
+
 KINEX_INPUTS = (
     "package.json", "package-lock.json", ".nvmrc", "tsconfig.json", "VERSION",
     "src", "packages/core", "packages/setup",
@@ -120,6 +126,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path.cwd())
     parser.add_argument("--roboenv", type=Path, default=Path("../RoboEnv"))
+    parser.add_argument("--robobridge", type=Path, default=Path("../robobridge"))
     parser.add_argument("--kinex", type=Path, default=Path("../kinex"))
     args = parser.parse_args()
     companions(args.repo, args.roboenv, args.kinex)
+    stage_source(args.robobridge, args.repo / "third_party/robobridge", ROBOBRIDGE_INPUTS,
+                 ("pyproject.toml", "runtime/pyproject.toml", "upstreams.lock.json"))

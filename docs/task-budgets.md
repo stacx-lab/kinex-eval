@@ -1,6 +1,6 @@
 # Control budgets
 
-Each of the **164 tasks** has a control-step budget. A **control step** is one
+Each of the **164 RoboEnv tasks** has a control-step budget. A **control step** is one
 counted advance of simulation at the family's control frequency. Model turns,
 tool calls and physics substeps are counted separately.
 
@@ -144,3 +144,11 @@ or incomplete recordings must remain visible.
 Compare results using their recorded protocols. Runs with different selections,
 controllers or budgets are separate evaluation settings; historical results
 retain their recorded limits.
+
+## RoboBridge counterparts
+
+Task08–10 use version `0.10.3-robobridge` and main’s task02–04 selection, goals,
+seeds and one-episode protocol. Task08 allows 600 native actions with no five-step
+initialization offset; task09 retains the 400–1,700 per-task limits; task10 retains
+1,875. Native RoboTwin counts policy trajectory executions. These distinct
+provider results must retain their own protocol identity. See [native integration](robobridge.md).

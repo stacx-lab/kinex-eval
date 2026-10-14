@@ -1,0 +1,8 @@
+id: robodojo/store-laptop-and-headphones
+instruction: Hang the headphones on the headphone stand, close the laptop, then place
+  it into the vertical laptop stand. Return both arms to their starting poses.
+seed: 0
+backend_kwargs:
+  task_name: store_laptop_and_headphones
+  env_cfg_type: arx_x5
+  max_steps: 1875

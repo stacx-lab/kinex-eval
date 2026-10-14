@@ -1,0 +1,11 @@
+id: libero/libero-10-05
+instruction: put the white mug in the center of the left plate and put the yellow
+  and white mug in the center of the right plate
+seed: 0
+backend_kwargs:
+  task_id: 4
+  init_state_index: 0
+  max_steps: 600
+  suite: libero_10
+  env:
+    controller: OSC_POSE

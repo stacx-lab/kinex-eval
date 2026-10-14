@@ -1,0 +1,8 @@
+id: robodojo/pour-liquid-into-cup
+instruction: Pour the liquid from the bottle into the cup with minimal spillage, leaving
+  the bottle nearly empty and upright.
+seed: 0
+backend_kwargs:
+  task_name: pour_liquid_into_cup
+  env_cfg_type: arx_x5
+  max_steps: 1875

@@ -1,0 +1,9 @@
+id: robodojo/solve-equation
+instruction: Complete the equation by selecting the correct missing number or operator
+  and placing it flat in the center of the empty pad, readable from the robot's side.
+  Return both arms to their starting poses.
+seed: 0
+backend_kwargs:
+  task_name: solve_equation
+  env_cfg_type: arx_x5
+  max_steps: 1875

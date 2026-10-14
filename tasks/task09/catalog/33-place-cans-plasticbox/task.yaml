@@ -1,0 +1,10 @@
+id: robotwin/place-cans-plasticbox-aloha-agilex
+instruction: simultaneously pick up both cans with separate arms, then place them
+  side by side in the plastic box, leaving both grippers open
+seed: 0
+backend_kwargs:
+  task_name: place_cans_plasticbox
+  embodiment: aloha-agilex
+  max_steps: 800
+  task_config: demo_clean
+  action_type: qpos

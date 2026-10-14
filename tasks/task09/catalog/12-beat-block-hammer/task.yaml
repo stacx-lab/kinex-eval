@@ -1,0 +1,9 @@
+id: robotwin/beat-block-hammer-aloha-agilex
+instruction: pick up the hammer and hit the center of the block
+seed: 0
+backend_kwargs:
+  task_name: beat_block_hammer
+  embodiment: aloha-agilex
+  max_steps: 400
+  task_config: demo_clean
+  action_type: qpos

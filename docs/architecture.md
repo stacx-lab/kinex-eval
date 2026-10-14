@@ -1,8 +1,9 @@
 # Execution and evidence
 
-Harbor schedules agents, enforces deadlines and collects logs. RoboEnv owns
-simulation, device access and native task verification. RLE-Bench defines the
-evaluation protocol, prepares agent workspaces and reports results.
+Harbor schedules agents, enforces deadlines and collects logs. RoboEnv and
+RoboBridge own simulation, their public control interfaces and native task
+verification. RLE-Bench defines the evaluation protocol, prepares agent
+workspaces and reports results.
 
 ## Images and lifecycle
 
@@ -57,3 +58,11 @@ Agent sessions, usage and resource snapshots are retained separately.
 Companion sources and assets persist in `third_party/`; simulator outputs live
 in `.local/simulators/`, task builds in `.local/prepared/`, and evidence in `jobs/`.
 Ownership records restrict cleanup to generated outputs and labeled images.
+
+## Native interfaces
+
+Task08–10 select RoboBridge through the shared provider boundary. They follow the
+same preparation, coordinator, root verifier, workspace and reporting lifecycle.
+Native observation/action documentation replaces device exports; owner evidence
+uses RoboBridge’s sealed MessagePack journal. Simulator receipts, images and caches
+are provider-specific. See [native integration](robobridge.md).

@@ -1,0 +1,10 @@
+id: libero/libero-object-10
+instruction: Pick the orange juice and place it in the basket
+seed: 0
+backend_kwargs:
+  task_id: 9
+  init_state_index: 0
+  max_steps: 600
+  suite: libero_object
+  env:
+    controller: OSC_POSE
