@@ -10,19 +10,11 @@ import pytest
 import yaml
 
 from rlebench2.agent_adapters.instructions import DEVICE_ACCESS, SAVED_RESOURCES
-from rlebench2.agent_adapters.kinex.adapter import usage
 from rlebench2.agent_adapters.kinex.workspace import prepare as prepare_kinex
 from rlebench2.cli import main
 from rlebench2.io import read_json, write_json
 from rlebench2.report import summarize
 from rlebench2.workspace import prepare
-
-
-def test_kinex_usage_keeps_unavailable_cost_unknown():
-    assert usage({"messages": []})["n_input_tokens"] is None
-    counts = usage({"messages": [{"usage": {"inputTokens": 10, "outputTokens": 3}},
-                                   {"usage": {"inputTokens": 20, "outputTokens": 7}}]})
-    assert counts == {"n_input_tokens": 30, "n_output_tokens": 10, "cost_usd": None}
 
 
 @pytest.mark.parametrize("options", [
@@ -108,7 +100,14 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
             if destination.name == "provider-requests.jsonl":
                 destination.write_text("")
                 return
-            write_json(destination, {"messages": [{"usage": {"inputTokens": 5, "outputTokens": 2}}]})
+            from rlebench2.agent_adapters.kinex.trace import trace
+            rows = [{"type": "session", "id": "fixture"}, {"type": "message", "id": "one",
+                     "message": {"role": "assistant", "content": [], "usage": {
+                         "input": 5, "output": 2, "cacheRead": 0, "cacheWrite": 0}}}]
+            if destination.name == "session.jsonl":
+                destination.write_text("\n".join(json.dumps(row) for row in rows))
+            else:
+                write_json(destination, trace(rows))
 
     env = Environment()
     agent = kinex.KinexAgent(tmp_path / "logs", model_name="openai/test", effort="high", models=models)

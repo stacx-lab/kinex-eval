@@ -1,9 +1,11 @@
 """Token accounting with explicit coverage; cache and reasoning are subsets."""
 
 import json
+from importlib.metadata import version
 from pathlib import Path
 
 from .agent_adapters.request_policy import USAGE_ACCOUNTING
+from .io import read_json, write_json
 
 
 def count(value):
@@ -35,6 +37,8 @@ def aggregate(records, source):
     result.update(schema="rlebench/token-usage/1", source=source, response_count=len(records),
                   reported_responses={key: sum(r.get(key) is not None for r in records)
                                       for key in fields})
+    # Keep normalized records for context-tier pricing without downstream log parsing.
+    result["usage_records"] = [{key: record.get(key) for key in fields[:5]} for record in records]
     result["known_cached_input_tokens"] = (
         sum(r["cached_input_tokens"] for r in records if r.get("cached_input_tokens") is not None)
         if any(r.get("cached_input_tokens") is not None for r in records) else None)
@@ -71,6 +75,9 @@ def aggregate(records, source):
 def native_usage(trace):
     records = []
     for message in trace.get("messages", []):
+        if message.get("stopReason") in {"error", "aborted"} and not any(
+                (message.get("usage") or {}).get(key) for key in ("inputTokens", "outputTokens")):
+            continue
         usage = message.get("usage")
         if not usage:
             continue
@@ -94,7 +101,8 @@ def native_usage(trace):
     result = aggregate(records, "Kinex native trace")
     if trace.get("usage_source") == "pi-normalized":
         result.update(source="Pi normalized session usage", usage_source="pi-normalized",
-                      cache_coverage="positive-values-only", reasoning_coverage="positive-values-only")
+                      cache_coverage=trace.get("cache_coverage"),
+                      reasoning_coverage=trace.get("reasoning_coverage"))
     # Native messages can combine retries. They do not identify provider responses.
     result["usage_message_count"] = result.pop("response_count")
     result["response_count"] = None
@@ -134,10 +142,10 @@ def provider_usage(events, *, accounting=USAGE_ACCOUNTING):
     result["cache_write_basis"] = "provider-reported"
     if sources == {"pi-normalized"}:
         result.update(source="Pi normalized terminal message usage", usage_source="pi-normalized",
-                      cache_coverage="positive-values-only", reasoning_coverage="positive-values-only")
+                      cache_coverage="normalized-values", reasoning_coverage="normalized-values")
         result["usage_message_count"] = result["response_count"]
         result["response_count"] = None
-        result["cache_write_basis"] = "normalized-positive-values-only"
+        result["cache_write_basis"] = "pi-normalized-counter"
     result["response_ids_complete"] = len(seen) == len(records)
     if accounting:
         result["accounting"] = accounting
@@ -186,8 +194,7 @@ def require_complete_usage(values):
     fields = ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_input_tokens",
               "fresh_input_tokens", "reasoning_output_tokens")
     if values and values.get("usage_source") == "claude-native":
-        # Claude fills absent thinking counts with zero. Only positive counts
-        # establish reasoning coverage; input/output/cache still reconcile fully.
+        # Claude can omit thinking counts; input/output/cache still reconcile fully.
         fields = ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_input_tokens",
                   "fresh_input_tokens")
     if (not values or not values.get("response_ids_complete")
@@ -250,7 +257,6 @@ def claude_usage(rows, events):
             "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")]
         input_tokens = total([fresh, write, cached])
         thinking = count((usage.get("output_tokens_details") or {}).get("thinking_tokens"))
-        thinking = thinking if thinking else None
         record = {"input_tokens": input_tokens, "output_tokens": output,
                   "cached_input_tokens": cached, "cache_write_input_tokens": write,
                   "cache_reported_input_tokens": input_tokens if cached is not None else None,
@@ -263,10 +269,16 @@ def claude_usage(rows, events):
     terminals = [e for e in events if e.get("type") == "result"]
     last = terminals[-1] if terminals else {}
     native_models = last.get("modelUsage") or {}
+    # Vertex can report a context-window alias in modelUsage while the session
+    # uses canonicalModel. Use the explicit mapping, never guessed model names.
+    aliases = {name: usage.get("canonicalModel", name) for name, usage in native_models.items()}
+    grouped = {}
+    for model, records in per_model.items():
+        grouped.setdefault(aliases.get(model, model), []).extend(records)
     observed = {model: aggregate(records, "Claude Code native sessions")
-                for model, records in per_model.items()}
+                for model, records in grouped.items()}
     fields = ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_input_tokens")
-    cumulative = {model: {
+    cumulative = {aliases[model]: {
         "input_tokens": total([count(usage.get(key)) for key in (
             "inputTokens", "cacheReadInputTokens", "cacheCreationInputTokens")]),
         "output_tokens": count(usage.get("outputTokens")),
@@ -279,7 +291,7 @@ def claude_usage(rows, events):
     result.update(usage_source="claude-native", accounting=USAGE_ACCOUNTING,
                   response_ids_complete=bool(messages) and not unidentified,
                   audit_complete=reconciled and not unidentified,
-                  reasoning_coverage="native-positive-values-only",
+                  reasoning_coverage="native-values",
                   unidentified_usage_records=unidentified,
                   model_usage=native_models, models=sorted(per_model),
                   completed_turns=sum(not e.get("is_error") for e in terminals),
@@ -311,7 +323,8 @@ def claude_events(directory):
     return events
 
 
-def load_usage(directory):
+def audit_usage(directory):
+    """Adapter-only reconciliation of native counters and request coverage."""
     directory = Path(directory)
     trace = directory / "trace.json"
     audit = directory / "provider-requests.jsonl"
@@ -363,7 +376,102 @@ def load_usage(directory):
                 turns[payload["turn_id"]] = payload.get("turn_token_usage") or {}
         totals = ({field: total([count(turn.get(field)) for turn in turns.values()])
                    for field in fields} if len(turns) == len(completed) + failed else {})
+    elif completed and any(row.get("type") == "compacted" for row in rows):
+        # CLI turn.completed can omit compaction responses. Accept them only
+        # with native identity links and matching per-turn cumulative counters.
+        records = {row["payload"]["response_id"]: row["payload"] for row in rows
+                   if row.get("type") == "token_usage_record"}
+        compact = [row["payload"] for row in rows if row.get("type") == "compacted"]
+        identifiers = {item.get("compaction_response_id") for item in compact}
+        turns = {record["turn_id"]: record.get("turn_token_usage") or {}
+                 for record in records.values() if record.get("turn_id")}
+        if (len(identifiers) == len(compact) and len(turns) == len(completed)
+                and all(item.get("compaction_response_id") in records
+                        and item.get("latest_token_usage_record") == records[item["compaction_response_id"]]
+                        for item in compact)):
+            combined = {field: total([totals[field], total([
+                count(records[identifier]["usage"].get(field)) for identifier in identifiers])])
+                for field in fields}
+            if all(combined[field] is not None and combined[field] == total([
+                    count(turn.get(field)) for turn in turns.values()]) for field in fields):
+                totals = combined
+                result["compaction_response_count"] = len(compact)
     result.update(completed_turns=len(completed), failed_turns=failed,
                   audit_complete=bool(completed or failed)
                   and all(totals.get(field) is not None and totals[field] == result[field] for field in fields))
     return result
+
+
+def load_usage(directory):
+    """Read the adapter's sealed accounting result; never recount raw logs."""
+    path = Path(directory) / "usage-audit.json"
+    return read_json(path) if path.is_file() else None
+
+
+def populate_usage(agent, context):
+    """Parse once in the Harbor adapter, reconcile coverage, and seal one result.
+
+    Stock Codex/Claude converters and the Kinex converter all produce ATIF.
+    Native audits validate these metrics; they cannot replace missing or
+    conflicting Harbor totals. Consumers need neither Harbor nor native parsers.
+    """
+    trajectory, errors = None, []
+    try:
+        session_dir = agent._get_session_dir()
+        if session_dir:
+            trajectory = agent._convert_events_to_trajectory(session_dir)
+        if trajectory:
+            write_json(agent.logs_dir / "trajectory.json", trajectory.to_json_dict())
+    except Exception as exc:
+        agent.logger.exception("Failed to convert session to Harbor trajectory")
+        errors.append(f"trajectory: {type(exc).__name__}: {exc}")
+    try:
+        audit = audit_usage(agent.logs_dir) or aggregate([], "No native usage")
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        audit = aggregate([], "Native usage audit failed")
+        errors.append(f"audit: {type(exc).__name__}: {exc}")
+    metrics = trajectory.final_metrics if trajectory else None
+    extra = (metrics.extra or {}) if metrics else {}
+    counts = {
+        "input_tokens": metrics.total_prompt_tokens if metrics else None,
+        "output_tokens": metrics.total_completion_tokens if metrics else None,
+        "cached_input_tokens": metrics.total_cached_tokens if metrics else None,
+        "cache_write_input_tokens": extra.get("total_cache_write_input_tokens",
+                                              extra.get("total_cache_creation_input_tokens")),
+        "reasoning_output_tokens": extra.get("reasoning_output_tokens"),
+    }
+    if trajectory and trajectory.agent.name == "claude-code":
+        thinking = [((step.metrics.extra or {}).get("output_tokens_details") or {}).get("thinking_tokens")
+                    for step in trajectory.steps if step.metrics and step.model_name != "<synthetic>"]
+        counts["reasoning_output_tokens"] = total([count(value) for value in thinking])
+    mismatches = {}
+    for key, value in counts.items():
+        # Harbor 0.22 Codex serializes explicit zero totals as null. Restore only
+        # audit-proven zeros; unknown counters never acquire synthetic coverage.
+        if (trajectory and trajectory.agent.name == "codex" and metrics
+                and key in {"input_tokens", "output_tokens", "cached_input_tokens"}
+                and value is None and audit.get(key) == 0):
+            value = 0
+        if audit.get(key) is not None and value != audit[key]:
+            mismatches[key] = {"harbor": value, "native": audit[key]}
+        counts[key] = value if value == audit.get(key) else None
+    counts.update({key: audit.get(key) for key in (
+        "cache_reported_input_tokens", "cache_write_reported_input_tokens",
+        "reasoning_reported_output_tokens")})
+    normalized = aggregate([counts], "Harbor session metrics")
+    values = {**audit, **{key: normalized[key] for key in (
+        *counts, "fresh_input_tokens", "uncached_input_tokens", "cache_read_input_tokens",
+        "cache_hit_rate", "input_breakdown_complete", "total_tokens")},
+        "source": "Harbor session metrics", "parser": f"harbor/{version('harbor')}",
+        "audit_source": audit["source"], "harbor_mismatches": mismatches,
+        "audit_complete": bool(metrics) and not errors and not mismatches
+                          and audit.get("audit_complete") is True}
+    if errors:
+        values["errors"] = errors
+    context.n_input_tokens = values["input_tokens"]
+    context.n_output_tokens = values["output_tokens"]
+    context.n_cache_tokens = values["cached_input_tokens"]
+    context.cost_usd = None
+    context.metadata = {**(context.metadata or {}), "token_usage": values}
+    write_json(agent.logs_dir / "usage-audit.json", values)
+    return values

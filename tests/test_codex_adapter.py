@@ -9,7 +9,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 import toml
+from harbor.models.agent.context import AgentContext
 
+from rlebench2.agent_adapters.codex import CodexAgent
 from rlebench2.agent_adapters.request_policy import configure
 from rlebench2.usage import load_usage, require_complete_usage
 
@@ -90,6 +92,7 @@ def test_stock_codex_retries_fifty_times_without_replaying_tools(tmp_path, recov
     sessions = list((home / "sessions").rglob("*.jsonl"))
     assert len(sessions) == 1
     shutil.copytree(home / "sessions", tmp_path / "sessions")
+    CodexAgent(tmp_path, model_name="openai/gpt-6-astra").populate_context_post_run(AgentContext())
     usage = load_usage(tmp_path)
     assert usage["input_tokens"] == (20 if recover else 10)
     assert usage["response_count"] == (2 if recover else 1)

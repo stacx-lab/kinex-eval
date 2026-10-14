@@ -1,8 +1,12 @@
 """Supplementary episode artifacts; never changes benchmark scoring or sharing."""
 
 import hashlib
+import json
+import math
 import signal
+import subprocess
 import tarfile
+from fractions import Fraction
 from pathlib import Path
 
 from rlebench2.io import read_json, write_json
@@ -70,17 +74,23 @@ def recording_status(evidence):
                       and manifest.get("encoded_frames", 0) > 0)
         result.update(recording_sample_status(directory, manifest))
         result["complete"] = result["encoder_complete"] and result["source_samples_complete"] is True
+    except TimeoutError:
+        raise
     except (OSError, ValueError, KeyError, TypeError) as exc:
         result["error"] = f"{type(exc).__name__}: {exc}"
     return result
 
 
 def bridge_recording_status(path):
-    """RoboBridge saves control-step camera frames and encodes them at episode end."""
+    """Check derived videos against retained samples and sealed owner capture."""
+    path = Path(path)
     manifest = read_json(path)
-    if manifest.get("schema") != "robobridge/recording/2" or manifest.get("episode_id") != path.parent.name:
+    if manifest.get("schema") not in {"robobridge/recording/2", "robobridge/recording/3"} or manifest.get("episode_id") != path.parent.name:
         raise ValueError("Unknown RoboBridge recording schema")
     prefix = f"recording/{path.parent.name}"
+    views = manifest["views"]
+    if not views or len({view["name"] for view in views}) != len(views):
+        raise ValueError("Missing or duplicate camera views")
     videos = []
     for view in manifest["views"]:
         name = view["name"]
@@ -91,11 +101,115 @@ def bridge_recording_status(path):
             raise ValueError(f"Missing camera video: {name}")
         videos.append({"path": f"{prefix}/{view['video']}", "bytes": video.stat().st_size,
                        "observation_path": view["observation_path"], "fps": view["fps"],
+                       "channel": view.get("channel", "agent"),
                        "frames": view["frame_count"]})
-    available = bool(videos)
-    return {"manifest": manifest, "complete": manifest["complete"] is True and available,
-            "video_available": available, "videos": videos,
-            "sampling": "camera observations after reset and every control step"}
+    result = {"manifest": manifest, "complete": False, "video_available": True,
+              "videos": videos, "source_samples_complete": False,
+              "sampling": "camera observations after reset and every control step"}
+    try:
+        if manifest.get("complete") is not True or manifest.get("error"):
+            raise ValueError(f"Owner recording incomplete: {manifest.get('error')}")
+        result.update(bridge_recording_samples(path.parent, manifest))
+        for view in views:
+            probe = subprocess.run([
+                "ffprobe", "-v", "error", "-threads", "1", "-count_frames",
+                "-select_streams", "v:0", "-show_streams", "-of", "json",
+                str(path.parent / view["video"]),
+            ], capture_output=True, text=True, timeout=60, check=True)
+            if probe.stderr.strip():
+                raise ValueError(f"Camera video decode failed: {view['name']}")
+            stream, = json.loads(probe.stdout)["streams"]
+            height, width = view["resolution_hw"]
+            if (int(stream["nb_read_frames"]) != view["frame_count"]
+                    or (stream["height"], stream["width"]) != (height + height % 2, width + width % 2)
+                    or not math.isclose(float(Fraction(stream["avg_frame_rate"])), view["fps"], abs_tol=1e-6)):
+                raise ValueError(f"Camera video differs from source samples: {view['name']}")
+        result.update(encoder_complete=True, complete=True)
+    except TimeoutError:
+        raise
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        result["error"] = f"{type(exc).__name__}: {exc}"
+    return result
+
+
+def bridge_recording_samples(directory, manifest):
+    """Bind synchronized reset/control samples to the sealed owner terminal snapshot."""
+    from robobridge.codec import unpack
+
+    directory = Path(directory)
+    sealed = manifest
+    if manifest["schema"] == "robobridge/recording/3":
+        payload = (directory / "capture.json").read_bytes()
+        capture = json.loads(payload)
+        digest = hashlib.sha256(payload).hexdigest()
+        sealed = {**capture, "capture_sha256": digest}
+        if digest != manifest.get("capture_sha256"):
+            raise ValueError("Capture metadata changed after sealing")
+        if hashlib.sha256((directory / "samples.jsonl").read_bytes()).hexdigest() != capture["samples_sha256"]:
+            raise ValueError("Capture sample index changed after sealing")
+        # Only encoding status and per-view derived video paths may change.
+        derived = {**manifest, "complete": capture["complete"], "error": capture["error"],
+                   "views": [{**v, "video": None} for v in manifest["views"]]}
+        if derived != sealed or not capture["complete"] or capture["error"]:
+            raise ValueError("Encoded manifest differs from sealed capture")
+        for view in capture["views"]:
+            if (view.get("channel") not in {"agent", "spectator"}
+                    or (view["channel"] == "agent") != isinstance(view.get("observation_path"), str)):
+                raise ValueError("Invalid camera channel provenance")
+        if capture["spectator_requested"] and not any(v["channel"] == "spectator" for v in capture["views"]):
+            raise ValueError("Requested spectator views are missing")
+    views = {view["name"]: view for view in manifest["views"]}
+    if len(views) != len(manifest["views"]) or not views:
+        raise ValueError("Missing or duplicate camera views")
+    first = next(iter(views.values()))
+    count, fps = first["frame_count"], first["fps"]
+    if (type(count) is not int or count < 1 or type(fps) not in (int, float)
+            or not math.isfinite(fps) or fps <= 0):
+        raise ValueError("Invalid camera sample count or frequency")
+    for name, view in views.items():
+        if (not isinstance(name, str) or not name or Path(name).name != name
+                or view["frame_count"] != count or view["fps"] != fps
+                or view["image_convention"] not in {"opengl", "opencv"}
+                or len(view["resolution_hw"]) != 2
+                or any(type(v) is not int or v <= 0 for v in view["resolution_hw"])):
+            raise ValueError("Camera geometry, count or cadence differs between views")
+    if manifest.get("samples_file") != "samples.jsonl":
+        raise ValueError("Missing camera sample index")
+    seen = dict.fromkeys(views, 0)
+    with (directory / "samples.jsonl").open() as index:
+        for line in index:
+            sample = json.loads(line)
+            name = sample["view"]
+            position = seen[name]
+            timestamp = sample["simulation_time_s"]
+            if (sample["file"] != f"{name}/{position:08d}.png"
+                    or sample["action_call"] != position or sample["snapshot_id"] != position + 1
+                    or type(timestamp) not in (int, float) or not math.isfinite(timestamp)
+                    or not math.isclose(timestamp, position / fps, rel_tol=0, abs_tol=1e-6)):
+                raise ValueError("Missing, repeated or mistimed camera sample")
+            frame = directory / sample["file"]
+            if frame.is_symlink() or not frame.is_file() or frame.stat().st_size == 0:
+                raise ValueError("Missing retained camera frame")
+            if (manifest["schema"] == "robobridge/recording/3"
+                    and hashlib.sha256(frame.read_bytes()).hexdigest() != sample["sha256"]):
+                raise ValueError("Source frame changed after sealing")
+            seen[name] += 1
+    if any(n != count for n in seen.values()) or manifest["sample_count"] != sum(seen.values()):
+        raise ValueError("Camera sample index differs from manifest")
+    evidence = unpack((directory.parent.parent / "evidence.msgpack").read_bytes())
+    terminal, spec = evidence["verdict"], evidence["specification"]
+    if (terminal["episode_id"] != manifest["episode_id"]
+            or spec["episode_id"] != manifest["episode_id"]
+            or terminal.get("recording") != sealed or terminal["action_calls"] != count - 1
+            or spec["snapshot_id"] != count or evidence.get("final_observation") is None
+            or not math.isclose(terminal["native"]["simulation_time_s"], (count - 1) / fps,
+                                rel_tol=0, abs_tol=1e-6)
+            or spec["timing"]["control_frequency_hz"] != fps):
+        raise ValueError("Recording differs from sealed owner terminal snapshot")
+    return {"source_samples_complete": True, "source_sample_coverage": 1.0,
+            "represented_samples": count, "terminal_frame_retained": True,
+            "simulation_time_s": terminal["native"]["simulation_time_s"],
+            "coverage_basis": "reset and every control-step snapshot, not every physics tick"}
 
 
 def recording_sample_status(directory, manifest):
@@ -141,7 +255,15 @@ def terminal_evidence_status(directory, output):
             from robobridge.codec import unpack
 
             evidence = unpack((directory / "evidence.msgpack").read_bytes())
-            return {"available": True, "complete": evidence.get("verdict") is not None,
+            result["available"] = True
+            terminal, spec = evidence["verdict"], evidence["specification"]
+            if (not terminal.get("episode_id") or spec["episode_id"] != terminal["episode_id"]
+                    or spec["task_id"] != evidence["config"]["id"]
+                    or not terminal.get("native") or evidence.get("final_observation") is None
+                    or not evidence.get("sources") or not evidence.get("events")
+                    or evidence["events"][-1].get("verdict") != terminal):
+                raise ValueError("Missing or mismatched terminal owner snapshot")
+            return {"available": True, "complete": True,
                     "format": "robobridge/msgpack",
                     "sha256": hashlib.sha256((directory / "evidence.msgpack").read_bytes()).hexdigest()}
         terminal = read_json(directory / "terminal.json")
@@ -210,10 +332,7 @@ def export_evidence(evidence, output, *, recording=False, timeout=300):
         if member.issym() or (parts[:2] == ("episode", "evidence")
                              and len(parts) > 2 and parts[2] in omitted):
             return None
-        # RoboBridge's per-step lossless PNGs stay in the owner volume; videos are exported.
-        if (parts[:3] == ("episode", "evidence", "recording") and len(parts) == 6
-                and parts[4].startswith("view-") and parts[5].endswith(".png")):
-            return None
+        # Retain source frames before Harbor removes the episode's owner volume.
         return member
 
     previous = signal.signal(signal.SIGALRM, expired)

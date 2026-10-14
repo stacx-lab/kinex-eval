@@ -1,5 +1,6 @@
 """RoboBridge lifecycle and evidence adapter for the shared benchmark harness."""
 
+import math
 import os
 import signal
 import subprocess
@@ -66,16 +67,20 @@ def start(coordinator):
                '--config', spec['yaml'], '--session-dir', str(directory),
                '--host', '0.0.0.0', '--port', str(port)]
     if coordinator.config.get('recording', False):
-        command.append('--record')
+        command += ['--record-spectator', '--defer-recording-encode']
     process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
-                               env={**os.environ, 'ROBOBRIDGE_ROOT': coordinator.config['runtime_root']})
+                               env={**os.environ, 'ROBOBRIDGE_ROOT': coordinator.config['runtime_root'],
+                                    'PYTHONUTF8': '1'})
     running = Worker(process, directory, log)
     coordinator.running = running
     try:
         deadline = time.monotonic() + BACKENDS[backend].startup_timeout_s
-        while not (directory / 'instruction.md').exists():
+        instruction_path = directory / 'instruction.md'
+        while True:
             if process.poll() is not None:
                 raise RuntimeError(f'RoboBridge startup failed; see {log.name}')
+            if instruction_path.is_file() and instruction_path.stat().st_size > 0:
+                break
             if time.monotonic() >= deadline:
                 raise TimeoutError('RoboBridge startup timed out')
             time.sleep(.1)
@@ -150,7 +155,32 @@ def finish(coordinator, number):
     write_json(target / 'result.json', report)
     coordinator.records.append(report)
     write_json(coordinator.private / 'episodes.json', coordinator.records)
+    # Native outcome is durable and the simulator has exited before video encoding.
+    for capture in sorted((destination / 'recording').glob('*/capture.json')):
+        encode_recording(coordinator.config['interpreter'], capture.parent)
     return report
+
+
+def encode_recording(interpreter, folder):
+    """Bound the whole encoder process group without changing the native report."""
+    try:
+        with (folder / 'encoding.log').open('wb') as log:
+            process = subprocess.Popen(
+                [interpreter, '-m', 'robobridge_runtime.recording', str(folder), '--timeout', '600'],
+                stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
+                env={**os.environ, 'PYTHONUTF8': '1'})
+            try:
+                code = process.wait(timeout=610)
+                if code:
+                    raise RuntimeError(f'Recording encoder exited {code}; see encoding.log')
+            finally:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.wait()
+    except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
+        (folder / 'encoding-error.txt').write_text(f'{type(exc).__name__}: {exc}\n', encoding='utf-8')
 
 
 def read_journal(path):
@@ -228,10 +258,18 @@ def validate_episode(record, *, spec, journal):
             or native['horizon'] != spec['max_steps']
             or type(native['success']) is not bool):
         raise ValueError('Invalid native budget or success')
+    frequency = specification['timing']['control_frequency_hz']
+    if type(frequency) not in (int, float) or not math.isfinite(frequency) or frequency <= 0:
+        raise ValueError('Invalid native control frequency')
     previous = events[1]['native_status'][counter]
-    for completed in actions[1::2]:
+    if previous != 0 or events[1]['native_status']['simulation_time_s'] != 0:
+        raise ValueError('Native control counter must start at zero')
+    for call, completed in enumerate(actions[1::2], 1):
         current = completed['native_status']
-        if current['horizon'] != spec['max_steps'] or not previous <= current[counter] <= spec['max_steps']:
+        if (current['horizon'] != spec['max_steps'] or current[counter] != previous + 1
+                or current[counter] > spec['max_steps']
+                or not math.isclose(current['simulation_time_s'], call / frequency,
+                                    rel_tol=0, abs_tol=1e-6)):
             raise ValueError('Native accounting changed or exceeded the horizon')
         previous = current[counter]
     if used != previous:
@@ -245,4 +283,7 @@ def validate_episode(record, *, spec, journal):
             'reason': 'success' if native['success'] else 'step_limit' if used == spec['max_steps']
             else 'native_done' if native['done'] else 'stopped',
             'steps': used, 'step_limit': spec['max_steps'], 'action_calls': verdict['action_calls'],
-            'provider': 'robobridge', 'initialization': {'initialization_frames': 0}}
+            'provider': 'robobridge', 'simulation_time_s': native['simulation_time_s'],
+            'physics_steps': native.get('physics_steps'),
+            'control_frequency_hz': frequency,
+            'initialization': {'initialization_frames': 0, 'control_frequency_hz': frequency}}

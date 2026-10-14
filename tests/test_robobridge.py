@@ -1,7 +1,9 @@
 """Native family contracts and owner evidence, independent of GPU dependencies."""
 
 import copy
+import hashlib
 import json
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -81,14 +83,15 @@ def test_native_generation_has_no_device_or_owner_inputs(tmp_path, number):
 
 
 def sample_evidence(tmp_path, *, success=False):
-    native = {'control_steps': 1, 'horizon': 2, 'done': success, 'success': success}
+    native = {'control_steps': 1, 'horizon': 2, 'done': success, 'success': success,
+              'simulation_time_s': .05}
     task = {'id': 'libero/example', 'seed': 0, 'instruction': 'Move.',
             'backend_kwargs': {'suite': 'libero_10', 'task_id': 0, 'max_steps': 2}}
     verdict = {'episode_id': 'session', 'valid': True, 'phase': 'terminal' if success else 'active',
                'action_calls': 1, 'native': native}
     events = [
         {'kind': 'reset_requested', 'seed': 0, 'options': {}},
-        {'kind': 'initialized', 'native_status': {**native, 'control_steps': 0}},
+        {'kind': 'initialized', 'native_status': {**native, 'control_steps': 0, 'simulation_time_s': 0}},
         {'kind': 'action_requested', 'call': 1, 'action': np.zeros(7)},
         {'kind': 'action_completed', 'call': 1, 'native_status': native},
         {'kind': 'finalized', 'verdict': verdict},
@@ -97,7 +100,8 @@ def sample_evidence(tmp_path, *, success=False):
         event['episode_id'] = 'session'
     evidence = {'config': task, 'sources': {'sources': {'pinned': 'revision'}},
                 'resolved_config': {'horizon': 2, 'backend_kwargs': task['backend_kwargs']},
-                'specification': {'task_id': task['id'], 'episode_id': 'session'},
+                'specification': {'task_id': task['id'], 'episode_id': 'session',
+                                  'timing': {'control_frequency_hz': 20}},
                 'final_observation': {'image': np.zeros((2, 2, 3), dtype=np.uint8)},
                 'verdict': verdict, 'events': events}
     spec = {'task': task, 'provider': 'robobridge', 'seed': 0, 'max_steps': 2}
@@ -120,10 +124,11 @@ def test_native_verifier_uses_owner_success(tmp_path, success):
     assert result['success'] is success
     assert result['steps'] == result['action_calls'] == 1
     assert result['initialization']['initialization_frames'] == 0
+    assert result['simulation_time_s'] == .05 and result['control_frequency_hz'] == 20
 
 
 @pytest.mark.parametrize('damage', ['seed', 'limit', 'failed', 'pending', 'reset', 'unstable',
-                                   'journal', 'truncated', 'sources', 'terminal'])
+                                   'journal', 'truncated', 'sources', 'terminal', 'counter', 'clock'])
 def test_native_verifier_rejects_invalid_evidence(tmp_path, damage):
     spec, record, evidence = sample_evidence(tmp_path)
     evidence = copy.deepcopy(evidence)
@@ -143,6 +148,11 @@ def test_native_verifier_rejects_invalid_evidence(tmp_path, damage):
         evidence['sources'] = {}
     elif damage == 'terminal':
         evidence['verdict']['native']['success'] = True
+    elif damage in {'counter', 'clock'}:
+        field, value = ('control_steps', 0) if damage == 'counter' else ('simulation_time_s', .1)
+        evidence['verdict']['native'][field] = value
+        evidence['events'][3]['native_status'][field] = value
+        record['terminal'] = evidence['verdict']
     save_evidence(tmp_path, evidence)
     if damage in {'journal', 'truncated'}:
         with (tmp_path / 'journal.msgpack').open('ab') as stream:
@@ -249,25 +259,210 @@ def test_native_access_describes_none_returning_control_steps():
     assert 'returns None' in NATIVE_ACCESS and 'one control interval' in NATIVE_ACCESS
 
 
-def test_robobridge_recording_exports_videos_without_frames(tmp_path):
+def camera_evidence(tmp_path):
+    from robobridge_runtime.recording import Recorder, encode_recording
+
+    evidence = tmp_path / 'episode/evidence'
+    recorder = Recorder(evidence / 'recording', 'libero')
+    recorder.begin('episode-id')
+    for call in range(3):
+        rgb = np.zeros((32, 48, 3), dtype=np.uint8)
+        rgb[:16] = [220, call * 40, 30]
+        rgb[16:] = [30, call * 40, 220]
+        recorder.capture({'agentview_image': rgb, 'robot0_eye_in_hand_image': rgb[:, ::-1]},
+                         action_call=call, snapshot_id=call + 1, simulation_time_s=call / 20,
+                         timing={'control_frequency_hz': 20}, geometry={'cameras': {
+                             'agentview': {'image_convention': 'opengl'},
+                             'robot0_eye_in_hand': {'image_convention': 'opengl'}}})
+    recorder.finish()
+    terminal = {'episode_id': 'episode-id', 'action_calls': 2, 'recording': recorder.manifest,
+                'native': {'simulation_time_s': .1}}
+    (evidence / 'evidence.msgpack').write_bytes(pack({
+        'verdict': terminal, 'final_observation': {'agentview_image': rgb},
+        'specification': {'episode_id': 'episode-id', 'snapshot_id': 3, 'task_id': 'libero/test',
+                          'timing': {'control_frequency_hz': 20}},
+        'config': {'id': 'libero/test'}, 'sources': {'revision': 'test'},
+        'events': [{'kind': 'finalized', 'verdict': terminal}]}))
+    encode_recording(recorder.folder)
+    return evidence, recorder.folder
+
+
+@pytest.mark.skipif(not shutil.which('ffmpeg') or not shutil.which('ffprobe'), reason='Requires FFmpeg')
+def test_robobridge_recording_exports_videos_and_source_frames(tmp_path):
     import tarfile
 
     from rlebench2.recording import export_evidence
 
-    folder = tmp_path / 'evidence/recording/episode-id'
-    (folder / 'view-00').mkdir(parents=True)
-    (folder / 'view-00/00000000.png').write_bytes(b'png')
-    (folder / 'view-00.mp4').write_bytes(b'video')
-    write_json(folder / 'manifest.json', {
-        'schema': 'robobridge/recording/2', 'episode_id': 'episode-id', 'complete': True,
-        'views': [{'name': 'view-00', 'observation_path': 'agentview_image', 'fps': 20.0,
-                   'frame_count': 1, 'video': 'view-00.mp4'}]})
+    evidence, folder = camera_evidence(tmp_path)
     out = tmp_path / 'out'
     out.mkdir()
-    result = export_evidence(tmp_path, out, recording=True)
+    result = export_evidence(evidence.parent, out, recording=True)
     assert result['recording']['complete'] is True
     assert result['recording']['videos'][0]['path'] == 'recording/episode-id/view-00.mp4'
+    assert result['recording']['source_samples_complete'] is True
+    assert result['recording']['terminal_frame_retained'] is True
+    assert result['terminal_evidence']['complete'] is True
     with tarfile.open(out / 'evidence.tar.gz') as archive:
         names = archive.getnames()
     assert 'episode/evidence/recording/episode-id/view-00.mp4' in names
-    assert not any(name.endswith('.png') for name in names)
+    assert len([name for name in names if name.endswith('.png')]) == 6
+
+
+@pytest.mark.skipif(not shutil.which('ffmpeg') or not shutil.which('ffprobe'), reason='Requires FFmpeg')
+@pytest.mark.parametrize('damage', ['video', 'frame', 'frame_bytes', 'capture', 'sample_gap', 'timestamp', 'count',
+                                   'episode', 'terminal', 'error', 'fps', 'resolution'])
+def test_bridge_recording_rejects_incomplete_or_unbound_media(tmp_path, damage):
+    from robobridge.codec import unpack
+
+    from rlebench2.recording import recording_status
+
+    evidence, folder = camera_evidence(tmp_path)
+    manifest = json.loads((folder / 'manifest.json').read_text())
+    samples = [json.loads(line) for line in (folder / 'samples.jsonl').read_text().splitlines()]
+    if damage == 'video':
+        (folder / 'view-00.mp4').write_bytes(b'not a video')
+    elif damage == 'frame':
+        (folder / 'view-00/00000001.png').unlink()
+    elif damage == 'frame_bytes':
+        (folder / 'view-00/00000001.png').write_bytes((folder / 'view-00/00000002.png').read_bytes())
+    elif damage == 'capture':
+        with (folder / 'capture.json').open('a') as output:
+            output.write('\n')
+    elif damage == 'sample_gap':
+        samples.pop(2)
+    elif damage == 'timestamp':
+        samples[2]['simulation_time_s'] += .02
+    elif damage == 'count':
+        manifest['sample_count'] -= 1
+    elif damage in {'episode', 'terminal'}:
+        owner = unpack((evidence / 'evidence.msgpack').read_bytes())
+        if damage == 'episode':
+            owner['verdict']['episode_id'] = 'different-episode'
+        else:
+            owner['verdict']['action_calls'] += 1
+        (evidence / 'evidence.msgpack').write_bytes(pack(owner))
+    elif damage == 'error':
+        manifest['error'] = 'encoder failed'
+    elif damage in {'fps', 'resolution'}:
+        # Keep owner and index self-consistent to exercise actual video validation.
+        if damage == 'fps':
+            for view in manifest['views']:
+                view['fps'] = 25
+            for sample in samples:
+                sample['simulation_time_s'] = sample['action_call'] / 25
+        else:
+            for view in manifest['views']:
+                view['resolution_hw'] = [64, 48]
+        capture = json.loads((folder / 'capture.json').read_text())
+        capture['views'] = [{**v, 'video': None} for v in manifest['views']]
+        index = ''.join(json.dumps(s) + '\n' for s in samples).encode()
+        capture['samples_sha256'] = manifest['samples_sha256'] = hashlib.sha256(index).hexdigest()
+        write_json(folder / 'capture.json', capture)
+        digest = hashlib.sha256((folder / 'capture.json').read_bytes()).hexdigest()
+        manifest['capture_sha256'] = digest
+        owner = unpack((evidence / 'evidence.msgpack').read_bytes())
+        owner['verdict']['recording'] = {**capture, 'capture_sha256': digest}
+        owner['verdict']['native']['simulation_time_s'] = samples[-1]['simulation_time_s']
+        owner['specification']['timing']['control_frequency_hz'] = manifest['views'][0]['fps']
+        (evidence / 'evidence.msgpack').write_bytes(pack(owner))
+    write_json(folder / 'manifest.json', manifest)
+    (folder / 'samples.jsonl').write_text(''.join(json.dumps(s) + '\n' for s in samples))
+    result = recording_status(evidence)
+    assert result['complete'] is False and result['error']
+    if damage in {'fps', 'resolution'}:
+        assert 'video differs from source samples' in result['error']
+
+
+@pytest.mark.skipif(not shutil.which('ffmpeg') or not shutil.which('ffprobe'), reason='Requires FFmpeg')
+def test_legacy_bridge_recording_remains_readable(tmp_path):
+    from robobridge.codec import unpack
+
+    from rlebench2.recording import recording_status
+
+    evidence, folder = camera_evidence(tmp_path)
+    manifest = json.loads((folder / 'manifest.json').read_text())
+    manifest['schema'] = 'robobridge/recording/2'
+    for key in ('spectator_requested', 'samples_sha256', 'capture_sha256'):
+        manifest.pop(key)
+    for view in manifest['views']:
+        view.pop('channel')
+        view.pop('key')
+    write_json(folder / 'manifest.json', manifest)
+    owner = unpack((evidence / 'evidence.msgpack').read_bytes())
+    owner['verdict']['recording'] = manifest
+    (evidence / 'evidence.msgpack').write_bytes(pack(owner))
+    assert recording_status(evidence)['complete']
+
+
+def test_bridge_encoder_kills_process_group_on_deadline(tmp_path, monkeypatch):
+    import signal
+    import subprocess
+    from types import SimpleNamespace
+
+    from rlebench2.task_harness import bridge_runtime
+
+    waits, killed = [], []
+
+    def wait(timeout=None):
+        waits.append(timeout)
+        if timeout is not None:
+            raise subprocess.TimeoutExpired('encoder', timeout)
+        return -9
+
+    monkeypatch.setattr(bridge_runtime.subprocess, 'Popen', lambda *a, **kw: SimpleNamespace(pid=12345, wait=wait))
+    monkeypatch.setattr(bridge_runtime.os, 'killpg', lambda pid, sig: killed.append((pid, sig)))
+    bridge_runtime.encode_recording('python', tmp_path)
+    assert waits == [610, None] and killed == [(12345, signal.SIGKILL)]
+    assert 'TimeoutExpired' in (tmp_path / 'encoding-error.txt').read_text()
+
+
+def test_bridge_empty_verdict_is_not_complete_terminal_evidence(tmp_path):
+    from rlebench2.recording import terminal_evidence_status
+
+    (tmp_path / 'evidence.msgpack').write_bytes(pack({'verdict': {}}))
+    result = terminal_evidence_status(tmp_path, tmp_path)
+    assert result['available'] is True and result['complete'] is False
+
+
+@pytest.mark.parametrize('backend', ['libero', 'robotwin', 'robodojo'])
+@pytest.mark.parametrize('recording', [True, False])
+def test_bridge_start_rejects_partial_instruction_and_enables_utf8(tmp_path, monkeypatch, backend, recording):
+    from types import SimpleNamespace
+
+    from rlebench2.task_harness import bridge_runtime
+    from rlebench2.task_harness.coordinator import Coordinator
+
+    def failed_worker(command, **kwargs):
+        assert kwargs['env']['PYTHONUTF8'] == '1'
+        assert ('--record-spectator' in command) == recording
+        assert '--record' not in command
+        assert ('--defer-recording-encode' in command) == recording
+        directory = Path(command[command.index('--session-dir') + 1])
+        directory.mkdir()
+        (directory / 'instruction.md').touch()
+        return SimpleNamespace(poll=lambda: 1)
+
+    monkeypatch.setenv('PYTHONUTF8', '0')
+    monkeypatch.setattr(bridge_runtime.subprocess, 'Popen', failed_worker)
+    monkeypatch.setattr(bridge_runtime.Worker, 'close', lambda self: self.log.close())
+    coordinator = Coordinator({'interpreter': 'python', 'runtime_root': str(tmp_path),
+                               'recording': recording,
+                               'episodes': [{'task': {'id': f'{backend}/test'}, 'yaml': 'task.yaml'}]}, tmp_path)
+    with pytest.raises(RuntimeError, match='RoboBridge startup failed'):
+        bridge_runtime.start(coordinator)
+    assert coordinator.running is None
+
+
+def test_recording_status_preserves_export_deadline(tmp_path, monkeypatch):
+    from rlebench2 import recording
+
+    folder = tmp_path / 'recording/episode-id'
+    folder.mkdir(parents=True)
+    (folder / 'manifest.json').write_text('{}')
+
+    def expired(*args):
+        raise TimeoutError('Evidence export exceeded deadline')
+
+    monkeypatch.setattr(recording, 'bridge_recording_status', expired)
+    with pytest.raises(TimeoutError, match='deadline'):
+        recording.recording_status(tmp_path)

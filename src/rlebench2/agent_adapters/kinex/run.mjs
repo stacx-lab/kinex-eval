@@ -81,13 +81,12 @@ export function auditFetch(fetch, emit, request, attempts) {
 function usage(message) {
   const value = message.usage ?? {};
   const inputs = [value.input, value.cacheRead, value.cacheWrite].map(count);
-  const measured = inputs.some(v => v > 0) || value.output > 0;
   return {
-    input_tokens: measured && !inputs.includes(null) ? inputs.reduce((a, b) => a + b, 0) : null,
-    output_tokens: measured ? count(value.output) : null,
-    input_tokens_details: { cached_tokens: value.cacheRead > 0 ? value.cacheRead : null,
-      cache_write_tokens: value.cacheWrite > 0 ? value.cacheWrite : null },
-    output_tokens_details: { reasoning_tokens: value.reasoning > 0 ? value.reasoning : null },
+    input_tokens: !inputs.includes(null) ? inputs.reduce((a, b) => a + b, 0) : null,
+    output_tokens: count(value.output),
+    input_tokens_details: { cached_tokens: count(value.cacheRead),
+      cache_write_tokens: count(value.cacheWrite) },
+    output_tokens_details: { reasoning_tokens: count(value.reasoning) },
   };
 }
 
@@ -157,8 +156,8 @@ async function main() {
       await emit({
       event: `${config.transport === 'sse' ? 'message' : 'response'}.${message.stopReason === 'error' ? 'failed' : ['aborted', 'length'].includes(message.stopReason) ? 'incomplete' : 'completed'}`,
       request_id: request, prepared_count: preparedCount, observation: 'pi-stream-result',
-      usage_source: 'pi-normalized', cache_coverage: 'positive-values-only',
-      reasoning_coverage: 'positive-values-only',
+      usage_source: 'pi-normalized', cache_coverage: 'normalized-values',
+      reasoning_coverage: 'normalized-values',
       response: { id: message.responseId ?? null, model: message.responseModel ?? message.model,
         provider: message.provider, status: message.stopReason, usage: usage(message) },
       });

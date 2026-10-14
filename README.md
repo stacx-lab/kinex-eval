@@ -98,8 +98,11 @@ Cleanup removes owned generated outputs and images. It preserves companion
 sources, assets and job evidence, and refuses to force-delete images in use.
 Simulator cleanup is separate from task cleanup.
 
-All manifests enable owner spectator recording. Original MP4s, recording
-manifests and frame mappings are archived in `verifier/evidence.tar.gz`;
+All manifests enable owner recording: RoboEnv uses spectator cameras; RoboBridge
+retains native sensor frames and adds independent 720-high spectator views at each
+control step. Spectator images are for human playback and never replace agent
+observations. Original MP4s,
+recording manifests, frame mappings and RoboBridge source PNGs are archived in `verifier/evidence.tar.gz`;
 `verifier/artifacts.json` reports recording/export failures separately from native
 scores. Set `environment.recording: false` in an explicit config to disable it.
 See [evidence and storage](docs/architecture.md#evidence-and-storage).

@@ -47,7 +47,7 @@ The verifier checks private terminal records, initialization identity and the
 owner action journal. Reports keep native success, evidence validity and agent
 execution status separate. Provider errors do not establish a physical cause.
 
-Owner recording uses RoboEnv's default 10 simulation FPS and camera views.
+RoboEnv families record spectator views at the default 10 simulation FPS.
 RLE archives original MP4s, `manifest.json`, `frames.jsonl` and diagnostics under
 `episode/evidence/recording/` in `verifier/evidence.tar.gz`. Finalized video is
 not proof of lossless capture; native frame/drop counters remain authoritative.
@@ -66,3 +66,12 @@ same preparation, coordinator, root verifier, workspace and reporting lifecycle.
 Native observation/action documentation replaces device exports; owner evidence
 uses RoboBridge’s sealed MessagePack journal. Simulator receipts, images and caches
 are provider-specific. See [native integration](robobridge.md).
+
+RoboBridge records native sensor cameras and independent 720-high spectator views
+after reset and each control step. Only the native images reach the agent. Archives
+retain source PNGs, per-view MP4s, `capture.json`, `manifest.json` and `samples.jsonl`
+under `recording/EPISODE_ID/`. Owner finalization seals capture metadata; the harness
+persists the native result, closes the simulator, then runs bounded offline encoding.
+Recording acceptance binds immutable capture metadata, the sample index and decoded
+video counts/rates to the owner terminal snapshot. Legacy v2 sensor recordings
+remain readable. CPU checks do not certify native render isolation or physical replay.

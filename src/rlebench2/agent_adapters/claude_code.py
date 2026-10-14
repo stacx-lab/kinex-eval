@@ -5,7 +5,7 @@ from packaging.version import Version
 
 from rlebench2.agent_adapters.instructions import agent_instruction
 from rlebench2.io import write_json
-from rlebench2.usage import load_usage
+from rlebench2.usage import populate_usage
 
 
 class ClaudeCodeAgent(ClaudeCode):
@@ -58,13 +58,4 @@ class ClaudeCodeAgent(ClaudeCode):
         await super().run(instruction, environment, context)
 
     def populate_context_post_run(self, context):
-        super().populate_context_post_run(context)
-        usage = load_usage(self.logs_dir)
-        if usage is not None:
-            context.n_input_tokens = usage["input_tokens"]
-            context.n_output_tokens = usage["output_tokens"]
-            context.n_cache_tokens = usage["cached_input_tokens"]
-            # Native list-price cost is not the subscription's actual charge.
-            context.cost_usd = None
-            context.metadata = {**(context.metadata or {}), "token_usage": usage}
-            write_json(self.logs_dir / "usage-audit.json", usage)
+        populate_usage(self, context)

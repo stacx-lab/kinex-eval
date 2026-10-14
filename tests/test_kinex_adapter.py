@@ -18,7 +18,7 @@ import pytest
 from rlebench2.agent_adapters.kinex.adapter import KinexAgent
 from rlebench2.agent_adapters.kinex.instructions import adapt_instruction
 from rlebench2.agent_adapters.request_policy import request_policy
-from rlebench2.usage import load_usage, require_complete_usage
+from rlebench2.usage import audit_usage, require_complete_usage
 
 
 @pytest.fixture
@@ -303,11 +303,17 @@ def test_retry_preserves_session_and_completed_tool(
     assert calls[1]["input"] == calls[2]["input"]
     assert len(list((tmp_path / "data/agent/sessions").glob("*/*.jsonl"))) == 1
     assert result.returncode == 0, result.stdout + result.stderr
-    values = load_usage(tmp_path)
+    values = audit_usage(tmp_path)
     assert values["unresolved_attempts"] == [] and values["input_tokens"] == 20
     assert values["known_input_tokens"] == 20
     assert values["accounting"] == "reported-responses"
     require_complete_usage(values)
+    events = [json.loads(line) for line in (tmp_path / "provider-requests.jsonl").read_text().splitlines()]
+    normalized = [event["response"]["usage"] for event in events
+                  if event.get("usage_source") == "pi-normalized" and event["event"] == "message.completed"]
+    assert len(normalized) == 2
+    assert all(usage["input_tokens_details"] == {"cached_tokens": 0, "cache_write_tokens": 0}
+               and usage["output_tokens_details"] == {"reasoning_tokens": 0} for usage in normalized)
 
 
 def test_retry_exhaustion_is_bounded(responses_session):
@@ -341,7 +347,7 @@ def test_strict_sse_stops_after_a_response_without_terminal_usage(
     )
     assert result.returncode != 0
     assert len(calls) == 1
-    values = load_usage(tmp_path)
+    values = audit_usage(tmp_path)
     assert values["unresolved_attempts"]
     assert values["input_tokens"] is None
     with pytest.raises(RuntimeError, match="incomplete"):
@@ -365,8 +371,8 @@ def test_provider_retry_does_not_block_next_tool_turn(responses_session, tmp_pat
     assert (tmp_path / "tool-executions.txt").read_text().splitlines() == ["executed"]
     assert calls[0]["input"] == calls[1]["input"]
     assert result.returncode == 0, result.stdout + result.stderr
-    assert load_usage(tmp_path)["input_tokens"] == 20
-    require_complete_usage(load_usage(tmp_path))
+    assert audit_usage(tmp_path)["input_tokens"] == 20
+    require_complete_usage(audit_usage(tmp_path))
 
 
 @pytest.mark.parametrize(
@@ -502,8 +508,9 @@ def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp
         assert context.metadata["service_tier"] == agent.service_tier
         assert context.n_cache_tokens == 102
         assert context.metadata["token_usage"]["reasoning_output_tokens"] == 204
-        assert context.metadata["token_usage"]["cache_write_input_tokens"] is None
-        assert context.metadata["usage_source"] == "Pi normalized session usage"
+        assert context.metadata["token_usage"]["cache_write_input_tokens"] == 0
+        assert context.metadata["token_usage"]["fresh_input_tokens"] == 306
+        assert context.metadata["usage_source"] == "Harbor session metrics"
         assert (agent.logs_dir / "session.jsonl").is_file()
         audit = [json.loads(line) for line in (agent.logs_dir / "provider-requests.jsonl").read_text().splitlines()]
         assert sum(row["event"] == "response.completed" for row in audit) == 102

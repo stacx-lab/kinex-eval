@@ -44,18 +44,15 @@ def trace(rows):
         if usage := native.get("usage"):
             # Pi input excludes cache reads/writes; RLE input is the inclusive total.
             total = usage["input"] + usage["cacheRead"] + usage["cacheWrite"]
-            measured = total > 0 or usage["output"] > 0
-            projected = {"inputTokens": total if measured else None,
-                         "outputTokens": usage["output"] if measured else None}
-            # Pi defaults absent token breakdowns to zero. Only positive values
-            # establish coverage; the original normalized values remain in session.jsonl.
+            projected = {"inputTokens": total, "outputTokens": usage["output"]}
+            # Count session-reported values, including normalized zeros.
             for source, subset, coverage, denominator in (
                 ("cacheRead", "cachedInputTokens", "cacheReportedInputTokens", projected["inputTokens"]),
                 ("cacheWrite", "cacheWriteInputTokens", "cacheWriteReportedInputTokens", projected["inputTokens"]),
                 ("reasoning", "reasoningOutputTokens", "reasoningReportedOutputTokens", projected["outputTokens"]),
             ):
                 value = usage.get(source)
-                known = type(value) is int and value > 0
+                known = type(value) is int and value >= 0
                 projected[subset] = value if known else None
                 projected[coverage] = denominator if known else None
             message["usage"] = projected
@@ -64,8 +61,8 @@ def trace(rows):
                 message[key] = native[key]
         messages.append(message)
     return {"schema": "rlebench/kinex-trace/1", "source": "Pi native session",
-            "usage_source": "pi-normalized", "cache_coverage": "positive-values-only",
-            "reasoning_coverage": "positive-values-only",
+            "usage_source": "pi-normalized", "cache_coverage": "normalized-values",
+            "reasoning_coverage": "normalized-values",
             "info": header, "messages": messages}
 
 
@@ -82,6 +79,60 @@ def collect(data, output):
         (output / "provider-requests.jsonl").write_text("")
     rows = [json.loads(line) for line in sessions[0].read_text().splitlines() if line.strip()]
     (output / "trace.json").write_text(json.dumps(trace(rows), ensure_ascii=False) + "\n")
+
+
+def trajectory(directory, model_name, version):
+    """Project Pi usage-bearing entries into Harbor's ATIF metrics on the host."""
+    from harbor.models.trajectories.agent import Agent
+    from harbor.models.trajectories.final_metrics import FinalMetrics
+    from harbor.models.trajectories.metrics import Metrics
+    from harbor.models.trajectories.step import Step
+    from harbor.models.trajectories.trajectory import Trajectory
+
+    from rlebench2.usage import count, total
+
+    rows = [json.loads(line) for line in (Path(directory) / "session.jsonl").read_text().splitlines()
+            if line.strip()]
+    header = next(row for row in rows if row.get("type") == "session")
+    steps, seen = [], {}
+    for row in rows:
+        native = row.get("message", {}) if row.get("type") == "message" else row
+        usage = native.get("usage")
+        if not usage:
+            continue
+        inputs = total([count(usage.get(key)) for key in ("input", "cacheRead", "cacheWrite")])
+        output = count(usage.get("output"))
+        if native.get("stopReason") in {"error", "aborted"} and not (inputs or output):
+            continue
+        identifier = row["id"]
+        if identifier in seen:
+            if seen[identifier] != usage:
+                raise ValueError("Conflicting usage for the same Pi session entry")
+            continue
+        seen[identifier] = usage
+        steps.append(Step(step_id=len(steps) + 1, source="agent", message="",
+                          model_name=native.get("model"),
+                          extra={"native_entry_id": identifier, "native_entry_type": row["type"]},
+                          metrics=Metrics(prompt_tokens=inputs, completion_tokens=output,
+                              cached_tokens=count(usage.get("cacheRead")), extra={
+                                  "cache_write_input_tokens": count(usage.get("cacheWrite")),
+                                  "reasoning_output_tokens": count(usage.get("reasoning"))})))
+    if not steps:
+        return None
+    metrics = [step.metrics for step in steps]
+    return Trajectory(session_id=header["id"],
+        agent=Agent(name="kinex", version=version or "unknown", model_name=model_name), steps=steps,
+        notes="Usage-bearing native entries only; full interaction is in trace.json and session.jsonl. "
+              "Pi normalized zero counters are preserved; see usage-audit.json.",
+        final_metrics=FinalMetrics(
+            total_prompt_tokens=total([metric.prompt_tokens for metric in metrics]),
+            total_completion_tokens=total([metric.completion_tokens for metric in metrics]),
+            total_cached_tokens=total([metric.cached_tokens for metric in metrics]),
+            total_steps=len(steps), extra={
+                "total_cache_write_input_tokens": total([metric.extra["cache_write_input_tokens"]
+                                                        for metric in metrics]),
+                "reasoning_output_tokens": total([metric.extra["reasoning_output_tokens"]
+                                                   for metric in metrics])}))
 
 
 if __name__ == "__main__":

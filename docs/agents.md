@@ -95,6 +95,16 @@ not invalidate usage. Successful responses missing usage and inconsistent totals
 fail strict validation. Raw sessions and request logs retain their accounting
 scope. Execution errors remain separate from native verdicts.
 
+All three Harbor adapters seal usage in `agent/usage-audit.json` and the same
+`AgentContext.metadata.token_usage` record. Codex and Claude use Harbor's native
+session-to-ATIF converters; Kinex projects Pi session counters into ATIF metrics.
+`trajectory.json` supplies the totals. Native counters and request logs validate
+coverage and reconciliation; they cannot override conflicting Harbor totals.
+Reports and strict verification read the sealed record without recounting logs.
+Its audited `usage_records` retain normalized per-response counters for pricing;
+Pi-only records are session entries and do not establish a provider response count.
+Older Harbor results can still supply their saved `metadata.token_usage` to reports.
+
 The normalized record separates `fresh_input_tokens`, `cache_read_input_tokens`
 (an alias of `cached_input_tokens`), `cache_write_input_tokens`, and
 `output_tokens`. Inclusive `input_tokens` equals fresh + read + write;
@@ -106,9 +116,9 @@ counters stay null, and strict usage requires the complete input breakdown.
 For OpenAI Responses, writes come from
 `usage.input_tokens_details.cache_write_tokens`. Kinex retains raw SSE usage;
 Codex retains per-response native counters and reconciles cache writes against
-its turn totals. `cache_write_basis` identifies the source. Explicit reported
-zero remains zero: subscription counters do not establish standard API billing,
-and a CLI-normalized zero cannot prove that an upstream counter was present.
+its turn totals. `cache_write_basis` identifies the source. Session-reported
+zero remains zero, including Pi/CLI-normalized cache and reasoning counters.
+These are recorded session values; subscription counters do not establish standard API billing.
 Costs must price fresh, read, write and output separately using the applicable
 model, channel, context tier and cache lifetime; estimates are not invoices.
 
@@ -151,7 +161,8 @@ the default Markdown workspace.
 ## Kinex runtime
 
 Kinex runs in auto mode. Each episode retains its native `session.jsonl`,
-exports messages, tools and usage to `trace.json`,
+exports messages, tools and usage to `trace.json`, produces a compact
+`trajectory.json` containing usage-bearing session entries for Harbor,
 and records model, effort, tier and runtime policy in `effective-model.json`.
 Pi cache-read/write tokens enter input totals once; unreported reasoning counts
 remain unknown. Conflicting `effort` and `reasoning_effort` values fail before

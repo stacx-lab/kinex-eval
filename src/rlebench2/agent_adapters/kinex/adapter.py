@@ -10,22 +10,11 @@ from pathlib import Path
 from harbor.agents.base import BaseAgent
 
 from rlebench2.agent_adapters.request_policy import request_policy
-from rlebench2.usage import load_usage, native_usage, require_complete_usage
+from rlebench2.usage import populate_usage, require_complete_usage
 
 from .auth import subscription_auth
 from .instructions import adapt_instruction
-
-
-def usage(trace):
-    return _harbor_usage(native_usage(trace))
-
-
-def _harbor_usage(values):
-    result = {"n_input_tokens": values["input_tokens"],
-              "n_output_tokens": values["output_tokens"], "cost_usd": None}
-    if values["cached_input_tokens"] is not None:
-        result["n_cache_tokens"] = values["cached_input_tokens"]
-    return result
+from .trace import trajectory
 
 
 class KinexAgent(BaseAgent):
@@ -71,6 +60,15 @@ class KinexAgent(BaseAgent):
 
     def version(self):
         return self.identity
+
+    def _get_session_dir(self):
+        return self.logs_dir
+
+    def _convert_events_to_trajectory(self, session_dir):
+        return trajectory(session_dir, self.model_name, self.identity)
+
+    def populate_context_post_run(self, context):
+        return populate_usage(self, context)
 
     async def setup(self, environment):
         result = await environment.exec(f"cat {self.runtime}/installation.json", timeout_sec=30)
@@ -200,11 +198,10 @@ class KinexAgent(BaseAgent):
                 await environment.download_file(output + "/trace.json", self.logs_dir / "trace.json")
                 await environment.download_file(output + "/provider-requests.jsonl",
                                                 self.logs_dir / "provider-requests.jsonl")
-                values = load_usage(self.logs_dir)
-                context.metadata["token_usage"] = values
+                # Kinex sets identity metadata before running, so Harbor's
+                # empty-context hook does not call post-run population for us.
+                values = self.populate_context_post_run(context)
                 context.metadata["usage_source"] = values["source"]
-                for key, value in _harbor_usage(values).items():
-                    setattr(context, key, value)
                 receipt = {"complete": True, "trace": "trace.json", "native": "session.jsonl",
                            "provider_audit": "provider-requests.jsonl"}
             (self.logs_dir / "session-export.json").write_text(json.dumps(receipt))
@@ -215,4 +212,4 @@ class KinexAgent(BaseAgent):
         if not receipt["complete"]:
             raise RuntimeError("Kinex session collection failed; temporary session data was retained")
         if self.strict_usage:
-            require_complete_usage(load_usage(self.logs_dir))
+            require_complete_usage(values)
