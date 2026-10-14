@@ -33,7 +33,8 @@ task01–06 definitions change.
 ## Preparation
 
 Use the [stacx-lab/robobridge](https://github.com/stacx-lab/robobridge) companion.
-It must include recording v3, `--record-spectator` and `--defer-recording-encode`;
+It must include the [HD recording implementation](https://github.com/stacx-lab/robobridge/pull/2):
+recording v3, unified HD `--record` and `--defer-recording-encode`;
 earlier native-frame-only runtime builds do not satisfy this harness contract.
 Clone it as `../robobridge`; `make install` stages and installs its SDK/runtime along
 with the other companions. The sibling checkout is the default source

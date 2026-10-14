@@ -260,11 +260,16 @@ def test_native_access_describes_none_returning_control_steps():
 
 
 def camera_evidence(tmp_path):
+    from types import SimpleNamespace
+
     from robobridge_runtime.recording import Recorder, encode_recording
 
     evidence = tmp_path / 'episode/evidence'
     recorder = Recorder(evidence / 'recording', 'libero')
     recorder.begin('episode-id')
+    recorder.renderer = SimpleNamespace(capture=lambda: [
+        ({'role': 'third_person', 'source_camera': 'agentview'},
+         np.full((720, 960, 3), 123, dtype=np.uint8))], close=lambda: None)
     for call in range(3):
         rgb = np.zeros((32, 48, 3), dtype=np.uint8)
         rgb[:16] = [220, call * 40, 30]
@@ -301,11 +306,13 @@ def test_robobridge_recording_exports_videos_and_source_frames(tmp_path):
     assert result['recording']['videos'][0]['path'] == 'recording/episode-id/view-00.mp4'
     assert result['recording']['source_samples_complete'] is True
     assert result['recording']['terminal_frame_retained'] is True
+    assert [v['channel'] for v in result['recording']['videos']] == ['agent', 'agent', 'spectator']
+    assert result['recording']['videos'][-1]['observation_path'] is None
     assert result['terminal_evidence']['complete'] is True
     with tarfile.open(out / 'evidence.tar.gz') as archive:
         names = archive.getnames()
     assert 'episode/evidence/recording/episode-id/view-00.mp4' in names
-    assert len([name for name in names if name.endswith('.png')]) == 6
+    assert len([name for name in names if name.endswith('.png')]) == 9
 
 
 @pytest.mark.skipif(not shutil.which('ffmpeg') or not shutil.which('ffprobe'), reason='Requires FFmpeg')
@@ -434,8 +441,8 @@ def test_bridge_start_rejects_partial_instruction_and_enables_utf8(tmp_path, mon
 
     def failed_worker(command, **kwargs):
         assert kwargs['env']['PYTHONUTF8'] == '1'
-        assert ('--record-spectator' in command) == recording
-        assert '--record' not in command
+        assert ('--record' in command) == recording
+        assert '--record-spectator' not in command
         assert ('--defer-recording-encode' in command) == recording
         directory = Path(command[command.index('--session-dir') + 1])
         directory.mkdir()

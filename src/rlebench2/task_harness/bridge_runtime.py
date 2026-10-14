@@ -67,7 +67,7 @@ def start(coordinator):
                '--config', spec['yaml'], '--session-dir', str(directory),
                '--host', '0.0.0.0', '--port', str(port)]
     if coordinator.config.get('recording', False):
-        command += ['--record-spectator', '--defer-recording-encode']
+        command += ['--record', '--defer-recording-encode']
     process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
                                env={**os.environ, 'ROBOBRIDGE_ROOT': coordinator.config['runtime_root'],
                                     'PYTHONUTF8': '1'})
