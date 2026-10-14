@@ -260,49 +260,53 @@ def test_native_access_describes_none_returning_control_steps():
     assert 'returns None' in NATIVE_ACCESS and 'one control interval' in NATIVE_ACCESS
 
 
-def camera_evidence(tmp_path, *, historical_spectator=False):
+def camera_evidence(tmp_path, *, backend="libero"):
+    from types import SimpleNamespace
+
     from robobridge_runtime.recording import Recorder, encode_recording
 
     evidence = tmp_path / 'episode/evidence'
-    recorder = Recorder(evidence / 'recording', 'libero')
+    recorder = Recorder(evidence / 'recording', backend)
     recorder.begin('episode-id')
+    if backend != 'robodojo':
+        recorder.renderer = SimpleNamespace(capture=lambda: [
+            ({'role': 'third_person', 'source_camera': 'agentview'},
+             np.full((720, 960, 3), 123, dtype=np.uint8))], close=lambda: None)
     for call in range(3):
         rgb = np.zeros((32, 48, 3), dtype=np.uint8)
         rgb[:16] = [220, call * 40, 30]
         rgb[16:] = [30, call * 40, 220]
-        recorder.capture({'agentview_image': rgb, 'robot0_eye_in_hand_image': rgb[:, ::-1]},
+        observation = {
+            'libero': {'agentview_image': rgb, 'robot0_eye_in_hand_image': rgb[:, ::-1]},
+            'robotwin': {'observation': {'head_camera': {'rgb': rgb}, 'left_camera': {'rgb': rgb[:, ::-1]}}},
+            'robodojo': {'vision': {'cam_head': {'color': rgb}, 'cam_left_wrist': {'color': rgb[:, ::-1]}}},
+        }[backend]
+        recorder.capture(observation,
                          action_call=call, snapshot_id=call + 1, simulation_time_s=call / 20,
                          timing={'control_frequency_hz': 20}, geometry={'cameras': {
                              'agentview': {'image_convention': 'opengl'},
                              'robot0_eye_in_hand': {'image_convention': 'opengl'}}})
-    if historical_spectator:
-        # Historical v3 archives can include an owner-only channel. Their reader
-        # remains supported even though new workers only capture native sensors.
-        recorder.manifest['spectator_requested'] = True
-        recorder.manifest['views'][-1].update(
-            key='spectator/third_person', channel='spectator', observation_path=None,
-            role='third_person', source_camera='agentview')
     recorder.finish()
     terminal = {'episode_id': 'episode-id', 'action_calls': 2, 'recording': recorder.manifest,
                 'native': {'simulation_time_s': .1}}
     (evidence / 'evidence.msgpack').write_bytes(pack({
-        'verdict': terminal, 'final_observation': {'agentview_image': rgb},
-        'specification': {'episode_id': 'episode-id', 'snapshot_id': 3, 'task_id': 'libero/test',
+        'verdict': terminal, 'final_observation': observation,
+        'specification': {'episode_id': 'episode-id', 'snapshot_id': 3, 'task_id': backend + '/test',
                           'timing': {'control_frequency_hz': 20}},
-        'config': {'id': 'libero/test'}, 'sources': {'revision': 'test'},
+        'config': {'id': backend + '/test'}, 'sources': {'revision': 'test'},
         'events': [{'kind': 'finalized', 'verdict': terminal}]}))
     encode_recording(recorder.folder)
     return evidence, recorder.folder
 
 
 @pytest.mark.skipif(not shutil.which('ffmpeg') or not shutil.which('ffprobe'), reason='Requires FFmpeg')
-@pytest.mark.parametrize('historical_spectator', [False, True])
-def test_robobridge_recording_exports_videos_and_source_frames(tmp_path, historical_spectator):
+@pytest.mark.parametrize('backend', ['libero', 'robotwin', 'robodojo'])
+def test_robobridge_recording_exports_videos_and_source_frames(tmp_path, backend):
     import tarfile
 
     from rlebench2.recording import export_evidence
 
-    evidence, folder = camera_evidence(tmp_path, historical_spectator=historical_spectator)
+    evidence, folder = camera_evidence(tmp_path, backend=backend)
     out = tmp_path / 'out'
     out.mkdir()
     result = export_evidence(evidence.parent, out, recording=True)
@@ -310,15 +314,15 @@ def test_robobridge_recording_exports_videos_and_source_frames(tmp_path, histori
     assert result['recording']['videos'][0]['path'] == 'recording/episode-id/view-00.mp4'
     assert result['recording']['source_samples_complete'] is True
     assert result['recording']['terminal_frame_retained'] is True
-    assert [v['channel'] for v in result['recording']['videos']] == [
-        'agent', 'spectator' if historical_spectator else 'agent']
-    assert (result['recording']['videos'][-1]['observation_path'] is None) is historical_spectator
-    assert result['recording']['manifest']['spectator_requested'] is historical_spectator
+    hd = backend != 'robodojo'
+    assert [v['channel'] for v in result['recording']['videos']] == ['agent', 'agent'] + (['spectator'] if hd else [])
+    assert (result['recording']['videos'][-1]['observation_path'] is None) is hd
+    assert result['recording']['manifest']['spectator_requested'] is hd
     assert result['terminal_evidence']['complete'] is True
     with tarfile.open(out / 'evidence.tar.gz') as archive:
         names = archive.getnames()
     assert 'episode/evidence/recording/episode-id/view-00.mp4' in names
-    assert len([name for name in names if name.endswith('.png')]) == 6
+    assert len([name for name in names if name.endswith('.png')]) == (9 if hd else 6)
 
 
 @pytest.mark.skipif(not shutil.which('ffmpeg') or not shutil.which('ffprobe'), reason='Requires FFmpeg')

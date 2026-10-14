@@ -33,10 +33,10 @@ task01–06 definitions change.
 ## Preparation
 
 Use the [stacx-lab/robobridge](https://github.com/stacx-lab/robobridge) companion.
-Use its [native-camera recording implementation](https://github.com/stacx-lab/robobridge/pull/4)
+Use its [backend-specific recording implementation](https://github.com/stacx-lab/robobridge/pull/4)
 with the single `--record` switch, sealed recording v3 and
-`--defer-recording-encode`. Older HD runtime builds add spectator rendering and
-must be rebuilt before new native-only runs.
+`--defer-recording-encode`. Rebuild older runtime images before new runs to apply
+the recording policy: HD views for LIBERO/RoboTwin, native frames only for RoboDojo.
 Clone it as `../robobridge`; `make install` stages and installs its SDK/runtime along
 with the other companions. The sibling checkout is the default source
 (`--robobridge ../robobridge`). Prepare its native assets first. `prepare-sim task08|task09|task10` builds independent images from
@@ -79,15 +79,17 @@ Unstable RoboDojo episodes and failed actions are invalid. Agent-authored files
 cannot establish success. Artifacts omit credential files.
 
 When `environment.recording` is enabled, task08–10 pass the single `--record`
-switch and retain only native camera frames after reset and every control step.
-The recorder reuses the observation already captured for the agent; it adds no
-cameras or render passes. Resolution, orientation, values and calibration remain
-native. RoboDojo therefore saves its three 640×480 sensor views, without the three
-additional 960×720 spectator views used by the historical HD treatment.
+switch and retain native camera frames after reset and every control step.
+LIBERO also records two independent 720×720 spectator views (overview and wrist);
+RoboTwin records three 960×720 spectator views (overview and both wrists), using
+the published configuration's camera aspect ratios. These remain owner-only.
+RoboDojo reuses its three 640×480 sensor views without extra cameras or render
+passes. Agent camera resolution, orientation, values and calibration remain native.
 
-New recordings label every view `agent` and set `spectator_requested` to false.
-Historical HD/native-only controls retain their original metadata and results;
-the evidence reader and offline media tools continue accepting both v3 channels.
+Recording views are labeled `agent` or `spectator`; `spectator_requested` is true
+for LIBERO/RoboTwin and false for RoboDojo. Historical HD/native-only controls retain
+their original metadata and results; the evidence reader and offline media tools
+continue accepting both v3 channels.
 
 Recording v3 lives in `recording/EPISODE_ID/`. Finalization seals `capture.json`
 and the sample-index hash into the owner verdict before encoding. The harness saves
@@ -101,9 +103,10 @@ Legacy v2 recordings remain supported. Each Harbor step explicitly uses the task
 1,800-second verifier budget, covering finalization, offline encoding and evidence
 export; an implicit step default must not shorten that budget to 600 seconds.
 
-Human presentation uses the native camera videos and can speed playback by
-increasing FPS while keeping every source frame. Historical HD recordings can
-still present their retained spectator views. LIBERO sensor playback is vertically flipped
+Human presentation uses spectator views for LIBERO/RoboTwin and native camera videos
+for RoboDojo. It can speed playback by increasing FPS while keeping every source
+frame. Historical HD recordings can still present their retained spectator views.
+LIBERO sensor playback is vertically flipped
 when native images use OpenGL coordinates; raw PNGs retain their original convention.
 Coverage means reset and every control step, not every physics tick. Video duration
 includes the initial frame interval; simulation duration comes from owner evidence.
