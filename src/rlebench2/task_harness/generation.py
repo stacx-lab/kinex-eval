@@ -185,6 +185,8 @@ build_timeout_sec = 1800
             toml += f'docker_image = {json.dumps(agent_image)}\n'
             for index in range(1, benchmark.protocol.episodes + 1):
                 toml += f'\n[[steps]]\nname = "episode_{index:02d}"\nmin_reward = {{valid = 1.0}}\n'
+                # Harbor step defaults otherwise override the task's export budget.
+                toml += '[steps.verifier]\nuser = "root"\ntimeout_sec = 1800\n'
             (directory / "task.toml").write_text(toml)
             sim_env = {**spec.get("environment", {}),
                        "PYTHONPATH": "/opt/benchmark",

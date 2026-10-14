@@ -33,9 +33,10 @@ task01–06 definitions change.
 ## Preparation
 
 Use the [stacx-lab/robobridge](https://github.com/stacx-lab/robobridge) companion.
-It must include the [HD recording implementation](https://github.com/stacx-lab/robobridge/pull/3):
-recording v3, unified HD `--record` and `--defer-recording-encode`;
-earlier native-frame-only runtime builds do not satisfy this harness contract.
+Use its [native-camera recording implementation](https://github.com/stacx-lab/robobridge/pull/4)
+with the single `--record` switch, sealed recording v3 and
+`--defer-recording-encode`. Older HD runtime builds add spectator rendering and
+must be rebuilt before new native-only runs.
 Clone it as `../robobridge`; `make install` stages and installs its SDK/runtime along
 with the other companions. The sibling checkout is the default source
 (`--robobridge ../robobridge`). Prepare its native assets first. `prepare-sim task08|task09|task10` builds independent images from
@@ -77,30 +78,16 @@ episode identity, source provenance, budget accounting and completed operations.
 Unstable RoboDojo episodes and failed actions are invalid. Agent-authored files
 cannot establish success. Artifacts omit credential files.
 
-When `environment.recording` is enabled, the owner retains native sensor PNGs and
-requests independent 720-high spectator views for all three backends, including
-RoboDojo. This is the standard recording configuration for task08–10; no separate
-HD/non-HD benchmark variant is needed. The two channels have different uses:
+When `environment.recording` is enabled, task08–10 pass the single `--record`
+switch and retain only native camera frames after reset and every control step.
+The recorder reuses the observation already captured for the agent; it adds no
+cameras or render passes. Resolution, orientation, values and calibration remain
+native. RoboDojo therefore saves its three 640×480 sensor views, without the three
+additional 960×720 spectator views used by the historical HD treatment.
 
-| Channel | Images | Consumer |
-|---|---|---|
-| `agent` | Native camera resolution, orientation, values, types and calibration | `obs()` / SDK / CLI and retained sensor evidence |
-| `spectator` | Independently rendered overview and wrist views, height 720 with matching aspect ratio, top-left RGB | Owner recording and human presentation only |
-
-Spectator rendering reads the live scene after reset and every native control step.
-It adds no physics actions and does not resize or replace agent sensors. LIBERO
-uses a separate GL context/framebuffer, RoboTwin separate cameras tracking the live
-wrist mounts, and RoboDojo separate USD cameras/render products in its shared native
-render graph. No RoboEnv dependency or device abstraction is added to RoboBridge.
-
-Separate camera outputs do not guarantee pixel isolation. A RoboDojo GPU control
-with identical held targets found that online spectator rendering changes later
-native RGB pixels beyond the variation between fresh runs without recording.
-Agent camera resolution and calibration still match the native API. Default HD
-view roles, resolution and renderer construction follow RoboEnv's spectator
-approach; sampling and agent image-read timing differ, so this does not establish
-identical effects on agent RGB. Historical HD/native-only controls retain their
-original recording metadata and results.
+New recordings label every view `agent` and set `spectator_requested` to false.
+Historical HD/native-only controls retain their original metadata and results;
+the evidence reader and offline media tools continue accepting both v3 channels.
 
 Recording v3 lives in `recording/EPISODE_ID/`. Finalization seals `capture.json`
 and the sample-index hash into the owner verdict before encoding. The harness saves
@@ -110,20 +97,22 @@ failures leave the source PNGs and native result intact. `manifest.json` describ
 derived MP4s; archives also retain the immutable capture and sample index. Acceptance
 checks channel provenance, capture and PNG hashes, synchronized reset/control samples and
 decoded video counts, dimensions and rate against the sealed terminal snapshot.
-Legacy v2 recordings remain supported.
+Legacy v2 recordings remain supported. Each Harbor step explicitly uses the task's
+1,800-second verifier budget, covering finalization, offline encoding and evidence
+export; an implicit step default must not shorten that budget to 600 seconds.
 
-Human presentation prefers spectator views, orders the overview before wrist views,
-and can speed playback by increasing FPS while keeping every source frame. Agent
-sensor views remain in the evidence. LIBERO sensor playback is vertically flipped
+Human presentation uses the native camera videos and can speed playback by
+increasing FPS while keeping every source frame. Historical HD recordings can
+still present their retained spectator views. LIBERO sensor playback is vertically flipped
 when native images use OpenGL coordinates; raw PNGs retain their original convention.
 Coverage means reset and every control step, not every physics tick. Video duration
 includes the initial frame interval; simulation duration comes from owner evidence.
 Unlike RoboEnv's default 10 simulation FPS scheduler, this minimal implementation
 uses RoboBridge's native control cadence; it adds no resampling or terminal holds.
 
-Extra rendering and PNG writes remain synchronous on the simulator thread. CPU
-contract and offline media checks establish API separation and bounded encoding,
-not GPU pixel parity, rendering latency or long-run reliability. Those require a
+PNG compression and writes remain synchronous on the simulator thread. CPU
+contract and offline media checks establish native-frame fidelity and bounded
+encoding, not GPU throughput or long-run reliability. Those require a
 native recording check on each prepared backend. Rebuild affected simulator and
 owner images before using these source changes in a new campaign.
 

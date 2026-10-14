@@ -210,6 +210,9 @@ def test_native_families_generate_all_steps_and_private_selectors(
         assert loaded.config.task.version == config.version
         assert len(loaded.config.steps) == config.protocol.episodes
         assert loaded.config.agent.timeout_sec == config.protocol.safety_timeout_sec
+        assert loaded.config.verifier.timeout_sec == 1800
+        assert all(step.verifier.timeout_sec == loaded.config.verifier.timeout_sec
+                   and step.verifier.user == "root" for step in loaded.config.steps)
         protocol = read_json(directory / "tests/protocol.json")
         private = directory / "environment/sim"
         owner = read_json(private / "coordinator.json")

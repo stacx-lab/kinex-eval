@@ -69,7 +69,8 @@ def test_native_generation_has_no_device_or_owner_inputs(tmp_path, number):
     entries = family.generate(benchmark, family.task_source(), tmp_path, deployment, out,
                               agent_image='sha256:' + 'b' * 64, identifiers=[task['id']])
     generated = out / entries[0]['path']
-    family.validate_task(generated)
+    loaded = family.validate_task(generated)
+    assert loaded.config.steps[0].verifier.timeout_sec == loaded.config.verifier.timeout_sec == 1800
     instruction = (generated / 'steps/episode_01/instruction.md').read_text()
     assert 'from robobridge import' in instruction
     assert 'device(' not in instruction and 'roboenv' not in instruction.lower()
@@ -259,17 +260,12 @@ def test_native_access_describes_none_returning_control_steps():
     assert 'returns None' in NATIVE_ACCESS and 'one control interval' in NATIVE_ACCESS
 
 
-def camera_evidence(tmp_path):
-    from types import SimpleNamespace
-
+def camera_evidence(tmp_path, *, historical_spectator=False):
     from robobridge_runtime.recording import Recorder, encode_recording
 
     evidence = tmp_path / 'episode/evidence'
     recorder = Recorder(evidence / 'recording', 'libero')
     recorder.begin('episode-id')
-    recorder.renderer = SimpleNamespace(capture=lambda: [
-        ({'role': 'third_person', 'source_camera': 'agentview'},
-         np.full((720, 960, 3), 123, dtype=np.uint8))], close=lambda: None)
     for call in range(3):
         rgb = np.zeros((32, 48, 3), dtype=np.uint8)
         rgb[:16] = [220, call * 40, 30]
@@ -279,6 +275,13 @@ def camera_evidence(tmp_path):
                          timing={'control_frequency_hz': 20}, geometry={'cameras': {
                              'agentview': {'image_convention': 'opengl'},
                              'robot0_eye_in_hand': {'image_convention': 'opengl'}}})
+    if historical_spectator:
+        # Historical v3 archives can include an owner-only channel. Their reader
+        # remains supported even though new workers only capture native sensors.
+        recorder.manifest['spectator_requested'] = True
+        recorder.manifest['views'][-1].update(
+            key='spectator/third_person', channel='spectator', observation_path=None,
+            role='third_person', source_camera='agentview')
     recorder.finish()
     terminal = {'episode_id': 'episode-id', 'action_calls': 2, 'recording': recorder.manifest,
                 'native': {'simulation_time_s': .1}}
@@ -293,12 +296,13 @@ def camera_evidence(tmp_path):
 
 
 @pytest.mark.skipif(not shutil.which('ffmpeg') or not shutil.which('ffprobe'), reason='Requires FFmpeg')
-def test_robobridge_recording_exports_videos_and_source_frames(tmp_path):
+@pytest.mark.parametrize('historical_spectator', [False, True])
+def test_robobridge_recording_exports_videos_and_source_frames(tmp_path, historical_spectator):
     import tarfile
 
     from rlebench2.recording import export_evidence
 
-    evidence, folder = camera_evidence(tmp_path)
+    evidence, folder = camera_evidence(tmp_path, historical_spectator=historical_spectator)
     out = tmp_path / 'out'
     out.mkdir()
     result = export_evidence(evidence.parent, out, recording=True)
@@ -306,13 +310,15 @@ def test_robobridge_recording_exports_videos_and_source_frames(tmp_path):
     assert result['recording']['videos'][0]['path'] == 'recording/episode-id/view-00.mp4'
     assert result['recording']['source_samples_complete'] is True
     assert result['recording']['terminal_frame_retained'] is True
-    assert [v['channel'] for v in result['recording']['videos']] == ['agent', 'agent', 'spectator']
-    assert result['recording']['videos'][-1]['observation_path'] is None
+    assert [v['channel'] for v in result['recording']['videos']] == [
+        'agent', 'spectator' if historical_spectator else 'agent']
+    assert (result['recording']['videos'][-1]['observation_path'] is None) is historical_spectator
+    assert result['recording']['manifest']['spectator_requested'] is historical_spectator
     assert result['terminal_evidence']['complete'] is True
     with tarfile.open(out / 'evidence.tar.gz') as archive:
         names = archive.getnames()
     assert 'episode/evidence/recording/episode-id/view-00.mp4' in names
-    assert len([name for name in names if name.endswith('.png')]) == 9
+    assert len([name for name in names if name.endswith('.png')]) == 6
 
 
 @pytest.mark.skipif(not shutil.which('ffmpeg') or not shutil.which('ffprobe'), reason='Requires FFmpeg')
