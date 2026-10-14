@@ -17,11 +17,10 @@ Native suite/task selectors and success predicates remain unchanged.
 
 The [manifest](manifest.yaml) specifies one episode, seed 0, official initial-state
 index 0, stepped execution, native stop-on-success, and an eight-hour agent wall
-limit. All four suites use 600 agent action steps plus RoboEnv's five charged
-initialization steps, giving a total runtime limit of 605 at 20 Hz. Public
-action-step counts and limits exclude initialization; raw verifier evidence
-retains it. Initialization itself remains unchanged. See
-[native budgets](../../docs/task-budgets.md).
+limit. All four suites use 600 agent control steps plus RoboEnv's five
+initialization control steps, giving a total runtime limit of 605 at 20 Hz.
+Displayed control-step counts and limits exclude initialization; raw verifier
+evidence retains it. See [control budgets](../../docs/task-budgets.md).
 
 The verifier checks suite/task/state selectors, seed, controller, asset and
 initial-state hashes, terminal budget, owner journal and native verdict. A valid

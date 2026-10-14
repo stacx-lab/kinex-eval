@@ -69,9 +69,9 @@ reference credential environment variables instead of embedding their values.
 
 ## Request policy and usage
 
-`agent_adapters/request_policy.py` allows up to **50 same-session request
-retries** (51 attempts), with native backoff and the task wall timeout. Completed
-tools and robot actions are not replayed; whole-task Harbor retries are disabled.
+Model requests allow up to **50 same-session request retries** (51 attempts),
+with native backoff and the task wall timeout. Completed tools and robot actions
+are not replayed; whole-task Harbor retries are disabled.
 
 | Adapter | Native recovery configuration |
 |---|---|
@@ -84,21 +84,20 @@ Claude Code's 429/529 capacity recovery is a separate time-based policy, not a
 in agent JSON overrides it. The task deadline still applies. Explicit model and
 effort settings also apply to subagents; automatic model fallback is disabled.
 
-Other agents must expose `configure_request_policy(options, policy)` on a
-`module:Class` adapter and return native Harbor kwargs. Recovery, exhaustion and
-preservation of completed tools must be verified. Gemini, OpenCode and Grok
-currently fail this gate before launch; `oracle` is exempt.
+Model-backed evaluation supports Kinex, Codex and Claude Code with the recovery
+settings above. Gemini, OpenCode and Grok are unavailable for model-backed runs
+because their adapters do not support the required request recovery policy.
+The `oracle` agent requires no model requests.
 
 Usage follows `reported-responses`: count returned usage, including failed
 responses; exclude failed requests with no returned usage. Recovered errors do
 not invalidate usage. Successful responses missing usage and inconsistent totals
-fail strict validation. Raw sessions and request logs are retained; older audits
-keep their recorded accounting scope. Execution errors remain separate from
-native verdicts.
+fail strict validation. Raw sessions and request logs retain their accounting
+scope. Execution errors remain separate from native verdicts.
 
 Claude usage is deduplicated by message ID across main/subagent sessions and
 reconciled per model against final cumulative `modelUsage`. Input includes fresh,
-cache-read and cache-write tokens once. Per-turn `result.usage` is not a campaign
+cache-read and cache-write tokens once. Per-turn `result.usage` is not a job
 total. Unreported reasoning counts remain unknown; native list-price cost is an
 estimate, not an account charge.
 
@@ -115,7 +114,7 @@ rlebench run task02 -a codex -m openai/MODEL --reasoning-effort low --service-ti
 `--service-tier default` disables Codex fast mode; `priority` enables it.
 Omitted options keep the agent's defaults. These flags override corresponding
 values in `--agent-config PATH`, an optional local JSON object of Harbor kwargs.
-Use `-- --ak KEY=VALUE` for other Harbor options. Do not commit per-run configs.
+Use `-- --ak KEY=VALUE` for other Harbor options.
 
 Claude Code compatible endpoints do not select a reasoning effort or override
 the context window implicitly. Set effort with `--reasoning-effort` when supported
@@ -128,14 +127,14 @@ Kinex accepts `effort` and `models` in that JSON file. `models` is a native Pi
 models document: `{"providers": {"PROVIDER": {"api": "openai-responses",
 "baseUrl": "https://gateway.example/v1", "models": [{"id": "MODEL",
 "reasoning": true, "input": ["text", "image"]}]}}}`. It is written to
-`agent/models.json`; no legacy Kinex model-map conversion is performed.
+`agent/models.json`.
 Only the Kinex adapter invokes the `.kinex` workspace hook. Other agents use
 the default Markdown workspace.
 
 ## Kinex runtime
 
-The adapter uses Kinex's `createApplication` and Pi's `runPrintMode` in auto mode.
-It retains native `session.jsonl`, projects messages/tools/usage into `trace.json`,
+Kinex runs in auto mode. Each episode retains its native `session.jsonl`,
+exports messages, tools and usage to `trace.json`,
 and records model, effort, tier and runtime policy in `effective-model.json`.
 Pi cache-read/write tokens enter input totals once; unreported reasoning counts
 remain unknown. Conflicting `effort` and `reasoning_effort` values fail before
@@ -151,29 +150,7 @@ For OpenAI, agent JSON accepts `service_tier` values `default`, `fast` or `prior
 `provider-requests.jsonl` with payload hashes and terminal usage. Raw SSE terminal
 usage is authoritative. This uses the shared request/usage policy above.
 
-The shared agent image builds the selected local Kinex source using npm and the
-exact Node version in `.nvmrc`. Its input identity includes the npm lockfile,
-its declared workspace packages, assets and build scripts, including local changes.
-Kinex's robotics Python environment lives under `.kinex/python/`; ordinary
-shell commands keep the image's `/opt/agent-python` environment. The managed
-interpreter is selected from that same Python installation. Rebuild with
-`rlebench prepare` after changing these inputs; existing images do not update
-when the companion checkout changes.
-
-## Isolated source variants
-
-Use `prepare FAMILY --variant LABEL --kinex SOURCE --kinex-ref REF` for a clean
-Git revision, or omit `--kinex-ref` to freeze the current workspace, including
-local edits. Neither operation switches branches or changes the companion.
-Each variant owns `.local/prepared/FAMILY-LABEL`, `generated/FAMILY-LABEL` and
-separate image tags/cleanup records. Source receipts include the commit, selection
-mode and hashes of actual build files; images use immutable Docker identities.
-Without `--variant`, the existing populated `third_party/kinex` staging is reused.
-
-Pass the variant's prepared directory to `run`, still using `-a kinex`. Labels
-identify experimental variants; they are not new Harbor agent implementations.
-Use distinct job names/directories and preserve the prepared receipt and generated
-task inputs with each campaign. Do not regenerate a taskset while jobs use it.
-`clean FAMILY --variant LABEL` affects only that variant's managed outputs.
-Models/effort belong to run options; task selection, episode seeds, initial states
-and native budgets belong to `prepare --config PATH` / `--ids`.
+The agent image includes the selected Kinex source and its dependencies.
+Run `rlebench prepare` after updating the companion source to rebuild the image.
+Kinex's robotics Python environment lives under `.kinex/python/`; shell commands
+use the image's `/opt/agent-python` environment.

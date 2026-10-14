@@ -3,23 +3,27 @@
 Robotics tasks for coding agents, run through Harbor. RoboEnv owns simulation
 and native verdicts; `rlebench2` owns task protocols, workspaces, and reporting.
 
-Benchmark **`0.10.3-native-steps`** contains **164 tasks across six families**, with one
+RLE-Bench includes **164 tasks across six simulator families**, with one
 fresh episode per task and an eight-hour agent wall limit. Manifests specify
 seeds and initialization selectors; the default seed is 0 with explicit per-task
 exceptions. All catalog tasks are selected by default.
 
-| Family | Tasks | Control budget |
-|---|---:|---|
-| [RoboCasa](tasks/task01/README.md) | 10 | 6,000 steps at 20 Hz |
-| [LIBERO](tasks/task02/README.md) | 40 | 600 agent steps + five initialization steps |
-| [RoboTwin](tasks/task03/README.md) | 50 | Official per-task integers: 400–1,700 |
-| [RoboDojo](tasks/task04/README.md) | 42 | 1,875 frames at 25 Hz |
-| [BEHAVIOR](tasks/task05/README.md) | 10 | 5,867–39,090 frames |
-| [SIMPLE G1](tasks/task06/README.md) | 12 | 3,750 intervals at 50 Hz |
+| Family | Tasks | Control budget (control steps) | Control frequency |
+|---|---:|---:|---:|
+| [RoboCasa](tasks/task01/README.md) | 10 | 6,000 | 20 Hz |
+| [LIBERO](tasks/task02/README.md) | 40 | 600 | 20 Hz |
+| [RoboTwin](tasks/task03/README.md) | 50 | 400–1,700 | 25 Hz |
+| [RoboDojo](tasks/task04/README.md) | 42 | 1,875 | 25 Hz |
+| [BEHAVIOR](tasks/task05/README.md) | 10 | 5,867–39,090 | 30 Hz |
+| [SIMPLE G1](tasks/task06/README.md) | 12 | 3,750 | 50 Hz |
 
-See [control budgets](docs/task-budgets.md) for sources, unit conventions,
-benchmark overrides, and result publication requirements. Equal RoboTwin integer
-limits do not imply equal native policy-action duration.
+A **control step** is one counted advance of simulation at the listed control
+frequency. **LIBERO and RoboTwin follow the original benchmark budget values**:
+600 for LIBERO and the per-task limits for RoboTwin. LIBERO also uses five
+initialization control steps, giving a total runtime limit of 605. RoboTwin
+applies these limits with RoboEnv's control-step accounting; native policy
+actions can span a different duration.
+See [control budgets](docs/task-budgets.md) for the protocol and sources.
 
 ## Setup
 
@@ -40,10 +44,9 @@ dependency or asset changes; task, SDK and agent changes require task preparatio
 Use `make task01-assets` to regenerate task files against existing prepared images.
 Other families expose matching `sim-*`, `taskNN` and `taskNN-assets` targets.
 
-Use current RoboEnv and Kinex companions. Kinex standalone uses Pi, `@kinex/core`
-and `@kinex/setup`. Prepared receipts retain source identities, including local
-changes. Existing images and frozen runs keep their original sources. See
-[architecture](docs/architecture.md) for the runtime and device contracts.
+Use the RoboEnv v1.0.0 and Kinex v1.0.0 companion sources. Preparation records
+the sources and images used for each task. See
+[execution and evidence](docs/architecture.md) for the runtime and device contracts.
 
 ## Run
 
@@ -67,7 +70,7 @@ concurrency for compatible tasks. The default device is `cuda:0`.
 `--name NAME` names the job; `-o PATH` selects its output directory. Extra Harbor
 options follow `--`. Each episode starts a fresh conversation. See
 [agents and endpoints](docs/agents.md) for authentication, request policy,
-model settings and isolated Kinex source variants.
+model settings and session records.
 
 ## Configuration and cleanup
 
@@ -93,20 +96,8 @@ manifests and frame mappings are archived in `verifier/evidence.tar.gz`;
 scores. Set `environment.recording: false` in an explicit config to disable it.
 See [evidence and storage](docs/architecture.md#evidence-and-storage).
 
-## Development and source releases
+## Documentation
 
-```sh
-make test
-make lint
-make dist
-```
-
-The source distribution contains task definitions, runtime, documentation,
-Makefile and tests. The wheel contains the installed runtime, Kinex launcher
-and generation/image templates; repository commands also need a source checkout
-or extracted source distribution (`--repo PATH`). Local tools, credentials,
-companion checkouts and experiment outputs are excluded.
-
-See [architecture and validation](docs/architecture.md) and
-[task authoring](docs/task-authoring.md). CPU and offline-provider checks are
-separate from container/GPU startup and paid-model evaluation.
+- [Agents and endpoints](docs/agents.md): credentials, model settings and request recovery.
+- [Control budgets](docs/task-budgets.md): limits, counting conventions and sources.
+- [Execution and evidence](docs/architecture.md): task lifecycle, verification and recordings.

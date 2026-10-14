@@ -17,11 +17,11 @@ definitions below; it does not rank activities by measured difficulty.
 | 10 | `attach_a_camera_to_a_tripod` |
 
 The [manifest](manifest.yaml) uses one seed-0 episode and released training
-instance 0, stepped execution, native stop-on-success and a 28,800-second wall
+instance 0, stepped execution, native stop-on-success and an eight-hour agent wall
 limit. Task-specific budgets use the official evaluator's
-`int(1.5 * mean_human_episode_length)` formula: 5,867–39,090 action frames at
+`int(1.5 * mean_human_episode_length)` formula: 5,867–39,090 control steps at
 30 Hz. The instance index is separate from the random seed. See
-[native budgets](../../docs/task-budgets.md) for the frozen statistics and limits.
+[control budgets](../../docs/task-budgets.md) for the source statistics and limits.
 
 Reviewed instructions make small clarifications to containment, distribution,
 final object states and attachment. They preserve native BDDL predicates and
@@ -33,7 +33,7 @@ receipt: all support floors from the selected native template must be loaded
 and present in the sealed initial state, with no room filter.
 Complete scenes have a 1,800-second native startup deadline and a 2,100-second
 container health-check allowance for concurrent cold starts. These initialization
-limits are separate from the agent wall limit and native action-frame budget.
+limits are separate from the agent wall limit and control-step budget.
 
 ```sh
 make sim-behavior
@@ -42,7 +42,6 @@ rlebench list task05
 rlebench run task05 -a kinex -m openai/MODEL --device cuda:0 --dry-run
 ```
 
-Simulator preparation uses existing explicit license acceptance. Native
-initialization and GPU evaluation are separate from catalog/source checks.
-RoboEnv owns spectator recording; recording availability and evidence validity
-are reported separately from task success.
+Simulator preparation requires explicit license acceptance. RoboEnv owns
+spectator recording; recording availability and evidence validity are reported
+separately from task success.
