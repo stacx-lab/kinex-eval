@@ -6,8 +6,10 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from harbor.models.agent.context import AgentContext
 
 from rlebench2.activity import trace_activity
+from rlebench2.agent_adapters.codex import CodexAgent
 from rlebench2.agent_adapters.kinex.adapter import usage
 from rlebench2.io import write_json
 from rlebench2.report import summarize
@@ -67,7 +69,8 @@ def test_provider_usage_deduplicates_responses_and_does_not_add_reasoning():
     assert zero["reasoning_reported_output_tokens"] == 25
 
 
-def test_raw_sse_audit_preserves_bytes_zero_usage_and_http_attempts(tmp_path):
+@pytest.mark.parametrize("cache_write", [0, 30, None])
+def test_raw_sse_audit_preserves_bytes_zero_usage_and_http_attempts(tmp_path, cache_write):
     node = shutil.which("node")
     if not node:
         pytest.skip("requires Node")
@@ -77,8 +80,11 @@ import assert from 'node:assert/strict';
 import { auditFetch } from MODULE;
 const events = [{event: 'audit.started'}], attempts = [];
 const raw = {type: 'response.completed', response: {id: 'r1', status: 'completed', usage: {
-  input_tokens: 100, output_tokens: 8, input_tokens_details: {cached_tokens: 0},
+  input_tokens: 100, output_tokens: 8, input_tokens_details: {cached_tokens: 0, cache_write_tokens: 0},
   output_tokens_details: {reasoning_tokens: 0}}}};
+const cacheWrite = CACHE_WRITE;
+if (cacheWrite === null) delete raw.response.usage.input_tokens_details.cache_write_tokens;
+else raw.response.usage.input_tokens_details.cache_write_tokens = cacheWrite;
 const text = 'data: '+JSON.stringify({type: 'response.created', response: {id: 'r1'}})+'\r\n\r\n'
   + 'data: '+JSON.stringify(raw)+'\r\n\r\ndata: [DONE]\r\n\r\n';
 const bytes = new TextEncoder().encode(text);
@@ -87,18 +93,25 @@ const fetch = auditFetch(async () => new Response(new ReadableStream({start(cont
   controller.close();
 }})), async event => events.push(event), 'request', attempts);
 assert.equal(await (await fetch('http://fixture')).text(), text);
-assert.equal(attempts[0].terminal, true);
+assert.equal(attempts[0].terminal, cacheWrite !== null);
 const reject = auditFetch(async () => new Response('', {status: 429}),
   async event => events.push(event), 'retry-request', attempts);
 await reject('http://fixture');
 assert.equal(attempts[1].rejected, true);
 console.log(JSON.stringify(events));
-'''.replace("MODULE", json.dumps(module.as_uri()))
+'''.replace("MODULE", json.dumps(module.as_uri())).replace("CACHE_WRITE", json.dumps(cache_write))
     result = subprocess.run([node, "--input-type=module", "-e", script],
                             check=True, text=True, capture_output=True)
     events = json.loads(result.stdout)
     values = audited_usage(events)
-    require_complete_usage(values)
+    if cache_write is None:
+        with pytest.raises(RuntimeError, match="incomplete"):
+            require_complete_usage(values)
+        assert values["fresh_input_tokens"] is None
+    else:
+        require_complete_usage(values)
+        assert values["fresh_input_tokens"] == 100 - cache_write
+    assert values["cache_write_input_tokens"] == cache_write
     assert values["request_attempts"] == 2 and values["rejected_attempts"] == 1
     assert values["input_tokens"] == 100 and values["cached_input_tokens"] == 0
     assert values["reasoning_output_tokens"] == 0
@@ -112,7 +125,7 @@ console.log(JSON.stringify(events));
 def test_raw_usage_gate_rejects_unresolved_retries_and_missing_terminal_usage():
     terminal = {"event": "response.completed", "attempt_id": "ok", "usage_source": "provider-raw",
                 "response": {"id": "r1", "usage": {"input_tokens": 10, "output_tokens": 2,
-                    "input_tokens_details": {"cached_tokens": 0},
+                    "input_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0},
                     "output_tokens_details": {"reasoning_tokens": 0}}}}
     events = [{"event": "request.started", "attempt_id": "ok"}, terminal, terminal]
     values = audited_usage(events)
@@ -135,7 +148,7 @@ def test_raw_usage_gate_rejects_unresolved_retries_and_missing_terminal_usage():
 def test_reported_usage_excludes_failed_requests_but_keeps_returned_usage():
     terminal = {"event": "response.completed", "attempt_id": "ok", "usage_source": "provider-raw",
                 "response": {"id": "r1", "usage": {"input_tokens": 10, "output_tokens": 2,
-                    "input_tokens_details": {"cached_tokens": 0},
+                    "input_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0},
                     "output_tokens_details": {"reasoning_tokens": 0}}}}
     events = [{"event": "audit.started", "accounting": "reported-responses"},
               {"event": "request.started", "attempt_id": "ok"}, terminal, terminal,
@@ -162,7 +175,7 @@ def test_reported_usage_excludes_failed_requests_but_keeps_returned_usage():
 
 def test_codex_gate_accepts_recovered_errors_but_rejects_failed_turns_and_mismatched_usage(tmp_path):
     values = {"input_tokens": 100, "cached_input_tokens": 80, "output_tokens": 8,
-              "reasoning_output_tokens": 0}
+              "reasoning_output_tokens": 0, "cache_write_input_tokens": 0}
     sessions = tmp_path / "sessions"
     sessions.mkdir()
     row = {"type": "token_usage_record", "payload": {"response_id": "r1", "usage": values}}
@@ -179,6 +192,10 @@ def test_codex_gate_accepts_recovered_errors_but_rejects_failed_turns_and_mismat
     output.write_text(terminal + json.dumps({"type": "turn.failed", "error": {"message": "capacity"}}))
     with pytest.raises(RuntimeError, match="incomplete"):
         require_complete_usage(load_usage(tmp_path))
+    output.write_text(json.dumps({"type": "turn.completed", "usage": {
+        **values, "cache_write_input_tokens": 1}}))
+    with pytest.raises(RuntimeError, match="incomplete"):
+        require_complete_usage(load_usage(tmp_path))
     output.write_text(json.dumps({"type": "turn.completed", "usage": {**values, "input_tokens": 101}}))
     with pytest.raises(RuntimeError, match="incomplete"):
         require_complete_usage(load_usage(tmp_path))
@@ -187,7 +204,7 @@ def test_codex_gate_accepts_recovered_errors_but_rejects_failed_turns_and_mismat
 def test_any_provider_excludes_unreported_failures_and_keeps_reported_failed_usage():
     good = {"event": "response.completed", "response": {"id": "ok", "usage": {
         "input_tokens": 10, "output_tokens": 2,
-        "input_tokens_details": {"cached_tokens": 0},
+        "input_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0},
         "output_tokens_details": {"reasoning_tokens": 0}}}}
     failed = {"event": "response.failed", "response": {"id": "failed", "usage": None}}
     result = provider_usage([failed, good])
@@ -230,6 +247,49 @@ def test_codex_counts_unique_response_usage_not_cumulative_token_events():
     assert result["cached_input_tokens"] == 75
     assert result["output_tokens"] == 8 and result["reasoning_output_tokens"] == 3
     assert result["cache_write_input_tokens"] == 0
+
+
+def test_fresh_input_is_partial_when_write_coverage_is_missing():
+    terminal = {"event": "response.completed", "response": {"id": "one", "usage": {
+        "input_tokens": 10000, "output_tokens": 100,
+        "input_tokens_details": {"cached_tokens": 6000, "cache_write_tokens": 3000}}}}
+    full = provider_usage([terminal])
+    assert full["fresh_input_tokens"] == 1000
+    assert full["uncached_input_tokens"] == 4000
+    assert full["total_tokens"] == 10100
+    missing = {"event": "response.completed", "response": {"id": "two", "usage": {
+        "input_tokens": 5000, "output_tokens": 20, "input_tokens_details": {"cached_tokens": 2000}}}}
+    partial = provider_usage([terminal, missing])
+    assert partial["input_tokens"] == 15000
+    assert partial["fresh_input_tokens"] is partial["cache_write_input_tokens"] is None
+    assert partial["known_fresh_input_tokens"] == 1000
+    assert partial["known_cache_write_input_tokens"] == 3000
+    assert not partial["input_breakdown_complete"]
+    terminal["response"]["usage"]["input_tokens_details"]["cache_write_tokens"] = 5000
+    with pytest.raises(ValueError, match="exceed"):
+        provider_usage([terminal])
+
+
+def test_codex_metadata_and_report_preserve_four_token_categories(tmp_path):
+    trial = tmp_path / "job/trial"
+    directory = trial / "steps/episode_01/agent"
+    values = {"input_tokens": 100, "output_tokens": 8, "cached_input_tokens": 50,
+              "cache_write_input_tokens": 30, "reasoning_output_tokens": 3}
+    (directory / "sessions").mkdir(parents=True)
+    (directory / "sessions/session.jsonl").write_text(json.dumps({
+        "type": "token_usage_record", "payload": {"response_id": "r1", "usage": values}}))
+    (directory / "codex.txt").write_text(json.dumps({"type": "turn.completed", "usage": values}))
+    context = AgentContext()
+    CodexAgent(directory, model_name="openai/gpt-6-astra").populate_context_post_run(context)
+    assert context.metadata["token_usage"]["fresh_input_tokens"] == 20
+    assert json.loads((directory / "usage-audit.json").read_text()) == context.metadata["token_usage"]
+    assert context.n_input_tokens == 100 and context.cost_usd is None
+    write_json(trial / "result.json", {"trial_name": "test", "task_name": "task",
+        "agent_info": {"name": "codex"}, "step_results": [{"step_name": "episode_01"}]})
+    episode = summarize(tmp_path / "job")["trials"][0]["episodes"][0]
+    counts = episode["usage"]
+    assert [counts[k] for k in ("n_fresh_input_tokens", "n_cache_read_tokens",
+                               "n_cache_write_tokens", "n_output_tokens")] == [20, 50, 30, 8]
 
 
 def test_report_keeps_valid_native_failure_separate_from_quota_interruption(tmp_path):

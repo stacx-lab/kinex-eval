@@ -14,6 +14,19 @@ def total(values):
     return sum(values) if values and all(v is not None for v in values) else None
 
 
+def fresh_input(record):
+    inputs, reads, writes = [count(record.get(key)) for key in (
+        "input_tokens", "cached_input_tokens", "cache_write_input_tokens")]
+    if None in (inputs, reads, writes):
+        return None
+    if reads + writes > inputs:
+        raise ValueError("Cache reads and writes exceed inclusive input tokens")
+    if any(record.get(key) != inputs for key in (
+            "cache_reported_input_tokens", "cache_write_reported_input_tokens")):
+        return None
+    return inputs - reads - writes
+
+
 def aggregate(records, source):
     fields = ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_input_tokens",
               "reasoning_output_tokens", "cache_reported_input_tokens",
@@ -42,6 +55,15 @@ def aggregate(records, source):
     result["cache_hit_rate"] = cached / denominator if denominator and cached is not None else None
     result["uncached_input_tokens"] = (denominator - cached
         if denominator is not None and cached is not None else None)
+    # Keep the historical non-read input field; it includes cache writes.
+    fresh = [fresh_input(record) for record in records]
+    result["fresh_input_tokens"] = total(fresh)
+    result["known_fresh_input_tokens"] = (sum(v for v in fresh if v is not None)
+                                          if any(v is not None for v in fresh) else None)
+    result["reported_responses"]["fresh_input_tokens"] = sum(v is not None for v in fresh)
+    result["cache_read_input_tokens"] = cached
+    result["input_breakdown_complete"] = result["fresh_input_tokens"] is not None
+    result["total_tokens"] = total([result["input_tokens"], result["output_tokens"]])
     result["cost_usd"] = None
     return result
 
@@ -109,11 +131,13 @@ def provider_usage(events, *, accounting=USAGE_ACCOUNTING):
                         "cache_reported_input_tokens": input_tokens if cached is not None else None,
                         "reasoning_reported_output_tokens": output_tokens if reasoning is not None else None})
     result = aggregate(records, "Provider terminal response usage")
+    result["cache_write_basis"] = "provider-reported"
     if sources == {"pi-normalized"}:
         result.update(source="Pi normalized terminal message usage", usage_source="pi-normalized",
                       cache_coverage="positive-values-only", reasoning_coverage="positive-values-only")
         result["usage_message_count"] = result["response_count"]
         result["response_count"] = None
+        result["cache_write_basis"] = "normalized-positive-values-only"
     result["response_ids_complete"] = len(seen) == len(records)
     if accounting:
         result["accounting"] = accounting
@@ -145,8 +169,10 @@ def audited_usage(events):
         # Returned responses provide lower bounds, not totals for all HTTP attempts.
         for field in ("input_tokens", "output_tokens", "cached_input_tokens",
                       "cache_write_input_tokens", "reasoning_output_tokens",
-                      "uncached_input_tokens", "cache_hit_rate"):
+                      "uncached_input_tokens", "cache_hit_rate", "fresh_input_tokens",
+                      "cache_read_input_tokens", "total_tokens"):
             result[field] = None
+        result["input_breakdown_complete"] = False
     result.update(usage_source="provider-raw", request_attempts=attempt_count,
                   rejected_attempts=len(rejected), unresolved_attempts=sorted(unresolved),
                   audit_complete=bool(started) and not unresolved and terminals | rejected == started
@@ -157,11 +183,13 @@ def audited_usage(events):
 
 
 def require_complete_usage(values):
-    fields = ("input_tokens", "output_tokens", "cached_input_tokens", "reasoning_output_tokens")
+    fields = ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_input_tokens",
+              "fresh_input_tokens", "reasoning_output_tokens")
     if values and values.get("usage_source") == "claude-native":
         # Claude fills absent thinking counts with zero. Only positive counts
         # establish reasoning coverage; input/output/cache still reconcile fully.
-        fields = ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_input_tokens")
+        fields = ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_input_tokens",
+                  "fresh_input_tokens")
     if (not values or not values.get("response_ids_complete")
             or values.get("audit_complete") is not True
             or any(values.get(field) is None for field in fields)):
@@ -188,6 +216,7 @@ def codex_usage(rows):
     if not events:
         return None
     result = provider_usage(events)
+    result["cache_write_basis"] = "codex-native-counter"
     result.update(source="Codex token_usage_record per response", unidentified_usage_records=unidentified)
     if unidentified:
         raise ValueError("Codex usage records without response identity cannot be deduplicated")
@@ -260,8 +289,11 @@ def claude_usage(rows, events):
                   estimated_cost_usd=last.get("total_cost_usd"),
                   cost_basis="native list-price estimate; actual charge unknown")
     if not reconciled:
-        for key in (*fields, "reasoning_output_tokens", "uncached_input_tokens", "cache_hit_rate"):
+        for key in (*fields, "reasoning_output_tokens", "uncached_input_tokens", "cache_hit_rate",
+                    "fresh_input_tokens", "cache_read_input_tokens", "total_tokens"):
             result[key] = None
+        result["input_breakdown_complete"] = False
+    result["cache_write_basis"] = "claude-native-counter"
     return result
 
 
@@ -316,7 +348,8 @@ def load_usage(directory):
             if isinstance(event, dict):
                 events.append(event)
     completed = [event.get("usage", {}) for event in events if event.get("type") == "turn.completed"]
-    fields = ("input_tokens", "output_tokens", "cached_input_tokens", "reasoning_output_tokens")
+    fields = ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_input_tokens",
+              "reasoning_output_tokens")
     totals = {field: total([count(row.get(field)) for row in completed]) for field in fields}
     # Recovered transport errors do not represent missing reported usage.
     # Failed turns can still reconcile all returned usage against Codex's

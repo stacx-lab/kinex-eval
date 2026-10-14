@@ -595,7 +595,8 @@ def test_native_verifier_keeps_spectator_status_separate_from_native_evidence(
         argv.extend(["--require-complete-usage", "--usage-pause-file", str(tmp_path / "pause.json")])
         values = {"response_ids_complete": True, "audit_complete": usage_complete,
                   "input_tokens": 10, "output_tokens": 2,
-                  "cached_input_tokens": 0, "reasoning_output_tokens": 0}
+                  "cached_input_tokens": 0, "reasoning_output_tokens": 0,
+                  "cache_write_input_tokens": 0, "fresh_input_tokens": 10}
         monkeypatch.setattr(verifier, "load_usage", lambda _: values)
     monkeypatch.setattr("sys.argv", argv)
     monkeypatch.setattr(verifier, "stop_agent_processes", lambda: None)

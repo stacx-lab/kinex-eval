@@ -95,6 +95,23 @@ not invalidate usage. Successful responses missing usage and inconsistent totals
 fail strict validation. Raw sessions and request logs retain their accounting
 scope. Execution errors remain separate from native verdicts.
 
+The normalized record separates `fresh_input_tokens`, `cache_read_input_tokens`
+(an alias of `cached_input_tokens`), `cache_write_input_tokens`, and
+`output_tokens`. Inclusive `input_tokens` equals fresh + read + write;
+`total_tokens` equals inclusive input + output. The historical
+`uncached_input_tokens` field means fresh + write, not fresh alone. Missing
+counters stay null, and strict usage requires the complete input breakdown.
+`known_fresh_input_tokens` is a partial subtotal when coverage is incomplete.
+
+For OpenAI Responses, writes come from
+`usage.input_tokens_details.cache_write_tokens`. Kinex retains raw SSE usage;
+Codex retains per-response native counters and reconciles cache writes against
+its turn totals. `cache_write_basis` identifies the source. Explicit reported
+zero remains zero: subscription counters do not establish standard API billing,
+and a CLI-normalized zero cannot prove that an upstream counter was present.
+Costs must price fresh, read, write and output separately using the applicable
+model, channel, context tier and cache lifetime; estimates are not invoices.
+
 Claude usage is deduplicated by message ID across main/subagent sessions and
 reconciled per model against final cumulative `modelUsage`. Input includes fresh,
 cache-read and cache-write tokens once. Per-turn `result.usage` is not a job

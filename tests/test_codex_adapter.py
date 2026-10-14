@@ -15,7 +15,8 @@ from rlebench2.usage import load_usage, require_complete_usage
 
 
 @pytest.mark.parametrize("recover", [True, False])
-def test_stock_codex_retries_fifty_times_without_replaying_tools(tmp_path, recover):
+@pytest.mark.parametrize("cache_write", [None, 0, 7])
+def test_stock_codex_retries_fifty_times_without_replaying_tools(tmp_path, recover, cache_write):
     binary = os.environ.get("RLEBENCH_TEST_CODEX")
     if not binary:
         pytest.skip("set RLEBENCH_TEST_CODEX to a native Codex binary for offline integration")
@@ -54,7 +55,8 @@ def test_stock_codex_retries_fifty_times_without_replaying_tools(tmp_path, recov
                 {"type": "response.output_item.done", "output_index": 0, "item": item},
                 {"type": "response.completed", "response": {"id": rid, "status": "completed", "output": [item],
                  "usage": {"input_tokens": 10, "output_tokens": 2, "total_tokens": 12,
-                           "input_tokens_details": {"cached_tokens": 0},
+                           "input_tokens_details": {"cached_tokens": 2, **(
+                               {"cache_write_tokens": cache_write} if cache_write is not None else {})},
                            "output_tokens_details": {"reasoning_tokens": 0}}}},
             ]
             for event in events:
@@ -91,6 +93,13 @@ def test_stock_codex_retries_fifty_times_without_replaying_tools(tmp_path, recov
     usage = load_usage(tmp_path)
     assert usage["input_tokens"] == (20 if recover else 10)
     assert usage["response_count"] == (2 if recover else 1)
+    responses = 2 if recover else 1
+    # The native CLI preserves positive writes, but defaults an absent raw
+    # counter to zero. Native coverage must not be presented as raw coverage.
+    assert usage["cache_write_input_tokens"] == (cache_write or 0) * responses
+    assert usage["cache_read_input_tokens"] == 2 * responses
+    assert usage["fresh_input_tokens"] == (8 - (cache_write or 0)) * responses
+    assert usage["cache_write_basis"] == "codex-native-counter"
     if recover:
         require_complete_usage(usage)
     else:

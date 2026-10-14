@@ -70,10 +70,15 @@ def summarize(jobs, out=None):
                 details = (usage.get("metadata") or {}).get("token_usage")
             counts = {key: usage.get(key) for key in (
                 "n_input_tokens", "n_output_tokens", "n_cache_tokens", "cost_usd")}
+            counts.update(n_fresh_input_tokens=None, n_cache_read_tokens=None,
+                          n_cache_write_tokens=None)
             if details is not None:
                 counts.update(n_input_tokens=details["input_tokens"],
                               n_output_tokens=details["output_tokens"],
-                              n_cache_tokens=details["cached_input_tokens"])
+                              n_cache_tokens=details["cached_input_tokens"],
+                              n_fresh_input_tokens=details.get("fresh_input_tokens"),
+                              n_cache_read_tokens=details["cached_input_tokens"],
+                              n_cache_write_tokens=details.get("cache_write_input_tokens"))
             native = {"evidence_valid": measured.get("valid") is True,
                       "success": measured.get("success") if measured.get("valid") is True else None,
                       "termination": measured.get("reason"), "steps": measured.get("steps")}

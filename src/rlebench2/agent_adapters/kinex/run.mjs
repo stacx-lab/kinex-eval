@@ -61,6 +61,7 @@ export function auditFetch(fetch, emit, request, attempts) {
         attempt.terminal = Boolean(value?.id && count(value?.usage?.input_tokens) !== null
           && count(value?.usage?.output_tokens) !== null
           && count(value?.usage?.input_tokens_details?.cached_tokens) !== null
+          && count(value?.usage?.input_tokens_details?.cache_write_tokens) !== null
           && count(value?.usage?.output_tokens_details?.reasoning_tokens) !== null);
       }
     };
@@ -146,6 +147,8 @@ async function main() {
       await emit({ event: 'request.prepared', request_id: request, observation: 'pi-on-payload',
         provider: model.provider, model: model.id, service_tier: effective.service_tier ?? null,
         reasoning_effort: effective.reasoning?.effort ?? null,
+        prompt_cache_key_sha256: effective.prompt_cache_key == null ? null : digest(effective.prompt_cache_key),
+        prompt_cache_retention: effective.prompt_cache_retention ?? null,
         payload_sha256: digest(effective), request_identity: 'local-stream-call' });
       return effective;
     } });
