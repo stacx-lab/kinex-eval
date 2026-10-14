@@ -1,26 +1,9 @@
-# Architecture
+# Execution and evidence
 
-Harbor schedules agents, enforces deadlines and collects logs. RoboEnv owns
-simulation, device facts and native verdicts. RLE owns benchmark protocols,
-workspace projection and reporting; it never imports `roboenv.harbor` or
-RoboEnv's Kinex integration.
-
-## Source layout
-
-| Location | Responsibility |
-|---|---|
-| `cli.py`, `runner.py`, `report.py` | Commands, Harbor jobs and result summaries |
-| `prepare.py`, `vendor.py`, `artifacts.py` | Build caching, source staging and owned-output cleanup |
-| `family_loader.py`, `tasks/taskNN/build.py` | Task-family discovery and backend hooks |
-| `task_harness/` | Configuration, generation, images, coordinator and verifier |
-| `task_harness/backends.py` | Backend identity, initialization selectors and evidence formats |
-| `agent_adapters/` | Harbor adapters, request policy and shared agent image |
-| `agent_adapters/kinex/` | Kinex authentication, workspace projection, launcher and trace export |
-| `workspace.py`, `recording.py`, `usage.py` | Public workspace setup, retained resources and usage accounting |
-| `tasks/taskNN/` | Manifest, curated catalog, build hook and family README |
-
-The package is `rlebench2` and the CLI is `rlebench`. Family hooks share one
-runtime; simulator control and success predicates stay in RoboEnv.
+Harbor schedules agents, enforces deadlines and collects logs. RoboEnv and
+RoboBridge own simulation, their public control interfaces and native task
+verification. RLE-Bench defines the evaluation protocol, prepares agent
+workspaces and reports results.
 
 ## Images and lifecycle
 
@@ -29,11 +12,10 @@ runtime; simulator control and success predicates stay in RoboEnv.
 tasks under `generated/taskNN/`. Content hashes identify build inputs. The runner
 discovers generated `task.toml` files directly.
 
-The wheel carries coordinator, verifier and templates. Deployment receipts must
-match `RUNTIME_SCHEMA` in `task_harness/__init__.py` (currently
-`rlebench/task-harness/6`). Re-prepare task/agent images after runtime changes;
-regenerating tasks alone cannot update installed modules. Historical packages
-retain their matching source and images.
+Prepared task packages record their source and image identities. Run
+`rlebench prepare` again after updating companion sources or the installed
+runtime so the task and agent images use the selected versions. Existing
+packages retain the sources and images recorded at preparation.
 
 Each task has two Compose services: `main` runs the agent as UID 1000; `sim`
 runs the owner coordinator. The shared volume separates public device exports
@@ -76,26 +58,6 @@ Agent sessions, usage and resource snapshots are retained separately.
 Companion sources and assets persist in `third_party/`; simulator outputs live
 in `.local/simulators/`, task builds in `.local/prepared/`, and evidence in `jobs/`.
 Ownership records restrict cleanup to generated outputs and labeled images.
-
-## Validation
-
-Run `make test` and `make lint`. Set `ROBOENV_PROJECT` and
-`RLEBENCH_TEST_KINEX` to the selected companion paths to exercise native catalogs,
-real RoboEnv CPU services and built Kinex/Pi sessions with an offline provider.
-Native sources and built Kinex must be available; missing prerequisites cause
-explicit skips. Set `RLEBENCH_TEST_CODEX` for the optional native Codex binary
-checks. A writable `TMPDIR` may be selected for temporary test files.
-
-The suite covers all 164 catalog definitions, selection and budget propagation,
-resolved prompts, initialization/verdict evidence, recording, provider usage,
-authentication, build caching and cleanup. Docker builds are mocked. Offline
-Kinex tests cover fresh sessions, tools, model settings and request recovery.
-Distribution tests build both archives and check required files and local-tool
-exclusions. These checks do not certify live vendor access or GPU task success.
-
-`make dist` builds the source archive and then a wheel from that archive.
-Source releases include all nine task families, docs, Makefile and tests;
-runtime wheels carry only the Python package and required templates/launcher.
 
 ## Native interfaces
 
