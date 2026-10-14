@@ -7,13 +7,15 @@ workspaces, images, verification and reporting; RoboBridge owns native simulatio
 | Family | Selected / catalog | Control | Native step limit |
 |---|---:|---|---:|
 | task08 LIBERO | 40 / 40 | OSC_POSE | 600 |
-| task09 RoboTwin | 50 / 50 | qpos default; native ee supported | 400–1,700 |
-| task10 RoboDojo | 42 / 42 | Native joint or EE dictionary | 1,875 |
+| task09 RoboTwin | 50 / 50 | Joint/gripper targets (qpos), 25 Hz | 400–1,700 |
+| task10 RoboDojo | 42 / 42 | Named joint/gripper targets, native interval | 1,875 |
 
 LIBERO receives main's 600 agent actions without RoboEnv's five initialization
-actions. RoboTwin counts native policy calls, each executing a variable-duration
-trajectory. RoboDojo uses its native action counter with main's explicit
-override. Equal integers do not imply equal simulated durations across providers.
+actions. Each RoboTwin action advances one fixed 25 Hz interval (10 physics ticks)
+toward an absolute joint target, without TOPP or path planning, so the 400–1,700
+limits allow 16–68 seconds of simulation, as in task03. RoboDojo uses its native
+action counter and observation interval with main's explicit override. EE actions
+are unsupported in RoboTwin and RoboDojo.
 
 The curated goals, seed overrides, initial-state index 0, one-episode protocol,
 28,800-second wall timeout and RoboDojo random-variant exclusions are retained.
@@ -49,8 +51,13 @@ Owner tokens and the local owner registry are never shared with the agent.
 
 `harness.md` documents action shapes, ordering, units, controller semantics,
 observation fields, camera intrinsics/extrinsics and robot coordinate conventions.
-Unavailable calibration is identified. Curated instruction placeholders use native
-scene-language assignments. The native observation and action payloads are unchanged.
+Unavailable calibration is identified. Curated instruction placeholders are bound inside
+RoboBridge by name (manifest bindings map each placeholder to itself); only the
+resolved instruction is public, and the harness verifies it against the catalog
+goal. Observations keep camera and proprioception fields with native values and
+types; object poses, state aggregates and segmentation IDs are omitted. `act()`
+returns None; `obs()` reads the cached control-step snapshot. Public `status()`
+omits rewards and success.
 Kinex uses the same SDK/CLI and references, without device profiles.
 
 The root verifier finalizes the worker, validates MessagePack evidence and the
@@ -59,10 +66,12 @@ episode identity, source provenance, budget accounting and completed operations.
 Unstable RoboDojo episodes and failed actions are invalid. Agent-authored files
 cannot establish success. Artifacts omit credential files.
 
-Recording passively encodes RGB snapshots already returned by native observations.
-Its 10 FPS playback is an observation sequence, not measured simulation time.
+Recording saves the camera frames captured after reset and every action as lossless
+PNGs (`recording/EPISODE_ID/`, schema `robobridge/recording/2`) and encodes one
+video per camera at the control rate when the episode ends. Exported evidence keeps
+the manifest, sample index and videos; per-step PNGs remain in the owner volume.
 Recording/export errors are reported separately from native scores. No extra
 physics actions or rendering calls are introduced for recording.
 
-These families use version `0.10.3-robobridge`. Publishing results or running paid
+These families use version `0.10.4-robobridge`. Publishing results or running paid
 agent campaigns requires a separate request.

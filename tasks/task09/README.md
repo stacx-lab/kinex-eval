@@ -1,9 +1,12 @@
 # task09: RoboTwin native control
 
-RoboBridge exposes the simulator's native observations and actions. This family
+RoboBridge exposes camera and robot proprioception observations with native values,
+and control-step actions; privileged simulator state is omitted. This family
 mirrors task03's curated instructions, task ordering, seed overrides, and selection:
 **50 selected / 50 catalog tasks**, one episode, and a 28,800-second wall limit.
-The native step budget is **400–1,700 per task**; the default interface is **qpos (native ee remains available)**.
+The native step budget is **400–1,700 per task**; the interface is **absolute joint/gripper
+targets (qpos)**, one 25 Hz control interval (10 physics ticks) per action without
+trajectory planning. EE actions are unsupported.
 
 ```bash
 rlebench prepare-sim task09 --robobridge ../robobridge
@@ -24,6 +27,7 @@ Agents receive `harness.md` with native action/observation specifications and
 calibration. Both `from robobridge import obs, act, status` and the `robobridge` CLI
 read `ROBOBRIDGE_CONNECTION_FILE` automatically. Owner operations are private.
 Native success is graded from sealed owner evidence, with failed/unstable episodes
-invalidated. Videos show native observation snapshots, not fixed-time physics replay.
+invalidated. Videos are encoded from the camera frames captured after reset and every
+control step, played at the control rate.
 
-Version: `0.10.3-robobridge`. See [native integration](../../docs/robobridge.md).
+Version: `0.10.4-robobridge`. See [native integration](../../docs/robobridge.md).

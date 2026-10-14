@@ -1,5 +1,5 @@
 name: robotwin-native-benchmark
-version: 0.10.3-robobridge
+version: 0.10.4-robobridge
 backend: robotwin
 selection: all
 protocol:
@@ -69,14 +69,14 @@ protocol:
     robotwin/turn-switch-aloha-agilex: 400
   instruction_bindings:
     robotwin/adjust-bottle-aloha-agilex:
-      bottle_description: bottle.description
-      side: target_side
+      bottle_description: bottle_description
+      side: side
     robotwin/place-a2b-left-aloha-agilex:
-      movable_object_description: objects.A.description
-      reference_object_description: objects.B.description
+      movable_object_description: movable_object_description
+      reference_object_description: reference_object_description
     robotwin/place-a2b-right-aloha-agilex:
-      movable_object_description: objects.A.description
-      reference_object_description: objects.B.description
+      movable_object_description: movable_object_description
+      reference_object_description: reference_object_description
   instruction_overrides:
   - robotwin/place-dual-shoes-aloha-agilex
   - robotwin/scan-object-aloha-agilex
