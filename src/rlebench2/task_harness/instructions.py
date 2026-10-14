@@ -31,6 +31,34 @@ def validate_bindings(goal, bindings):
     validate_instruction(goal.format_map(dict.fromkeys(fields, "scene value")), resolved=True)
 
 
+def context_values(context, bindings):
+    values = {}
+    for name, path in bindings.items():
+        value = context
+        for key in path.split("."):
+            if not isinstance(value, dict) or key not in value:
+                raise ValueError(f"Missing public instruction binding: {name} ({path})")
+            value = value[key]
+        values[name] = value
+    return values
+
+
+def bound_values(goal, instruction, bindings):
+    """Recover values from a provider that binds placeholders by name, privately."""
+    if any(path != name for name, path in bindings.items()):
+        raise ValueError("Provider-bound placeholders must bind to the same name")
+    pattern, seen = "", set()
+    for literal, field, _, _ in Formatter().parse(goal):
+        pattern += re.escape(literal)
+        if field is not None:
+            pattern += f"(?P={field})" if field in seen else f"(?P<{field}>.+?)"
+            seen.add(field)
+    match = re.fullmatch(pattern, instruction or "", flags=re.DOTALL)
+    if match is None:
+        raise ValueError("Provider instruction does not match the catalog goal")
+    return {name: match.group(name) for name in bindings}
+
+
 def resolve_instruction(spec, description):
     template = spec["instruction_template"]
     goal = validate_instruction(spec["task"]["instruction"])
@@ -38,16 +66,11 @@ def resolve_instruction(spec, description):
     task = description["task"]
     if task["id"] != spec["task"]["id"]:
         raise ValueError("Public instruction belongs to a different task")
-    values = {}
-    for name, path in template["bindings"].items():
-        value = task["context"]
-        for key in path.split("."):
-            if not isinstance(value, dict) or key not in value:
-                raise ValueError(f"Missing public instruction binding: {name} ({path})")
-            value = value[key]
+    values = (context_values(task["context"], template["bindings"]) if "context" in task
+              else bound_values(goal, task["instruction"], template["bindings"]))
+    for name, value in values.items():
         if not isinstance(value, str) or not value.strip() or any(c in value for c in "{}\n\r"):
             raise ValueError(f"Invalid public instruction binding: {name}")
-        values[name] = value
     effective = goal.format_map(values) if values else goal
     validate_instruction(effective, resolved=True)
     prompt = template["prompt"]
@@ -56,7 +79,7 @@ def resolve_instruction(spec, description):
     # Policy records authorship provenance; neither it nor native wording selects the goal.
     return {"schema": "rlebench/episode-instruction/3", "task_id": spec["task"]["id"],
             "source": "catalog", "policy": template["policy"],
-            "native_instruction": task.get("native_instruction", ""), "context": task["context"],
+            "native_instruction": task.get("native_instruction", ""), "context": task.get("context", {}),
             "template": goal, "binding_paths": template["bindings"], "bindings": values,
             "instruction": effective, "prompt_template": prompt,
             "prompt": prompt.removeprefix(MARKER).replace(goal, effective, 1)}

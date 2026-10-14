@@ -33,6 +33,11 @@ def test_native_catalog_preserves_selection_and_explicit_budgets(old, new, count
         expected_environment['max_steps'] -= 5
         expected_protocol['task_step_limits'] = {
             task_id: limit - 5 for task_id, limit in expected_protocol['task_step_limits'].items()}
+    # RoboBridge binds scene placeholders by name and publishes only the result.
+    if 'instruction_bindings' in expected_protocol:
+        expected_protocol['instruction_bindings'] = {
+            task_id: {name: name for name in bindings}
+            for task_id, bindings in expected_protocol['instruction_bindings'].items()}
     assert benchmark.as_dict()['protocol'] == expected_protocol
     assert benchmark.environment == expected_environment
     assert len(catalog(family.task_source(), benchmark)) == count
@@ -215,3 +220,54 @@ def test_image_build_rejects_insufficient_local_storage(tmp_path, monkeypatch):
     monkeypatch.setattr(bridge_images.shutil, 'disk_usage', lambda p: SimpleNamespace(free=1024))
     with pytest.raises(ValueError, match='Insufficient Docker storage'):
         bridge_images.require_build_space([tmp_path])
+
+
+def test_native_instruction_uses_provider_bound_text_without_context():
+    from rlebench2.agent_adapters.instructions import MARKER
+    from rlebench2.task_harness.instructions import resolve_instruction
+
+    goal = 'Pick up the {bottle_description} toward the {side} edge'
+    spec = {'task': {'id': 'robotwin/adjust', 'instruction': goal},
+            'instruction_template': {'bindings': {'bottle_description': 'bottle_description', 'side': 'side'},
+                                     'policy': 'modified', 'prompt': MARKER + goal}}
+    bound = 'Pick up the red bottle toward the left edge'
+    result = resolve_instruction(spec, {'task': {'id': 'robotwin/adjust', 'instruction': bound}})
+    assert result['bindings'] == {'bottle_description': 'red bottle', 'side': 'left'}
+    assert result['instruction'] == bound and result['context'] == {}
+    with pytest.raises(ValueError, match='does not match'):
+        resolve_instruction(spec, {'task': {'id': 'robotwin/adjust', 'instruction': 'Lift the bottle.'}})
+    with pytest.raises(ValueError, match='Invalid public instruction binding'):
+        resolve_instruction(spec, {'task': {'id': 'robotwin/adjust', 'instruction': goal}})
+    spec['instruction_template']['bindings']['side'] = 'target_side'
+    with pytest.raises(ValueError, match='same name'):
+        resolve_instruction(spec, {'task': {'id': 'robotwin/adjust', 'instruction': bound}})
+
+
+def test_native_access_describes_none_returning_control_steps():
+    from rlebench2.task_harness.bridge_runtime import NATIVE_ACCESS
+
+    assert 'returns None' in NATIVE_ACCESS and 'one control interval' in NATIVE_ACCESS
+
+
+def test_robobridge_recording_exports_videos_without_frames(tmp_path):
+    import tarfile
+
+    from rlebench2.recording import export_evidence
+
+    folder = tmp_path / 'evidence/recording/episode-id'
+    (folder / 'view-00').mkdir(parents=True)
+    (folder / 'view-00/00000000.png').write_bytes(b'png')
+    (folder / 'view-00.mp4').write_bytes(b'video')
+    write_json(folder / 'manifest.json', {
+        'schema': 'robobridge/recording/2', 'episode_id': 'episode-id', 'complete': True,
+        'views': [{'name': 'view-00', 'observation_path': 'agentview_image', 'fps': 20.0,
+                   'frame_count': 1, 'video': 'view-00.mp4'}]})
+    out = tmp_path / 'out'
+    out.mkdir()
+    result = export_evidence(tmp_path, out, recording=True)
+    assert result['recording']['complete'] is True
+    assert result['recording']['videos'][0]['path'] == 'recording/episode-id/view-00.mp4'
+    with tarfile.open(out / 'evidence.tar.gz') as archive:
+        names = archive.getnames()
+    assert 'episode/evidence/recording/episode-id/view-00.mp4' in names
+    assert not any(name.endswith('.png') for name in names)

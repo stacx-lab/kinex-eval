@@ -13,10 +13,12 @@ from .instructions import resolve_instruction
 
 NATIVE_ACCESS = """Use `from robobridge import obs, act, describe, calibration, status`.
 The SDK and `robobridge` CLI read the current episode connection automatically.
-`obs()` returns the native observation; `act(action, **native_kwargs)` executes one
-native action without translating its coordinates or changing its return value.
-Use `describe(format='dict')` for schemas and `calibration()` for camera and robot
-geometry. The endpoint normally uses port 8123. For explicit remote access use
+`obs()` returns the cached camera and robot proprioception snapshot; values, arrays
+and units are native, and privileged simulator state is omitted. `act(action,
+**kwargs)` advances one control interval and returns None; read the result with
+`obs()`. Use `describe(format='dict')` for action/observation schemas, control
+cadence and the step limit, and `calibration()` for camera and robot geometry.
+The endpoint normally uses port 8123. For explicit remote access use
 `Client(endpoint, token=token)` or CLI `--endpoint` and `--token`; `--port` selects
 a worker on localhost. Do not retry an action after an uncertain transport failure.
 Owner reset, finalization, evidence, and shutdown are reserved for the benchmark.
@@ -89,7 +91,8 @@ def start(coordinator):
             raise ValueError('RoboBridge task configuration differs from the protocol')
         (directory / 'initialization.msgpack').write_bytes(pack(initial))
         description = owner.describe(format='dict')
-        public_task = {'task': {'id': description['task_id'], 'context': description.get('context', {}),
+        # RoboBridge binds scene-language placeholders privately; only the result is public.
+        public_task = {'task': {'id': description['task_id'], 'instruction': description['instruction'],
                                'native_instruction': description.get('native_instruction', description['instruction'])}}
         instruction = resolve_instruction(spec, public_task)
         number = coordinator.index + 1

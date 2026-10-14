@@ -29,7 +29,11 @@ def catalog(source, benchmark, identifiers=None):
     for task, _ in available.values():
         if task['id'].split('/')[0] != benchmark.backend:
             raise ValueError('Catalog backend mismatch')
-        validate_bindings(task['instruction'], benchmark.protocol.instruction_bindings.get(task['id'], {}))
+        bindings = benchmark.protocol.instruction_bindings.get(task['id'], {})
+        validate_bindings(task['instruction'], bindings)
+        # RoboBridge binds placeholders by name before publishing the instruction.
+        if any(path != name for name, path in bindings.items()):
+            raise ValueError(f"RoboBridge placeholders must bind to their own names: {task['id']}")
     selected = identifiers if identifiers is not None else benchmark.selection
     if selected != 'all' and set(selected) - available.keys():
         raise ValueError('Unknown task selection')

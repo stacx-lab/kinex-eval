@@ -27,8 +27,9 @@ See [control budgets](docs/task-budgets.md) for the protocol and sources.
 
 Task08–10 add **132 native-interface tasks** through RoboBridge, using the same
 shared harness and task02–04 protocols: LIBERO (40), RoboTwin (50), and RoboDojo
-(42). They expose native observations/actions and calibration through the SDK/CLI.
-Their distinct version is `0.10.3-robobridge`; see [native integration](docs/robobridge.md).
+(42). They expose camera/proprioception observations, joint-target (RoboTwin,
+RoboDojo) or OSC (LIBERO) actions, and calibration through the SDK/CLI.
+Their distinct version is `0.10.4-robobridge`; see [native integration](docs/robobridge.md).
 Use `make sim-native-libero` and `make task08`, or the corresponding RoboTwin/task09
 and RoboDojo/task10 targets.
 

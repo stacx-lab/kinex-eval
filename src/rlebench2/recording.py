@@ -41,19 +41,14 @@ def snapshot(workspace, output, previous):
 
 
 def recording_status(evidence):
-    """Report RoboEnv's spectator products without interpreting them as replay evidence."""
+    """Report spectator products without interpreting them as replay evidence."""
     directory = Path(evidence) / "recording"
     result = {"complete": False, "video_available": False}
     try:
+        episodes = sorted(path for path in directory.glob("*/manifest.json") if not path.is_symlink())
+        if not (directory / "manifest.json").exists() and len(episodes) == 1:
+            return bridge_recording_status(episodes[0])
         manifest = read_json(directory / "manifest.json")
-        if manifest.get("schema") == "robobridge/recording/1":
-            videos = [{"path": f"recording/{view['name']}.mp4"} for view in manifest["views"]]
-            available = bool(videos) and all((Path(evidence) / video["path"]).is_file()
-                                             and (Path(evidence) / video["path"]).stat().st_size > 0
-                                             for video in videos)
-            return {"manifest": manifest, "complete": manifest["complete"] and available,
-                    "video_available": available, "videos": videos,
-                    "sampling": "native observation snapshots"}
         if manifest.get("schema") != "roboenv/recording/1":
             raise ValueError("Unknown RoboEnv recording schema")
         result["manifest"] = manifest
@@ -78,6 +73,29 @@ def recording_status(evidence):
     except (OSError, ValueError, KeyError, TypeError) as exc:
         result["error"] = f"{type(exc).__name__}: {exc}"
     return result
+
+
+def bridge_recording_status(path):
+    """RoboBridge saves control-step camera frames and encodes them at episode end."""
+    manifest = read_json(path)
+    if manifest.get("schema") != "robobridge/recording/2" or manifest.get("episode_id") != path.parent.name:
+        raise ValueError("Unknown RoboBridge recording schema")
+    prefix = f"recording/{path.parent.name}"
+    videos = []
+    for view in manifest["views"]:
+        name = view["name"]
+        if not isinstance(name, str) or not name or Path(name).name != name or view.get("video") != f"{name}.mp4":
+            raise ValueError(f"Missing or invalid camera video: {name}")
+        video = path.parent / view["video"]
+        if video.is_symlink() or not video.is_file() or video.stat().st_size == 0:
+            raise ValueError(f"Missing camera video: {name}")
+        videos.append({"path": f"{prefix}/{view['video']}", "bytes": video.stat().st_size,
+                       "observation_path": view["observation_path"], "fps": view["fps"],
+                       "frames": view["frame_count"]})
+    available = bool(videos)
+    return {"manifest": manifest, "complete": manifest["complete"] is True and available,
+            "video_available": available, "videos": videos,
+            "sampling": "camera observations after reset and every control step"}
 
 
 def recording_sample_status(directory, manifest):
@@ -191,6 +209,10 @@ def export_evidence(evidence, output, *, recording=False, timeout=300):
         # Worker caches and temporary links are not portable episode evidence.
         if member.issym() or (parts[:2] == ("episode", "evidence")
                              and len(parts) > 2 and parts[2] in omitted):
+            return None
+        # RoboBridge's per-step lossless PNGs stay in the owner volume; videos are exported.
+        if (parts[:3] == ("episode", "evidence", "recording") and len(parts) == 6
+                and parts[4].startswith("view-") and parts[5].endswith(".png")):
             return None
         return member
 
