@@ -37,7 +37,7 @@ def validate_episode(record, *, spec, journal, observation=None, initial_observa
     initialization = None
     if native_record:
         captured = observation if observation is not None else initial_observation
-        if backend in {"simple", "isaaclab"} and initial_observation is not None:
+        if backend == "simple" and initial_observation is not None:
             captured = initial_observation
         initialization = validate_initialization(captured, spec)
     elif backend == "libero":
@@ -69,8 +69,7 @@ def validate_episode(record, *, spec, journal, observation=None, initial_observa
             or record.get("initialization") != initialization):
         raise ValueError("Success and native verdict disagree")
     if native_record and observation is not None:
-        observed_success = (observation.get("state", {}).get("state", {}).get("completed")
-                            if backend == "isaaclab" else observation.get("native_success"))
+        observed_success = observation.get("native_success")
         if (observed_success != success or observation.get("budget") != budget
                 or observation.get("submitted") is not True):
             raise ValueError("Success and native verdict disagree")

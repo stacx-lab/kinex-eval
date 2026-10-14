@@ -1,14 +1,7 @@
 # Task 05: BEHAVIOR
 
-This family is temporarily paused in the default benchmark (`selection: []`).
-Its catalog and native protocol are retained. To resume, use an alternate
-manifest with an explicit selection or pass task IDs to `rlebench prepare --ids`.
-The commands below apply after opting back in.
-
-Ten activities use R1Pro with physical grasping. The eight support-branch
-activities are retained; spraying and attachment add particle coverage and
-mechanical connection goals. Their selection is based on native definitions,
-not measured v0.10 success or difficulty.
+Ten activities use R1Pro with physical grasping. The catalog covers the native
+definitions below; it does not rank activities by measured difficulty.
 
 | Order | Native activity |
 |---|---|

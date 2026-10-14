@@ -1,90 +1,68 @@
 # Adding a task family
 
-Create `tasks/taskNN/` with `__init__.py`, `manifest.yaml`, and `build.py`.
-Keep its protocol and catalog there. Use `src/rlebench2/task_harness/` for
-generation, coordinator, verifier, image hooks and templates; declare backend
-differences in the shared runtime instead of copying a family-local harness.
+Create `tasks/taskNN/` with `__init__.py`, `manifest.yaml`, `build.py`, a curated
+`catalog/` and a concise README. Use the shared `rlebench2.task_harness` runtime;
+RoboEnv owns simulator control, native success and asset acquisition.
 
-The family module exposes:
+## Family hooks
 
 | Hook | Purpose |
 |---|---|
 | `configuration(path=None)` | Load and validate the protocol |
-| `task_source()` | Return the authored task catalog |
-| `validate_tasks(available)` | Check native availability |
+| `task_source()` | Return the authored catalog |
+| `validate_tasks(available)` | Check native availability and reviewed overrides |
 | `prepare_tasks(directory, available=...)` | Snapshot curated task YAMLs |
-| `prepare_simulator(...)` | Build a self-contained native image; export `deployment`, `source`, `catalog` |
-| `prepare_task_image(...)` | Layer the owner coordinator and SDK over that image |
-| `generate(...)` | Render and validate numbered Harbor task directories |
+| `prepare_simulator(...)` | Build the simulator; export deployment, source and catalog |
+| `prepare_task_image(...)` | Layer the owner runtime and SDK over the simulator |
+| `generate(...)` | Render Harbor packages |
+| `validate_task(directory)` | Validate a generated task with Harbor's loader |
 
-All image hooks accept `tag` and `labels` for ownership-aware cleanup.
-`rlebench2.agent_adapters.image.prepare_agent` builds the common agent image.
-Simulator preparation is explicit; task preparation must never trigger it.
-RoboEnv owns native source/asset acquisition and verification.
+Image hooks accept `tag` and `labels` for ownership-aware cleanup. Declare shared
+simulator build inputs in `simulator_inputs` so changes invalidate the cache.
+Task preparation must not build the simulator implicitly. The common agent image
+is owned by `agent_adapters/image.py`.
 
-Generate each step's `instruction.md` from the task template and shared access
-guidance; copy it into the workspace. Set `metadata.task_id` in `task.toml`.
-The runner reads these files directly, without a generated task index.
-Use Harbor's loader to validate every generated task.
-Shared preparation publishes these packages under `generated/taskNN/`, which is
-ignored by Git; keep authored files under `tasks/taskNN/`.
+Declare backend metadata, initialization selectors and evidence formats in
+`task_harness/backends.py`; reuse the coordinator and verifier. Generated packages
+live under ignored `generated/taskNN/`, with stable `metadata.task_id` values.
+The runner discovers `task.toml` files without a separate index.
 
-Use `selection: all` for the full catalog or a task ID list for a subset. An empty
-list (`selection: []`) pauses a family by default: listing returns no selected
-tasks, and preparation/generation stops before building images or writing tasks.
-An explicit `--ids` selection or alternate `--config` can opt retained tasks back in.
+## Protocol and instructions
 
-The catalog's `task.yaml.instruction` is the sole task goal, whether native or
-reviewed. `protocol.instruction_overrides` records reviewed differences from
-source metadata; it does not select a different goal at runtime. Declare every
-`{field}` in `protocol.instruction_bindings` as a path into the public
-`environment.describe` response's `task.context`. Native and reviewed goals use
-the same binding mechanism. Catalog validation rejects missing or extra fields
-before generation.
+`selection: all` selects the catalog; a task ID list selects a subset. An empty
+list pauses the family: preparation/generation fails before build effects.
+Explicit `--ids` or an alternate `--config` can opt retained tasks back in.
+Manifests define episodes, seeds, initialization selectors, recording and native
+step limits. See [control budgets](task-budgets.md) for units and current values.
 
-After reset, the coordinator reads the initialized public context and fills only
-those fields. Static goals retain their catalog text exactly. The resolved goal,
-bindings, prompt, and native reference text are saved in `instruction.json` in
-both public state and owner evidence before the agent service becomes ready.
-Workspace setup and all supported adapters deliver that same resolved prompt
-before the first model call. Native text never replaces or extends the catalog
-goal. Agents can still use `roboenv describe` for environment and device context.
+The catalog's `task.yaml.instruction` is the sole task goal.
+`protocol.instruction_overrides` declares reviewed differences from native source
+metadata; it does not choose another runtime goal. Declare each `{field}` in
+`protocol.instruction_bindings` as a path into the public `task.context` returned
+by `environment.describe`. Validation rejects missing or extra fields.
 
-Instruction construction requires task-harness schema 5. Re-prepare affected
-images and regenerate tasks after updating; existing generated tasks and frozen
-run artifacts are not rewritten.
+After reset, the coordinator fills these fields from the initialized public
+context. Static goals retain their text exactly. Before the agent becomes ready,
+`instruction.json` records the resolved goal, bindings, prompt and native
+reference in public state and private evidence. Every supported adapter delivers
+the same resolved prompt before its first model call. Native reference text never
+replaces or extends the catalog goal.
 
-Publish public facts through RoboEnv's `export_documentation`. Common workspace
-setup uses `harness.md`; the Kinex adapter alone provides its native projection.
-Never put hidden seeds, owner observations, or verifier code in agent inputs.
-Keep task goals and budgets in `instruction.md`, detailed device facts in the
-public reference, and scoring in the private verifier.
+Put goals and budgets in `instruction.md` and device facts in RoboEnv's public
+export. Keep hidden seeds, owner observations and scoring code private. The
+Kinex adapter alone converts public resources to its native workspace format.
+See [architecture](architecture.md) for image schemas and episode lifecycle.
 
-Provide CPU lifecycle and verifier tests, then separate container and native
-validation. A toy oracle validates the protocol, not robotics task solvability.
-See [Task 01](../tasks/task01/README.md) as the working example.
+## Checks and repository scope
 
-Task 02 demonstrates explicit official fixed-state selection and finite or
-unlimited native horizons. A new backend needs native lifecycle, image and
-recording hooks before it can use the same preparation pipeline.
+Use [Task 01](../tasks/task01/README.md) as a build example and
+[Task 02](../tasks/task02/README.md) for fixed-state selection. Add coverage to the
+existing catalog, generation and verifier tests for new native contracts. A toy
+CPU oracle proves lifecycle behavior, not robotics solvability. Run `make test`
+and `make lint`; assess container/GPU startup separately.
 
-All families use `rlebench2.task_harness` for common generation, image hooks and
-private episode verification. Their family modules select a backend; authored
-manifests carry episode budgets and instance IDs. Shared owner modules are
-root-only in the agent image. New image hooks outside `tasks/taskNN/` must declare
-`simulator_inputs` so changes invalidate the simulator build cache.
-
-Family directories contain a manifest, authored catalog, small `build.py` hooks
-and concise documentation. `task_harness/backends.py` declares metadata identity,
-initialization selectors and native evidence format; native control remains in RoboEnv.
-The shared coordinator and verifier preserve native identity, verdicts and the
-versioned feedback/workspace policy. `environment.recording: true` additionally
-enables RoboEnv spectator MP4 capture and preserves its manifest and videos. Avoid another family-local
-copy of this lifecycle.
-See [native budgets](task-budgets.md) for current values and their rationale.
-
-Keep runtime code, authored task definitions, concise docs and tests protecting
-lifecycle, native identity, scoring or privacy contracts in Git. Keep task review
-and publication tools in ignored `tasks/taskNN/dev/`, selection research and
-one-off configs in `.local/taskNN/`, and their tests in `.local/tests/`. Local
-skills belong under ignored `.agents/`. Tracked tests must not depend on them.
+Keep runtime, task definitions, usage docs and contract tests in Git. Keep review
+and publication tools in ignored `tasks/taskNN/dev/`, local skills in `.agents/`,
+and experiment configs/evidence in `.local/`. Tracked tests must not import those
+helpers. Source distributions include task manifests, catalogs and build hooks;
+verify new family assets are covered by `MANIFEST.in` and `make dist`.

@@ -6,20 +6,7 @@ in the manifest: `transfer-between-tables`, `bend-pick-and-place`, `bend-handove
 `pick-and-place-and-hug-container`, and `open-oven`. The remaining tasks retain
 the upstream catalog instructions.
 
-| Subtask | Task ID |
-|---|---|
-| 01 | `simple/xmove-pick` |
-| 02 | `simple/transfer-between-tables` |
-| 03 | `simple/bend-pick` |
-| 04 | `simple/bend-pick-and-place` |
-| 05 | `simple/bend-handover` |
-| 06 | `simple/handover` |
-| 07 | `simple/pick-and-place-and-hug-container` |
-| 08 | `simple/close-door` |
-| 09 | `simple/open-oven` |
-| 10 | `simple/open-faucet` |
-| 11 | `simple/push-office-chair` |
-| 12 | `simple/open-trash-can` |
+See the [catalog](catalog/) and [manifest](manifest.yaml) for task membership.
 
 The default protocol is one fresh episode per task, seed 0, native domain
 randomization level 0, stepped execution, and stop on native success. Each
@@ -47,10 +34,7 @@ rlebench run task06 -a kinex -m openai/MODEL --device cuda:0
 rlebench run task06 -a codex -m openai/MODEL -e openai/api --device cuda:0
 ```
 
-Preparation requires current RoboEnv and Kinex sources. Existing populated
-`third_party/` snapshots are reused; preserve historical snapshots and select
-current companions in a fresh preparation checkout before building. Both
-simulator and task/agent images must be prepared before running. Use
-`--dry-run` on a generated task set to inspect the selected agent without
-launching containers or models. CPU generation and evidence checks do not
-establish simulator boot, GPU rendering or task success.
+Prepare both simulator and task images with current companions before running.
+`--dry-run` inspects a generated task set without launching containers or models.
+See [architecture](../../docs/architecture.md) for source staging, evidence and
+validation boundaries.

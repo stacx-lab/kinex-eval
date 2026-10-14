@@ -13,8 +13,7 @@ from rlebench2.roboenv import catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMILIES = {"task01": (10, 10), "task02": (40, 40), "task03": (50, 50),
-            "task04": (54, 42), "task05": (10, 0),
-            "task06": (12, 12), "task07": (1, 0)}
+            "task04": (42, 42), "task05": (10, 10), "task06": (12, 12)}
 CASA = {"LoadCondimentsInFridge", "FilterMicrowavableItem", "StoreDumplings",
         "DivideBuffetTrays", "MakeCheesecakeFilling", "MultistepSteaming",
         "ScalePortioning", "ScrubCuttingBoard", "PrepareVeggieDip", "PrepareVegetableRoasting"}
@@ -51,6 +50,8 @@ def test_formal_catalog_and_budget(name):
         assert config.episode(task.as_dict(), 0) == task.as_dict()
     selected = [task["id"] for task, _ in catalog(family.task_source(), config)]
     assert len(selected) == selected_count
+    assert config.selection == "all"
+    assert selected == list(tasks)
     assert execute(parser().parse_args(["list", name]))["tasks"] == selected
     if name == "task01":
         assert set(tasks) == {"robocasa/" + task_name(v) for v in CASA}
@@ -66,8 +67,8 @@ def test_formal_catalog_and_budget(name):
         assert set(limits.values()) == {600 + 5}
     elif name == "task04":
         assert set(limits.values()) == {75 * 25}
-        assert selected == [key for key, (task, _) in tasks.items()
-                            if not task.backend_kwargs["task_name"].endswith("_random")]
+        assert all(not task.backend_kwargs["task_name"].endswith("_random")
+                   for task, _ in tasks.values())
     elif name == "task05":
         assert config.protocol.activity_instance_ids == (0,)
         assert all(t.backend_kwargs["activity_instance_id"] == 0 for t, _ in tasks.values())
@@ -87,25 +88,20 @@ def test_formal_catalog_and_budget(name):
         assert all(t.backend_kwargs["sim_mode"] == "mujoco_isaac"
                    and t.backend_kwargs["dr_level"] == 0
                    and t.backend_kwargs["arm_gravity_compensation"] is True for t, _ in tasks.values())
-    elif name == "task07":
-        task = tasks["isaaclab/roboballet-eight-arm"][0]
-        assert task.robot == "isaaclab/isaaclab-roboballet-eight-panda"
-        assert task.backend_kwargs["target_set_index"] == 1
 
 
 @pytest.mark.parametrize("name", FAMILIES)
 def test_native_source_membership_and_reviewed_instructions(name, roboenv_project, tmp_path):
     family = load(ROOT, name)
     backend = family.configuration().backend
-    if backend in {"simple", "isaaclab"}:
+    if backend == "simple":
         available = roboenv_project / "catalog/tasks" / backend
         owned = family.validate_tasks(available)
         native = load_catalog(available)
         overrides = family.configuration().protocol.instruction_overrides
         assert all(task.instruction == native[key][0].instruction
                    for key, (task, _) in owned.items() if task.id not in overrides)
-        if backend == "simple":
-            assert set(owned) == set(native)
+        assert set(owned) == set(native)
         return
     source_dir = {"libero": "LIBERO", "robotwin": "RoboTwin", "robodojo": "RoboDojo", "robocasa": "robocasa",
                   "behavior": "BEHAVIOR-1K"}[backend]
@@ -126,7 +122,9 @@ def test_native_source_membership_and_reviewed_instructions(name, roboenv_projec
         if task.id not in family.configuration().protocol.instruction_overrides:
             assert task.instruction == native[native_identity(task)].instruction
     if backend == "robodojo":
-        assert {native_identity(t) for t, _ in owned.values()} == set(native)
+        expected = {identity for identity, task in native.items()
+                    if not task.backend_kwargs["task_name"].endswith("_random")}
+        assert {native_identity(t) for t, _ in owned.values()} == expected
     if backend in {"robodojo", "robotwin"}:
         # Check the budget formula independently of manifest/catalog duplication.
         source = roboenv_project / "third_party" / source_dir
@@ -187,21 +185,22 @@ def test_native_metadata_drift_fails_preparation(name, change, tmp_path):
     assert not (tmp_path / "prepared").exists()
 
 
-@pytest.mark.parametrize("name", ["task05", "task07"])
-def test_paused_family_selection_requires_explicit_opt_in(name, tmp_path, monkeypatch):
+def test_empty_selection_requires_explicit_opt_in(tmp_path, monkeypatch):
     from rlebench2 import prepare
 
-    family = load(ROOT, name)
-    config = family.configuration()
+    family = load(ROOT, "task01")
+    config = replace(family.configuration(), selection=[])
+    config_path = tmp_path / "empty-selection.yaml"
+    config_path.write_text(yaml.safe_dump(config.as_dict()))
     assert config.selection == []
     assert catalog(family.task_source(), config) == []
-    assert execute(parser().parse_args(["list", name]))["tasks"] == []
     task_id = next(iter(load_catalog(family.task_source())))
     assert [task["id"] for task, _ in catalog(family.task_source(), config, [task_id])] == [task_id]
     assert catalog(family.task_source(), replace(config, selection="all"), []) == []
     monkeypatch.setattr(prepare, "command", lambda *a, **kw: pytest.fail("No build may start"))
     with pytest.raises(ValueError, match="No tasks selected"):
-        prepare.prepare(ROOT, family, tmp_path / "roboenv", tmp_path / "kinex", tmp_path / "prepared")
+        prepare.prepare(ROOT, family, tmp_path / "roboenv", tmp_path / "kinex",
+                        tmp_path / "prepared", config=config_path)
     with pytest.raises(ValueError, match="No tasks matched"):
         family.generate(config, family.task_source(), tmp_path / "catalog", tmp_path / "deployment.json",
                         tmp_path / "generated", agent_image="unused")

@@ -32,7 +32,7 @@ Results using manifest version `0.10.3-native-steps` target the separate Hugging
 Face Space **Kinex Benchmark (Native Control Budget)** and its dedicated paired
 Dataset, both at `RLE-Bench/kinex-benchmark-native-control-budget`. Publish only
 when requested and record the exact destination revisions. Follow
-[the destination policy](docs/native-budget-publication.md); keep these results
+[the destination policy](docs/task-budgets.md#publication); keep these results
 separate from existing benchmark publications and preserve historical budgets.
 
 All harnesses receive the same public environment facts. Kinex gets a `.kinex`

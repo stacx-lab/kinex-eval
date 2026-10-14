@@ -17,13 +17,24 @@ harbor = ["harbor==0.22.0"]
 [project.scripts]
 rlebench = "rlebench2.cli:main"
 
+[tool.setuptools]
+include-package-data = false
+
 [tool.setuptools.packages.find]
 where = ["src"]
+namespaces = false
 
 [tool.setuptools.package-data]
 "rlebench2.agent_adapters" = ["Dockerfile"]
-"rlebench2.agent_adapters.kinex" = ["*.mjs"]
-"rlebench2.task_harness" = ["templates/*", "templates/simulator/*", "templates/robocasa/*"]
+"rlebench2.agent_adapters.kinex" = ["run.mjs"]
+"rlebench2.task_harness" = [
+    "templates/*.md",
+    "templates/*.Dockerfile",
+    "templates/simulator/Dockerfile",
+    "templates/simulator/*.py",
+    "templates/simulator/*.json",
+    "templates/robocasa/Dockerfile",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

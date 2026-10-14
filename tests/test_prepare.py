@@ -1,4 +1,7 @@
 import subprocess
+import sys
+import tarfile
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -346,7 +349,7 @@ def test_populated_companion_symlinks_skip_staging_and_track_local_edits(pipelin
     assert ["build-simulator"] in pipeline.calls
 
 
-@pytest.mark.parametrize("backend", ["robocasa", "simple", "isaaclab"])
+@pytest.mark.parametrize("backend", ["robocasa", "simple"])
 def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch, family, backend):
     from importlib import import_module
 
@@ -547,6 +550,45 @@ def test_wheel_build_excludes_deleted_modules_from_old_build_tree(tmp_path, monk
     assert len(calls) == 1 and not calls[0].exists()
 
 
+def test_distributions_include_tasks_and_runtime_without_local_tools(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    source = tmp_path / "source"
+    names = ["pyproject.toml", "MANIFEST.in", "Makefile", "README.md", "src", "docs", "tests"]
+    for pattern in ("tasks/task*/README.md", "tasks/task*/__init__.py", "tasks/task*/build.py",
+                    "tasks/task*/manifest.yaml", "tasks/task*/catalog/*/task.yaml"):
+        names.extend(str(path.relative_to(root)) for path in root.glob(pattern))
+    vendor.copy_inputs(root, source, names)
+    local_files = (".env", ".local/run.json", ".agents/SKILL.md", "jobs/result.json",
+                   "third_party/kinex/package.json", "tasks/task01/dev/test_local.py",
+                   "tasks/task01/experiments.py", "tasks/task01/experiments/run.yaml",
+                   "src/rlebench2/task_harness/templates/__pycache__/stale.pyc")
+    for name in local_files:
+        path = source / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("local-only fixture")
+    output = tmp_path / "dist"
+    result = subprocess.run([sys.executable, "-m", "build", "--no-isolation",
+                             "--outdir", str(output), str(source)],
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    with tarfile.open(next(output.glob("*.tar.gz"))) as archive:
+        members = {str(Path(member.name).relative_to(Path(member.name).parts[0]))
+                   for member in archive.getmembers() if member.isfile()}
+    required = {str(path.relative_to(root)) for pattern in (
+        "tasks/task*/catalog/*/task.yaml", "tasks/task*/manifest.yaml", "tasks/task*/build.py",
+        "tasks/task*/__init__.py", "tasks/task*/README.md", "docs/*.md", "tests/*.py")
+        for path in root.glob(pattern)}
+    assert required | {"Makefile", "MANIFEST.in", "README.md", "pyproject.toml"} <= members
+    assert not set(local_files) & members
+    with zipfile.ZipFile(next(output.glob("*.whl"))) as wheel:
+        installed = set(wheel.namelist())
+    runtime = {str(path.relative_to(root / "src")) for path in (root / "src/rlebench2").rglob("*")
+               if path.is_file() and "__pycache__" not in path.parts}
+    assert runtime <= installed
+    assert not any(name.startswith(("tasks/", "tests/", "docs/", "jobs/", "third_party/"))
+                   or "__pycache__" in name for name in installed)
+
+
 def test_protocol_source_changes_regenerate_tasks_without_rebuilding_images(pipeline):
     run_pipeline(pipeline)
     (pipeline.root / "tasks/task01/manifest.yaml").write_text("# updated protocol")
@@ -716,26 +758,18 @@ def test_image_export_requires_verified_assets(tmp_path, monkeypatch, verified):
         assert read_json(output / "preparation.json")["environment_assets_verified"]
 
 
-@pytest.mark.parametrize("backend,verified", [(backend, verified)
-                         for backend in ("simple", "isaaclab") for verified in (True, False)])
-def test_new_family_asset_preparation_uses_current_roboenv(tmp_path, monkeypatch, backend, verified):
+@pytest.mark.parametrize("verified", [True, False])
+def test_simple_asset_preparation_uses_current_roboenv(tmp_path, monkeypatch, verified):
     import runpy
-
-    from roboenv.provisioning import roboballet_assets
 
     templates = Path(__file__).resolve().parents[1] / "src/rlebench2/task_harness/templates/simulator"
     monkeypatch.syspath_prepend(str(templates))
     prepare = runpy.run_path(str(templates / "install.py"))["prepare_selected"]
-    calls = []
-    monkeypatch.setitem(prepare.__globals__, "sync", lambda root, backends: calls.append(("sync", backends)))
-    monkeypatch.setitem(prepare.__globals__, "install", lambda *args, **kwargs: {"installed": True})
     monkeypatch.setitem(prepare.__globals__, "prepare", lambda *args, **kwargs: {
         "installed": True, "environment_assets_verified": verified})
-    monkeypatch.setattr(roboballet_assets, "prepare_assets", lambda root: {"roboballet_assets_verified": verified})
     if not verified:
         with pytest.raises(RuntimeError):
-            prepare(backend, tmp_path, tmp_path / "prefix")
+            prepare("simple", tmp_path, tmp_path / "prefix")
         return
-    result = prepare(backend, tmp_path, tmp_path / "prefix")
+    result = prepare("simple", tmp_path, tmp_path / "prefix")
     assert result["selected_assets_verified"] is True
-    assert calls == ([("sync", ["isaaclab"])] if backend == "isaaclab" else [])

@@ -4,9 +4,9 @@
 rlebench run TARGET... -a AGENT -m PROVIDER/MODEL -e VENDOR/LANE --device cuda:0
 ```
 
-Agent aliases and endpoint names match `../RLE-Bench`. Endpoint selection is
-independent of the agent: `cc -e kimi/kimi-code` runs Claude Code against Kimi.
-`-e` configures the model server, not the RoboEnv simulation service.
+Endpoint selection is independent of the agent: `cc -e kimi/kimi-code` runs
+Claude Code against Kimi. `-e` configures the model server. The table lists
+endpoint recipes; model-backed runs require the request-policy support below.
 
 | Agent | Endpoint | Credential environment variables |
 |---|---|---|
@@ -26,11 +26,9 @@ independent of the agent: `cc -e kimi/kimi-code` runs Claude Code against Kimi.
 | `kinex` | `kimi/api`, `kimi/api-cn` | `MOONSHOT_API_KEY`; China also accepts `MOONSHOT_CN_API_KEY` |
 
 Kinex infers its endpoint from the model provider when `-e` is omitted.
-Other Harbor agents (such as `opencode`, `gemini-cli`, or `aider`) and
-`module:Class` adapters retain their own credential conventions; omit `-e`.
-Launching any model-backed agent also requires the request-policy integration
-below. `oracle` needs no model, but the task must provide a solution script.
-The curated RoboCasa tasks do not ship oracle solutions.
+Custom `module:Class` adapters retain their own credentials; omit `-e`. `oracle`
+requires no model but needs a task solution script; curated RoboCasa tasks do
+not provide one.
 
 Kinex uses its native subscription login (not Codex CLI's `auth.json`):
 
@@ -69,55 +67,42 @@ inside that container is not the host machine.
 Endpoint recipes clear conflicting inherited authentication settings. Job files
 reference credential environment variables instead of embedding their values.
 
-## Agent options
+## Request policy and usage
 
-The benchmark request policy is up to **50 retries** of a
-retryable model request in the same session (51 attempts), with native backoff
-and the existing task timeout. Completed tools and robot actions are not replayed.
-Whole-task Harbor retries remain disabled. Failed requests without returned usage
-are excluded from token totals; returned usage is counted even on a failed
-response. A recovered error does not invalidate usage or block other tasks.
-Successful responses missing usage, inconsistent totals, and failed execution
-remain distinct errors. Original logs are retained.
+`agent_adapters/request_policy.py` allows up to **50 same-session request
+retries** (51 attempts), with native backoff and the task wall timeout. Completed
+tools and robot actions are not replayed; whole-task Harbor retries are disabled.
 
-`agent_adapters/request_policy.py` applies this contract at the common launch
-entry point. Kinex uses Pi's session retry loop with provider retries disabled.
-Stock Codex uses its native Responses/SSE recovery loop with
-`stream_max_retries=50` and `request_max_retries=0`, avoiding multiplied retries
-and a separate WebSocket fallback budget. Its native OpenAI provider is configured
-under `rlebench-openai` because Codex reserves built-in provider IDs. Authentication,
-the selected model, effort, and service tier are preserved.
+| Adapter | Native recovery configuration |
+|---|---|
+| Kinex | Pi session retry loop; provider retries disabled |
+| Codex | Responses/SSE `stream_max_retries=50`, `request_max_retries=0`; provider ID `rlebench-openai` |
+| Claude Code | Harbor adapter with `CLAUDE_CODE_MAX_RETRIES=50` and retry watchdog; requires >=2.1.295 |
 
-Claude Code uses Harbor's native adapter through `ClaudeCodeAgent`, with
-`CLAUDE_CODE_MAX_RETRIES=50` and `CLAUDE_CODE_RETRY_WATCHDOG=1`. Without the
-watchdog, Claude Code clamps this setting to 15. Its native 429/529 capacity
-recovery is a separate time-based policy, **not a 50-retry cap**. The adapter
-requires Claude Code >=2.1.295 and sets
-`CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS=28800000`; `capacity_retry_wait_ms` in
-agent JSON overrides that wait limit. The task's existing wall timeout also
-applies. Native recovery/exhaustion probes must preserve completed tool actions.
-The selected model and explicit effort apply to subagents as well; model aliases
-are pinned and automatic model fallback is disabled.
+Claude Code's 429/529 capacity recovery is a separate time-based policy, not a
+50-retry cap. Its watchdog wait defaults to 28,800,000 ms; `capacity_retry_wait_ms`
+in agent JSON overrides it. The task deadline still applies. Explicit model and
+effort settings also apply to subagents; automatic model fallback is disabled.
 
-Claude usage is deduplicated by message ID across native main and subagent
-sessions, then reconciled per model against the last cumulative `modelUsage`.
-The per-turn `result.usage` omits subagent usage and is not a campaign total.
-Normalized input tokens include fresh input, cache reads and cache writes;
-cache counts are subsets and are not added again. Claude's synthesized zero
-thinking counts cannot prove a provider-reported zero, so missing reasoning
-coverage stays unknown. Returned usage survives execution errors, while missing
-sessions or mismatched totals fail the complete-usage gate. Native list-price
-cost is exported as an estimate; actual account charges remain unknown.
+Other agents must expose `configure_request_policy(options, policy)` on a
+`module:Class` adapter and return native Harbor kwargs. Recovery, exhaustion and
+preservation of completed tools must be verified. Gemini, OpenCode and Grok
+currently fail this gate before launch; `oracle` is exempt.
 
-Other agents must implement `configure_request_policy(options, policy)` on a
-`module:Class` adapter, returning native Harbor kwargs. `policy` supplies
-`max_request_retries` and `usage_accounting`; the adapter must implement them in
-its native request loop and expose reported usage. Validate recovery, exhaustion,
-and preservation of completed tools before enabling it. Unintegrated Harbor/ACP
-agents fail before launch instead of silently using their default retry limits.
-This includes Gemini, OpenCode and Grok until their native policies
-are verified; an environment variable alone is not proof (some CLIs clamp the
-limit or enable unbounded capacity retries). `oracle` is exempt.
+Usage follows `reported-responses`: count returned usage, including failed
+responses; exclude failed requests with no returned usage. Recovered errors do
+not invalidate usage. Successful responses missing usage and inconsistent totals
+fail strict validation. Raw sessions and request logs are retained; older audits
+keep their recorded accounting scope. Execution errors remain separate from
+native verdicts.
+
+Claude usage is deduplicated by message ID across main/subagent sessions and
+reconciled per model against final cumulative `modelUsage`. Input includes fresh,
+cache-read and cache-write tokens once. Per-turn `result.usage` is not a campaign
+total. Unreported reasoning counts remain unknown; native list-price cost is an
+estimate, not an account charge.
+
+## Model settings
 
 Set reasoning effort directly for each job. Codex and Kinex OpenAI endpoints
 also accept an explicit service tier:
@@ -147,33 +132,24 @@ models document: `{"providers": {"PROVIDER": {"api": "openai-responses",
 Only the Kinex adapter invokes the `.kinex` workspace hook. Other agents use
 the default Markdown workspace.
 
-The adapter invokes Kinex's `createApplication` and Pi's `runPrintMode` in auto
-mode, retaining Kinex application policies and Pi's model loop. It retains the Pi session
-as `session.jsonl`. It projects messages, tools and usage into `trace.json` for
-RLE reporting. Pi cache-read/write tokens are included once in total input;
-reasoning-token counts are unknown when Pi does not report them separately.
-Kinex validates the requested reasoning effort for the selected model.
-`reasoning_effort` is also accepted, matching Harbor's Codex option. Conflicting
-values fail before execution. Omission preserves the provider's native default.
+## Kinex runtime
 
-Kinex has no outer model-loop cap; finite `max_steps` agent options are
-rejected. The task's native control budget and Harbor safety timeout still apply.
-Pi follows the common request policy above.
-Automatic compaction keeps Kinex's native threshold. Model-controlled recording
-remains disabled by default; optional owner recording is selected by the benchmark
-configuration and applies equally to all agents.
-The adapter records these settings in `effective-model.json` alongside the model,
-effort, and requested service tier. For OpenAI, optional `service_tier` accepts
-`default`, `fast`, or `priority`; omission leaves native provider selection intact.
-RLE sets service tier through Pi's public payload hook (`fast` selects `priority`)
-and writes `provider-requests.jsonl` with payload hashes and normalized terminal
-usage. With SSE, raw provider terminal usage is authoritative. New runs use
-`reported-responses` accounting: failed requests without returned usage are excluded
-from token totals and do not invalidate a recovered episode or block dispatch.
-Returned usage is still counted, including usage returned with a failed response.
-Successful responses missing usage still fail strict validation. Raw request logs
-are retained; audits without the new accounting marker retain their original scope.
-It does not depend on branch-specific Kinex CLI flags or provider-audit patches.
+The adapter uses Kinex's `createApplication` and Pi's `runPrintMode` in auto mode.
+It retains native `session.jsonl`, projects messages/tools/usage into `trace.json`,
+and records model, effort, tier and runtime policy in `effective-model.json`.
+Pi cache-read/write tokens enter input totals once; unreported reasoning counts
+remain unknown. Conflicting `effort` and `reasoning_effort` values fail before
+execution; omission preserves the provider default.
+
+Kinex has no outer model-loop cap: finite `max_steps` options are rejected.
+Native control limits and Harbor's wall timeout apply. Compaction uses Kinex's
+native threshold. Model-controlled recording is disabled; optional owner
+recording applies equally to every agent.
+
+For OpenAI, agent JSON accepts `service_tier` values `default`, `fast` or `priority`
+(`fast` maps to `priority`). Pi's payload hook applies the tier and records
+`provider-requests.jsonl` with payload hashes and terminal usage. Raw SSE terminal
+usage is authoritative. This uses the shared request/usage policy above.
 
 The shared agent image builds the selected local Kinex source using npm and the
 exact Node version in `.nvmrc`. Its input identity includes the npm lockfile,

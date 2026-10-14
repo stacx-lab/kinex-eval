@@ -10,16 +10,6 @@ from roboenv.provisioning.sources import sync
 
 
 def prepare_selected(backend, root, prefix):
-    if backend == "isaaclab":
-        # task07 uses RoboBallet's pinned meshes and kinematic model, not the
-        # unrelated Isaac Lab practice tasks' assets.
-        from roboenv.provisioning.roboballet_assets import prepare_assets
-        sync(root, [backend])
-        report = install(backend, prefix, project=root)
-        assets = prepare_assets(root)
-        if assets.get("roboballet_assets_verified") is not True:
-            raise RuntimeError("RoboBallet assets are not verified")
-        return {**report, **assets, "selected_assets_verified": True}
     if backend == "robodojo":
         # task04 selects ARX X5. YAM conversion requires a native Isaac launch and
         # belongs to YAM preparation, not to this image build.

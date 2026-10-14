@@ -3,7 +3,14 @@
 import hashlib
 import json
 import subprocess
+import sys
 from pathlib import Path
+
+
+def command(argv, **kwargs):
+    """Run a preparation command, keeping build output off the CLI's JSON stream."""
+    print("[prepare] " + " ".join(map(str, argv)), file=sys.stderr, flush=True)
+    return subprocess.run(list(map(str, argv)), check=True, stdout=sys.stderr, **kwargs)
 
 
 def read_json(path):

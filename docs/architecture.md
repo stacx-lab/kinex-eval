@@ -1,85 +1,98 @@
 # Architecture
 
-Harbor schedules agents, enforces deadlines, and collects logs. RoboEnv owns
-simulation and native verdicts. `rlebench2` connects them without importing
-RoboEnv's Harbor or Kinex integrations.
+Harbor schedules agents, enforces deadlines and collects logs. RoboEnv owns
+simulation, device facts and native verdicts. RLE owns benchmark protocols,
+workspace projection and reporting; it never imports `roboenv.harbor` or
+RoboEnv's Kinex integration.
 
 ## Source layout
 
-| Module | Responsibility |
+| Location | Responsibility |
 |---|---|
-| `agent_adapters/kinex/adapter.py`, `agent_adapters/grok.py` | Connect external coding agents to Harbor |
-| `agent_adapters/kinex/` | Kinex authentication, prompt/workspace projection, launcher, and session export |
-| `agent_adapters/image.py`, `agent_adapters/Dockerfile` | Build the shared agent image |
-| `agent_adapters/instructions.py`, `workspace.py` | Public device guidance and common agent workspace setup |
-| `family_loader.py` | Discover and import authored `tasks/taskNN/build.py` hooks |
-| `task_harness/benchmark_config.py`, `task_harness/family_hooks.py` | Validate benchmark protocols and prepare task catalogs |
-| `task_harness/generation.py` | Render Harbor task packages and their episode instructions |
-| `task_harness/images.py`, `task_harness/templates/` | Simulator/task-owner image recipes and generation templates |
-| `task_harness/coordinator.py`, `task_harness/verifier.py` | Own episode lifecycle and validate native evidence |
-| `prepare.py`, `runner.py`, `report.py` | Prepare artifacts, launch Harbor jobs, and summarize results |
+| `cli.py`, `runner.py`, `report.py` | Commands, Harbor jobs and result summaries |
+| `prepare.py`, `vendor.py`, `artifacts.py` | Build caching, source staging and owned-output cleanup |
+| `family_loader.py`, `tasks/taskNN/build.py` | Task-family discovery and backend hooks |
+| `task_harness/` | Configuration, generation, images, coordinator and verifier |
+| `task_harness/backends.py` | Backend identity, initialization selectors and evidence formats |
+| `agent_adapters/` | Harbor adapters, request policy and shared agent image |
+| `agent_adapters/kinex/` | Kinex authentication, workspace projection, launcher and trace export |
+| `workspace.py`, `recording.py`, `usage.py` | Public workspace setup, retained resources and usage accounting |
+| `tasks/taskNN/` | Manifest, curated catalog, build hook and family README |
 
-The Python package remains `rlebench2`, the CLI remains `rlebench`, and authored
-task IDs remain stable. The source package layout does not rename historical
-jobs or evidence files.
+The package is `rlebench2` and the CLI is `rlebench`. Family hooks share one
+runtime; simulator control and success predicates stay in RoboEnv.
 
-## Images and tasks
+## Images and lifecycle
 
-All task families use `src/rlebench2/task_harness/`: configuration and catalog
-validation, Harbor generation, image preparation, episode coordination and
-verification each have one implementation. `backends.py` declares the small
-metadata, initialization selector and native evidence differences. Family folders retain their manifest,
-curated catalog, build entry point and README. Simulator control and predicates
-remain in RoboEnv; the shared layer does not create another agent or world loop.
+`prepare-sim` builds a self-contained simulator and exports its catalog.
+`prepare` reuses it, builds the task owner and agent images, then generates Harbor
+tasks under `generated/taskNN/`. Content hashes identify build inputs. The runner
+discovers generated `task.toml` files directly.
 
-The benchmark wheel carries the coordinator, verifier and templates. Owner
-modules are root-only in the agent image. Updating shared runtime code rebuilds
-both images that consume that wheel; simulator recipe changes invalidate the
-base through explicit `simulator_inputs`. Generated packages invoke the installed
-modules rather than copying family-specific harnesses.
-Task-image deployment receipts declare the shared runtime schema. Generating
-against an older receipt fails with an instruction to rerun `rlebench prepare`;
-frozen historical tasks and images retain their original runtime.
-
-The current marker is `rlebench/task-harness/3`. The module-path migration requires
-fresh task-owner and agent images: run `rlebench prepare taskNN` before generating
-or running new tasks. `generate` rejects receipts for `rlebench/native-tasks/2`;
-regenerating task files alone cannot update the modules installed in old images.
-Historical task packages continue to use their matching frozen source and images.
-
-`prepare-sim` builds the simulator and exports its public catalog. `prepare`
-reuses that base, builds the task owner layer and shared agent image, then
-renders Harbor task directories under `generated/taskNN/`, separate from authored
-files in `tasks/taskNN/`. Family and subtask aliases such as `task01` and
-`task01/01-load-condiments-in-fridge` resolve to these generated packages.
-Source hashes cache image builds; generated
-tasks have no separate index or checksum validation. The runner discovers
-`task.toml` files directly.
+The wheel carries coordinator, verifier and templates. Deployment receipts must
+match `RUNTIME_SCHEMA` in `task_harness/__init__.py` (currently
+`rlebench/task-harness/5`). Re-prepare task/agent images after runtime changes;
+regenerating tasks alone cannot update installed modules. Historical packages
+retain their matching source and images.
 
 Each task has two Compose services: `main` runs the agent as UID 1000; `sim`
-runs the owner coordinator. Their shared volume contains public device exports
-and a root-only private tree. Only the root verifier can use the owner socket
-and retained evidence. Agent-authored files never determine simulation scores.
+runs the owner coordinator. The shared volume separates public device exports
+from root-only owner state. Only the root verifier can access the owner socket
+and retained evidence. Agent files cannot determine scores.
 
-## Workspaces
+RoboEnv `launch` receives the task YAML, catalog, native interpreter and runtime
+paths. The owner controls seeds, initialization, `max_steps` and
+`stop_on_success`. `status` exposes lifecycle and budget; `stop` finalizes the
+world and returns its native judgment. The worker is released while the
+supervisor retains idempotent stop/status responses until close. Clients cannot
+reset or restore the world. Each episode starts a fresh service and conversation.
 
-Common setup copies `instruction.md` and a self-contained `harness.md`, and
-creates `tools/`, `skills/`, and `memos/`. Every harness gets the same public facts.
+## Public workspaces
 
-`-a kinex` selects the Kinex adapter, whose hook converts the instruction and
-resources to `.kinex/workspace.yaml`, `.kinex/devices/`, `.kinex/tools/`,
-`.kinex/skills/`, and `.kinex/memos/`. It removes the default references and runs
-again before each episode because Harbor uploads step files after agent setup.
-Device connections refresh; learned resources persist. Common setup never
-selects or detects an agent.
+RoboEnv's `export_documentation` provides live device facts, schemas and
+connections. Common setup supplies `instruction.md`, a self-contained
+`harness.md`, and `tools/`, `skills/` and `memos/` directories.
 
-## Lifecycle and storage
+The Kinex adapter projects the same public facts into `.kinex/workspace.yaml`,
+`.kinex/devices/`, `.kinex/tools/`, `.kinex/skills/` and `.kinex/memos/`. Its hook
+runs before each episode, after Harbor uploads step files. Connections refresh;
+learned resources persist. Common setup does not select an agent. Owner
+observations, hidden seeds and verifier code never enter either workspace.
 
-Each episode starts a fresh service and conversation. The verifier finalizes
-the previous world, validates owner evidence, and advances the protocol.
-`status` reports state/budget; only `stop` returns the final judgment.
+## Evidence and storage
 
-Companion sources and assets persist in `third_party/`. Simulator outputs live
-in `.local/simulators/`; task builds in `.local/prepared/`; evidence in `jobs/`.
-Ownership records limit cleanup to generated outputs and labeled images.
-Task cleanup preserves the simulator; simulator cleanup is explicit.
+The verifier checks private terminal records, initialization identity and the
+owner action journal. Reports keep native success, evidence validity and agent
+execution status separate. Provider errors do not establish a physical cause.
+
+Owner recording uses RoboEnv's default 10 simulation FPS and camera views.
+RLE archives original MP4s, `manifest.json`, `frames.jsonl` and diagnostics under
+`episode/evidence/recording/` in `verifier/evidence.tar.gz`. Finalized video is
+not proof of lossless capture; native frame/drop counters remain authoritative.
+Native results are saved before export. Export has a separate five-minute limit,
+retains partial archives and records failures in `verifier/artifacts.json`.
+Agent sessions, usage and resource snapshots are retained separately.
+
+Companion sources and assets persist in `third_party/`; simulator outputs live
+in `.local/simulators/`, task builds in `.local/prepared/`, and evidence in `jobs/`.
+Ownership records restrict cleanup to generated outputs and labeled images.
+
+## Validation
+
+Run `make test` and `make lint`. Set `ROBOENV_PROJECT` and
+`RLEBENCH_TEST_KINEX` to the selected companion paths to exercise native catalogs,
+real RoboEnv CPU services and built Kinex/Pi sessions with an offline provider.
+Native sources and built Kinex must be available; missing prerequisites cause
+explicit skips. Set `RLEBENCH_TEST_CODEX` for the optional native Codex binary
+checks. A writable `TMPDIR` may be selected for temporary test files.
+
+The suite covers all 164 catalog definitions, selection and budget propagation,
+resolved prompts, initialization/verdict evidence, recording, provider usage,
+authentication, build caching and cleanup. Docker builds are mocked. Offline
+Kinex tests cover fresh sessions, tools, model settings and request recovery.
+Distribution tests build both archives and check required files and local-tool
+exclusions. These checks do not certify live vendor access or GPU task success.
+
+`make dist` builds the source archive and then a wheel from that archive.
+Source releases include the six task families, docs, Makefile and tests;
+runtime wheels carry only the Python package and required templates/launcher.

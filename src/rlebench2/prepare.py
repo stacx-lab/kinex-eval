@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .agent_adapters.image import prepare_agent
 from .artifacts import image_labels, image_prefix, operation_lock, track_output
-from .io import digest, identity, read_json, revision, write_json
+from .io import command, digest, identity, read_json, revision, write_json
 from .tasksets import publish
 from .vendor import (
     KINEX_INPUTS,
@@ -33,11 +33,6 @@ def source_identity(root, names):
             if item.is_file() and not generated and item.suffix != ".pyc":
                 files[item.relative_to(root).as_posix()] = digest(item)
     return identity(files)
-
-
-def command(argv, **kwargs):
-    print("[prepare] " + " ".join(map(str, argv)), file=sys.stderr, flush=True)
-    return subprocess.run(list(map(str, argv)), check=True, stdout=sys.stderr, **kwargs)
 
 
 def build_wheel(source, directory):

@@ -1,21 +1,19 @@
 # Native control budgets
 
 Benchmark version **`0.10.3-native-steps`** uses the family budgets below.
-LIBERO and RoboTwin retain their native-derived horizons. RoboCasa uses
-300 seconds of control; RoboDojo and SIMPLE use 75 seconds of control.
-The default selection contains **154 tasks**. All **177 catalog entries** have
-explicit budgets; the 12 RoboDojo random variants are excluded, and BEHAVIOR
-and RoboBallet are temporarily paused.
+LIBERO uses 600 agent actions; RoboTwin uses the official per-task integers
+under RoboEnv accounting. RoboCasa uses 300 seconds of control; RoboDojo and
+SIMPLE use 75 seconds of control.
+All **164 catalog tasks** are selected by default and have explicit budgets.
 
-| Family | Selected / catalog | Budget in current RoboEnv units | Basis |
+| Family | Tasks | Budget in current RoboEnv units | Basis |
 |---|---:|---:|---|
-| task01 / RoboCasa | 10 / 10 | 6,000 | Benchmark override: 300 × 20 Hz |
-| task02 / LIBERO | 40 / 40 | 605 | 600 agent steps plus five charged initialization steps |
-| task03 / RoboTwin | 50 / 50 | 400–1,700 | Official per-task integers, without conversion |
-| task04 / RoboDojo | 42 / 54 | 1,875 | Benchmark override: 75 × 25 Hz |
-| task05 / BEHAVIOR | 0 / 10 | 5,867–39,090 | Official evaluator formula and released human statistics |
-| task06 / SIMPLE G1 | 12 / 12 | 3,750 | Benchmark override: 75 × 50 Hz |
-| task07 / RoboBallet eight-arm | 0 / 1 | 420 | Existing fixed native horizon |
+| task01 / RoboCasa | 10 | 6,000 | Benchmark override: 300 × 20 Hz |
+| task02 / LIBERO | 40 | 605 | 600 agent steps plus five charged initialization steps |
+| task03 / RoboTwin | 50 | 400–1,700 | Official per-task integers, without conversion |
+| task04 / RoboDojo | 42 | 1,875 | Benchmark override: 75 × 25 Hz |
+| task05 / BEHAVIOR | 10 | 5,867–39,090 | Official evaluator formula and released human statistics |
+| task06 / SIMPLE G1 | 12 | 3,750 | Benchmark override: 75 × 50 Hz |
 
 These are control intervals or action frames, not model turns, tool calls, or
 physics substeps. Each manifest's `protocol.task_step_limits` and each catalog
@@ -24,8 +22,9 @@ YAML's `backend_kwargs.max_steps` freeze the integer budgets.
 an explicit override. Preparation propagates the effective limit into the
 episode YAML, coordinator, verifier protocol, and public agent instructions.
 
-The protocol retains one episode per selected task, seed **0**, stepped
-execution, native stop-on-success, spectator recording, and an independent
+The protocol uses one episode per selected task, default seed **0** with explicit
+per-task overrides in the manifests, stepped execution, native stop-on-success,
+spectator recording, and an independent
 **28,800-second** agent wall timeout. LIBERO retains initial-state index **0**;
 BEHAVIOR retains training instance **0**. No runtime, initialization procedure,
 success predicate, task instruction, or RoboEnv source is changed by these
@@ -91,14 +90,11 @@ Positions cover all 50 tasks; names are in the [manifest](../tasks/task03/manife
 
 ## RoboDojo
 
-All 54 catalog tasks use **75 × control frequency** action frames. The pinned
+All 42 catalog tasks use **75 × control frequency** action frames. The pinned
 ARX X5 configuration in `env_cfg/arx_x5.yml` declares `observation.collect_freq: 25`,
 so each task receives **1,875 steps**. This benchmark override replaces the native
 per-task `step_lim`; it is not a claim about the upstream evaluation protocol.
 The explicit budget reaches both the RoboEnv owner and native EvalEnv counters.
-
-The default manifest selects **42 ordinary tasks** and excludes all 12 `_random`
-variants. All 54 catalog tasks retain the same 1,875-step budget.
 
 ## BEHAVIOR
 
@@ -134,13 +130,6 @@ initialization remains outside the budget. This benchmark override replaces
 the earlier 450–1,200-step task horizons; it does not change the controller,
 native predicates, or simulation cadence.
 
-## RoboBallet eight-arm
-
-Keep **420 frames at 10 Hz**: 42 seconds covering 40 targets and the home-return
-allowance. The original asset is pinned through the [RoboBallet release](https://doi.org/10.5281/zenodo.16546403).
-The current adaptation, target set 1, initialization, and predicates remain
-unchanged. See [task07](../tasks/task07/README.md) for adaptation limits.
-
 ## Execution and publication
 
 Idle model reasoning does not advance physics in stepped mode. Native success,
@@ -153,7 +142,26 @@ task packages and task/agent images before evaluation; check the effective
 episode YAML, coordinator/verifier limits, and source/image identities. This
 source change does not rebuild deployments or run GPU/model evaluations.
 
-Results belong in the dedicated **Kinex Benchmark (Native Control Budget)**
-[Space](https://huggingface.co/spaces/RLE-Bench/kinex-benchmark-native-control-budget)
-and [paired Dataset](https://huggingface.co/datasets/RLE-Bench/kinex-benchmark-native-control-budget). Follow the
-[publication destination policy](native-budget-publication.md).
+## Publication
+
+Results for `0.10.3-native-steps` belong to **Kinex Benchmark (Native Control Budget)**:
+
+- [Space](https://huggingface.co/spaces/RLE-Bench/kinex-benchmark-native-control-budget)
+- [Dataset](https://huggingface.co/datasets/RLE-Bench/kinex-benchmark-native-control-budget)
+
+Publish only when authorized. Keep these results separate from
+`RLE-Bench/kinex-benchmark` and preserve previous publications and raw evidence.
+Retain the effective source commits, manifests, task selection, seeds/instances,
+generated protocols, image identities and integer budgets with each run. Include
+native verdicts, evidence links, original recording manifests/videos, agent
+sessions and usage; report missing evidence or recording loss explicitly.
+
+For LIBERO, display each recorded episode's own raw count and limit minus five
+initialization steps, flooring used steps at zero and preserving unavailable
+values. Apply this consistently in task lists, episode views and CSV exports;
+retain raw counters in exports and leave verifier evidence unchanged.
+
+Label RoboTwin's integer-limit accounting and the RoboCasa/RoboDojo/SIMPLE
+control-time overrides as described above. A different selection or budget needs
+its own effective protocol record. Historical results retain their recorded
+limits and must not be relabeled as this version.

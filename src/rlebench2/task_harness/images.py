@@ -5,8 +5,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from rlebench2.io import digest, read_json, write_json
-from rlebench2.prepare import command
+from rlebench2.io import command, digest, read_json, write_json
 from rlebench2.vendor import ROBOENV_INPUTS, copy_inputs
 
 from . import RUNTIME_SCHEMA
@@ -22,7 +21,7 @@ SIMULATOR_INPUTS = (
 
 def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
     required = {"robocasa": (), "libero": (), "robotwin": (), "robodojo": ("OMNI_KIT_ACCEPT_EULA",),
-                "simple": ("OMNI_KIT_ACCEPT_EULA",), "isaaclab": ("OMNI_KIT_ACCEPT_EULA",),
+                "simple": ("OMNI_KIT_ACCEPT_EULA",),
                 "behavior": ("OMNI_KIT_ACCEPT_EULA", "ROBOENV_BEHAVIOR_ACCEPT_LICENSE")}[backend]
     if any(os.environ.get(key, "").upper() != "YES" for key in required):
         raise ValueError("Simulator preparation requires explicit existing license acceptance: "
@@ -32,7 +31,7 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
     shutil.copytree(Path(__file__).parent / "templates/simulator", context)
     copy_inputs(project, context / "RoboEnv", ROBOENV_INPUTS)
     shutil.copy2(uv, context / "uv")
-    isaac = backend in {"robodojo", "behavior", "simple", "isaaclab"}
+    isaac = backend in {"robodojo", "behavior", "simple"}
     base = "nvidia/cuda:12.8.1-devel-ubuntu24.04" if isaac else "ubuntu:24.04"
     options = [item for key, value in (labels or {}).items() for item in ("--label", f"{key}={value}")]
     if backend == "robocasa":

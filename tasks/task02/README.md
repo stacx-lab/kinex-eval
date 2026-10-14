@@ -1,9 +1,7 @@
 # Task 02: LIBERO
 
-All 40 tasks of the official Spatial, Object, Goal and Long suites are included.
-The existing ten Long (`libero_10`) task definitions, IDs and directory positions
-are unchanged. The other suites are appended in native task order (IDs 0–9).
-LIBERO-90 is a separate suite and is outside this 40-task collection.
+All 40 tasks of the official Spatial, Object, Goal and Long suites are included
+in native task order within each suite. LIBERO-90 is outside this collection.
 
 | Catalog positions | Native suite | Task IDs |
 |---|---|---|
@@ -13,15 +11,9 @@ LIBERO-90 is a separate suite and is outside this 40-task collection.
 | 31–40 | `libero_goal` | `libero/libero-goal-01` through `libero/libero-goal-10` |
 
 Each task uses its native Panda rig, including the floor rig for Object tasks.
-The 30 additions use the matching
-[BenchMend revision](https://benchmend-gallery.static.hf.space/gallery/libero/index.html?version=revision)
-where available (Spatial 05, Object 01/05, Goal 01/06/10), otherwise the
-[Gallery original instruction](https://benchmend-gallery.static.hf.space/gallery/libero/index.html).
-Plate and cream-cheese placements additionally clarify centering, as the native
-`On` predicate checks contact and horizontal center proximity. All additions
-are listed in `instruction_overrides` so their reviewed Gallery wording governs
-completion even when it differs from the pinned BDDL language. Native suite,
-task and initial-state selectors and success predicates are unchanged.
+Catalog goals include reviewed [BenchMend instructions](https://benchmend-gallery.static.hf.space/gallery/libero/index.html?version=revision)
+and native-predicate clarifications, declared in `instruction_overrides`.
+Native suite/task selectors and success predicates remain unchanged.
 
 The [manifest](manifest.yaml) specifies one episode, seed 0, official initial-state
 index 0, stepped execution, native stop-on-success, and an eight-hour agent wall
@@ -42,9 +34,6 @@ rlebench list task02
 rlebench run task02 -a kinex -m openai/MODEL --device cuda:0 --dry-run
 ```
 
-Preparation generates ignored Harbor packages under `generated/task02/`.
-RoboEnv captures spectator MP4s during the episode; `verifier/evidence.tar.gz`
-retains them with their native manifest and frame mapping. `artifacts.json`
-reports recording status separately from the native score. There is no RLE
-replay, offline render or video-editing stage. Container/GPU startup and measured
-agent performance require their own validation.
+Preparation generates Harbor packages under `generated/task02/`. Original owner
+recordings and native evidence follow the shared
+[retention contract](../../docs/architecture.md#evidence-and-storage).

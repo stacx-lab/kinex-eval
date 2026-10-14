@@ -4,7 +4,6 @@ import copy
 import hashlib
 import json
 import sys
-from dataclasses import replace
 from importlib import import_module
 from pathlib import Path
 
@@ -179,15 +178,13 @@ def libero():
 
 @pytest.mark.parametrize("name,backend", [
     ("task02", "libero"), ("task03", "robotwin"), ("task04", "robodojo"), ("task05", "behavior"),
-    ("task06", "simple"), ("task07", "isaaclab"),
+    ("task06", "simple"),
 ])
 @pytest.mark.parametrize("recording", [None, False, True])
 def test_native_families_generate_all_steps_and_private_selectors(
         tmp_path, roboenv_project, name, backend, recording):
     family = load(ROOT, name)
     config = family.configuration()
-    if config.selection == []:
-        config = replace(config, selection="all")
     if recording is not None:
         data = config.as_dict()
         data["environment"]["recording"] = recording
@@ -237,7 +234,6 @@ def test_native_families_generate_all_steps_and_private_selectors(
             assert "realtime" not in resolved.task.backend_kwargs
             assert "recording" not in resolved.task.backend_kwargs
             expected_devices = ({"arm", "gripper", "camera", "camera_wrist"} if backend == "libero"
-                                else {f"arm{i}" for i in range(1, 9)} | {"workcell"} if backend == "isaaclab"
                                 else {"left_arm", "right_arm"})
             assert {device.name for device in resolved.bindings.devices} >= expected_devices
             if backend == "libero":
@@ -278,8 +274,6 @@ def test_native_families_generate_all_steps_and_private_selectors(
 def test_incompatible_images_are_rejected_before_generation(tmp_path, name, runtime_schema):
     family = load(ROOT, name)
     config = family.configuration()
-    if config.selection == []:
-        config = replace(config, selection="all")
     deployment = tmp_path / "deployment.json"
     write_json(deployment, {"schema": "roboenv/deployment/1", "backend": config.backend,
                            "benchmark_runtime": runtime_schema,
@@ -447,7 +441,7 @@ def test_invalid_native_selectors_fail_before_effects(tmp_path, change):
 
 @pytest.mark.parametrize("backend,timeout", [
     ("behavior", 1800), ("robocasa", 900), ("libero", 900), ("robotwin", 900),
-    ("robodojo", 900), ("simple", 900), ("isaaclab", 900),
+    ("robodojo", 900), ("simple", 900),
 ])
 def test_coordinator_passes_backend_startup_deadline(tmp_path, monkeypatch, backend, timeout):
     from rlebench2.task_harness import coordinator
@@ -549,7 +543,7 @@ def test_coordinator_retains_native_initialization_without_recording_dependency(
     owner.close()
 
 
-@pytest.mark.parametrize("backend", ["robodojo", "simple", "isaaclab"])
+@pytest.mark.parametrize("backend", ["robodojo", "simple"])
 def test_native_image_preparation_requires_existing_license_acceptance(tmp_path, monkeypatch, backend):
     from rlebench2.task_harness.images import prepare_simulator
 
@@ -964,48 +958,34 @@ def test_owner_finish_uses_initialization_captured_before_stop(tmp_path, monkeyp
     assert owner.finish(1) == result
 
 
-def current_owner_record(name):
-    """Owner records for the selected formats, without starting a simulator."""
+def simple_owner_record():
+    """Capture the current SIMPLE owner format without starting a simulator."""
     from types import SimpleNamespace
 
     from rlebench2.task_harness.evidence import validate_initialization
 
-    family = load(ROOT, name)
+    family = load(ROOT, "task06")
     config = family.configuration()
     task = next(iter(load_catalog(family.task_source()).values()))[0]
     task = config.episode(task.as_dict(), 0)
     spec = {"task": task, "seed": 0, "max_steps": config.environment["max_steps"]}
-    if name == "task06":
-        import inspect
+    import inspect
 
-        import numpy as np
-        from roboenv_runtime.adapters.simple.backend import SimpleEnv
+    import numpy as np
+    from roboenv_runtime.adapters.simple.backend import SimpleEnv
 
-        # The benchmark budget must reach the native constructor.
-        inspect.signature(SimpleEnv).bind(**task["backend_kwargs"])
-        state = np.array([0.0, 1.25, -2.5], dtype=np.float64)
-        init = {**task["backend_kwargs"], "seed": 0, "control_protocol": "simple-g1-metric-wbc/4",
-                "source_lock_sha256": "a" * 64, "facts_sha256": "b" * 64,
-                "asset_pin_sha256": "c" * 64,
-                "loaded_state_sha256": hashlib.sha256(state.tobytes()).hexdigest()}
-        env = SimpleNamespace(execution_mode="stepped", initialization=init, frames=[], state=lambda: state,
-                              control=SimpleNamespace(events=[], targets={}), implementation={"fixture": "a" * 64},
-                              wbc=SimpleNamespace(state=lambda: {}), steps=0, max_steps=spec["max_steps"],
-                              completed=False, reward=0., done=False)
-        observation = SimpleEnv.record(env)
-    else:
-        state = {"frame": 0, "positions": [[0.] * 7] * 8, "completed": False}
-        initial = {"state": state, "sha256": state_hash(state)}
-        observation = {
-            "schema": "roboenv/roboballet-record/1", "task_name": "roboballet-eight-arm",
-            "seed": 0, "target_set_index": 1, "execution_mode": "stepped", "max_steps": 420,
-            "sources": {"fixture.py": "a" * 64}, "assets": {"files": 42, "sha256": "b" * 64},
-            "scene_sha256": "c" * 64, "dependencies": {"mujoco": "fixture"},
-            "source_archive_sha256": "ffb8447e6d0f309026d9baa8538d0c77931655323cbb532e0bf8c11a617ad537",
-            "control_interval_s": .1, "collision_backend": "original_mujoco", "collision_margin_m": 0.,
-            "collision_tie_break": "seeded_sorted_candidates", "workpiece_translation_m": [0, 0, .6],
-            "initial_state": initial, "state": initial,
-        }
+    # The benchmark budget must reach the native constructor.
+    inspect.signature(SimpleEnv).bind(**task["backend_kwargs"])
+    state = np.array([0.0, 1.25, -2.5], dtype=np.float64)
+    init = {**task["backend_kwargs"], "seed": 0, "control_protocol": "simple-g1-metric-wbc/4",
+            "source_lock_sha256": "a" * 64, "facts_sha256": "b" * 64,
+            "asset_pin_sha256": "c" * 64,
+            "loaded_state_sha256": hashlib.sha256(state.tobytes()).hexdigest()}
+    env = SimpleNamespace(execution_mode="stepped", initialization=init, frames=[], state=lambda: state,
+                          control=SimpleNamespace(events=[], targets={}), implementation={"fixture": "a" * 64},
+                          wbc=SimpleNamespace(state=lambda: {}), steps=0, max_steps=spec["max_steps"],
+                          completed=False, reward=0., done=False)
+    observation = SimpleEnv.record(env)
     # Bookkeeping added by the real owner transport to adapter-specific records.
     from roboenv_runtime.core.types import Budget
     from roboenv_runtime.runtime.worker import SimWorker
@@ -1019,17 +999,16 @@ def current_owner_record(name):
     return spec, observation, validate_initialization(observation, spec)
 
 
-@pytest.mark.parametrize("name", ["task06", "task07"])
-def test_current_owner_formats_and_native_verdict(name, tmp_path):
+def test_simple_owner_format_and_native_verdict(tmp_path):
     from rlebench2.task_harness.evidence import validate_initialization
 
-    spec, observation, init = current_owner_record(name)
+    spec, observation, init = simple_owner_record()
     record, _, _, journal = evidence("task04", tmp_path)
     record["initialization"] = init
     record["terminal"]["task"] = spec["task"]["id"]
     budget = {"used": spec["max_steps"], "max": spec["max_steps"], "unit": "action_frames"}
     record["terminal"]["status"].update(budget=budget, reason="step_limit")
-    record["terminal"]["verdict"].update(budget=budget, reward=40 / 41 if name == "task07" else 0.)
+    record["terminal"]["verdict"].update(budget=budget, reward=0.)
     result = validate_episode(record, spec=spec, journal=journal, initial_observation=observation)
     assert result["success"] is False
     assert result["native_reward"] == record["terminal"]["verdict"]["reward"]
@@ -1038,17 +1017,11 @@ def test_current_owner_formats_and_native_verdict(name, tmp_path):
         with pytest.raises(ValueError):
             validate_initialization(changed, spec)
     changed = copy.deepcopy(observation)
-    if name == "task06":
-        changed["initialization"]["seed"] = 1
-    else:
-        changed["target_set_index"] = 0
+    changed["initialization"]["seed"] = 1
     with pytest.raises(ValueError):
         validate_initialization(changed, spec)
     changed = copy.deepcopy(observation)
-    if name == "task06":
-        changed["budget"]["max"] -= 1
-    else:
-        changed["max_steps"] -= 1
+    changed["budget"]["max"] -= 1
     with pytest.raises(ValueError):
         validate_initialization(changed, spec)
     record["terminal"]["status"].update(success=True, reason="success")
@@ -1056,8 +1029,6 @@ def test_current_owner_formats_and_native_verdict(name, tmp_path):
     assert validate_episode(record, spec=spec, journal=journal, initial_observation=observation)["success"]
     final = copy.deepcopy(observation)
     final.update(budget=budget, submitted=True, native_success=True)
-    if name == "task07":
-        final["state"]["state"].update(completed=True, frame=budget["used"])
     assert validate_episode(record, spec=spec, journal=journal, initial_observation=observation,
                             observation=final)["success"]
     final["budget"] = {**budget, "used": 0}
@@ -1066,23 +1037,12 @@ def test_current_owner_formats_and_native_verdict(name, tmp_path):
                          observation=final)
 
 
-def test_roboballet_fixed_native_horizon_cannot_be_overridden(tmp_path):
-    family = load(ROOT, "task07")
-    config = family.configuration().as_dict()
-    config["environment"]["max_steps"] += 1
-    path = tmp_path / "config.yaml"
-    path.write_text(yaml.safe_dump(config))
-    with pytest.raises(ValueError, match="fixed"):
-        family.configuration(path)
-
-
-@pytest.mark.parametrize("name", ["task06", "task07"])
-def test_coordinator_captures_current_owner_formats(name, tmp_path, monkeypatch):
+def test_coordinator_captures_simple_owner_format(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
     from rlebench2.task_harness import coordinator
 
-    spec, observation, initialization = current_owner_record(name)
+    spec, observation, initialization = simple_owner_record()
     native = tmp_path / "native"
     (native / "server/robot").mkdir(parents=True)
     (native / "server/robot/workspace.yaml").write_text("{}")

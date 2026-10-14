@@ -103,9 +103,6 @@ class Benchmark:
         if type(env.get("recording", False)) is not bool:
             raise ValueError("environment.recording must be a boolean")
         for limit in (env["max_steps"], *data["protocol"].task_step_limits.values()):
-            fixed = {"isaaclab": 420}.get(backend)
-            if fixed is not None and limit != fixed:
-                raise ValueError(f"{backend} requires its fixed {fixed}-frame native horizon")
             if limit is None and backend == "libero":
                 continue
             if type(limit) is not int or limit <= (5 if backend == "libero" else 0):

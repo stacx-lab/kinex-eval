@@ -71,47 +71,16 @@ def validate_simple_initialization(observation, spec):
     return init
 
 
-def validate_roboballet_initialization(observation, spec):
-    """Validate the registered eight-arm task's current owner record format."""
-    kwargs = spec["task"]["backend_kwargs"]
-    expected = {
-        "schema": "roboenv/roboballet-record/1", "task_name": "roboballet-eight-arm",
-        "seed": spec["seed"], "target_set_index": kwargs["target_set_index"],
-        "execution_mode": "stepped", "max_steps": 420, "control_interval_s": .1,
-        "collision_backend": "original_mujoco", "collision_margin_m": 0.,
-        "collision_tie_break": "seeded_sorted_candidates", "workpiece_translation_m": [0, 0, .6],
-        "source_archive_sha256": "ffb8447e6d0f309026d9baa8538d0c77931655323cbb532e0bf8c11a617ad537",
-    }
-    if (spec["task"]["id"] != "isaaclab/roboballet-eight-arm"
-            or kwargs.get("task_name") != "roboballet-eight-arm" or spec["max_steps"] != 420
-            or any(observation.get(key) != value for key, value in expected.items())):
-        raise ValueError("RoboBallet initialization differs from the requested protocol")
-    initial = observation.get("initial_state", {})
-    state = initial.get("state", {})
-    if (state.get("frame") != 0 or initial.get("sha256") != state_hash(state)
-            or observation.get("state") != initial):
-        raise ValueError("RoboBallet initial state checksum is invalid")
-    sources = observation.get("sources", {})
-    if (not sources or any(not re.fullmatch(r"[a-f0-9]{64}", value) for value in sources.values())
-            or not re.fullmatch(r"[a-f0-9]{64}", observation.get("scene_sha256", ""))
-            or not re.fullmatch(r"[a-f0-9]{64}", observation.get("assets", {}).get("sha256", ""))):
-        raise ValueError("RoboBallet initialization is missing source or asset identities")
-    return {**expected, "initial_state_sha256": initial["sha256"],
-            **{key: observation[key] for key in ("sources", "scene_sha256", "assets", "dependencies")}}
-
-
 def validate_initialization(observation, spec):
     task = spec["task"]
     backend, seed, kwargs = task["id"].split("/", 1)[0], spec["seed"], task["backend_kwargs"]
-    if backend in {"simple", "isaaclab"} and (
+    if backend == "simple" and (
             observation.get("task") != task["id"] or observation.get("seed") != seed
             or observation.get("budget") != {"used": 0, "max": spec["max_steps"], "unit": "action_frames"}
             or observation.get("submitted") is not False):
         raise ValueError("Native initialization task, seed or budget differs from the protocol")
     if backend == "simple":
         return validate_simple_initialization(observation, spec)
-    if backend == "isaaclab":
-        return validate_roboballet_initialization(observation, spec)
     if (observation.get("schema") != "roboenv/native-device-episode/1"
             or observation.get("backend") != backend or observation.get("task") != task["id"]
             or observation.get("seed") != seed
