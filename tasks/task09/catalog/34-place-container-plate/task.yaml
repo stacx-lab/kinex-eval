@@ -1,0 +1,10 @@
+id: robotwin/place-container-plate-aloha-agilex
+instruction: place the container in the center of the plate, leaving both grippers
+  open
+seed: 0
+backend_kwargs:
+  task_name: place_container_plate
+  embodiment: aloha-agilex
+  max_steps: 400
+  task_config: demo_clean
+  action_type: qpos

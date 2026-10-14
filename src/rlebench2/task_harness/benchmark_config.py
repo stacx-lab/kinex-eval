@@ -75,14 +75,20 @@ class Benchmark:
     selection: str | list[str]
     protocol: Protocol
     environment: dict
+    provider: str = "roboenv"
 
     @classmethod
     def load(cls, path, backend=None):
         data = yaml.safe_load(Path(path).read_text())
-        if not isinstance(data, dict) or set(data) != {
+        if not isinstance(data, dict) or set(data) - {"provider"} != {
             "name", "version", "backend", "selection", "protocol", "environment"
         }:
             raise ValueError("Invalid benchmark fields")
+        provider = data.get("provider", "roboenv")
+        if provider not in {"roboenv", "robobridge"}:
+            raise ValueError("Unknown simulator provider")
+        if provider == "robobridge" and data["backend"] not in {"libero", "robotwin", "robodojo"}:
+            raise ValueError("Unsupported RoboBridge backend")
         backend = backend or data["backend"]
         if (not re.fullmatch(r"[a-z][a-z0-9-]*", data["name"])
                 or data["backend"] != backend or backend not in BACKENDS):
@@ -97,15 +103,17 @@ class Benchmark:
         if backend == "libero" and data["protocol"].version == "episodic-learning-v2" and data["version"] == "0.2.0":
             raise ValueError("The new learning protocol requires a new benchmark version")
         env = data["environment"]
-        if (not isinstance(env, dict) or set(env) - {"recording"} != {"realtime", "max_steps", "stop_on_success"}
+        if (not isinstance(env, dict) or set(env) - {"recording", "port"} != {"realtime", "max_steps", "stop_on_success"}
                 or env["realtime"] is not False or env["stop_on_success"] is not True):
             raise ValueError("Use synchronous bounded episodes with native stop-on-success")
+        if "port" in env and (type(env["port"]) is not int or not 1 <= env["port"] <= 65535):
+            raise ValueError("environment.port must be between 1 and 65535")
         if type(env.get("recording", False)) is not bool:
             raise ValueError("environment.recording must be a boolean")
         for limit in (env["max_steps"], *data["protocol"].task_step_limits.values()):
-            if limit is None and backend == "libero":
+            if limit is None and backend == "libero" and provider == "roboenv":
                 continue
-            if type(limit) is not int or limit <= (5 if backend == "libero" else 0):
+            if type(limit) is not int or limit <= (5 if backend == "libero" and provider == "roboenv" else 0):
                 raise ValueError("Native step limit must exceed the backend's initialization frames")
         selection = data["selection"]
         if selection != "all" and (not isinstance(selection, list)
@@ -115,6 +123,8 @@ class Benchmark:
 
     def as_dict(self):
         value = asdict(self)
+        if self.provider == "roboenv":
+            value.pop("provider")
         for key in ("seeds", "activity_instance_ids", "initial_state_indices", "instruction_overrides"):
             value["protocol"][key] = list(value["protocol"][key])
         for key in ("activity_instance_ids", "initial_state_indices", "task_step_limits", "task_seeds", "instruction_overrides",
@@ -130,11 +140,17 @@ class Benchmark:
         kwargs = {**task["backend_kwargs"], **self.environment}
         kwargs.pop("realtime")
         kwargs.pop("recording", None)
+        kwargs.pop("port", None)
         stop_on_success = kwargs.pop("stop_on_success")
         kwargs["max_steps"] = self.protocol.task_step_limits.get(task["id"], kwargs["max_steps"])
         backend = BACKENDS[self.backend]
         if backend.selector:
             kwargs[backend.task_selector] = getattr(self.protocol, backend.selector)[index]
+        if self.provider == "robobridge":
+            from robobridge.tasks import validate
+
+            return validate({**task, "seed": self.protocol.task_seeds.get(task["id"], self.protocol.seeds)[index],
+                             "backend_kwargs": kwargs})
         return {**task, "execution_mode": "stepped", "stop_on_success": stop_on_success,
                 "seed": self.protocol.task_seeds.get(task["id"], self.protocol.seeds)[index],
                 "backend_kwargs": kwargs}

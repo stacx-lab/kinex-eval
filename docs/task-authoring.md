@@ -2,7 +2,9 @@
 
 Create `tasks/taskNN/` with `__init__.py`, `manifest.yaml`, `build.py`, a curated
 `catalog/` and a concise README. Use the shared `rlebench2.task_harness` runtime;
-RoboEnv owns simulator control, native success and asset acquisition.
+The selected provider owns simulator control, native success and asset acquisition.
+RoboEnv is the default; task08–10 use `provider: robobridge` with the same hooks.
+See [native integration](robobridge.md) for native payloads and owner evidence.
 
 ## Family hooks
 

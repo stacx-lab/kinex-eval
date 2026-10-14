@@ -1,0 +1,10 @@
+id: robotwin/handover-mic-aloha-agilex
+instruction: Hand the microphone to the arm opposite its starting side and hold it
+  high on that side
+seed: 0
+backend_kwargs:
+  task_name: handover_mic
+  embodiment: aloha-agilex
+  max_steps: 600
+  task_config: demo_clean
+  action_type: qpos

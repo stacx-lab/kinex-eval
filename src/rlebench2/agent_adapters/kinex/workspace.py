@@ -5,8 +5,6 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from roboenv.devices.export import export_devices
-
 from rlebench2.io import read_json
 from rlebench2.workspace import current_export
 
@@ -44,6 +42,20 @@ def prepare(public="/run/rlebench/public", workspace="/workspace"):
     for name in ("tools", "skills", "memos"):
         move_resources(workspace / name, root / name)
         (root / name).mkdir(exist_ok=True)
+    if info.get("provider") == "robobridge":
+        remove_generated(root / "devices")
+        remove_generated(root / "workspace.yaml")
+        shutil.copy2(source / "harness.md", workspace / "harness.md")
+        instruction = workspace / "instruction.md"
+        from .instructions import KINEX_SAVED_RESOURCES, SAVED_RESOURCES
+
+        if instruction.is_file():
+            replacement = workspace / ".native-instruction.md"
+            replacement.write_text(instruction.read_text().replace(SAVED_RESOURCES, KINEX_SAVED_RESOURCES))
+            replacement.replace(instruction)
+        return info
+    from roboenv.devices.export import export_devices
+
     remove_generated(workspace / "harness.md")
     devices = root / "devices"
     remove_generated(devices)

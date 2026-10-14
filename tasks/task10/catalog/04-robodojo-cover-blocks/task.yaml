@@ -1,0 +1,9 @@
+id: robodojo/cover-blocks
+instruction: 'Cover the blocks from left to right, remember their colors, then uncover
+  them in the order: red, green, and blue. Keep the cups upside down and the blocks
+  in place. Return both arms to their starting poses.'
+seed: 0
+backend_kwargs:
+  task_name: cover_blocks
+  env_cfg_type: arx_x5
+  max_steps: 1875

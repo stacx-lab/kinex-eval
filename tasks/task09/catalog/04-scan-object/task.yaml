@@ -1,0 +1,11 @@
+id: robotwin/scan-object-aloha-agilex
+instruction: "pick up the scanner and the object simultaneously with separate arms.\
+  \ Hold the scanner\u2019s scanning face close to and directly facing the object\u2019\
+  s center, keeping both grippers closed around the items"
+seed: 0
+backend_kwargs:
+  task_name: scan_object
+  embodiment: aloha-agilex
+  max_steps: 500
+  task_config: demo_clean
+  action_type: qpos

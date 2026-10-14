@@ -1,0 +1,10 @@
+id: robotwin/pick-diverse-bottles-aloha-agilex
+instruction: simultaneously pick up the two different bottles, one with each arm,
+  and hold them high near the front center of the table, each on its original side
+seed: 1
+backend_kwargs:
+  task_name: pick_diverse_bottles
+  embodiment: aloha-agilex
+  max_steps: 400
+  task_config: demo_clean
+  action_type: qpos

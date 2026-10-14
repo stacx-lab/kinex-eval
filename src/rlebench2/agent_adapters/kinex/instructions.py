@@ -20,6 +20,8 @@ KINEX_SAVED_RESOURCES = SAVED_RESOURCES.replace("`tools/`", "`.kinex/tools/`").r
 def adapt_instruction(instruction):
     """Project the common task onto Kinex's native workspace paths."""
     instruction = instruction.replace(SAVED_RESOURCES, KINEX_SAVED_RESOURCES)
+    if "from robobridge import" in instruction:
+        return instruction
     if DEVICE_ACCESS in instruction:
         return instruction.replace(DEVICE_ACCESS, WORKSPACE_GUIDANCE)
     if WORKSPACE_GUIDANCE not in instruction:

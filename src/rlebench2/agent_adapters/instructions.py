@@ -2,8 +2,6 @@
 
 import json
 
-from roboenv.devices.documentation import robot_description
-
 MARKER = "<!-- rlebench:resolved-episode-instruction -->\n"
 
 
@@ -49,4 +47,6 @@ conversations. Update them before finishing your response."""
 
 
 def environment_description(robot, devices):
+    from roboenv.devices.documentation import robot_description
+
     return robot_description(robot, devices) + "\n\n" + DEVICE_ACCESS

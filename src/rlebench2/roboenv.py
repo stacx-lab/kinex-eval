@@ -7,6 +7,10 @@ from .io import read_json
 
 
 def catalog(source, benchmark, identifiers=None):
+    if benchmark.provider == "robobridge":
+        from .task_harness.bridge_catalog import catalog as bridge_catalog
+
+        return bridge_catalog(source, benchmark, identifiers)
     from roboenv.tasks.catalog import load_catalog
 
     from .task_harness.instructions import validate_bindings
@@ -26,10 +30,10 @@ def catalog(source, benchmark, identifiers=None):
             if task.backend == benchmark.backend and (selected is None or key in selected)]
 
 
-def deployment(path, backend):
+def deployment(path, backend, provider="roboenv"):
     """Require a self-contained simulator image, without host runtime depots."""
     data = read_json(path)
-    if data.get("schema") != "roboenv/deployment/1" or data.get("backend") != backend:
+    if data.get("schema") != f"{provider}/deployment/1" or data.get("backend") != backend:
         raise ValueError("Deployment backend/schema mismatch")
     if data.get("legacy_tree_required") is not False:
         raise ValueError("Deployment must be independent of its source checkout")
@@ -39,7 +43,9 @@ def deployment(path, backend):
         raise ValueError("Deployment must contain its runtime and assets in the image; rerun prepare-sim")
     environment = data.get("environment", {})
     if any(k in {"PYTHONPATH", "PYTHONHOME", "ROBOENV_TASKS", "ROBOENV_SERVER_ROBOT",
-                 "ROBOENV_SERVER_MANIFEST", "ROBOENV_ENDPOINT", "ROBOENV_SOCKET"}
+                 "ROBOENV_SERVER_MANIFEST", "ROBOENV_ENDPOINT", "ROBOENV_SOCKET",
+                 "ROBOBRIDGE_ROOT", "ROBOBRIDGE_ENDPOINT", "ROBOBRIDGE_TOKEN",
+                 "ROBOBRIDGE_CONNECTION_FILE"}
            for k in environment):
         raise ValueError("Deployment cannot override benchmark service configuration")
     return data

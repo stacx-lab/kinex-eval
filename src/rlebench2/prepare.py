@@ -13,6 +13,7 @@ from .io import command, digest, identity, read_json, revision, write_json
 from .tasksets import publish
 from .vendor import (
     KINEX_INPUTS,
+    ROBOBRIDGE_INPUTS,
     ROBOENV_INPUTS,
     companions,
     copy_inputs,
@@ -97,11 +98,14 @@ def simulator_ready(value):
 
 
 def simulator_owner(family, config=None):
-    return "sim-" + family.configuration(config).backend
+    benchmark = family.configuration(config)
+    return "sim-" + ("robobridge-" if benchmark.provider == "robobridge" else "") + benchmark.backend
 
 
 def simulator_receipt(root, family, config=None):
-    return Path(root) / ".local/simulators" / family.configuration(config).backend / "simulator.json"
+    benchmark = family.configuration(config)
+    namespace = ("robobridge-" if benchmark.provider == "robobridge" else "") + benchmark.backend
+    return Path(root) / ".local/simulators" / namespace / "simulator.json"
 
 
 def prepare_simulator(root, family, project, out=None, *, config=None):
@@ -109,6 +113,8 @@ def prepare_simulator(root, family, project, out=None, *, config=None):
     root, project = Path(root).resolve(), Path(project).resolve()
     family_name = Path(family.__file__).parent.name
     benchmark = family.configuration(config)
+    source_inputs = ROBOBRIDGE_INPUTS if benchmark.provider == "robobridge" else ROBOENV_INPUTS
+    companion = "robobridge" if benchmark.provider == "robobridge" else "RoboEnv"
     ownership = simulator_owner(family, config)
     out = Path(out or simulator_receipt(root, family, config).parent)
     uv = shutil.which("uv")
@@ -117,18 +123,21 @@ def prepare_simulator(root, family, project, out=None, *, config=None):
     command(["docker", "info", "--format", "{{.ServerVersion}}"])
     with operation_lock(root):
         out = track_output(root, ownership, out)
-        project = stage_source(project, root / "third_party/RoboEnv", ROBOENV_INPUTS,
+        original_project = project
+        project = stage_source(project, root / "third_party" / companion, source_inputs,
                                ("pyproject.toml", "runtime/pyproject.toml", "upstreams.lock.json"))
         labels = image_labels(root, ownership)
         inputs = {"backend": benchmark.backend, "labels": labels,
-                  "sources": source_identity(project, ROBOENV_INPUTS), "uv": digest(uv),
+                  "sources": source_identity(project, source_inputs), "provider": benchmark.provider, "uv": digest(uv),
                   "builder": source_identity(root, getattr(family, "simulator_inputs", [
                       f"tasks/{family_name}/build.py"]))}
+        extra = {"asset_project": original_project} if benchmark.provider == "robobridge" else {}
         value = stage(out / "builds", "simulator", inputs,
                       lambda directory: family.prepare_simulator(directory, project=project, uv=uv,
                           tag=f"{image_prefix(root, ownership)}base:{identity(inputs)[:16]}",
-                          labels=labels), simulator_ready)
+                          labels=labels, **extra), simulator_ready)
         value = {"schema": "rlebench/simulator/1", "backend": benchmark.backend,
+                 "provider": benchmark.provider, "source_revision": revision(project),
                  "roboenv_revision": revision(project), **value, "ready": True}
         write_json(out / "simulator.json", value)
         return value
@@ -143,6 +152,7 @@ def load_simulator(root, family, path=None, *, config=None):
     if (not isinstance(value, dict) or value.get("schema") != "rlebench/simulator/1"
             or value.get("ready") is not True
             or value.get("backend") != family.configuration(config).backend
+            or value.get("provider", "roboenv") != family.configuration(config).provider
             or not all(isinstance(value.get(key), str) and value[key]
                        for key in ("deployment", "source", "catalog", "roboenv_revision"))):
         raise ValueError(f"Invalid simulator receipt. {message}")
@@ -179,7 +189,15 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
               file=sys.stderr, flush=True)
         out = track_output(root, ownership, out)
         cache = out / "builds"
-        if variant:
+        if benchmark.provider == "robobridge":
+            project = stage_source(project, root / "third_party/robobridge", ROBOBRIDGE_INPUTS,
+                                   ("pyproject.toml", "runtime/pyproject.toml", "upstreams.lock.json"))
+            if variant:
+                kinex = freeze_kinex(kinex, out / "sources", ref=kinex_ref)
+            else:
+                kinex = stage_source(kinex, root / "third_party/kinex", KINEX_INPUTS,
+                                     ("package.json", "package-lock.json", ".nvmrc", "packages/core/package.json"))
+        elif variant:
             project = stage_source(project, root / "third_party/RoboEnv", ROBOENV_INPUTS,
                                    ("pyproject.toml", "runtime/pyproject.toml", "upstreams.lock.json"))
             kinex = freeze_kinex(kinex, out / "sources", ref=kinex_ref)
@@ -192,10 +210,11 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
             "benchmark": source_identity(root, ["pyproject.toml", "src", "README.md"]),
         }
 
+        wheel_prefix = benchmark.provider
         wheels = {}
         for name, source, pattern, key in (
-            ("sdk", project, "roboenv-*.whl", "sdk_wheel"),
-            ("runtime", project / "runtime", "roboenv_runtime-*.whl", "runtime_wheel"),
+            ("sdk", project, f"{wheel_prefix}-*.whl", "sdk_wheel"),
+            ("runtime", project / "runtime", f"{wheel_prefix}_runtime-*.whl", "runtime_wheel"),
             ("benchmark", root, "rlebench2-*.whl", "bench_wheel"),
         ):
             def wheel(directory):
@@ -227,6 +246,7 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
                           tag=f"{prefix}agent:{identity(agent_inputs)[:16]}", labels=labels),
                       lambda value: image_available(value["agent_image"]))
         value = {"schema": "rlebench/prepared/1", "roboenv_revision": revision(project),
+                 "provider": benchmark.provider, "source_revision": revision(project),
                  "variant": variant, "artifact_family": ownership,
                  "benchmark_config": benchmark.as_dict(), "selected_ids": identifiers,
                  "build_inputs": {**inputs, "kinex": agent_inputs["kinex"]},

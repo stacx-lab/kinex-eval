@@ -1,0 +1,11 @@
+id: libero/libero-spatial-08
+instruction: Pick the akita black bowl on the stove and place it in the center of
+  the plate
+seed: 0
+backend_kwargs:
+  task_id: 7
+  init_state_index: 0
+  max_steps: 600
+  suite: libero_spatial
+  env:
+    controller: OSC_POSE

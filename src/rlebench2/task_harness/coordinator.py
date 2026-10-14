@@ -9,15 +9,30 @@ import threading
 from pathlib import Path
 
 import yaml
-from roboenv.client import Client
-from roboenv.devices.documentation import export_documentation
-from roboenv.environment import launch
 
 from rlebench2.io import read_json, write_json
 
 from .backends import BACKENDS
 from .evidence import validate_initialization, validate_libero_initialization
 from .instructions import resolve_instruction
+
+
+def launch(*args, **kwargs):
+    from roboenv.environment import launch as native_launch
+
+    return native_launch(*args, **kwargs)
+
+
+def Client(*args, **kwargs):
+    from roboenv.client import Client as NativeClient
+
+    return NativeClient(*args, **kwargs)
+
+
+def export_documentation(*args, **kwargs):
+    from roboenv.devices.documentation import export_documentation as export
+
+    return export(*args, **kwargs)
 
 
 class Coordinator:
@@ -39,6 +54,10 @@ class Coordinator:
             return
         if self.running is not None:
             raise RuntimeError("Previous environment is still owned")
+        if self.config.get("provider") == "robobridge":
+            from .bridge_runtime import start
+
+            return start(self)
         spec = self.config["episodes"][self.index]
         backend = spec["task"]["id"].split("/", 1)[0]
         options = {"recording": {}} if self.config.get("recording", False) else {}
@@ -105,6 +124,10 @@ class Coordinator:
             return self.records[number - 1]
         if number != self.index or self.running is None:
             raise ValueError("Episode is not active")
+        if self.config.get("provider") == "robobridge":
+            from .bridge_runtime import finish
+
+            return finish(self, number)
         running = self.running
         evidence = Path(running.record["directory"]) / "evidence"
         report = {"episode": number, "seed": self.config["episodes"][number - 1]["seed"],

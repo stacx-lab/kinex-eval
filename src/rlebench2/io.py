@@ -49,9 +49,13 @@ def revision(path):
     receipt = Path(path) / ".rlebench-source.json"
     if receipt.is_file():
         return read_json(receipt)["revision"]
-    return subprocess.check_output(
-        ["git", "-C", str(path), "rev-parse", "HEAD"], text=True
-    ).strip()
+    result = subprocess.run(["git", "-C", str(path), "rev-parse", "--verify", "HEAD"],
+                            text=True, capture_output=True)
+    if result.returncode and (Path(path) / ".git").exists():
+        # A new companion may have no commit yet; build inputs retain content hashes.
+        return "unborn"
+    result.check_returncode()
+    return result.stdout.strip()
 
 
 def copy_public(source, destination):

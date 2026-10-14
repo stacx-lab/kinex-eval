@@ -46,6 +46,14 @@ def recording_status(evidence):
     result = {"complete": False, "video_available": False}
     try:
         manifest = read_json(directory / "manifest.json")
+        if manifest.get("schema") == "robobridge/recording/1":
+            videos = [{"path": f"recording/{view['name']}.mp4"} for view in manifest["views"]]
+            available = bool(videos) and all((Path(evidence) / video["path"]).is_file()
+                                             and (Path(evidence) / video["path"]).stat().st_size > 0
+                                             for video in videos)
+            return {"manifest": manifest, "complete": manifest["complete"] and available,
+                    "video_available": available, "videos": videos,
+                    "sampling": "native observation snapshots"}
         if manifest.get("schema") != "roboenv/recording/1":
             raise ValueError("Unknown RoboEnv recording schema")
         result["manifest"] = manifest
@@ -111,6 +119,13 @@ def terminal_evidence_status(directory, output):
     """Check owner-file bindings and expose the small report beside the archive."""
     result = {"available": False, "complete": False}
     try:
+        if (directory / "evidence.msgpack").is_file():
+            from robobridge.codec import unpack
+
+            evidence = unpack((directory / "evidence.msgpack").read_bytes())
+            return {"available": True, "complete": evidence.get("verdict") is not None,
+                    "format": "robobridge/msgpack",
+                    "sha256": hashlib.sha256((directory / "evidence.msgpack").read_bytes()).hexdigest()}
         terminal = read_json(directory / "terminal.json")
         manifest = terminal.get("evidence")
         if manifest is None:

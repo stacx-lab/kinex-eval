@@ -662,7 +662,7 @@ def test_task_image_uses_named_base_and_installs_only_small_task_inputs(tmp_path
     value = image.prepare_task_image(output, deployment=deployment, sdk_wheel=sdk, bench_wheel=bench)
     assert "SIM_IMAGE=simulator:fixed" in calls[0]
     assert read_json(value["deployment"])["image"] == "sha256:task"
-    assert read_json(value["deployment"])["benchmark_runtime"] == "rlebench/task-harness/5"
+    assert read_json(value["deployment"])["benchmark_runtime"] == "rlebench/task-harness/6"
     assert "benchmark-wheels" in (output / "Dockerfile").read_text()
     assert not (output / "harness").exists()
     assert not (output / "harness/verify.py").exists()

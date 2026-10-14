@@ -1,0 +1,10 @@
+id: libero/libero-goal-04
+instruction: Open the top layer of the drawer and put the bowl inside
+seed: 0
+backend_kwargs:
+  task_id: 3
+  init_state_index: 0
+  max_steps: 600
+  suite: libero_goal
+  env:
+    controller: OSC_POSE

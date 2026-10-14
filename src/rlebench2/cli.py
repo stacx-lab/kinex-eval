@@ -30,6 +30,7 @@ def parser():
     sim = commands.add_parser("prepare-sim", help="Build the shared simulator base explicitly")
     sim.add_argument("family")
     sim.add_argument("--roboenv", type=Path, default=Path("../RoboEnv"))
+    sim.add_argument("--robobridge", type=Path, default=Path("../robobridge"))
     sim.add_argument("--out", type=Path, help="Default: .local/simulators/BACKEND")
     sim.add_argument("--config", type=Path)
     sim_clean = commands.add_parser("clean-sim", help="Remove the simulator base; preserve third_party")
@@ -39,6 +40,7 @@ def parser():
     prep.add_argument("family")
     prep.add_argument("--roboenv", type=Path, default=Path("../RoboEnv"),
                       help="Initial source for third_party/RoboEnv; populated staging is reused")
+    prep.add_argument("--robobridge", type=Path, default=Path("../robobridge"))
     prep.add_argument("--kinex", type=Path, default=Path("../kinex"),
                       help="With --variant: source to freeze; otherwise initial companion source")
     prep.add_argument("--variant", help="Isolate prepared directory, generated tasks, images and source")
@@ -86,7 +88,7 @@ def parser():
 def execute(args):
     if args.command == "doctor":
         versions = {}
-        for package in ("rlebench2", "roboenv", "harbor"):
+        for package in ("rlebench2", "roboenv", "robobridge", "harbor"):
             try:
                 versions[package] = importlib.metadata.version(package)
             except importlib.metadata.PackageNotFoundError:
@@ -120,7 +122,8 @@ def execute(args):
     if args.command == "prepare-sim":
         from .prepare import prepare_simulator
 
-        project = args.roboenv if args.roboenv.is_absolute() else root / args.roboenv
+        source = args.robobridge if family.configuration(args.config).provider == "robobridge" else args.roboenv
+        project = source if source.is_absolute() else root / source
         return prepare_simulator(root, family, project, args.out, config=args.config)
     if args.command == "clean-sim":
         from .artifacts import clean
@@ -144,7 +147,8 @@ def execute(args):
     if args.command == "prepare":
         from .prepare import prepare
 
-        project = args.roboenv if args.roboenv.is_absolute() else root / args.roboenv
+        source = args.robobridge if family.configuration(args.config).provider == "robobridge" else args.roboenv
+        project = source if source.is_absolute() else root / source
         kinex = args.kinex if args.kinex.is_absolute() else root / args.kinex
         return prepare(root, family, project, kinex, args.out,
                        config=args.config, identifiers=args.ids, simulator=args.simulator,

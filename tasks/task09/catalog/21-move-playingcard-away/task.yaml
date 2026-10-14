@@ -1,0 +1,10 @@
+id: robotwin/move-playingcard-away-aloha-agilex
+instruction: pick up the playing-card box and move it farther outward on its starting
+  side, leaving both grippers open.
+seed: 0
+backend_kwargs:
+  task_name: move_playingcard_away
+  embodiment: aloha-agilex
+  max_steps: 400
+  task_config: demo_clean
+  action_type: qpos

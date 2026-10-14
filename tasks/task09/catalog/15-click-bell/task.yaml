@@ -1,0 +1,9 @@
+id: robotwin/click-bell-aloha-agilex
+instruction: click the bell's top center, keeping the gripper on the bell's side closed
+seed: 0
+backend_kwargs:
+  task_name: click_bell
+  embodiment: aloha-agilex
+  max_steps: 400
+  task_config: demo_clean
+  action_type: qpos

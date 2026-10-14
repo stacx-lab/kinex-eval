@@ -1,0 +1,11 @@
+id: libero/libero-spatial-05
+instruction: Pick the akita black bowl in the top layer of the wooden cabinet and
+  place it in the center of the plate
+seed: 0
+backend_kwargs:
+  task_id: 4
+  init_state_index: 0
+  max_steps: 600
+  suite: libero_spatial
+  env:
+    controller: OSC_POSE

@@ -31,7 +31,7 @@ discovers generated `task.toml` files directly.
 
 The wheel carries coordinator, verifier and templates. Deployment receipts must
 match `RUNTIME_SCHEMA` in `task_harness/__init__.py` (currently
-`rlebench/task-harness/5`). Re-prepare task/agent images after runtime changes;
+`rlebench/task-harness/6`). Re-prepare task/agent images after runtime changes;
 regenerating tasks alone cannot update installed modules. Historical packages
 retain their matching source and images.
 
@@ -94,5 +94,13 @@ Distribution tests build both archives and check required files and local-tool
 exclusions. These checks do not certify live vendor access or GPU task success.
 
 `make dist` builds the source archive and then a wheel from that archive.
-Source releases include the six task families, docs, Makefile and tests;
+Source releases include all nine task families, docs, Makefile and tests;
 runtime wheels carry only the Python package and required templates/launcher.
+
+## Native interfaces
+
+Task08–10 select RoboBridge through the shared provider boundary. They follow the
+same preparation, coordinator, root verifier, workspace and reporting lifecycle.
+Native observation/action documentation replaces device exports; owner evidence
+uses RoboBridge’s sealed MessagePack journal. Simulator receipts, images and caches
+are provider-specific. See [native integration](robobridge.md).

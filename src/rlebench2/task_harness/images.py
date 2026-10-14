@@ -9,7 +9,6 @@ from rlebench2.io import command, digest, read_json, write_json
 from rlebench2.vendor import ROBOENV_INPUTS, copy_inputs
 
 from . import RUNTIME_SCHEMA
-from .robocasa_assets import prepare as prepare_assets
 
 SIMULATOR_INPUTS = (
     "src/rlebench2/task_harness/images.py",
@@ -17,6 +16,12 @@ SIMULATOR_INPUTS = (
     "src/rlebench2/task_harness/templates/simulator",
     "src/rlebench2/task_harness/templates/robocasa",
 )
+
+
+def prepare_assets(project):
+    from .robocasa_assets import prepare
+
+    return prepare(project)
 
 
 def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
@@ -88,7 +93,8 @@ def prepare_task_image(directory, *, deployment, sdk_wheel, bench_wheel, runtime
     for wheel in (sdk_wheel, bench_wheel, runtime_wheel):
         if wheel is not None:
             shutil.copy2(wheel, wheels / Path(wheel).name)
-    shutil.copy2(Path(__file__).parent / "templates/task-owner.Dockerfile", directory / "Dockerfile")
+    template = "bridge-task-owner.Dockerfile" if base.get("schema") == "robobridge/deployment/1" else "task-owner.Dockerfile"
+    shutil.copy2(Path(__file__).parent / "templates" / template, directory / "Dockerfile")
     options = [item for key, value in (labels or {}).items() for item in ("--label", f"{key}={value}")]
     if tag:
         options += ["--tag", tag]

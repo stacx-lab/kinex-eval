@@ -21,10 +21,17 @@ See [control budgets](docs/task-budgets.md) for sources, unit conventions,
 benchmark overrides, and result publication requirements. Equal RoboTwin integer
 limits do not imply equal native policy-action duration.
 
+Task08–10 add **132 native-interface tasks** through RoboBridge, using the same
+shared harness and task02–04 protocols: LIBERO (40), RoboTwin (50), and RoboDojo
+(42). They expose native observations/actions and calibration through the SDK/CLI.
+Their distinct version is `0.10.3-robobridge`; see [native integration](docs/robobridge.md).
+Use `make sim-native-libero` and `make task08`, or the corresponding RoboTwin/task09
+and RoboDojo/task10 targets.
+
 ## Setup
 
 Requires Linux, Python 3.12, uv, Docker Compose, and NVIDIA Container Toolkit
-for GPU simulators. Companion sources default to `../RoboEnv` and `../kinex`;
+for GPU simulators. Companion sources default to `../RoboEnv`, `../robobridge` and `../kinex`;
 populated `third_party/` copies or symlinks are reused.
 
 ```sh

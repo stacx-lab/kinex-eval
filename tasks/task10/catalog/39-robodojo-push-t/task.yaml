@@ -1,0 +1,8 @@
+id: robodojo/push-t
+instruction: Push the T-shaped block to align it precisely with the gray T-shaped
+  pad. Return both arms to their starting poses.
+seed: 0
+backend_kwargs:
+  task_name: push_T
+  env_cfg_type: arx_x5
+  max_steps: 1875

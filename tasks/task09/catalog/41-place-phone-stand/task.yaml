@@ -1,0 +1,10 @@
+id: robotwin/place-phone-stand-aloha-agilex
+instruction: place the phone on the phone stand, centered against its support, leaving
+  both grippers open
+seed: 0
+backend_kwargs:
+  task_name: place_phone_stand
+  embodiment: aloha-agilex
+  max_steps: 400
+  task_config: demo_clean
+  action_type: qpos

@@ -1,0 +1,10 @@
+id: robotwin/move-stapler-pad-aloha-agilex
+instruction: place the stapler straight in the center of the colored mat, leaving
+  both grippers open
+seed: 0
+backend_kwargs:
+  task_name: move_stapler_pad
+  embodiment: aloha-agilex
+  max_steps: 400
+  task_config: demo_clean
+  action_type: qpos

@@ -1,0 +1,10 @@
+id: robotwin/move-pillbottle-pad-aloha-agilex
+instruction: Pick up the pill bottle and set it down in the center of the pad. Release
+  it with both grippers open.
+seed: 0
+backend_kwargs:
+  task_name: move_pillbottle_pad
+  embodiment: aloha-agilex
+  max_steps: 400
+  task_config: demo_clean
+  action_type: qpos

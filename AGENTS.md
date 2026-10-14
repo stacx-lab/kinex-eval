@@ -12,7 +12,9 @@ Keep each task's manifest, curated catalog, build entry point and README under
 `tasks/taskNN/`. All families use `src/rlebench2/task_harness/` for shared
 configuration, generation, images, coordinator and verifier; declare necessary
 backend differences explicitly, without duplicating harnesses. Native control
-and success remain in RoboEnv. Harbor agent adapters and their image support live
+and success remain in the selected provider: RoboEnv for task01–06, RoboBridge
+for task08–10. Native families expose unmodified policy payloads and no device
+abstraction. Harbor agent adapters and their image support live
 in `src/rlebench2/agent_adapters/`; Kinex-specific modules belong in its `kinex/`
 subpackage. `family_loader.py` loads the family build hooks; shared CLI, I/O and
 workspace setup live directly under `src/rlebench2/`. Generated Harbor tasks,
