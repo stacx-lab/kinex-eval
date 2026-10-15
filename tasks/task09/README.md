@@ -2,11 +2,14 @@
 
 RoboBridge exposes camera and robot proprioception observations with native values,
 and control-step actions; privileged simulator state is omitted. This family
-mirrors task03's curated instructions, task ordering, seed overrides, and selection:
+mirrors task03's curated instructions, task ordering, and selection:
 **50 selected / 50 catalog tasks**, one episode, and a 28,800-second wall limit.
 The native step budget is **400–1,700 per task**; the interface is **absolute joint/gripper
 targets (qpos)**, one 25 Hz control interval (10 physics ticks) per action without
 trajectory planning. EE actions are unsupported.
+The [manifest](manifest.yaml) uses default seed 0 with 18 task overrides;
+[fixed evaluation seeds](../../docs/task-seeds.md) lists all values, including
+the three tasks whose seeds differ from task03.
 
 ```bash
 rlebench prepare-sim task09 --robobridge ../robobridge

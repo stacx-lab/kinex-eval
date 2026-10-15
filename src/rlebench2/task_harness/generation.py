@@ -154,11 +154,8 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 "instruction_policy": policy,
             }
             write_json(directory / "tests/protocol.json", protocol)
-            artifacts = ["/workspace/memos", "/workspace/tools", "/workspace/skills",
-                         "/workspace/.kinex/memos", "/workspace/.kinex/tools", "/workspace/.kinex/skills"]
             toml = f'''schema_version = "1.4"
 multi_step_reward_strategy = "final"
-artifacts = {json.dumps(artifacts)}
 [task]
 name = "rlebench/{benchmark.name + "-" if bridge else ""}{slug}"
 version = {json.dumps(benchmark.version)}

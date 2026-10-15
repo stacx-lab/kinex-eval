@@ -47,7 +47,7 @@ class Worker:
                 self.process.wait()
         finally:
             try:
-                os.killpg(self.process.pid, signal.SIGTERM)
+                os.killpg(self.process.pid, signal.SIGKILL)
             except ProcessLookupError:
                 pass
             self.log.close()
@@ -67,7 +67,7 @@ def start(coordinator):
                '--config', spec['yaml'], '--session-dir', str(directory),
                '--host', '0.0.0.0', '--port', str(port)]
     if coordinator.config.get('recording', False):
-        command += ['--record', '--defer-recording-encode']
+        command += ['--record']
     process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
                                env={**os.environ, 'ROBOBRIDGE_ROOT': coordinator.config['runtime_root'],
                                     'PYTHONUTF8': '1'})
@@ -155,32 +155,7 @@ def finish(coordinator, number):
     write_json(target / 'result.json', report)
     coordinator.records.append(report)
     write_json(coordinator.private / 'episodes.json', coordinator.records)
-    # Native outcome is durable and the simulator has exited before video encoding.
-    for capture in sorted((destination / 'recording').glob('*/capture.json')):
-        encode_recording(coordinator.config['interpreter'], capture.parent)
     return report
-
-
-def encode_recording(interpreter, folder):
-    """Bound the whole encoder process group without changing the native report."""
-    try:
-        with (folder / 'encoding.log').open('wb') as log:
-            process = subprocess.Popen(
-                [interpreter, '-m', 'robobridge_runtime.recording', str(folder), '--timeout', '600'],
-                stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
-                env={**os.environ, 'PYTHONUTF8': '1'})
-            try:
-                code = process.wait(timeout=610)
-                if code:
-                    raise RuntimeError(f'Recording encoder exited {code}; see encoding.log')
-            finally:
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                process.wait()
-    except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
-        (folder / 'encoding-error.txt').write_text(f'{type(exc).__name__}: {exc}\n', encoding='utf-8')
 
 
 def read_journal(path):

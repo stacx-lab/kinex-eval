@@ -28,6 +28,9 @@ def test_workspace_versions_do_not_follow_links(tmp_path, resources):
     assert second["modified"] == [f"{resources}/controller.py"]
     assert second["added"] == []
     assert tool.read_text() == "second"
+    with tarfile.open(tmp_path / "two/workspace.tar.gz") as archive:
+        assert set(archive.getnames()) == {"instruction.md", f"{resources}/controller.py"}
+        assert archive.extractfile(f"{resources}/controller.py").read() == b"second"
 
 
 def test_recording_completeness_is_separate_from_reward(tmp_path):
@@ -46,7 +49,7 @@ def test_evidence_export_keeps_native_files_and_honors_recording_switch(tmp_path
     (evidence / "evidence/recording").mkdir(parents=True)
     (evidence / "evidence/terminal.json").write_text("native verdict")
     (evidence / "evidence/recording/camera.mp4").write_bytes(b"recorded video")
-    for name in ("cache", "tmp"):
+    for name in ("cache", "data", "tmp"):
         (evidence / "evidence" / name).mkdir()
         (evidence / "evidence" / name / "worker-data").write_bytes(b"runtime scratch")
     link = evidence / "evidence/audio-runtime"
@@ -61,13 +64,39 @@ def test_evidence_export_keeps_native_files_and_honors_recording_switch(tmp_path
     with tarfile.open(output / "evidence.tar.gz") as archive:
         assert archive.extractfile("episode/evidence/terminal.json").read() == b"native verdict"
         assert ("episode/evidence/recording/camera.mp4" in archive.getnames()) is recording
-        assert not any(name.startswith(("episode/evidence/cache", "episode/evidence/tmp"))
+        assert not any(name.startswith(("episode/evidence/cache", "episode/evidence/data", "episode/evidence/tmp"))
                        for name in archive.getnames())
         archive.extractall(output / "unpacked", filter="data")
         assert not (output / "unpacked/episode/evidence/audio-runtime").is_symlink()
     assert link.is_symlink()
     assert not (output / "evidence.tar.gz.partial").exists()
 
+
+
+def test_video_validation_deadline_preserves_finished_evidence_archive(tmp_path, monkeypatch):
+    import signal
+    import time
+
+    evidence, output = tmp_path / "episode", tmp_path / "out"
+    (evidence / "evidence").mkdir(parents=True)
+    output.mkdir()
+    (evidence / "evidence/terminal.json").write_bytes(b"native verdict")
+
+    def slow_validation(_):
+        assert (output / "evidence.tar.gz").is_file()
+        time.sleep(1)
+        return {"complete": True}
+
+    monkeypatch.setattr(module, "recording_status", slow_validation)
+    previous = signal.getsignal(signal.SIGALRM)
+    result = module.export_evidence(evidence, output, recording=True, timeout=.1)
+    assert result["evidence"]["complete"] and "error" not in result["evidence"]
+    assert not result["recording"]["complete"]
+    assert "TimeoutError" in result["recording"]["error"]
+    with tarfile.open(output / "evidence.tar.gz") as archive:
+        assert archive.extractfile("episode/evidence/terminal.json").read() == b"native verdict"
+    assert signal.getsignal(signal.SIGALRM) == previous
+    assert signal.getitimer(signal.ITIMER_REAL) == (0, 0)
 
 
 @pytest.mark.parametrize("status,missing", [("complete", False), ("incomplete", False), ("complete", True)])

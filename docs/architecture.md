@@ -53,7 +53,10 @@ RLE archives original MP4s, `manifest.json`, `frames.jsonl` and diagnostics unde
 not proof of lossless capture; native frame/drop counters remain authoritative.
 Native results are saved before export. Export has a separate five-minute limit,
 retains partial archives and records failures in `verifier/artifacts.json`.
-Agent sessions, usage and resource snapshots are retained separately.
+Worker caches, application data and temporary files are excluded from evidence
+archives. Agent sessions and usage are retained separately. The verifier saves
+tools, skills and memos in each episode's `workspace.tar.gz`, with per-file hashes
+in `workspace.json`.
 
 Companion sources and assets persist in `third_party/`; simulator outputs live
 in `.local/simulators/`, task builds in `.local/prepared/`, and evidence in `jobs/`.
@@ -67,11 +70,18 @@ Native observation/action documentation replaces device exports; owner evidence
 uses RoboBridge’s sealed MessagePack journal. Simulator receipts, images and caches
 are provider-specific. See [native integration](robobridge.md).
 
-RoboBridge records native sensor cameras and independent 720-high spectator views
-after reset and each control step. Only the native images reach the agent. Archives
-retain source PNGs, per-view MP4s, `capture.json`, `manifest.json` and `samples.jsonl`
-under `recording/EPISODE_ID/`. Owner finalization seals capture metadata; the harness
-persists the native result, closes the simulator, then runs bounded offline encoding.
-Recording acceptance binds immutable capture metadata, the sample index and decoded
-video counts/rates to the owner terminal snapshot. Legacy v2 sensor recordings
-remain readable. CPU checks do not certify native render isolation or physical replay.
+RoboBridge records native sensor cameras after reset and each control step, with
+independent 720-high spectator views for LIBERO and RoboTwin. Only the native
+images reach the agent. Recording v4 archives retain per-view MP4s, `capture.json`,
+`manifest.json` and `samples.jsonl` under `recording/EPISODE_ID/`. Raw RGB frames
+stream through a bounded encoder queue without per-frame PNGs. Owner finalization
+seals capture metadata; worker teardown drains and closes the encoder before the
+harness exports evidence. Named `.partial.mp4` streams and `encoder.log` are retained
+for failure diagnosis; raw buffers and unrelated temporary files are excluded.
+Partial media is reported separately and never satisfies recording completeness.
+Agent screenshots and native evidence outside recording remain intact.
+
+Recording acceptance binds immutable capture metadata, the sample index, encoder
+counters, video checksums and decoded counts/rates to the owner terminal snapshot.
+Legacy v2/v3 recordings still require their original source frames and bindings.
+CPU checks do not certify native render isolation or physical replay.

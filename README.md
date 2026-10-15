@@ -7,6 +7,8 @@ RLE-Bench includes **164 tasks across six simulator families**, with one
 fresh episode per task and an eight-hour agent wall limit. Manifests specify
 seeds and initialization selectors; the default seed is 0 with explicit per-task
 exceptions. All catalog tasks are selected by default.
+See [fixed evaluation seeds](docs/task-seeds.md) for the complete LIBERO,
+RoboTwin and RoboDojo seed policy for both RoboEnv and RoboBridge.
 
 | Family | Tasks | Control budget (control steps) | Control frequency |
 |---|---:|---:|---:|
@@ -26,7 +28,7 @@ actions can span a different duration.
 See [control budgets](docs/task-budgets.md) for the protocol and sources.
 
 Task08–10 add **132 native-interface tasks** through RoboBridge, using the same
-shared harness and task02–04 protocols: LIBERO (40), RoboTwin (50), and RoboDojo
+shared harness and task02–04 goals and budgets: LIBERO (40), RoboTwin (50), and RoboDojo
 (42). They expose camera/proprioception observations, joint-target (RoboTwin,
 RoboDojo) or OSC (LIBERO) actions, and calibration through the SDK/CLI.
 Their distinct version is `0.10.4-robobridge`; see [native integration](docs/robobridge.md).
@@ -103,7 +105,10 @@ retains native camera frames after reset and each control step and adds independ
 720-high spectator views for LIBERO and RoboTwin. RoboDojo saves only its native
 camera frames. All use the single `--record` switch; spectator images never replace
 agent observations. Original MP4s,
-recording manifests, frame mappings and RoboBridge source PNGs are archived in `verifier/evidence.tar.gz`;
+recording manifests and frame mappings are archived in `verifier/evidence.tar.gz`.
+RoboBridge v4 streams RGB directly to MP4 without per-frame PNGs. Named
+`.partial.mp4` fragments and `encoder.log` are retained for failure diagnosis;
+raw buffers and temporary files are excluded. Partial videos never count as complete.
 `verifier/artifacts.json` reports recording/export failures separately from native
 scores. Set `environment.recording: false` in an explicit config to disable it.
 See [evidence and storage](docs/architecture.md#evidence-and-storage).

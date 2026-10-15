@@ -85,28 +85,42 @@ def bridge_recording_status(path):
     """Check derived videos against retained samples and sealed owner capture."""
     path = Path(path)
     manifest = read_json(path)
-    if manifest.get("schema") not in {"robobridge/recording/2", "robobridge/recording/3"} or manifest.get("episode_id") != path.parent.name:
+    if path.parent.is_symlink() or any((path.parent / name).is_symlink()
+                                       for name in ("manifest.json", "capture.json", "samples.jsonl")):
+        raise ValueError("Recording metadata must not be symlinks")
+    if manifest.get("schema") not in {"robobridge/recording/2", "robobridge/recording/3", "robobridge/recording/4"} or manifest.get("episode_id") != path.parent.name:
         raise ValueError("Unknown RoboBridge recording schema")
     prefix = f"recording/{path.parent.name}"
     views = manifest["views"]
     if not views or len({view["name"] for view in views}) != len(views):
         raise ValueError("Missing or duplicate camera views")
-    videos = []
-    for view in manifest["views"]:
-        name = view["name"]
-        if not isinstance(name, str) or not name or Path(name).name != name or view.get("video") != f"{name}.mp4":
-            raise ValueError(f"Missing or invalid camera video: {name}")
-        video = path.parent / view["video"]
-        if video.is_symlink() or not video.is_file() or video.stat().st_size == 0:
-            raise ValueError(f"Missing camera video: {name}")
-        videos.append({"path": f"{prefix}/{view['video']}", "bytes": video.stat().st_size,
-                       "observation_path": view["observation_path"], "fps": view["fps"],
-                       "channel": view.get("channel", "agent"),
-                       "frames": view["frame_count"]})
-    result = {"manifest": manifest, "complete": False, "video_available": True,
-              "videos": videos, "source_samples_complete": False,
+    result = {"manifest": manifest, "complete": False, "video_available": False,
+              "videos": [], "source_samples_complete": False,
               "sampling": "camera observations after reset and every control step"}
     try:
+        for view in views:
+            name = view["name"]
+            if not isinstance(name, str) or not name or Path(name).name != name:
+                raise ValueError(f"Invalid camera view: {name}")
+            partial = path.parent / f"{name}.partial.mp4"
+            if (manifest["schema"] == "robobridge/recording/4" and not partial.is_symlink()
+                    and partial.is_file() and partial.stat().st_size > 0):
+                # Retained bytes are diagnostic artifacts, not verified complete videos.
+                result.setdefault("partial_videos", []).append({
+                    "path": f"{prefix}/{partial.name}", "bytes": partial.stat().st_size,
+                })
+        for view in views:
+            name = view["name"]
+            if view.get("video") != f"{name}.mp4":
+                raise ValueError(f"Missing or invalid camera video: {name}")
+            video = path.parent / view["video"]
+            if video.is_symlink() or not video.is_file() or video.stat().st_size == 0:
+                raise ValueError(f"Missing camera video: {name}")
+            result["videos"].append({"path": f"{prefix}/{view['video']}", "bytes": video.stat().st_size,
+                                     "observation_path": view["observation_path"], "fps": view["fps"],
+                                     "channel": view.get("channel", "agent"),
+                                     "frames": view["frame_count"]})
+        result["video_available"] = True
         if manifest.get("complete") is not True or manifest.get("error"):
             raise ValueError(f"Owner recording incomplete: {manifest.get('error')}")
         result.update(bridge_recording_samples(path.parent, manifest))
@@ -138,7 +152,8 @@ def bridge_recording_samples(directory, manifest):
 
     directory = Path(directory)
     sealed = manifest
-    if manifest["schema"] == "robobridge/recording/3":
+    streaming = manifest["schema"] == "robobridge/recording/4"
+    if manifest["schema"] in {"robobridge/recording/3", "robobridge/recording/4"}:
         payload = (directory / "capture.json").read_bytes()
         capture = json.loads(payload)
         digest = hashlib.sha256(payload).hexdigest()
@@ -150,6 +165,8 @@ def bridge_recording_samples(directory, manifest):
         # Only encoding status and per-view derived video paths may change.
         derived = {**manifest, "complete": capture["complete"], "error": capture["error"],
                    "views": [{**v, "video": None} for v in manifest["views"]]}
+        if streaming:
+            derived.pop("encoding", None)
         if derived != sealed or not capture["complete"] or capture["error"]:
             raise ValueError("Encoded manifest differs from sealed capture")
         for view in capture["views"]:
@@ -182,20 +199,43 @@ def bridge_recording_samples(directory, manifest):
             name = sample["view"]
             position = seen[name]
             timestamp = sample["simulation_time_s"]
-            if (sample["file"] != f"{name}/{position:08d}.png"
+            ordered = (type(sample.get("frame_index")) is int and sample["frame_index"] == position
+                       if streaming else sample["file"] == f"{name}/{position:08d}.png")
+            if (not ordered
                     or sample["action_call"] != position or sample["snapshot_id"] != position + 1
                     or type(timestamp) not in (int, float) or not math.isfinite(timestamp)
                     or not math.isclose(timestamp, position / fps, rel_tol=0, abs_tol=1e-6)):
                 raise ValueError("Missing, repeated or mistimed camera sample")
-            frame = directory / sample["file"]
-            if frame.is_symlink() or not frame.is_file() or frame.stat().st_size == 0:
-                raise ValueError("Missing retained camera frame")
-            if (manifest["schema"] == "robobridge/recording/3"
-                    and hashlib.sha256(frame.read_bytes()).hexdigest() != sample["sha256"]):
-                raise ValueError("Source frame changed after sealing")
+            if not streaming:
+                frame = directory / sample["file"]
+                if frame.is_symlink() or not frame.is_file() or frame.stat().st_size == 0:
+                    raise ValueError("Missing retained camera frame")
+                if (manifest["schema"] == "robobridge/recording/3"
+                        and hashlib.sha256(frame.read_bytes()).hexdigest() != sample["sha256"]):
+                    raise ValueError("Source frame changed after sealing")
             seen[name] += 1
     if any(n != count for n in seen.values()) or manifest["sample_count"] != sum(seen.values()):
         raise ValueError("Camera sample index differs from manifest")
+    if streaming:
+        encoding = manifest["encoding"]
+        counts = (manifest["captured_samples"], manifest["accepted_samples"],
+                  encoding["received_samples"])
+        if encoding["error"] or any(type(value) is not int or value != count for value in counts):
+            raise ValueError("Capture and encoder sample counters differ")
+        encoded = {view["name"]: view for view in encoding["views"]}
+        if encoded.keys() != views.keys() or len(encoded) != len(encoding["views"]):
+            raise ValueError("Encoder views differ from capture")
+        for name, view in views.items():
+            media = encoded[name]
+            if (media["video"] != view["video"] or type(media["encoded_frames"]) is not int
+                    or media["encoded_frames"] != count):
+                raise ValueError("Encoder frame counts differ from capture")
+            digest = hashlib.sha256()
+            with (directory / view["video"]).open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            if digest.hexdigest() != media["sha256"]:
+                raise ValueError("Encoded video checksum mismatch")
     evidence = unpack((directory.parent.parent / "evidence.msgpack").read_bytes())
     terminal, spec = evidence["verdict"], evidence["specification"]
     if (terminal["episode_id"] != manifest["episode_id"]
@@ -325,14 +365,20 @@ def export_evidence(evidence, output, *, recording=False, timeout=300):
     def expired(*_):
         raise TimeoutError(f"Evidence export exceeded {timeout:g} seconds")
 
+    compact = {}
+
     def include(member):
         parts = Path(member.name).parts
-        omitted = {"cache", "tmp"} | ({"recording"} if not recording else set())
-        # Worker caches and temporary links are not portable episode evidence.
+        omitted = {"cache", "data", "tmp"} | ({"recording"} if not recording else set())
+        # Worker caches, application data and temporary links are not episode evidence.
         if member.issym() or (parts[:2] == ("episode", "evidence")
                              and len(parts) > 2 and parts[2] in omitted):
             return None
-        # Retain source frames before Harbor removes the episode's owner volume.
+        if len(parts) >= 4 and parts[:3] == ("episode", "evidence", "recording"):
+            allowed = compact.get(parts[3])
+            if allowed is not None and (len(parts) > 5 or len(parts) == 5
+                                        and (parts[4] not in allowed or not member.isfile())):
+                return None
         return member
 
     previous = signal.signal(signal.SIGALRM, expired)
@@ -341,17 +387,44 @@ def export_evidence(evidence, output, *, recording=False, timeout=300):
         result["terminal_evidence"] = terminal_evidence_status(evidence / "evidence", output)
         if recording:
             result["recording"]["complete"] = False
-            try:
-                result["recording"].update(recording_status(evidence / "evidence"))
-            except TimeoutError:
-                raise
-            except Exception as exc:
-                result["recording"].update(complete=False, error=f"{type(exc).__name__}: {exc}")
+            for folder in (evidence / "evidence" / "recording").glob("*"):
+                if not folder.is_dir() or folder.is_symlink():
+                    continue
+                metadata = []
+                for filename in ("capture.json", "manifest.json"):
+                    try:
+                        value = read_json(folder / filename)
+                        if isinstance(value, dict):
+                            metadata.append(value)
+                    except TimeoutError:
+                        raise
+                    except (OSError, ValueError):
+                        pass
+                if any(value.get("schema") == "robobridge/recording/4" for value in metadata):
+                    names = {"capture.json", "manifest.json", "samples.jsonl", "encoder.log"}
+                    for value in metadata:
+                        views = value.get("views")
+                        if not isinstance(views, list):
+                            continue
+                        for view in views:
+                            if not isinstance(view, dict):
+                                continue
+                            name = view.get("name")
+                            if isinstance(name, str) and name and Path(name).name == name:
+                                names.add(f"{name}.mp4")
+                                names.add(f"{name}.partial.mp4")
+                    compact[folder.name] = names
         pending = output / "evidence.tar.gz.partial"
         with tarfile.open(pending, "w:gz", compresslevel=1) as archive:
             archive.add(evidence, arcname="episode", filter=include)
         pending.rename(output / "evidence.tar.gz")
         result["evidence"]["complete"] = True
+        if recording:
+            # Validate media last: its deadline must not prevent exporting owner evidence.
+            try:
+                result["recording"].update(recording_status(evidence / "evidence"))
+            except Exception as exc:
+                result["recording"].update(complete=False, error=f"{type(exc).__name__}: {exc}")
     except Exception as exc:
         result["evidence"]["error"] = f"{type(exc).__name__}: {exc}"
     finally:

@@ -40,10 +40,21 @@ def test_formal_catalog_and_budget(name):
     for task, path in tasks.values():
         assert Task.from_dict(yaml.safe_load(path.read_text())) == task
         assert task.execution_mode == "stepped" and task.stop_on_success
-        expected_seed = {"robotwin/dump-bin-bigbin-aloha-agilex": 5,
+        expected_seed = {"robotwin/scan-object-aloha-agilex": 5,
+                         "robotwin/stack-bowls-three-aloha-agilex": 12,
+                         "robotwin/lift-pot-aloha-agilex": 1,
+                         "robotwin/beat-block-hammer-aloha-agilex": 1,
+                         "robotwin/click-alarmclock-aloha-agilex": 1,
+                         "robotwin/dump-bin-bigbin-aloha-agilex": 5,
                          "robotwin/pick-diverse-bottles-aloha-agilex": 1,
-                         "robotwin/shake-bottle-aloha-agilex": 2,
-                         "robotwin/shake-bottle-horizontally-aloha-agilex": 2}.get(task.id, 0)
+                         "robotwin/place-a2b-left-aloha-agilex": 16,
+                         "robotwin/place-a2b-right-aloha-agilex": 8,
+                         "robotwin/place-fan-aloha-agilex": 1,
+                         "robotwin/place-object-scale-aloha-agilex": 2,
+                         "robotwin/press-stapler-aloha-agilex": 1,
+                         "robotwin/shake-bottle-aloha-agilex": 4,
+                         "robotwin/shake-bottle-horizontally-aloha-agilex": 2,
+                         "robotwin/stack-bowls-two-aloha-agilex": 6}.get(task.id, 0)
         assert task.seed == expected_seed
         assert task.backend_kwargs["max_steps"] == limits[task.id]
         assert "stop_on_success" not in task.backend_kwargs

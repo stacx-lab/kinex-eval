@@ -1,6 +1,6 @@
 id: robotwin/press-stapler-aloha-agilex
 instruction: Use one arm to press the stapler.
-seed: 0
+seed: 1
 backend_kwargs:
   task_name: press_stapler
   embodiment: aloha-agilex

@@ -484,7 +484,7 @@ def test_kinex_image_staging_follows_companion_link_without_copying_user_state(t
     for name in vendor.KINEX_INPUTS:
         path = source / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        if path.suffix or name in {".nvmrc", "VERSION"}:
+        if path.suffix or name in {".nvmrc", "VERSION", "LICENSE"}:
             path.write_text("fixture")
         else:
             path.mkdir()
@@ -516,6 +516,15 @@ def test_kinex_image_staging_follows_companion_link_without_copying_user_state(t
     assert not (out / "kinex/packages/core/node_modules").exists()
     assert (out / "bin/uv").stat().st_mode & 0o111
     before = read_json(out / "kinex/installation.json")["identity"]
+    for name in vendor.KINEX_METADATA:
+        assert (out / "kinex" / name).read_text() == "fixture"
+    (source / "LICENSE").write_text("updated license")
+    stage_kinex(link, tmp_path / "metadata", uv=binary)
+    assert read_json(tmp_path / "metadata/kinex/installation.json")["identity"] != before
+    for name in vendor.KINEX_METADATA:
+        (source / name).unlink()
+    stage_kinex(link, tmp_path / "historical", uv=binary)
+    assert not (tmp_path / "historical/kinex/LICENSE").exists()
     (source / "packages/core/fixture.py").write_text("updated local edit")
     stage_kinex(link, tmp_path / "updated", uv=binary)
     assert read_json(tmp_path / "updated/kinex/installation.json")["identity"] != before
@@ -662,7 +671,7 @@ def test_task_image_uses_named_base_and_installs_only_small_task_inputs(tmp_path
     value = image.prepare_task_image(output, deployment=deployment, sdk_wheel=sdk, bench_wheel=bench)
     assert "SIM_IMAGE=simulator:fixed" in calls[0]
     assert read_json(value["deployment"])["image"] == "sha256:task"
-    assert read_json(value["deployment"])["benchmark_runtime"] == "rlebench/task-harness/6"
+    assert read_json(value["deployment"])["benchmark_runtime"] == "rlebench/task-harness/7"
     assert "benchmark-wheels" in (output / "Dockerfile").read_text()
     assert not (output / "harness").exists()
     assert not (output / "harness/verify.py").exists()

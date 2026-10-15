@@ -21,10 +21,11 @@ ROBOBRIDGE_INPUTS = (
     "upstreams.lock.json", "third_party/patches",
 )
 
+KINEX_METADATA = ("LICENSE", "THIRD_PARTY_NOTICES.txt")
 KINEX_INPUTS = (
     "package.json", "package-lock.json", ".nvmrc", "tsconfig.json", "VERSION",
     "src", "packages/core", "packages/setup",
-    "script", "assets", "bin",
+    "script", "assets", "bin", *KINEX_METADATA,
 )
 
 
