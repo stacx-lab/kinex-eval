@@ -1,33 +1,24 @@
-# task10: RoboDojo native control
+# Task 10: RoboDojo native control
 
-RoboBridge exposes camera and robot proprioception observations with native values,
-and control-step actions; privileged simulator state is omitted. This family
-mirrors task04's curated instructions, task ordering, seed overrides, and selection:
-**42 selected / 42 catalog tasks**, one episode, and a 28,800-second wall limit.
-The native step budget is **1,875**; the interface is a **complete named joint/gripper
-target dictionary** advanced over the native observation interval. EE actions are
-unsupported.
+All **42 RoboDojo tasks** use RoboBridge with task04's curated goals, ordering and
+seed-0 saved layouts. Each task has one episode, an eight-hour agent wall limit
+and **1,875 control steps**. Actions specify complete named joint/gripper targets
+and advance over the native observation interval. EE actions are unsupported.
 
-```bash
+```sh
 rlebench prepare-sim task10 --robobridge ../robobridge
 rlebench prepare task10 --robobridge ../robobridge --kinex ../kinex
-rlebench run task10 -a codex -m openai/MODEL --device cuda:0
+rlebench run task10 -a codex -m openai/MODEL --device cuda:0 --dry-run
 ```
 
-Prepare the corresponding RoboBridge asset depot first. Simulator images include
-the pinned sources, patches, isolated dependencies and assets; runtime host mounts
-are unnecessary. Existing staged companions are reused by preparation.
+Prepare the backend and required assets before building the simulator image.
+Remove `--dry-run` to evaluate the prepared tasks. The [manifest](manifest.yaml)
+and [catalog](catalog/) define the effective goals, seeds and budgets.
 
-Task YAMLs contain `id`, `instruction`, `seed`, and `backend_kwargs`.
-`backend_kwargs.max_steps` freezes each budget; manifest per-task limits supply the
-effective episode override. Simulator initialization never silently substitutes
-seeds. Curated scene placeholders resolve before the agent starts.
+Agents receive native camera and proprioception observations, action descriptions
+and calibration through the SDK/CLI. Owner evidence determines native success;
+recording completeness is reported separately. See
+[native integration](../../docs/robobridge.md) for preparation, agent interfaces
+and evidence, and [task04](../task04/README.md) for task curation.
 
-Agents receive `harness.md` with native action/observation specifications and
-calibration. Both `from robobridge import obs, act, status` and the `robobridge` CLI
-read `ROBOBRIDGE_CONNECTION_FILE` automatically. Owner operations are private.
-Native success is graded from sealed owner evidence, with failed/unstable episodes
-invalidated. Videos are encoded from the camera frames captured after reset and every
-control step, played at the control rate.
-
-Version: `0.10.4-robobridge`. See [native integration](../../docs/robobridge.md).
+Protocol version: `0.10.4-robobridge`.

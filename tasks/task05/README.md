@@ -23,17 +23,14 @@ limit. Task-specific budgets use the official evaluator's
 30 Hz. The instance index is separate from the random seed. See
 [control budgets](../../docs/task-budgets.md) for the source statistics and limits.
 
-Reviewed instructions make small clarifications to containment, distribution,
-final object states and attachment. They preserve native BDDL predicates and
-avoid adding numeric thresholds or action recipes. Preparation validates task,
+Catalog instructions clarify containment, distribution, final object states and
+attachment while preserving native BDDL predicates. Preparation validates task,
 scene and robot identity; the verifier checks the restored instance and state
 hash, physical grasping, owner journal and native verdict.
-Before agent startup, initialization also requires RoboEnv's full-scene loading
-receipt: all support floors from the selected native template must be loaded
-and present in the sealed initial state, with no room filter.
-Complete scenes have a 1,800-second native startup deadline and a 2,100-second
-container health-check allowance for concurrent cold starts. These initialization
-limits are separate from the agent wall limit and control-step budget.
+Initialization requires the complete scene, including all support floors from
+the selected native template. Native startup has a 1,800-second deadline and the
+container health check allows 2,100 seconds. These limits are separate from the
+agent wall limit and control-step budget.
 
 ```sh
 make sim-behavior

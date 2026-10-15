@@ -6,8 +6,8 @@ Aloha-AgileX rig, `demo_clean`, and absolute joint control at 25 Hz. The
 
 Goals include reviewed [BenchMend instructions](https://benchmend-gallery.static.hf.space/gallery/robotwin/index.html?version=revision)
 and native-predicate clarifications, declared in `instruction_overrides`.
-Scene-specific appearances, colors and arm assignments use the current public
-context rather than assignments sampled in another episode.
+Scene-specific appearances, colors and arm assignments come from the initialized
+episode's public context.
 
 For `adjust_bottle`, `place_a2b_left`, and `place_a2b_right`, the task instruction
 includes object descriptions and arm assignments from the initialized scene.

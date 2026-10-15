@@ -1,4 +1,4 @@
-"""Repository operations; simulator lifecycle commands belong to RoboEnv."""
+"""Prepare, run and report robotics benchmarks with RoboEnv or RoboBridge."""
 
 import argparse
 import importlib.metadata

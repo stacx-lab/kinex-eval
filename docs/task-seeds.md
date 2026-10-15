@@ -16,12 +16,6 @@ values into the private episode configuration and verifier protocol. Runs use
 these seeds directly, without a seed search or automatic substitution. LIBERO's
 initial-state index remains 0 for every task.
 
-Regenerate previously prepared task files to apply these defaults, using
-`make task03-assets` and `make task09-assets` with existing compatible prepared
-images, or `rlebench prepare task03` and `rlebench prepare task09` for fresh
-preparation. Existing generated tasks and historical results retain their own
-seed values.
-
 ## RoboTwin exceptions
 
 Positions refer to the numbered catalog directories. Full task IDs have the form
@@ -52,25 +46,14 @@ providers.
 RoboEnv has 15 nonzero overrides; RoboBridge has 18. The three provider differences
 are `put-object-cabinet`, `place-bread-skillet` and `place-object-basket`.
 
-We aimed to use the same seed for each task wherever both RoboEnv and RoboBridge
-could initialize successfully. For each of these three tasks, we searched 50 seeds
-but did not find a seed that allowed both environments to initialize successfully.
-These tasks therefore retain different seeds for each provider, matching the
-published evaluation settings; those pairs are not same-seed trials.
+These three pairs use different initialization settings and should be reported as
+such when comparing providers. The manifest and catalog values are authoritative
+for new task generation; prepared tasks retain the seeds recorded at preparation.
 
 ## Published reference
 
-These values match all 264 final selected episodes in the
-[Native Budget with RoboBridge Space](https://huggingface.co/spaces/RLE-Bench/kinex-benchmark-native-budget-with-robobridge)
-as published on 2026-10-15: `kinex-astra` uses RoboEnv and `codex-astra` uses
-RoboBridge. The reference includes measured failures as well as successes;
-superseded attempts are excluded.
-
-- [Space source index](https://huggingface.co/spaces/RLE-Bench/kinex-benchmark-native-budget-with-robobridge/blob/7352230aa7bdd569d7213a221373289986657073/data-source.json)
-  pins Dataset revision `8bcacbd5a53fc966f7a8e674d00fac7b43c45ccb`.
-- [Dataset episode index](https://huggingface.co/datasets/RLE-Bench/kinex-benchmark-native-budget-with-robobridge/resolve/8bcacbd5a53fc966f7a8e674d00fac7b43c45ccb/data.json)
-  has SHA-256 `a4d14c8687a5cd97b9babf02d0aca24e08b50e301493b1de90a4bbca0e41bdd6`.
-- Each selected episode's seed agrees with its measured protocol, provenance and
-  linked immutable verifier protocol. All 264 linked verifier results are valid;
-  RoboEnv initialization receipts report the same requested and effective seeds
-  wherever those fields are present.
+The [reference evaluation](https://huggingface.co/spaces/RLE-Bench/kinex-benchmark-native-budget-with-robobridge)
+uses these seeds for `kinex-astra` with RoboEnv and `codex-astra` with RoboBridge.
+Its [pinned episode index](https://huggingface.co/datasets/RLE-Bench/kinex-benchmark-native-budget-with-robobridge/resolve/8bcacbd5a53fc966f7a8e674d00fac7b43c45ccb/data.json)
+records the effective configuration and evidence links for each selected episode,
+including measured failures.

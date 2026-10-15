@@ -13,7 +13,7 @@ randomization level 0, stepped execution, and stop on native success. Each
 episode uses 3,750 control steps at 50 Hz (`75 × control frequency`),
 with an eight-hour agent wall limit and spectator recording enabled. Native
 standing initialization is outside the control-step budget. This is RoboEnv's
-metric WBC practice protocol with a fixed control budget; it does not reproduce
+metric WBC control interface with a fixed control budget; it does not reproduce
 the full SIMPLE policy-evaluation protocol or the separate SONIC evaluator's
 demonstration-dependent limits. See [control budgets](../../docs/task-budgets.md).
 
