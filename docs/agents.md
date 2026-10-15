@@ -6,7 +6,7 @@ rlebench run TARGET... -a AGENT -m PROVIDER/MODEL -e VENDOR/LANE --device cuda:0
 
 Endpoint selection is independent of the agent: `cc -e kimi/kimi-code` runs
 Claude Code against Kimi. `-e` configures the model server. The table lists
-endpoint recipes; model-backed runs require the request-policy support below.
+endpoints supported for model-backed evaluation.
 
 | Agent | Endpoint | Credential environment variables |
 |---|---|---|
@@ -18,9 +18,6 @@ endpoint recipes; model-backed runs require the request-policy support below.
 | `claude-code` / `cc` | `deepseek/api` | `DEEPSEEK_API_KEY` |
 | `codex` / `codex-cli` | `openai/api` (default) | `OPENAI_API_KEY` |
 | `codex` / `codex-cli` | `openai/codex` | `CODEX_FORCE_AUTH_JSON=1`; run `codex login` first |
-| `antigravity-cli` / `agy` | `gemini/api` (default) | `GEMINI_API_KEY` |
-| `grok-build` / `grok` | `xai/api` (default) | `XAI_API_KEY` |
-| `grok-build` / `grok` | `xai/grok-build` | `GROK_FORCE_AUTH_JSON=1` or `GROK_AUTH_JSON_PATH` |
 | `kinex` | `openai/api`, `anthropic/api` | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, respectively |
 | `kinex` | `openai/codex` | Run `kinex`, then `/login` and select OpenAI Codex |
 | `kinex` | `kimi/api`, `kimi/api-cn` | `MOONSHOT_API_KEY`; China also accepts `MOONSHOT_CN_API_KEY` |
@@ -53,14 +50,14 @@ rlebench run task01 -a codex -m served-model -e openai/api --device cuda:0
 ```
 
 Codex and Kinex also accept `OPENAI_API_BASE`. Claude Code and Kinex use
-`ANTHROPIC_BASE_URL`; Antigravity uses `GOOGLE_GEMINI_BASE_URL`. Kinex's Moonshot
-providers accept `MOONSHOT_BASE_URL` and `MOONSHOT_CN_BASE_URL`.
+`ANTHROPIC_BASE_URL`. Kinex's Moonshot providers accept `MOONSHOT_BASE_URL` and
+`MOONSHOT_CN_BASE_URL`.
 OpenAI endpoints use the Responses API by default; Kinex custom model definitions
 can select Pi's other supported APIs. Moonshot uses Pi's `moonshotai` and
 `moonshotai-cn` provider IDs.
 
-Bare served-model aliases work with a custom OpenAI/Anthropic base URL;
-Antigravity also accepts bare model names. For other cases, use `provider/model`.
+Bare served-model aliases work with a custom OpenAI/Anthropic base URL.
+For other cases, use `provider/model`.
 URLs and credentials must be reachable from the agent container; `localhost`
 inside that container is not the host machine.
 
@@ -95,38 +92,34 @@ not invalidate usage. Successful responses missing usage and inconsistent totals
 fail strict validation. Raw sessions and request logs retain their accounting
 scope. Execution errors remain separate from native verdicts.
 
-All three Harbor adapters seal usage in `agent/usage-audit.json` and the same
-`AgentContext.metadata.token_usage` record. Codex and Claude use Harbor's native
-session-to-ATIF converters; Kinex projects Pi session counters into ATIF metrics.
-`trajectory.json` supplies the totals. Native counters and request logs validate
-coverage and reconciliation; they cannot override conflicting Harbor totals.
-Reports and strict verification read the sealed record without recounting logs.
-Its audited `usage_records` retain normalized per-response counters for pricing;
-Pi-only records are session entries and do not establish a provider response count.
-Older Harbor results can still supply their saved `metadata.token_usage` to reports.
+Usage is saved in `agent/usage-audit.json` and Harbor's
+`AgentContext.metadata.token_usage`; reports read that sealed record. Native
+sessions, request logs and `trajectory.json` retain the underlying evidence.
+Conflicting totals or missing usage remain visible as validation failures.
 
-The normalized record separates `fresh_input_tokens`, `cache_read_input_tokens`
-(an alias of `cached_input_tokens`), `cache_write_input_tokens`, and
-`output_tokens`. Inclusive `input_tokens` equals fresh + read + write;
-`total_tokens` equals inclusive input + output. The historical
-`uncached_input_tokens` field means fresh + write, not fresh alone. Missing
-counters stay null, and strict usage requires the complete input breakdown.
-`known_fresh_input_tokens` is a partial subtotal when coverage is incomplete.
+| Counter | Meaning |
+|---|---|
+| `fresh_input_tokens` | Input tokens outside cache reads and writes |
+| `cache_read_input_tokens` / `cached_input_tokens` | Tokens read from cache |
+| `cache_write_input_tokens` | Tokens written to cache |
+| `input_tokens` | Fresh input + cache reads + cache writes |
+| `output_tokens` | Returned output tokens |
+| `total_tokens` | Inclusive input + output |
 
-For OpenAI Responses, writes come from
-`usage.input_tokens_details.cache_write_tokens`. Kinex retains raw SSE usage;
-Codex retains per-response native counters and reconciles cache writes against
-its turn totals. `cache_write_basis` identifies the source. Session-reported
-zero remains zero, including Pi/CLI-normalized cache and reasoning counters.
-These are recorded session values; subscription counters do not establish standard API billing.
-Costs must price fresh, read, write and output separately using the applicable
-model, channel, context tier and cache lifetime; estimates are not invoices.
+Missing counters remain null. `known_fresh_input_tokens` is a partial subtotal
+when coverage is incomplete; strict validation requires the full input breakdown.
+The retained `uncached_input_tokens` field means fresh input plus cache writes.
+Unreported reasoning counts remain unknown.
 
-Claude usage is deduplicated by message ID across main/subagent sessions and
-reconciled per model against final cumulative `modelUsage`. Input includes fresh,
-cache-read and cache-write tokens once. Per-turn `result.usage` is not a job
-total. Unreported reasoning counts remain unknown; native list-price cost is an
-estimate, not an account charge.
+Claude Code usage includes main and subagent sessions, deduplicated by message ID
+and reconciled against cumulative per-model totals. Kinex retains Pi session
+counters and provider request records; session entries alone do not establish a
+provider response count. Codex reconciles per-response counters with turn totals.
+`cache_write_basis` identifies the source of cache-write counts.
+
+Costs must price fresh input, cache reads, cache writes and output separately for
+the applicable model and channel. Session counters, subscription usage and
+list-price estimates do not establish account charges.
 
 ## Model settings
 
@@ -155,8 +148,8 @@ models document: `{"providers": {"PROVIDER": {"api": "openai-responses",
 "baseUrl": "https://gateway.example/v1", "models": [{"id": "MODEL",
 "reasoning": true, "input": ["text", "image"]}]}}}`. It is written to
 `agent/models.json`.
-Only the Kinex adapter invokes the `.kinex` workspace hook. Other agents use
-the default Markdown workspace.
+RoboEnv tasks give Kinex a `.kinex` device workspace. Other agents and RoboBridge
+tasks use the public SDK/CLI and Markdown references.
 
 ## Kinex runtime
 
@@ -176,7 +169,7 @@ recording applies equally to every agent.
 For OpenAI, agent JSON accepts `service_tier` values `default`, `fast` or `priority`
 (`fast` maps to `priority`). Pi's payload hook applies the tier and records
 `provider-requests.jsonl` with payload hashes and terminal usage. Raw SSE terminal
-usage is authoritative. This uses the shared request/usage policy above.
+usage is retained for reconciliation with the sealed usage record.
 
 The agent image includes the selected Kinex source and its dependencies.
 Run `rlebench prepare` after updating the companion source to rebuild the image.

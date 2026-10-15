@@ -1,36 +1,28 @@
-# task09: RoboTwin native control
+# Task 09: RoboTwin native control
 
-RoboBridge exposes camera and robot proprioception observations with native values,
-and control-step actions; privileged simulator state is omitted. This family
-mirrors task03's curated instructions, task ordering, and selection:
-**50 selected / 50 catalog tasks**, one episode, and a 28,800-second wall limit.
-The native step budget is **400–1,700 per task**; the interface is **absolute joint/gripper
-targets (qpos)**, one 25 Hz control interval (10 physics ticks) per action without
-trajectory planning. EE actions are unsupported.
-The [manifest](manifest.yaml) uses default seed 0 with 18 task overrides;
-[fixed evaluation seeds](../../docs/task-seeds.md) lists all values, including
-the three tasks whose seeds differ from task03.
+All **50 RoboTwin tasks** use RoboBridge with task03's curated goals and ordering.
+Each task has one episode and an eight-hour agent wall limit. Budgets are
+**400–1,700 control steps**: each absolute joint/gripper target advances one
+25 Hz interval (10 physics ticks) without trajectory planning. EE actions are
+unsupported.
 
-```bash
+The [manifest](manifest.yaml) uses seed 0 with 18 overrides. Three tasks have
+different seeds from task03; see [evaluation seeds](../../docs/task-seeds.md).
+
+```sh
 rlebench prepare-sim task09 --robobridge ../robobridge
 rlebench prepare task09 --robobridge ../robobridge --kinex ../kinex
-rlebench run task09 -a codex -m openai/MODEL --device cuda:0
+rlebench run task09 -a codex -m openai/MODEL --device cuda:0 --dry-run
 ```
 
-Prepare the corresponding RoboBridge asset depot first. Simulator images include
-the pinned sources, patches, isolated dependencies and assets; runtime host mounts
-are unnecessary. Existing staged companions are reused by preparation.
+Prepare the backend and required assets before building the simulator image.
+Remove `--dry-run` to evaluate the prepared tasks. The [manifest](manifest.yaml)
+and [catalog](catalog/) define the effective goals, seeds and budgets.
 
-Task YAMLs contain `id`, `instruction`, `seed`, and `backend_kwargs`.
-`backend_kwargs.max_steps` freezes each budget; manifest per-task limits supply the
-effective episode override. Simulator initialization never silently substitutes
-seeds. Curated scene placeholders resolve before the agent starts.
+Agents receive native camera and proprioception observations, action descriptions
+and calibration through the SDK/CLI. Owner evidence determines native success;
+recording completeness is reported separately. See
+[native integration](../../docs/robobridge.md) for preparation, agent interfaces
+and evidence, and [task03](../task03/README.md) for task curation.
 
-Agents receive `harness.md` with native action/observation specifications and
-calibration. Both `from robobridge import obs, act, status` and the `robobridge` CLI
-read `ROBOBRIDGE_CONNECTION_FILE` automatically. Owner operations are private.
-Native success is graded from sealed owner evidence, with failed/unstable episodes
-invalidated. Videos are encoded from the camera frames captured after reset and every
-control step, played at the control rate.
-
-Version: `0.10.4-robobridge`. See [native integration](../../docs/robobridge.md).
+Protocol version: `0.10.4-robobridge`.

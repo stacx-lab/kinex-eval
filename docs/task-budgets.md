@@ -149,8 +149,10 @@ retain their recorded limits.
 
 ## RoboBridge counterparts
 
-Task08–10 use version `0.10.4-robobridge` and main’s task02–04 selection, goals,
-seeds and one-episode protocol. Task08 allows 600 native actions with no five-step
-initialization offset; task09 retains the 400–1,700 per-task limits; task10 retains
-1,875. RoboBridge RoboTwin actions are fixed 25 Hz joint-target intervals, as in task03. These distinct
-provider results must retain their own protocol identity. See [native integration](robobridge.md).
+Task08–10 use version `0.10.4-robobridge` with task02–04's selection, goals and
+one-episode protocol. Seeds are fixed per provider; three RoboTwin tasks differ,
+as listed in [evaluation seeds](task-seeds.md). Task08 allows 600 native actions
+with no five-step initialization offset; task09 retains the 400–1,700 per-task
+limits; task10 retains 1,875. RoboBridge RoboTwin actions are fixed 25 Hz
+joint-target intervals, as in task03. These provider results retain their own
+protocol identity. See [native integration](robobridge.md).

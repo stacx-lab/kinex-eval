@@ -35,11 +35,11 @@ RoboEnv's `export_documentation` provides live device facts, schemas and
 connections. Common setup supplies `instruction.md`, a self-contained
 `harness.md`, and `tools/`, `skills/` and `memos/` directories.
 
-The Kinex adapter projects the same public facts into `.kinex/workspace.yaml`,
-`.kinex/devices/`, `.kinex/tools/`, `.kinex/skills/` and `.kinex/memos/`. Its hook
-runs before each episode, after Harbor uploads step files. Connections refresh;
-learned resources persist. Common setup does not select an agent. Owner
-observations, hidden seeds and verifier code never enter either workspace.
+For RoboEnv tasks, Kinex receives the same public facts in `.kinex/workspace.yaml`,
+`.kinex/devices/`, `.kinex/tools/`, `.kinex/skills/` and `.kinex/memos/`. Connections
+refresh before each episode; learned resources persist. Workspaces contain public
+instructions and interface references; owner observations, hidden seeds and
+verifier code are not agent inputs.
 
 ## Evidence and storage
 
@@ -71,12 +71,12 @@ uses RoboBridge’s sealed MessagePack journal. Simulator receipts, images and c
 are provider-specific. See [native integration](robobridge.md).
 
 RoboBridge records native sensor cameras after reset and each control step, with
-independent 720-high spectator views for LIBERO and RoboTwin. Only the native
+independent 720-high spectator views for all three backends. Only the native
 images reach the agent. Recording v4 archives retain per-view MP4s, `capture.json`,
 `manifest.json` and `samples.jsonl` under `recording/EPISODE_ID/`. Raw RGB frames
-stream through a bounded encoder queue without per-frame PNGs. Owner finalization
-seals capture metadata; worker teardown drains and closes the encoder before the
-harness exports evidence. Named `.partial.mp4` streams and `encoder.log` are retained
+stream to MP4 without per-frame PNGs. Owner finalization seals capture metadata;
+worker shutdown finalizes encoding before the harness exports evidence.
+Named `.partial.mp4` streams and `encoder.log` are retained
 for failure diagnosis; raw buffers and unrelated temporary files are excluded.
 Partial media is reported separately and never satisfies recording completeness.
 Agent screenshots and native evidence outside recording remain intact.

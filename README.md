@@ -1,120 +1,119 @@
 # RLE-Bench
 
-Robotics tasks for coding agents, run through Harbor. RoboEnv owns simulation
-and native verdicts; `rlebench2` owns task protocols, workspaces, and reporting.
+RLE-Bench evaluates coding agents on robotics tasks through
+[Harbor](https://github.com/harbor-framework/harbor). It defines task protocols,
+prepares agent workspaces and reports results. [RoboEnv](https://github.com/stacx-lab/RoboEnv)
+and [RoboBridge](https://github.com/stacx-lab/robobridge) provide simulation,
+control interfaces and native task verdicts.
 
-RLE-Bench includes **164 tasks across six simulator families**, with one
-fresh episode per task and an eight-hour agent wall limit. Manifests specify
-seeds and initialization selectors; the default seed is 0 with explicit per-task
-exceptions. All catalog tasks are selected by default.
-See [fixed evaluation seeds](docs/task-seeds.md) for the complete LIBERO,
-RoboTwin and RoboDojo seed policy for both RoboEnv and RoboBridge.
+The benchmark contains **164 curated tasks across six simulators** through
+RoboEnv. LIBERO, RoboTwin and RoboDojo also have **132 RoboBridge task entries**
+with native sensor and action interfaces.
 
-| Family | Tasks | Control budget (control steps) | Control frequency |
-|---|---:|---:|---:|
-| [RoboCasa](tasks/task01/README.md) | 10 | 6,000 | 20 Hz |
-| [LIBERO](tasks/task02/README.md) | 40 | 600 | 20 Hz |
-| [RoboTwin](tasks/task03/README.md) | 50 | 400–1,700 | 25 Hz |
-| [RoboDojo](tasks/task04/README.md) | 42 | 1,875 | 25 Hz |
-| [BEHAVIOR](tasks/task05/README.md) | 10 | 5,867–39,090 | 30 Hz |
-| [SIMPLE G1](tasks/task06/README.md) | 12 | 3,750 | 50 Hz |
+| Simulator | Tasks per provider | RoboEnv family | RoboBridge family | Control budget | Frequency |
+|---|---:|---|---|---:|---:|
+| RoboCasa | 10 | [task01](tasks/task01/README.md) | — | 6,000 | 20 Hz |
+| LIBERO | 40 | [task02](tasks/task02/README.md) | [task08](tasks/task08/README.md) | 600 | 20 Hz |
+| RoboTwin | 50 | [task03](tasks/task03/README.md) | [task09](tasks/task09/README.md) | 400–1,700 | 25 Hz |
+| RoboDojo | 42 | [task04](tasks/task04/README.md) | [task10](tasks/task10/README.md) | 1,875 | 25 Hz |
+| BEHAVIOR | 10 | [task05](tasks/task05/README.md) | — | 5,867–39,090 | 30 Hz |
+| SIMPLE G1 | 12 | [task06](tasks/task06/README.md) | — | 3,750 | 50 Hz |
 
-A **control step** is one counted advance of simulation at the listed control
-frequency. **LIBERO and RoboTwin follow the original benchmark budget values**:
-600 for LIBERO and the per-task limits for RoboTwin. LIBERO also uses five
-initialization control steps, giving a total runtime limit of 605. RoboTwin
-applies these limits with RoboEnv's control-step accounting; native policy
-actions can span a different duration.
-See [control budgets](docs/task-budgets.md) for the protocol and sources.
-
-Task08–10 add **132 native-interface tasks** through RoboBridge, using the same
-shared harness and task02–04 goals and budgets: LIBERO (40), RoboTwin (50), and RoboDojo
-(42). They expose camera/proprioception observations, joint-target (RoboTwin,
-RoboDojo) or OSC (LIBERO) actions, and calibration through the SDK/CLI.
-Their distinct version is `0.10.4-robobridge`; see [native integration](docs/robobridge.md).
-Use `make sim-native-libero` and `make task08`, or the corresponding RoboTwin/task09
-and RoboDojo/task10 targets.
+Each task uses one fresh episode and an eight-hour agent wall limit. All catalog
+tasks are selected by default. Manifests specify fixed seeds and initialization
+selectors; three RoboTwin tasks use different seeds by provider. LIBERO through
+RoboEnv adds five initialization steps to its 600-action budget. See
+[control budgets](docs/task-budgets.md) and [evaluation seeds](docs/task-seeds.md)
+for counting conventions and protocol sources.
 
 ## Setup
 
-Requires Linux, Python 3.12, uv, Docker Compose, and NVIDIA Container Toolkit
-for GPU simulators. Companion sources default to `../RoboEnv`, `../robobridge` and `../kinex`;
-populated `third_party/` copies or symlinks are reused.
+Requires Linux, Python 3.12, uv, Docker Compose and NVIDIA Container Toolkit for
+GPU simulators. Place the companion sources alongside this checkout as
+`../RoboEnv`, `../robobridge` and `../kinex`. Use RoboEnv v1.0.0, Kinex v1.0.0 and
+a RoboBridge runtime supporting recording v4. Existing populated `third_party/`
+copies or symlinks are reused.
 
 ```sh
+git clone https://github.com/stacx-lab/RLE-Bench-inhouse.git
+cd RLE-Bench-inhouse
 make install
 source .venv/bin/activate
 rlebench doctor --docker
-make sim-robocasa
-make task01
+make sim-libero
+make task02
 ```
 
-Simulator preparation is explicit. Rebuild the simulator after native runtime,
-dependency or asset changes; task, SDK and agent changes require task preparation.
-Use `make task01-assets` to regenerate task files against existing prepared images.
-Other families expose matching `sim-*`, `taskNN` and `taskNN-assets` targets.
+Prepare the selected simulator's required assets before building its image.
+Each family provides `sim-*`, `taskNN` and `taskNN-assets` targets. For RoboBridge
+LIBERO, use `make sim-native-libero` and `make task08`; RoboTwin and RoboDojo have
+matching `sim-native-robotwin`/`task09` and `sim-native-robodojo`/`task10` targets.
+See [RoboBridge preparation](docs/robobridge.md#preparation) for native families.
 
-Use the RoboEnv v1.0.0 and Kinex v1.0.0 companion sources. Preparation records
-the sources and images used for each task. See
-[execution and evidence](docs/architecture.md) for the runtime and device contracts.
+Preparation records source and image identities. Rebuild the simulator after
+native runtime, dependency or asset changes, and prepare task images after SDK,
+agent or harness changes. `make task02-assets` regenerates task files against
+existing compatible images. See [execution and evidence](docs/architecture.md).
 
 ## Run
 
-Export the endpoint's credentials, then select an agent and model:
+Set the selected endpoint's credentials, then choose an agent and model:
 
 ```sh
-rlebench list task01
-rlebench run task01 -a cc -m anthropic/MODEL --device cuda:0
-rlebench run task01 -a codex -m openai/MODEL -e openai/api --device cuda:0
-rlebench run task02 -a kinex -m openai/MODEL --reasoning-effort low --service-tier default
-rlebench run task01/01-load-condiments-in-fridge -a kinex -m openai/MODEL --dry-run
+rlebench list task02
+rlebench run task02 -a kinex -m openai/MODEL --reasoning-effort low --service-tier default --dry-run
+rlebench run task02 -a kinex -m openai/MODEL --reasoning-effort low --service-tier default --device cuda:0
+rlebench run task08 -a codex -m openai/MODEL -e openai/api --device cuda:0
+rlebench run task08 -a cc -m anthropic/MODEL --device cuda:0
 rlebench summarize jobs
 ```
 
-Targets accept family names, individual tasks, prepared directories, or directories
-containing Harbor tasks. Multiple overlapping targets run each task once. GPU
-pools (`--device cuda:0 cuda:1`) run one task per device; `--jobs N` controls CPU
-concurrency for compatible tasks. The default device is `cuda:0`.
+Prepare task08 before using its examples. Targets accept family names, individual
+tasks such as `task02/01-libero-10-01`, prepared directories, or directories of
+Harbor tasks. Overlapping targets run each task once. GPU pools
+(`--device cuda:0 cuda:1`) run one task per device; `--jobs N` controls concurrency
+for CPU-compatible tasks. The default device is `cuda:0`.
 
 `--dry-run` inspects configuration without launching containers or models.
-`--name NAME` names the job; `-o PATH` selects its output directory. Extra Harbor
-options follow `--`. Each episode starts a fresh conversation. See
-[agents and endpoints](docs/agents.md) for authentication, request policy,
-model settings and session records.
+`--name NAME` names the job and `-o PATH` selects its output directory. Extra Harbor
+options follow `--`. See [agents and endpoints](docs/agents.md) for credentials,
+model settings, request recovery and usage records.
 
-## Configuration and cleanup
+## Configuration and results
 
 Manifests under `tasks/taskNN/` define selection, episodes, seeds and budgets.
-For a run-specific protocol, copy a manifest into ignored `.local/` and pass
-`--config PATH` to `prepare` or `generate`. LIBERO requires matching initial-state
-indices. `--ids ID ...` selects explicit tasks;
-`--out PATH` selects an empty preparation directory. Regenerate tasks after changes.
+For a custom protocol, copy a manifest into `.local/` and pass `--config PATH` to
+`prepare` or `generate`. LIBERO requires matching initial-state indices.
+`--ids ID ...` selects tasks; `prepare --out PATH` selects an empty preparation
+directory. Regenerate tasks after configuration changes.
+
+Results distinguish native success, evidence validity, agent execution, usage and
+recording status. Owner evidence determines scores; a valid unsuccessful episode
+remains a measured result. All default manifests enable recording. RoboEnv saves
+spectator views; RoboBridge saves native cameras and owner-only spectator views
+for all three backends. Set `environment.recording: false` in a custom config to
+disable recording. See [evidence and storage](docs/architecture.md#evidence-and-storage)
+for artifact locations and completeness checks.
+
+## Cleanup
 
 ```sh
-make task01-clean ARGS=--dry-run
-make task01-clean
-make sim-robocasa-clean
+make task02-clean ARGS=--dry-run
+make task02-clean
+make sim-libero-clean
 ```
 
-Cleanup removes owned generated outputs and images. It preserves companion
-sources, assets and job evidence, and refuses to force-delete images in use.
+Cleanup removes owned generated outputs and images while preserving companion
+sources, assets and job evidence. It refuses to force-delete images in use.
 Simulator cleanup is separate from task cleanup.
-
-All manifests enable owner recording: RoboEnv uses spectator cameras; RoboBridge
-retains native camera frames after reset and each control step and adds independent
-720-high spectator views for LIBERO and RoboTwin. RoboDojo saves only its native
-camera frames. All use the single `--record` switch; spectator images never replace
-agent observations. Original MP4s,
-recording manifests and frame mappings are archived in `verifier/evidence.tar.gz`.
-RoboBridge v4 streams RGB directly to MP4 without per-frame PNGs. Named
-`.partial.mp4` fragments and `encoder.log` are retained for failure diagnosis;
-raw buffers and temporary files are excluded. Partial videos never count as complete.
-`verifier/artifacts.json` reports recording/export failures separately from native
-scores. Set `environment.recording: false` in an explicit config to disable it.
-See [evidence and storage](docs/architecture.md#evidence-and-storage).
 
 ## Documentation
 
-- [Agents and endpoints](docs/agents.md): credentials, model settings and request recovery.
+- [Agents and endpoints](docs/agents.md): authentication, model settings and usage.
 - [Control budgets](docs/task-budgets.md): limits, counting conventions and sources.
-- [Execution and evidence](docs/architecture.md): task lifecycle, verification and recordings.
+- [Evaluation seeds](docs/task-seeds.md): fixed seeds and provider differences.
+- [Execution and evidence](docs/architecture.md): lifecycle, verification and recordings.
+- [RoboBridge families](docs/robobridge.md): native control setup and evidence.
+
+For development, run `make test` and `make lint`. These check CPU contracts;
+simulator boot and model-backed evaluations require separate runtime validation.
