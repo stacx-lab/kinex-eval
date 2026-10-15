@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 from rlebench2.io import digest, identity, read_json, revision, write_json
-from rlebench2.vendor import KINEX_INPUTS, copy_inputs
+from rlebench2.vendor import KINEX_INPUTS, KINEX_METADATA, copy_inputs
 
 
 def node_version(source):
@@ -19,7 +19,7 @@ def node_version(source):
 def stage_kinex(source, directory, *, uv):
     source, directory = Path(source), Path(directory)
     for name in KINEX_INPUTS:
-        if not (source / name).exists():
+        if name not in KINEX_METADATA and not (source / name).exists():
             raise ValueError(f"Missing Kinex source input: {name}")
     node_version(source)
     target = directory / "kinex"

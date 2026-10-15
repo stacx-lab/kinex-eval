@@ -103,7 +103,9 @@ retains native camera frames after reset and each control step and adds independ
 720-high spectator views for LIBERO and RoboTwin. RoboDojo saves only its native
 camera frames. All use the single `--record` switch; spectator images never replace
 agent observations. Original MP4s,
-recording manifests, frame mappings and RoboBridge source PNGs are archived in `verifier/evidence.tar.gz`;
+recording manifests and frame mappings are archived in `verifier/evidence.tar.gz`.
+RoboBridge v4 streams RGB directly to MP4 without per-frame PNGs; incomplete videos
+and temporary recording buffers are excluded from new-format archives.
 `verifier/artifacts.json` reports recording/export failures separately from native
 scores. Set `environment.recording: false` in an explicit config to disable it.
 See [evidence and storage](docs/architecture.md#evidence-and-storage).

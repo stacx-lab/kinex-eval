@@ -11,11 +11,11 @@ workspaces, images, verification and reporting; RoboBridge owns native simulatio
 | task09 RoboTwin | 50 / 50 | Joint/gripper targets (qpos), 25 Hz | 400–1,700 |
 | task10 RoboDojo | 42 / 42 | Named joint/gripper targets, native interval | 1,875 |
 
-LIBERO receives main's 600 agent actions without RoboEnv's five initialization
+LIBERO accepts 600 agent actions without RoboEnv's five initialization
 actions. Each RoboTwin action advances one fixed 25 Hz interval (10 physics ticks)
 toward an absolute joint target, without TOPP or path planning, so the 400–1,700
 limits allow 16–68 seconds of simulation, as in task03. RoboDojo uses its native
-action counter and observation interval with main's explicit override. EE actions
+action counter and observation interval with the configured horizon. EE actions
 are unsupported in RoboTwin and RoboDojo.
 
 The curated goals, seed overrides, initial-state index 0, one-episode protocol,
@@ -33,10 +33,10 @@ task01–06 definitions change.
 ## Preparation
 
 Use the [stacx-lab/robobridge](https://github.com/stacx-lab/robobridge) companion.
-Use its [backend-specific recording implementation](https://github.com/stacx-lab/robobridge/pull/4)
-with the single `--record` switch, sealed recording v3 and
-`--defer-recording-encode`. Rebuild older runtime images before new runs to apply
-the recording policy: HD views for LIBERO/RoboTwin, native frames only for RoboDojo.
+Use a companion runtime supporting streaming recording v4 and the single
+`--record` switch. Runtime and owner images must contain matching companion and
+harness sources. The recording policy uses HD views for LIBERO/RoboTwin and native
+frames for RoboDojo.
 Clone it as `../robobridge`; `make install` stages and installs its SDK/runtime along
 with the other companions. The sibling checkout is the default source
 (`--robobridge ../robobridge`). Prepare its native assets first. `prepare-sim task08|task09|task10` builds independent images from
@@ -49,7 +49,7 @@ agent layers, then generates Harbor tasks. `--ids` selects a subset as usual.
 
 Simulator receipts live under `.local/simulators/robobridge-BACKEND/`; task outputs
 under `generated/taskNN/`. Provider-specific labels and caches prevent reuse or
-cleanup of RoboEnv simulator images. The runtime marker is `rlebench/task-harness/6`;
+cleanup of RoboEnv simulator images. The runtime marker is `rlebench/task-harness/7`;
 rebuild prepared owner/agent images before generating tasks with this harness.
 
 ## Agent and owner boundary
@@ -87,37 +87,43 @@ RoboDojo reuses its three 640×480 sensor views without extra cameras or render
 passes. Agent camera resolution, orientation, values and calibration remain native.
 
 Recording views are labeled `agent` or `spectator`; `spectator_requested` is true
-for LIBERO/RoboTwin and false for RoboDojo. Historical HD/native-only controls retain
-their original metadata and results; the evidence reader and offline media tools
-continue accepting both v3 channels.
+for LIBERO/RoboTwin and false for RoboDojo. Historical v2/v3 recordings remain
+readable, including native-only and spectator channels.
 
-Recording v3 lives in `recording/EPISODE_ID/`. Finalization seals `capture.json`
-and the sample-index hash into the owner verdict before encoding. The harness saves
-the native result and shuts down the simulator, then runs FFmpeg offline with a
-600-second encoding deadline and a 610-second process-group deadline. Encoding
-failures leave the source PNGs and native result intact. `manifest.json` describes
-derived MP4s; archives also retain the immutable capture and sample index. Acceptance
-checks channel provenance, capture and PNG hashes, synchronized reset/control samples and
-decoded video counts, dimensions and rate against the sealed terminal snapshot.
-Legacy v2 recordings remain supported. Each Harbor step explicitly uses the task's
-1,800-second verifier budget, covering finalization, offline encoding and evidence
-export; an implicit step default must not shorten that budget to 600 seconds.
+Recording v4 lives in `recording/EPISODE_ID/`. Immutable RGB snapshots stream
+through a bounded queue to persistent FFmpeg encoders. Finalization seals
+`capture.json` and the sample-index hash into the owner verdict without waiting for
+media completion. Worker teardown drains the encoder with a 30-second deadline;
+the harness allows 60 seconds for worker shutdown and cleans up its process group.
+`manifest.json` describes derived MP4s, received/encoded sample counts and video
+checksums. Capture and encoding failures do not change the native result.
+
+Archives include only final per-view MP4s, immutable capture metadata, the derived
+manifest and the sample index within v4 recording directories. Raw buffers,
+per-frame PNGs and incomplete MP4s are excluded. Other native evidence and agent
+screenshots retain their existing export policy. Acceptance checks camera channel
+provenance, capture/index/video hashes, synchronized reset/control samples, encoder
+counters and decoded video counts, dimensions and rate against the sealed terminal
+snapshot. Legacy v2/v3 readers retain their source-frame requirements. Each Harbor
+step uses the task's 1,800-second verifier budget for finalization and evidence
+export.
 
 Human presentation uses spectator views for LIBERO/RoboTwin and native camera videos
 for RoboDojo. It can speed playback by increasing FPS while keeping every source
 frame. Historical HD recordings can still present their retained spectator views.
 LIBERO sensor playback is vertically flipped
-when native images use OpenGL coordinates; raw PNGs retain their original convention.
+when native images use OpenGL coordinates. MP4s use lossy H.264 encoding; raw
+source pixels are not retained by v4.
 Coverage means reset and every control step, not every physics tick. Video duration
 includes the initial frame interval; simulation duration comes from owner evidence.
 Unlike RoboEnv's default 10 simulation FPS scheduler, this minimal implementation
 uses RoboBridge's native control cadence; it adds no resampling or terminal holds.
 
-PNG compression and writes remain synchronous on the simulator thread. CPU
-contract and offline media checks establish native-frame fidelity and bounded
-encoding, not GPU throughput or long-run reliability. Those require a
-native recording check on each prepared backend. Rebuild affected simulator and
-owner images before using these source changes in a new campaign.
+Queue submission waits at most two seconds under backpressure; a stall marks
+recording incomplete rather than silently dropping samples. CPU contract and
+media checks validate lifecycle and artifact integrity. Native rendering overhead,
+GPU throughput and long-run reliability require separate checks on the prepared
+backend. Source changes take effect only in images built from those sources.
 
 These families use version `0.10.4-robobridge`. Publishing results or running paid
 agent campaigns requires a separate request.

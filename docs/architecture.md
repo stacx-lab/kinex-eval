@@ -67,11 +67,16 @@ Native observation/action documentation replaces device exports; owner evidence
 uses RoboBridge’s sealed MessagePack journal. Simulator receipts, images and caches
 are provider-specific. See [native integration](robobridge.md).
 
-RoboBridge records native sensor cameras and independent 720-high spectator views
-after reset and each control step. Only the native images reach the agent. Archives
-retain source PNGs, per-view MP4s, `capture.json`, `manifest.json` and `samples.jsonl`
-under `recording/EPISODE_ID/`. Owner finalization seals capture metadata; the harness
-persists the native result, closes the simulator, then runs bounded offline encoding.
-Recording acceptance binds immutable capture metadata, the sample index and decoded
-video counts/rates to the owner terminal snapshot. Legacy v2 sensor recordings
-remain readable. CPU checks do not certify native render isolation or physical replay.
+RoboBridge records native sensor cameras after reset and each control step, with
+independent 720-high spectator views for LIBERO and RoboTwin. Only the native
+images reach the agent. Recording v4 archives retain per-view MP4s, `capture.json`,
+`manifest.json` and `samples.jsonl` under `recording/EPISODE_ID/`. Raw RGB frames
+stream through a bounded encoder queue without per-frame PNGs. Owner finalization
+seals capture metadata; worker teardown drains and closes the encoder before the
+harness exports evidence. Temporary media and raw buffers are excluded from v4
+archives. Agent screenshots and native evidence outside recording remain intact.
+
+Recording acceptance binds immutable capture metadata, the sample index, encoder
+counters, video checksums and decoded counts/rates to the owner terminal snapshot.
+Legacy v2/v3 recordings still require their original source frames and bindings.
+CPU checks do not certify native render isolation or physical replay.
