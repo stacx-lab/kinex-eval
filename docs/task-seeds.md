@@ -50,8 +50,13 @@ providers.
 | 48 | stack-bowls-two | 6 | 6 |
 
 RoboEnv has 15 nonzero overrides; RoboBridge has 18. The three provider differences
-are `put-object-cabinet`, `place-bread-skillet` and `place-object-basket`. They
-preserve the published evaluation settings; those pairs are not same-seed trials.
+are `put-object-cabinet`, `place-bread-skillet` and `place-object-basket`.
+
+We aimed to use the same seed for each task wherever both RoboEnv and RoboBridge
+could initialize successfully. For each of these three tasks, we searched 50 seeds
+but did not find a seed that allowed both environments to initialize successfully.
+These tasks therefore retain different seeds for each provider, matching the
+published evaluation settings; those pairs are not same-seed trials.
 
 ## Published reference
 
