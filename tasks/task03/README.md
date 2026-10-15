@@ -20,8 +20,9 @@ Its predicate checks object heights only. Other predicates also have incomplete
 checks of intermediate shaking/stamping actions, stable release or containment;
 reviewed language does not extend those native verifiers.
 
-The [manifest](manifest.yaml) uses one episode, default seed 0 with four
+The [manifest](manifest.yaml) uses one episode, default seed 0 with 15
 explicit task seed overrides, stepped execution and an eight-hour wall limit.
+See [fixed evaluation seeds](../../docs/task-seeds.md) for the complete seed policy.
 Tasks have **400–1,700 control steps at 25 Hz**, using the upstream per-task
 limits with RoboEnv's control-step accounting. Each control step has a fixed
 duration; native policy actions can span a different duration. Seed substitution

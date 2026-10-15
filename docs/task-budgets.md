@@ -20,6 +20,8 @@ The protocol uses one episode per task, default seed **0** with per-task
 exceptions in the manifests, stepped execution, stop on native success,
 spectator recording and an **eight-hour** agent wall limit. LIBERO uses
 initial-state index **0**; BEHAVIOR uses training instance **0**.
+See [fixed evaluation seeds](task-seeds.md) for the LIBERO, RoboTwin and RoboDojo
+defaults, including the three RoboTwin tasks with different seeds by provider.
 
 Limits are recorded in each manifest's `protocol.task_step_limits` and each
 catalog task's `backend_kwargs.max_steps`. `environment.max_steps` supplies the

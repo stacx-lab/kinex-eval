@@ -7,6 +7,8 @@ RLE-Bench includes **164 tasks across six simulator families**, with one
 fresh episode per task and an eight-hour agent wall limit. Manifests specify
 seeds and initialization selectors; the default seed is 0 with explicit per-task
 exceptions. All catalog tasks are selected by default.
+See [fixed evaluation seeds](docs/task-seeds.md) for the complete LIBERO,
+RoboTwin and RoboDojo seed policy for both RoboEnv and RoboBridge.
 
 | Family | Tasks | Control budget (control steps) | Control frequency |
 |---|---:|---:|---:|
@@ -26,7 +28,7 @@ actions can span a different duration.
 See [control budgets](docs/task-budgets.md) for the protocol and sources.
 
 Task08–10 add **132 native-interface tasks** through RoboBridge, using the same
-shared harness and task02–04 protocols: LIBERO (40), RoboTwin (50), and RoboDojo
+shared harness and task02–04 goals and budgets: LIBERO (40), RoboTwin (50), and RoboDojo
 (42). They expose camera/proprioception observations, joint-target (RoboTwin,
 RoboDojo) or OSC (LIBERO) actions, and calibration through the SDK/CLI.
 Their distinct version is `0.10.4-robobridge`; see [native integration](docs/robobridge.md).

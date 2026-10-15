@@ -28,13 +28,18 @@ def test_native_catalog_preserves_selection_and_explicit_budgets(old, new, count
     previous = yaml.safe_load((ROOT / f'tasks/task{old:02d}/manifest.yaml').read_text())
     assert benchmark.provider == 'robobridge'
     assert benchmark.selection == previous['selection']
-    assert benchmark.protocol.task_seeds == previous['protocol'].get('task_seeds', {})
     expected_protocol = copy.deepcopy(previous['protocol'])
     expected_environment = copy.deepcopy(previous['environment'])
     if new == 8:
         expected_environment['max_steps'] -= 5
         expected_protocol['task_step_limits'] = {
             task_id: limit - 5 for task_id, limit in expected_protocol['task_step_limits'].items()}
+    if new == 9:
+        expected_protocol['task_seeds'].update({
+            'robotwin/put-object-cabinet-aloha-agilex': [37],
+            'robotwin/place-bread-skillet-aloha-agilex': [1],
+            'robotwin/place-object-basket-aloha-agilex': [2],
+        })
     # RoboBridge binds scene placeholders by name and publishes only the result.
     if 'instruction_bindings' in expected_protocol:
         expected_protocol['instruction_bindings'] = {
@@ -49,6 +54,7 @@ def test_native_catalog_preserves_selection_and_explicit_budgets(old, new, count
         assert task['instruction'] == before['instruction']
         episode = benchmark.episode(task, 0)
         assert set(episode) == {'id', 'instruction', 'seed', 'backend_kwargs'}
+        assert episode['seed'] == task['seed']
         limit = 600 if new == 8 else previous['protocol']['task_step_limits'][task['id']]
         assert episode['backend_kwargs']['max_steps'] == limit == task['backend_kwargs']['max_steps']
         assert 'allow_seed_substitution' not in episode['backend_kwargs']

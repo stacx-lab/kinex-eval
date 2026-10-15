@@ -18,17 +18,14 @@ limits allow 16–68 seconds of simulation, as in task03. RoboDojo uses its nati
 action counter and observation interval with the configured horizon. EE actions
 are unsupported in RoboTwin and RoboDojo.
 
-The curated goals, seed overrides, initial-state index 0, one-episode protocol,
+The curated goals, initial-state index 0, one-episode protocol,
 28,800-second wall timeout and RoboDojo random-variant exclusions are retained.
-Seeds are exact selections. A rejected RoboTwin expert prepass fails initialization;
-no automatic seed substitution occurs. For an authorized paired campaign, if the
-requested seed cannot initialize, the campaign must explicitly select a common
-seed that initializes both Codex + RoboBridge and Kinex + RoboEnv before model
-execution. Record the requested seed, failed initialization attempts, effective
-common seed and both providers' receipts; apply the same seed to the pair. This
-is an initialization admission rule, not permission to retry measured task failures.
-Do not alter frozen results or silently change manifest defaults. No source
-task01–06 definitions change.
+Seeds are fixed in each family's manifest and catalog; see
+[fixed evaluation seeds](task-seeds.md) for all three simulators. Runs use these
+values directly without seed screening or automatic substitution. Three RoboTwin
+tasks retain different RoboEnv and RoboBridge seeds from the published evaluation.
+Initialization failures are reported at the configured seed; they do not authorize
+changing that seed or retrying a measured task failure.
 
 ## Preparation
 

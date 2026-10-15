@@ -1,7 +1,7 @@
 id: robotwin/click-alarmclock-aloha-agilex
 instruction: click the center of the alarm clock's top button, keeping the gripper
   on the clock's side closed
-seed: 0
+seed: 1
 backend_kwargs:
   task_name: click_alarmclock
   embodiment: aloha-agilex

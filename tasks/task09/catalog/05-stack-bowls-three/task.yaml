@@ -1,6 +1,6 @@
 id: robotwin/stack-bowls-three-aloha-agilex
 instruction: nest the three bowls on the table, leaving both grippers open
-seed: 0
+seed: 12
 backend_kwargs:
   task_name: stack_bowls_three
   embodiment: aloha-agilex
