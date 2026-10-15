@@ -553,3 +553,75 @@ def test_corrupt_capture_still_excludes_v4_spools_from_evidence(tmp_path):
     assert 'episode/evidence/failure.txt' in names
     assert 'episode/evidence/recording/interrupted/capture.json' in names
     assert not any(name.endswith(('.png', '.tmp.mp4')) for name in names)
+
+
+@pytest.mark.parametrize('filename', ['capture.json', 'manifest.json'])
+def test_v4_metadata_read_preserves_real_export_deadline(tmp_path, monkeypatch, filename):
+    import signal
+    import time
+
+    from rlebench2 import recording
+
+    episode = tmp_path / 'episode'
+    folder = episode / 'evidence/recording/interrupted'
+    folder.mkdir(parents=True)
+    for name in ('capture.json', 'manifest.json'):
+        write_json(folder / name, {'schema': 'robobridge/recording/4', 'views': []})
+    output = tmp_path / 'out'
+    output.mkdir()
+    original_read = recording.read_json
+
+    def slow_read(path):
+        if path == folder / filename:
+            time.sleep(1)
+        return original_read(path)
+
+    monkeypatch.setattr(recording, 'terminal_evidence_status', lambda *a: {'complete': True})
+    monkeypatch.setattr(recording, 'recording_status', lambda *a: {'complete': False})
+    monkeypatch.setattr(recording, 'read_json', slow_read)
+    previous = signal.getsignal(signal.SIGALRM)
+    result = recording.export_evidence(episode, output, recording=True, timeout=.1)
+    assert not result['evidence']['complete']
+    assert 'TimeoutError' in result['evidence']['error']
+    assert not (output / 'evidence.tar.gz').exists()
+    assert signal.getsignal(signal.SIGALRM) == previous
+    assert signal.getitimer(signal.ITIMER_REAL) == (0, 0)
+
+
+@pytest.mark.skipif(not shutil.which('ffmpeg') or not shutil.which('ffprobe'), reason='Requires FFmpeg')
+def test_partial_bridge_videos_are_archived_as_incomplete_diagnostics(tmp_path):
+    import tarfile
+
+    from rlebench2.recording import export_evidence
+
+    evidence, folder = camera_evidence(tmp_path)
+    sealed = (evidence / 'evidence.msgpack').read_bytes()
+    capture = (folder / 'capture.json').read_bytes()
+    manifest = json.loads((folder / 'manifest.json').read_text())
+    view = manifest['views'][0]
+    partial = folder / f"{view['name']}.partial.mp4"
+    (folder / view['video']).rename(partial)
+    view['video'] = None
+    manifest.update(complete=False, error='Encoder interrupted')
+    write_json(folder / 'manifest.json', manifest)
+    (folder / 'encoder.log').write_text('Encoder interrupted\n')
+    (folder / 'unlisted.partial.mp4').write_bytes(b'unrelated media')
+    (folder / 'view-00.tmp.mp4').write_bytes(b'obsolete staging')
+    (folder / 'spool.bin').write_bytes(b'raw buffer')
+    (folder / '00000000.png').write_bytes(b'raw frame')
+    output = tmp_path / 'out'
+    output.mkdir()
+    result = export_evidence(evidence.parent, output, recording=True)
+    assert result['evidence']['complete']
+    assert result['terminal_evidence']['complete']
+    assert not result['recording']['complete'] and not result['recording']['video_available']
+    assert result['recording']['partial_videos'] == [
+        {'path': f'recording/episode-id/{partial.name}', 'bytes': partial.stat().st_size}]
+    assert (evidence / 'evidence.msgpack').read_bytes() == sealed
+    assert (folder / 'capture.json').read_bytes() == capture
+    with tarfile.open(output / 'evidence.tar.gz') as archive:
+        names = archive.getnames()
+    prefix = 'episode/evidence/recording/episode-id/'
+    assert prefix + partial.name in names and prefix + 'encoder.log' in names
+    assert prefix + 'unlisted.partial.mp4' not in names
+    assert not any(name.endswith(('.png', '.tmp.mp4', 'spool.bin')) for name in names)

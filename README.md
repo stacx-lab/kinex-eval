@@ -104,8 +104,9 @@ retains native camera frames after reset and each control step and adds independ
 camera frames. All use the single `--record` switch; spectator images never replace
 agent observations. Original MP4s,
 recording manifests and frame mappings are archived in `verifier/evidence.tar.gz`.
-RoboBridge v4 streams RGB directly to MP4 without per-frame PNGs; incomplete videos
-and temporary recording buffers are excluded from new-format archives.
+RoboBridge v4 streams RGB directly to MP4 without per-frame PNGs. Named
+`.partial.mp4` fragments and `encoder.log` are retained for failure diagnosis;
+raw buffers and temporary files are excluded. Partial videos never count as complete.
 `verifier/artifacts.json` reports recording/export failures separately from native
 scores. Set `environment.recording: false` in an explicit config to disable it.
 See [evidence and storage](docs/architecture.md#evidence-and-storage).

@@ -98,9 +98,12 @@ the harness allows 60 seconds for worker shutdown and cleans up its process grou
 `manifest.json` describes derived MP4s, received/encoded sample counts and video
 checksums. Capture and encoding failures do not change the native result.
 
-Archives include only final per-view MP4s, immutable capture metadata, the derived
-manifest and the sample index within v4 recording directories. Raw buffers,
-per-frame PNGs and incomplete MP4s are excluded. Other native evidence and agent
+Archives include final per-view MP4s, immutable capture metadata, the derived
+manifest and the sample index within v4 recording directories. Named
+`view-NN.partial.mp4` streams and `encoder.log` are retained for failure diagnosis.
+`partial_videos` lists retained fragments separately from complete videos; retained
+bytes do not establish decodability or full sample coverage. Raw buffers,
+per-frame PNGs and unrelated temporary files are excluded. Other native evidence and agent
 screenshots retain their existing export policy. Acceptance checks camera channel
 provenance, capture/index/video hashes, synchronized reset/control samples, encoder
 counters and decoded video counts, dimensions and rate against the sealed terminal

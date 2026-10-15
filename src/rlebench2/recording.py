@@ -94,22 +94,33 @@ def bridge_recording_status(path):
     views = manifest["views"]
     if not views or len({view["name"] for view in views}) != len(views):
         raise ValueError("Missing or duplicate camera views")
-    videos = []
-    for view in manifest["views"]:
-        name = view["name"]
-        if not isinstance(name, str) or not name or Path(name).name != name or view.get("video") != f"{name}.mp4":
-            raise ValueError(f"Missing or invalid camera video: {name}")
-        video = path.parent / view["video"]
-        if video.is_symlink() or not video.is_file() or video.stat().st_size == 0:
-            raise ValueError(f"Missing camera video: {name}")
-        videos.append({"path": f"{prefix}/{view['video']}", "bytes": video.stat().st_size,
-                       "observation_path": view["observation_path"], "fps": view["fps"],
-                       "channel": view.get("channel", "agent"),
-                       "frames": view["frame_count"]})
-    result = {"manifest": manifest, "complete": False, "video_available": True,
-              "videos": videos, "source_samples_complete": False,
+    result = {"manifest": manifest, "complete": False, "video_available": False,
+              "videos": [], "source_samples_complete": False,
               "sampling": "camera observations after reset and every control step"}
     try:
+        for view in views:
+            name = view["name"]
+            if not isinstance(name, str) or not name or Path(name).name != name:
+                raise ValueError(f"Invalid camera view: {name}")
+            partial = path.parent / f"{name}.partial.mp4"
+            if (manifest["schema"] == "robobridge/recording/4" and not partial.is_symlink()
+                    and partial.is_file() and partial.stat().st_size > 0):
+                # Retained bytes are diagnostic artifacts, not verified complete videos.
+                result.setdefault("partial_videos", []).append({
+                    "path": f"{prefix}/{partial.name}", "bytes": partial.stat().st_size,
+                })
+        for view in views:
+            name = view["name"]
+            if view.get("video") != f"{name}.mp4":
+                raise ValueError(f"Missing or invalid camera video: {name}")
+            video = path.parent / view["video"]
+            if video.is_symlink() or not video.is_file() or video.stat().st_size == 0:
+                raise ValueError(f"Missing camera video: {name}")
+            result["videos"].append({"path": f"{prefix}/{view['video']}", "bytes": video.stat().st_size,
+                                     "observation_path": view["observation_path"], "fps": view["fps"],
+                                     "channel": view.get("channel", "agent"),
+                                     "frames": view["frame_count"]})
+        result["video_available"] = True
         if manifest.get("complete") is not True or manifest.get("error"):
             raise ValueError(f"Owner recording incomplete: {manifest.get('error')}")
         result.update(bridge_recording_samples(path.parent, manifest))
@@ -392,10 +403,12 @@ def export_evidence(evidence, output, *, recording=False, timeout=300):
                         value = read_json(folder / filename)
                         if isinstance(value, dict):
                             metadata.append(value)
+                    except TimeoutError:
+                        raise
                     except (OSError, ValueError):
                         pass
                 if any(value.get("schema") == "robobridge/recording/4" for value in metadata):
-                    names = {"capture.json", "manifest.json", "samples.jsonl"}
+                    names = {"capture.json", "manifest.json", "samples.jsonl", "encoder.log"}
                     for value in metadata:
                         views = value.get("views")
                         if not isinstance(views, list):
@@ -406,6 +419,7 @@ def export_evidence(evidence, output, *, recording=False, timeout=300):
                             name = view.get("name")
                             if isinstance(name, str) and name and Path(name).name == name:
                                 names.add(f"{name}.mp4")
+                                names.add(f"{name}.partial.mp4")
                     compact[folder.name] = names
         pending = output / "evidence.tar.gz.partial"
         with tarfile.open(pending, "w:gz", compresslevel=1) as archive:

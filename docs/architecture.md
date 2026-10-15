@@ -73,8 +73,10 @@ images reach the agent. Recording v4 archives retain per-view MP4s, `capture.jso
 `manifest.json` and `samples.jsonl` under `recording/EPISODE_ID/`. Raw RGB frames
 stream through a bounded encoder queue without per-frame PNGs. Owner finalization
 seals capture metadata; worker teardown drains and closes the encoder before the
-harness exports evidence. Temporary media and raw buffers are excluded from v4
-archives. Agent screenshots and native evidence outside recording remain intact.
+harness exports evidence. Named `.partial.mp4` streams and `encoder.log` are retained
+for failure diagnosis; raw buffers and unrelated temporary files are excluded.
+Partial media is reported separately and never satisfies recording completeness.
+Agent screenshots and native evidence outside recording remain intact.
 
 Recording acceptance binds immutable capture metadata, the sample index, encoder
 counters, video checksums and decoded counts/rates to the owner terminal snapshot.
