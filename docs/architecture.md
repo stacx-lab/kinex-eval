@@ -53,7 +53,10 @@ RLE archives original MP4s, `manifest.json`, `frames.jsonl` and diagnostics unde
 not proof of lossless capture; native frame/drop counters remain authoritative.
 Native results are saved before export. Export has a separate five-minute limit,
 retains partial archives and records failures in `verifier/artifacts.json`.
-Agent sessions, usage and resource snapshots are retained separately.
+Worker caches, application data and temporary files are excluded from evidence
+archives. Agent sessions and usage are retained separately. The verifier saves
+tools, skills and memos in each episode's `workspace.tar.gz`, with per-file hashes
+in `workspace.json`.
 
 Companion sources and assets persist in `third_party/`; simulator outputs live
 in `.local/simulators/`, task builds in `.local/prepared/`, and evidence in `jobs/`.

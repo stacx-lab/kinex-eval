@@ -28,6 +28,9 @@ def test_workspace_versions_do_not_follow_links(tmp_path, resources):
     assert second["modified"] == [f"{resources}/controller.py"]
     assert second["added"] == []
     assert tool.read_text() == "second"
+    with tarfile.open(tmp_path / "two/workspace.tar.gz") as archive:
+        assert set(archive.getnames()) == {"instruction.md", f"{resources}/controller.py"}
+        assert archive.extractfile(f"{resources}/controller.py").read() == b"second"
 
 
 def test_recording_completeness_is_separate_from_reward(tmp_path):
@@ -46,7 +49,7 @@ def test_evidence_export_keeps_native_files_and_honors_recording_switch(tmp_path
     (evidence / "evidence/recording").mkdir(parents=True)
     (evidence / "evidence/terminal.json").write_text("native verdict")
     (evidence / "evidence/recording/camera.mp4").write_bytes(b"recorded video")
-    for name in ("cache", "tmp"):
+    for name in ("cache", "data", "tmp"):
         (evidence / "evidence" / name).mkdir()
         (evidence / "evidence" / name / "worker-data").write_bytes(b"runtime scratch")
     link = evidence / "evidence/audio-runtime"
@@ -61,7 +64,7 @@ def test_evidence_export_keeps_native_files_and_honors_recording_switch(tmp_path
     with tarfile.open(output / "evidence.tar.gz") as archive:
         assert archive.extractfile("episode/evidence/terminal.json").read() == b"native verdict"
         assert ("episode/evidence/recording/camera.mp4" in archive.getnames()) is recording
-        assert not any(name.startswith(("episode/evidence/cache", "episode/evidence/tmp"))
+        assert not any(name.startswith(("episode/evidence/cache", "episode/evidence/data", "episode/evidence/tmp"))
                        for name in archive.getnames())
         archive.extractall(output / "unpacked", filter="data")
         assert not (output / "unpacked/episode/evidence/audio-runtime").is_symlink()

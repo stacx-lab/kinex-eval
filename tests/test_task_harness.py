@@ -798,11 +798,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     protocol = read_json(task / "tests/protocol.json")
     assert protocol["episodes"] == benchmark.protocol.episodes
     assert protocol["seeds"] == list(benchmark.protocol.seeds)
-    assert "/workspace/memos" in loaded.config.artifacts
-    assert "/workspace/reflections" not in loaded.config.artifacts
-    assert "/workspace/.kinex/skills" in loaded.config.artifacts
-    assert "/workspace/.kinex/tools" in loaded.config.artifacts
-    assert "/workspace/.kinex/memos" in loaded.config.artifacts
+    assert not loaded.config.artifacts
     assert loaded.config.agent.user == "agent"
     assert loaded.config.verifier.user == "root"
     assert loaded.config.environment.docker_image == "sha256:" + "b" * 64

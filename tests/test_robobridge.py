@@ -274,10 +274,9 @@ def camera_evidence(tmp_path, *, backend="libero"):
     evidence = tmp_path / 'episode/evidence'
     recorder = Recorder(evidence / 'recording', backend)
     recorder.begin('episode-id')
-    if backend != 'robodojo':
-        recorder.renderer = SimpleNamespace(capture=lambda: [
-            ({'role': 'third_person', 'source_camera': 'agentview'},
-             np.full((720, 960, 3), 123, dtype=np.uint8))], close=lambda: None)
+    recorder.renderer = SimpleNamespace(capture=lambda: [
+        ({'role': 'third_person', 'source_camera': 'agentview'},
+         np.full((720, 960, 3), 123, dtype=np.uint8))], close=lambda: None)
     for call in range(3):
         rgb = np.zeros((32, 48, 3), dtype=np.uint8)
         rgb[:16] = [220, call * 40, 30]
@@ -326,10 +325,9 @@ def test_robobridge_recording_exports_only_final_media_and_keeps_agent_images(tm
     assert result['recording']['videos'][0]['path'] == 'recording/episode-id/view-00.mp4'
     assert result['recording']['source_samples_complete'] is True
     assert result['recording']['terminal_frame_retained'] is True
-    hd = backend != 'robodojo'
-    assert [v['channel'] for v in result['recording']['videos']] == ['agent', 'agent'] + (['spectator'] if hd else [])
-    assert (result['recording']['videos'][-1]['observation_path'] is None) is hd
-    assert result['recording']['manifest']['spectator_requested'] is hd
+    assert [v['channel'] for v in result['recording']['videos']] == ['agent', 'agent', 'spectator']
+    assert result['recording']['videos'][-1]['observation_path'] is None
+    assert result['recording']['manifest']['spectator_requested'] is True
     assert result['terminal_evidence']['complete'] is True
     with tarfile.open(out / 'evidence.tar.gz') as archive:
         names = archive.getnames()

@@ -80,11 +80,12 @@ switch and retain native camera frames after reset and every control step.
 LIBERO also records two independent 720×720 spectator views (overview and wrist);
 RoboTwin records three 960×720 spectator views (overview and both wrists), using
 the published configuration's camera aspect ratios. These remain owner-only.
-RoboDojo reuses its three 640×480 sensor views without extra cameras or render
-passes. Agent camera resolution, orientation, values and calibration remain native.
+RoboDojo retains its three 640×480 sensor views and records three independent
+960×720 spectator views through the native render graph. Agent camera resolution,
+orientation, values and calibration remain native.
 
 Recording views are labeled `agent` or `spectator`; `spectator_requested` is true
-for LIBERO/RoboTwin and false for RoboDojo. Historical v2/v3 recordings remain
+for all three backends. Historical v2/v3 recordings remain
 readable, including native-only and spectator channels.
 
 Recording v4 lives in `recording/EPISODE_ID/`. Immutable RGB snapshots stream
@@ -110,9 +111,9 @@ step uses the task's 1,800-second verifier budget for finalization and evidence
 export. Evidence is archived before video validation; validation uses the remaining
 export time and reports media completeness separately from archive completeness.
 
-Human presentation uses spectator views for LIBERO/RoboTwin and native camera videos
-for RoboDojo. It can speed playback by increasing FPS while keeping every source
-frame. Historical HD recordings can still present their retained spectator views.
+Human presentation uses spectator views when available and native camera videos
+otherwise. It can speed playback by increasing FPS while keeping every source
+frame.
 LIBERO sensor playback is vertically flipped
 when native images use OpenGL coordinates. MP4s use lossy H.264 encoding; raw
 source pixels are not retained by v4.

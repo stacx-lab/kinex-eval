@@ -369,8 +369,8 @@ def export_evidence(evidence, output, *, recording=False, timeout=300):
 
     def include(member):
         parts = Path(member.name).parts
-        omitted = {"cache", "tmp"} | ({"recording"} if not recording else set())
-        # Worker caches and temporary links are not portable episode evidence.
+        omitted = {"cache", "data", "tmp"} | ({"recording"} if not recording else set())
+        # Worker caches, application data and temporary links are not episode evidence.
         if member.issym() or (parts[:2] == ("episode", "evidence")
                              and len(parts) > 2 and parts[2] in omitted):
             return None
