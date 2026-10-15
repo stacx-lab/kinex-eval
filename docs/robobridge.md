@@ -96,7 +96,8 @@ through a bounded queue to persistent FFmpeg encoders. Finalization seals
 media completion. Worker teardown drains the encoder with a 30-second deadline;
 the harness allows 60 seconds for worker shutdown and cleans up its process group.
 `manifest.json` describes derived MP4s, received/encoded sample counts and video
-checksums. Capture and encoding failures do not change the native result.
+checksums. Requested recording must initialize before the task becomes ready;
+capture and encoding failures after startup do not change the native result.
 
 Archives include final per-view MP4s, immutable capture metadata, the derived
 manifest and the sample index within v4 recording directories. Named
@@ -109,7 +110,8 @@ provenance, capture/index/video hashes, synchronized reset/control samples, enco
 counters and decoded video counts, dimensions and rate against the sealed terminal
 snapshot. Legacy v2/v3 readers retain their source-frame requirements. Each Harbor
 step uses the task's 1,800-second verifier budget for finalization and evidence
-export.
+export. Evidence is archived before video validation; validation uses the remaining
+export time and reports media completeness separately from archive completeness.
 
 Human presentation uses spectator views for LIBERO/RoboTwin and native camera videos
 for RoboDojo. It can speed playback by increasing FPS while keeping every source

@@ -387,13 +387,6 @@ def export_evidence(evidence, output, *, recording=False, timeout=300):
         result["terminal_evidence"] = terminal_evidence_status(evidence / "evidence", output)
         if recording:
             result["recording"]["complete"] = False
-            try:
-                result["recording"].update(recording_status(evidence / "evidence"))
-            except TimeoutError:
-                raise
-            except Exception as exc:
-                result["recording"].update(complete=False, error=f"{type(exc).__name__}: {exc}")
-        if recording:
             for folder in (evidence / "evidence" / "recording").glob("*"):
                 if not folder.is_dir() or folder.is_symlink():
                     continue
@@ -426,6 +419,12 @@ def export_evidence(evidence, output, *, recording=False, timeout=300):
             archive.add(evidence, arcname="episode", filter=include)
         pending.rename(output / "evidence.tar.gz")
         result["evidence"]["complete"] = True
+        if recording:
+            # Validate media last: its deadline must not prevent exporting owner evidence.
+            try:
+                result["recording"].update(recording_status(evidence / "evidence"))
+            except Exception as exc:
+                result["recording"].update(complete=False, error=f"{type(exc).__name__}: {exc}")
     except Exception as exc:
         result["evidence"]["error"] = f"{type(exc).__name__}: {exc}"
     finally:

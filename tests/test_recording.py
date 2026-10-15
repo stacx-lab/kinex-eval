@@ -70,6 +70,32 @@ def test_evidence_export_keeps_native_files_and_honors_recording_switch(tmp_path
 
 
 
+def test_video_validation_deadline_preserves_finished_evidence_archive(tmp_path, monkeypatch):
+    import signal
+    import time
+
+    evidence, output = tmp_path / "episode", tmp_path / "out"
+    (evidence / "evidence").mkdir(parents=True)
+    output.mkdir()
+    (evidence / "evidence/terminal.json").write_bytes(b"native verdict")
+
+    def slow_validation(_):
+        assert (output / "evidence.tar.gz").is_file()
+        time.sleep(1)
+        return {"complete": True}
+
+    monkeypatch.setattr(module, "recording_status", slow_validation)
+    previous = signal.getsignal(signal.SIGALRM)
+    result = module.export_evidence(evidence, output, recording=True, timeout=.1)
+    assert result["evidence"]["complete"] and "error" not in result["evidence"]
+    assert not result["recording"]["complete"]
+    assert "TimeoutError" in result["recording"]["error"]
+    with tarfile.open(output / "evidence.tar.gz") as archive:
+        assert archive.extractfile("episode/evidence/terminal.json").read() == b"native verdict"
+    assert signal.getsignal(signal.SIGALRM) == previous
+    assert signal.getitimer(signal.ITIMER_REAL) == (0, 0)
+
+
 @pytest.mark.parametrize("status,missing", [("complete", False), ("incomplete", False), ("complete", True)])
 def test_spectator_status_preserves_native_manifest(tmp_path, status, missing):
     directory = tmp_path / "recording"
