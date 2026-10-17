@@ -385,3 +385,87 @@ def test_future_adapter_receives_the_same_policy(monkeypatch):
     assert configure("future_agent:Agent", {"model_option": True}) == {
         "model_option": True, "native_retries": 50}
     assert request_policy()["usage_accounting"] == "reported-responses"
+
+
+@pytest.mark.parametrize("agent,model,class_name", [
+    ("cc", "anthropic/claude-test[1m]", "VertexClaudeCodeAgent"),
+    ("kinex", "anthropic/claude-test", "KinexAgent"),
+])
+def test_vertex_endpoint_ships_credentials_by_adapter_not_by_environment(
+    tasks, tmp_path, monkeypatch, agent, model, class_name,
+):
+    from harbor.agents.factory import AgentFactory
+    from harbor.models.trial.config import AgentConfig
+
+    credentials = tmp_path / "adc.json"
+    credentials.write_text("{}")
+    monkeypatch.setenv("GOOGLE_APPLICATION_CREDENTIALS", str(credentials))
+    monkeypatch.setenv("ANTHROPIC_VERTEX_PROJECT_ID", "example-project")
+    monkeypatch.delenv("CLOUD_ML_REGION", raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "unused-key")
+    # An episode instruction template must be resolved by the adapter before its model call.
+    (tasks / "01-task/tests").mkdir()
+    (tasks / "01-task/tests/protocol.json").write_text(
+        json.dumps({"episode_specs": [{"instruction_template": {"bindings": {}, "prompt": "goal"}}]}))
+    config, _, unsets = runner.job_config(tasks, **options(
+        tmp_path, agent=agent, model=model, endpoint="google/vertex"))
+    configured = config["agents"][0]
+    assert configured["model_name"] == model
+    assert configured["kwargs"]["vertex"] == {"project": "example-project", "region": "global"}
+    # Only Claude Code's request policy travels as agent environment; credentials never do.
+    assert set(configured.get("env") or {}) <= {
+        "CLAUDE_CODE_MAX_RETRIES", "CLAUDE_CODE_RETRY_WATCHDOG", "CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS"}
+    assert str(credentials) not in json.dumps(config) and "unused-key" not in json.dumps(config)
+    assert {"ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL"} <= set(unsets)
+    installed = AgentFactory.create_agent_from_config(
+        AgentConfig.model_validate(configured), logs_dir=tmp_path / "logs")
+    assert type(installed).__name__ == class_name
+    assert installed.vertex == configured["kwargs"]["vertex"]
+
+
+def test_vertex_endpoint_validates_project_credentials_and_model(tmp_path):
+    credentials = tmp_path / "adc.json"
+    credentials.write_text("{}")
+    found = {"GOOGLE_APPLICATION_CREDENTIALS": str(credentials)}
+    assert resolve("kinex", "anthropic/claude-test[1m]", "google/vertex", environ={
+        **found, "ANTHROPIC_VERTEX_PROJECT_ID": "p", "CLOUD_ML_REGION": "us-east5"}).kwargs == {
+        "vertex": {"project": "p", "region": "us-east5"}}
+    with pytest.raises(ValueError, match="ANTHROPIC_VERTEX_PROJECT_ID"):
+        resolve("cc", "anthropic/claude-test", "google/vertex", environ=found)
+    with pytest.raises(ValueError, match="credentials not found"):
+        resolve("cc", "anthropic/claude-test", "google/vertex", environ={
+            "ANTHROPIC_VERTEX_PROJECT_ID": "p", "GOOGLE_APPLICATION_CREDENTIALS": str(tmp_path / "none")})
+    for agent, model in (("cc", "openai/model"), ("kinex", "anthropic/a/b"), ("cc", "anthropic/m[2m]")):
+        with pytest.raises(ValueError, match="Vertex AI (Claude )?models"):
+            resolve(agent, model, "google/vertex", environ={**found, "ANTHROPIC_VERTEX_PROJECT_ID": "p"})
+
+
+def test_kinex_gemini_on_vertex(tmp_path):
+    credentials = tmp_path / "adc.json"
+    credentials.write_text("{}")
+    environ = {"ANTHROPIC_VERTEX_PROJECT_ID": "project", "GOOGLE_APPLICATION_CREDENTIALS": str(credentials)}
+    result = resolve("kinex", "google/gemini-4-argon", "google/vertex", environ=environ)
+    assert result.agent == "rlebench2.agent_adapters.kinex.adapter:KinexAgent"
+    assert result.model == "google-vertex/gemini-4-argon"
+    assert result.kwargs["vertex"] == {"project": "project", "region": "global"}
+    assert "GOOGLE_API_KEY" in result.unsets
+
+
+def test_antigravity_gemini_on_vertex(tmp_path):
+    from rlebench2.agent_adapters.antigravity import VertexAntigravityAgent
+
+    credentials = tmp_path / "adc.json"
+    credentials.write_text("{}")
+    environ = {"ANTHROPIC_VERTEX_PROJECT_ID": "project", "GOOGLE_APPLICATION_CREDENTIALS": str(credentials)}
+    result = resolve("agy", "google/gemini-4-argon-medium", "google/vertex", environ=environ)
+    assert result.agent == "rlebench2.agent_adapters.antigravity:VertexAntigravityAgent"
+    assert result.model == "google/gemini-4-argon-medium"
+    assert result.kwargs["vertex"] == {"project": "project", "region": "global"}
+    with pytest.raises(ValueError, match="google/gemini-MODEL"):
+        resolve("agy", "anthropic/claude", "google/vertex", environ=environ)
+    agent = VertexAntigravityAgent(logs_dir=tmp_path, model_name=result.model, vertex=result.kwargs["vertex"],
+                                   extra_env={"GOOGLE_APPLICATION_CREDENTIALS": str(credentials)})
+    # The ADC switch never rides extra_env, whose values Harbor scrubs from every trial file.
+    assert "AGY_ADC_AUTH" not in agent._extra_env and agent._use_adc_auth()
+    assert agent._host_credentials == str(credentials)
+    assert agent._extra_env["GOOGLE_APPLICATION_CREDENTIALS"] == "/tmp/agy-vertex/credentials.json"

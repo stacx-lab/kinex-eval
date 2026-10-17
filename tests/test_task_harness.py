@@ -42,6 +42,26 @@ def test_catalog_goal_is_bound_before_model_call_without_native_appendix(policy,
         resolve_instruction(spec, public)
 
 
+def test_a_native_binding_takes_the_episodes_own_native_goal():
+    from rlebench2.task_harness.instructions import MARKER, resolve_instruction
+
+    goal = "{goal}"
+    spec = {"task": {"id": "robocasa/pick-place-counter-to-cabinet", "instruction": goal},
+            "instruction_template": {"policy": "modified", "bindings": {"goal": "native_instruction"},
+                                     "prompt": MARKER + "# Task\n\n" + goal + "\n\nWork."}}
+    native = "Pick the yogurt from the counter and place it in the cabinet."
+    public = {"task": {"id": spec["task"]["id"], "native_instruction": f" {native} ", "context": {}}}
+    resolved = resolve_instruction(spec, public)
+    assert resolved["instruction"] == native
+    assert resolved["prompt"] == f"# Task\n\n{native}\n\nWork."
+    assert resolved["binding_paths"] == {"goal": "native_instruction"}
+    # The native language must be a resolved goal of this episode.
+    for bad in ("", None, "Pick the {obj_lang} from the counter.", "two\nlines"):
+        public["task"]["native_instruction"] = bad
+        with pytest.raises(ValueError):
+            resolve_instruction(spec, public)
+
+
 @pytest.mark.parametrize("bad", ["", "Complete the benchmark task: play Xylophone.",
                                 "Pick up the <target>.", "Put {object} in the bowl."])
 def test_unresolved_or_placeholder_goals_cannot_reach_a_model(bad):
@@ -1065,3 +1085,18 @@ def test_coordinator_captures_simple_owner_format(tmp_path, monkeypatch):
     assert "initialization" not in read_json(owner.public / "current.json")
     owner.close()
     assert closed == [True]
+
+
+@pytest.mark.parametrize("name", ["01-open-fridge", "001-open-fridge", "365-wash-in-saucepan"])
+def test_task_directories_are_numbered_with_two_or_more_digits(name):
+    from rlebench2.task_harness.generation import task_name
+
+    assert task_name(Path("/catalog") / name / "task.yaml") == name
+
+
+@pytest.mark.parametrize("name", ["1-open-fridge", "open-fridge", "01_open_fridge", "01-Open"])
+def test_unnumbered_task_directories_are_refused(name):
+    from rlebench2.task_harness.generation import task_name
+
+    with pytest.raises(ValueError, match="numbered directories"):
+        task_name(Path("/catalog") / name / "task.yaml")

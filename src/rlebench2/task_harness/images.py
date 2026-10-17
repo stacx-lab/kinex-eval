@@ -13,13 +13,21 @@ from . import RUNTIME_SCHEMA
 SIMULATOR_INPUTS = (
     "src/rlebench2/task_harness/images.py",
     "src/rlebench2/task_harness/robocasa_assets.py",
+    "src/rlebench2/task_harness/robodojo_assets.py",
     "src/rlebench2/task_harness/templates/simulator",
     "src/rlebench2/task_harness/templates/robocasa",
+    "src/rlebench2/task_harness/templates/robodojo",
 )
 
 
 def prepare_assets(project):
     from .robocasa_assets import prepare
+
+    return prepare(project)
+
+
+def prepare_robodojo_assets(project):
+    from .robodojo_assets import prepare
 
     return prepare(project)
 
@@ -47,6 +55,10 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
         for receipt in receipts.glob("*.json"):
             shutil.copy2(receipt, receipt_context / receipt.name)
         options += ["--build-context", f"robocasa-assets={assets}"]
+    if backend == "robodojo":
+        assets = prepare_robodojo_assets(project)
+        shutil.copy2(Path(__file__).parent / "templates/robodojo/Dockerfile", context / "Dockerfile")
+        options += ["--build-context", f"robodojo-assets={assets}"]
     for key in required:
         options += ["--build-arg", f"{key}=YES"]
     image_file = directory / "image.id"

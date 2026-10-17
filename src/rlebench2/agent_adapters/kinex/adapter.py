@@ -12,9 +12,18 @@ from harbor.agents.base import BaseAgent
 from rlebench2.agent_adapters.request_policy import request_policy
 from rlebench2.usage import populate_usage, require_complete_usage
 
+from .. import vertex as vertex_ai
 from .auth import subscription_auth
 from .instructions import adapt_instruction
 from .trace import trajectory
+
+# Gemini models whose Vertex AI API differs from Pi 1.1.0's request: they accept only a discrete thinking level
+# (thinkingBudget is rejected) and their VALIDATED function-calling mode rejects some Kinex tool schemas.
+# run.mjs rewrites both for these models (see geminiVertexFetch).
+GEMINI_VERTEX_COMPAT_MODELS = {"gemini-4-argon"}
+# Pi thinking levels to the levels the model accepts (LOW, MEDIUM, HIGH, MAX; MINIMAL is rejected).
+GOOGLE_THINKING_LEVELS = {"off": "LOW", "minimal": "LOW", "low": "LOW", "medium": "MEDIUM", "high": "HIGH",
+                          "xhigh": "MAX", "max": "MAX"}
 
 
 class KinexAgent(BaseAgent):
@@ -26,7 +35,7 @@ class KinexAgent(BaseAgent):
 
     def __init__(self, logs_dir, model_name=None, *, effort=None, reasoning_effort=None, models=None,
                  subscription=False, service_tier=None, max_steps=None, transport=None,
-                 strict_usage=False, **kwargs):
+                 strict_usage=False, vertex=None, **kwargs):
         super().__init__(logs_dir=logs_dir, model_name=model_name, **kwargs)
         if not model_name:
             raise ValueError("Kinex requires an explicit model")
@@ -52,6 +61,9 @@ class KinexAgent(BaseAgent):
         self._auth_cache = {}
         if subscription and not model_name.startswith("openai-codex/"):
             raise ValueError("Kinex Codex subscription requires an openai-codex model")
+        if vertex is not None and not model_name.startswith(("anthropic/", "google-vertex/")):
+            raise ValueError("Vertex AI requires an anthropic or google-vertex model")
+        self.vertex = None if vertex is None else vertex_ai.validate(vertex)
         self.runtime = "/opt/kinex"
 
     @staticmethod
@@ -121,11 +133,22 @@ class KinexAgent(BaseAgent):
                      "PATH": "/opt/kinex/bin:/opt/agent-python/bin:/usr/local/bin:/usr/bin:/bin",
                      "UV_PYTHON_DOWNLOADS": "never",
                      "UV_PYTHON": "/opt/agent-python/bin/python",
-                     "PYTHONPATH": "/opt/agent-python/lib/python3.12/site-packages"}
+                     "PYTHONPATH": "/opt/agent-python/lib/python3.12/site-packages",
+                     **({"RLEBENCH_DEBUG_REQUESTS": f"{output}/debug-requests.jsonl"}
+                        if self._get_env("RLEBENCH_DEBUG_REQUESTS") else {})}
         if self.subscription:
             for variable in ("OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_API_BASE"):
                 variables[variable] = ""
             variables.pop("KINEX_AUTH_JSON_PATH", None)
+        if self.vertex and self.model_name.startswith("google-vertex/"):
+            # Pi's google-vertex provider authenticates with these Application Default Credentials itself.
+            variables.update(GOOGLE_APPLICATION_CREDENTIALS=f"/tmp/kinex-{run_id}/vertex/credentials.json",
+                             GOOGLE_CLOUD_PROJECT=self.vertex["project"],
+                             GOOGLE_CLOUD_LOCATION=self.vertex["region"])
+        elif self.vertex:
+            # Pi's Anthropic client requires a key; run.mjs replaces it with a Vertex AI token.
+            variables.update(ANTHROPIC_API_KEY="vertex-ai",
+                             GOOGLE_APPLICATION_CREDENTIALS=f"/tmp/kinex-{run_id}/vertex/credentials.json")
         tier = "priority" if self.service_tier == "fast" else self.service_tier
         context.metadata = {"kinex_identity": self.identity, "fresh_session": True,
                             "usage_source": "Pi native session", "effort": self.effort,
@@ -138,6 +161,10 @@ class KinexAgent(BaseAgent):
             "fresh_session": True, "max_steps": None,
             "model_recording": False, "compaction": "native",
             "transport": self.transport, "strict_usage": self.strict_usage,
+            **({"vertex": self.vertex} if self.vertex else {}),
+            **({"gemini_vertex_compat": {"thinking_level": GOOGLE_THINKING_LEVELS[self.effort or "high"],
+                                         "auto_tool_mode": True}}
+               if self.model_name.split("/", 1)[-1] in GEMINI_VERTEX_COMPAT_MODELS else {}),
             **request_policy(),
         }, indent=2))
         await environment.upload_file(self.logs_dir / "effective-model.json", remote_config)
@@ -154,6 +181,9 @@ class KinexAgent(BaseAgent):
                 config = self.logs_dir / "models.json"
                 config.write_text(json.dumps(models))
                 await environment.upload_file(config, directory + "/models.json")
+            if self.vertex:
+                await vertex_ai.upload_credentials(environment, self._get_env,
+                                                   variables["GOOGLE_APPLICATION_CREDENTIALS"])
             auth = (subscription_auth(self._get_env, self._auth_cache)
                     if self.subscription else contextlib.nullcontext())
             with auth as local_auth:
@@ -183,6 +213,9 @@ class KinexAgent(BaseAgent):
             if result.return_code:
                 raise RuntimeError(f"Kinex exited {result.return_code}; inspect kinex.log")
         finally:
+            if self.vertex:
+                with contextlib.suppress(Exception):
+                    await environment.exec(f"rm -rf /tmp/kinex-{run_id}/vertex", user="root", timeout_sec=10)
             # Harbor also collects the native log directory on cancellation.
             receipt = {"complete": False}
             with contextlib.suppress(Exception):

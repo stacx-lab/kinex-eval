@@ -533,3 +533,86 @@ def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp
     assert json.loads((agent.logs_dir / "session-export.json").read_text())["complete"]
     audit = [json.loads(line) for line in (agent.logs_dir / "provider-requests.jsonl").read_text().splitlines()]
     assert any(row["event"] == "response.failed" for row in audit)
+
+
+def test_vertex_fetch_routes_only_anthropic_messages(tmp_path):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is required for the Kinex launcher")
+    launcher = Path(__file__).resolve().parents[1] / "src/rlebench2/agent_adapters/kinex/run.mjs"
+    script = """
+// The launcher path is not argv[1], which would start its entrypoint.
+const { vertexFetch } = await import(process.env.RLE_KINEX_LAUNCHER);
+const seen = [];
+const fetch = async (url, init = {}) => {
+  seen.push({ url: String(url), headers: Object.fromEntries(new Headers(init.headers)),
+              body: init.body ? JSON.parse(init.body) : null });
+  return new Response('{}');
+};
+const headers = { 'x-api-key': 'vertex-ai', 'anthropic-beta': 'example-beta', 'content-type': 'application/json' };
+const post = body => ({ method: 'POST', headers, body: JSON.stringify(body) });
+const global = vertexFetch(fetch, { project: 'p', region: 'global' }, async () => 'token');
+await global('https://api.anthropic.com/v1/messages?beta=true', post({ model: 'claude-test', stream: true, max_tokens: 1 }));
+await global('https://api.anthropic.com/v1/messages/count_tokens', post({ model: 'claude-test', messages: [] }));
+await global('https://oauth2.googleapis.com/token', { method: 'POST', body: '{}' });
+await vertexFetch(fetch, { project: 'p', region: 'us-east5' }, async () => 'token')(
+  'https://api.anthropic.com/v1/messages', post({ model: 'claude-test', max_tokens: 1 }));
+let rejected = null;
+try { await global('https://api.anthropic.com/v1/models', { method: 'GET' }); } catch (error) { rejected = error.message; }
+console.log(JSON.stringify({ seen, rejected }));
+"""
+    run = subprocess.run([node, "--input-type=module", "-e", script], text=True, capture_output=True,
+                         timeout=60, env={**os.environ, "RLE_KINEX_LAUNCHER": str(launcher)})
+    assert run.returncode == 0, run.stderr
+    result = json.loads(run.stdout)
+    stream, count, passthrough, regional = result["seen"]
+    models = "https://aiplatform.googleapis.com/v1/projects/p/locations/global/publishers/anthropic/models"
+    assert stream["url"] == models + "/claude-test:streamRawPredict"
+    assert stream["body"] == {"anthropic_version": "vertex-2023-10-16", "stream": True, "max_tokens": 1}
+    assert stream["headers"]["authorization"] == "Bearer token"
+    assert stream["headers"]["anthropic-beta"] == "example-beta"
+    assert "x-api-key" not in stream["headers"]
+    assert count["url"] == models + "/count-tokens:rawPredict"
+    assert count["body"] == {"model": "claude-test", "messages": []}
+    assert passthrough["url"] == "https://oauth2.googleapis.com/token" and passthrough["body"] == {}
+    assert regional["url"] == ("https://us-east5-aiplatform.googleapis.com/v1/projects/p/locations/us-east5"
+                               "/publishers/anthropic/models/claude-test:rawPredict")
+    assert result["rejected"] == "Anthropic API path unsupported on Vertex AI: /v1/models"
+
+
+def test_vertex_mode_ships_private_credentials_only_for_the_run(tmp_path, monkeypatch):
+    vertex = {"project": "example-project", "region": "global"}
+    with pytest.raises(ValueError, match="anthropic or google-vertex model"):
+        KinexAgent(tmp_path / "logs", model_name="openai/model", vertex=vertex)
+    credentials = tmp_path / "adc.json"
+    credentials.write_text('{"type": "authorized_user"}')
+    monkeypatch.setenv("GOOGLE_APPLICATION_CREDENTIALS", str(credentials))
+    calls, uploads = [], {}
+
+    class Environment:
+        default_user = "agent"
+
+        async def exec(self, command, cwd=None, env=None, user=None, timeout_sec=None):
+            calls.append((command, env or {}, user))
+            return SimpleNamespace(return_code=0, stdout="", stderr="")
+
+        async def upload_file(self, source, target):
+            uploads[target] = Path(source).read_text()
+
+        async def download_file(self, source, target):
+            Path(target).write_text(json.dumps({"messages": []}) if source.endswith(".json") else "")
+
+    agent = KinexAgent(tmp_path / "logs", model_name="anthropic/claude-test", vertex=vertex)
+    asyncio.run(agent.run("Plain goal", Environment(), SimpleNamespace()))
+    remote = next(target for target in uploads if target.endswith("/vertex/credentials.json"))
+    run_directory = remote.removesuffix("/vertex/credentials.json")
+    assert uploads[remote] == credentials.read_text()
+    assert (f"chown agent {remote} && chmod 600 {remote}", {}, "root") in calls
+    launch = next(env for command, env, _ in calls if command.startswith("node "))
+    assert launch["GOOGLE_APPLICATION_CREDENTIALS"] == remote
+    assert launch["ANTHROPIC_API_KEY"] == "vertex-ai"
+    assert str(credentials) not in json.dumps([env for _, env, _ in calls])
+    configuration = next(text for target, text in uploads.items()
+                         if target.startswith("/tmp/kinex-") and target.endswith(".json") and target != remote)
+    assert json.loads(configuration)["vertex"] == vertex
+    assert (f"rm -rf {run_directory}/vertex", {}, "root") in calls

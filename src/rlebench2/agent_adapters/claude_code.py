@@ -1,11 +1,15 @@
 """Stock Claude Code with native request recovery and explicit model identity."""
 
+from pathlib import PurePosixPath
+
 from harbor.agents.installed.claude_code import ClaudeCode
 from packaging.version import Version
 
 from rlebench2.agent_adapters.instructions import agent_instruction
 from rlebench2.io import write_json
 from rlebench2.usage import populate_usage
+
+from . import vertex as vertex_ai
 
 
 class ClaudeCodeAgent(ClaudeCode):
@@ -23,8 +27,11 @@ class ClaudeCodeAgent(ClaudeCode):
             "CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS": str(wait)}
         return options
 
+    def _native_auth_env(self):
+        return super()._resolve_auth_env()
+
     def _resolve_auth_env(self):
-        env = super()._resolve_auth_env()
+        env = self._native_auth_env()
         model = self._resolved_model_name()
         env.update({f"ANTHROPIC_DEFAULT_{tier}_MODEL": model
                     for tier in ("OPUS", "SONNET", "HAIKU", "FABLE")})
@@ -59,3 +66,24 @@ class ClaudeCodeAgent(ClaudeCode):
 
     def populate_context_post_run(self, context):
         populate_usage(self, context)
+
+
+class VertexClaudeCodeAgent(ClaudeCodeAgent):
+    """Claude Code against Claude on Vertex AI with the host's Application Default Credentials."""
+
+    _REMOTE_CREDENTIALS = PurePosixPath("/tmp/claude-code-vertex/credentials.json")
+
+    def __init__(self, *args, vertex=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.vertex = vertex_ai.validate(vertex)
+
+    def _native_auth_env(self):
+        return {"CLAUDE_CODE_USE_VERTEX": "1",
+                "ANTHROPIC_VERTEX_PROJECT_ID": self.vertex["project"],
+                "CLOUD_ML_REGION": self.vertex["region"],
+                "GOOGLE_APPLICATION_CREDENTIALS": self._REMOTE_CREDENTIALS.as_posix()}
+
+    async def run(self, instruction, environment, context):
+        await vertex_ai.upload_credentials(environment, self._get_env,
+                                           self._REMOTE_CREDENTIALS.as_posix())
+        await super().run(instruction, environment, context)

@@ -349,7 +349,7 @@ def test_populated_companion_symlinks_skip_staging_and_track_local_edits(pipelin
     assert ["build-simulator"] in pipeline.calls
 
 
-@pytest.mark.parametrize("backend", ["robocasa", "simple"])
+@pytest.mark.parametrize("backend", ["robocasa", "robodojo", "simple"])
 def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch, family, backend):
     from importlib import import_module
 
@@ -388,6 +388,8 @@ def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch,
     write_json(receipts / "fixtures.json", {"files": []})
     (receipts / "fixtures.private.log").write_text("private")
     monkeypatch.setattr(simulator, "prepare_assets", lambda _: (assets, receipts))
+    depot = tmp_path / "robodojo-depot"
+    monkeypatch.setattr(simulator, "prepare_robodojo_assets", lambda _: depot)
     monkeypatch.setattr(simulator, "command", command)
     monkeypatch.setattr(simulator.subprocess, "check_output", create)
     value = simulator.prepare_simulator(output, backend=backend, project=project, uv=uv, tag="fixture")
@@ -399,6 +401,13 @@ def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch,
         assert "SIM_BASE=nvidia/cuda:12.8.1-devel-ubuntu24.04" in build
         assert "OMNI_KIT_ACCEPT_EULA=YES" in build
         assert "zstd" in (output / "context/Dockerfile").read_text()
+    dockerfile = (output / "context/Dockerfile").read_text()
+    if backend == "robodojo":
+        assert build[build.index("--build-context") + 1] == f"robodojo-assets={depot}"
+        assert "COPY --from=robodojo-assets / /opt/roboenv/assets/robodojo/" in dockerfile
+        assert dockerfile.index("robodojo-assets") < dockerfile.index("rlebench-install.py ${BACKEND}")
+    else:
+        assert "robodojo-assets" not in dockerfile and "robodojo-assets" not in " ".join(build)
     assert not (output / "context/asset-receipts/fixtures.private.log").exists()
     assert not (output / "context/RoboEnv/third_party/robocasa").exists()
     spec = read_json(value["deployment"])

@@ -15,6 +15,11 @@ from .io import read_json
 from .providers import resolve
 from .tasksets import discover
 
+# Adapters that resolve owner episode instructions before their model call.
+INSTRUCTION_AGENTS = {"rlebench2.agent_adapters.kinex.adapter:KinexAgent",
+                      "rlebench2.agent_adapters.claude_code:ClaudeCodeAgent",
+                      "rlebench2.agent_adapters.claude_code:VertexClaudeCodeAgent",
+                      "rlebench2.agent_adapters.antigravity:VertexAntigravityAgent"}
 
 def job_config(taskset, *, agent, model, gpu, jobs, name,
                agent_config=None, identifiers=None, endpoint=None, concurrency=1,
@@ -67,9 +72,8 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
            for spec in read_json(Path(task["path"]) / "tests/protocol.json").get("episode_specs", [])):
         if name_or_path == "codex":
             name_or_path = "rlebench2.agent_adapters.codex:CodexAgent"
-        elif name_or_path not in {"rlebench2.agent_adapters.kinex.adapter:KinexAgent",
-                                  "rlebench2.agent_adapters.claude_code:ClaudeCodeAgent"}:
-            raise ValueError("Episode instruction templates require Codex, Claude Code or Kinex")
+        elif name_or_path not in INSTRUCTION_AGENTS:
+            raise ValueError("Episode instruction templates require Codex, Claude Code, Kinex or Antigravity on Vertex AI")
     custom = ":" in name_or_path and not is_acp_registry_shorthand(name_or_path)
     # Harbor supplies extra_env from AgentConfig.env. Leaving it in kwargs
     # passes the constructor argument twice, before the agent can start.

@@ -16,11 +16,13 @@ endpoints supported for model-backed evaluation.
 | `claude-code` / `cc` | `kimi/kimi-code` | `KIMI_API_KEY` |
 | `claude-code` / `cc` | `kimi/api`, `kimi/api-cn` | `MOONSHOT_API_KEY` |
 | `claude-code` / `cc` | `deepseek/api` | `DEEPSEEK_API_KEY` |
+| `claude-code` / `cc` | `google/vertex` | `ANTHROPIC_VERTEX_PROJECT_ID`, Application Default Credentials |
 | `codex` / `codex-cli` | `openai/api` (default) | `OPENAI_API_KEY` |
 | `codex` / `codex-cli` | `openai/codex` | `CODEX_FORCE_AUTH_JSON=1`; run `codex login` first |
 | `kinex` | `openai/api`, `anthropic/api` | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, respectively |
 | `kinex` | `openai/codex` | Run `kinex`, then `/login` and select OpenAI Codex |
 | `kinex` | `kimi/api`, `kimi/api-cn` | `MOONSHOT_API_KEY`; China also accepts `MOONSHOT_CN_API_KEY` |
+| `kinex` | `google/vertex` | `ANTHROPIC_VERTEX_PROJECT_ID`, Application Default Credentials |
 
 Kinex infers its endpoint from the model provider when `-e` is omitted.
 Custom `module:Class` adapters retain their own credentials; omit `-e`. `oracle`
@@ -40,6 +42,27 @@ Only the `openai-codex` OAuth record enters the container. The endpoint recipe
 selects Pi's `openai-codex/MODEL` provider; API-key runs use `openai/MODEL`. Refreshed credentials are
 kept in memory for subsequent episodes; the host login file is read-only.
 Sessions remain fresh for every episode.
+
+## Claude on Vertex AI
+
+```sh
+export ANTHROPIC_VERTEX_PROJECT_ID=PROJECT CLOUD_ML_REGION=global  # region defaults to global
+rlebench run task01 -a cc -m 'anthropic/MODEL[1m]' -e google/vertex --device cuda:0
+rlebench run task01 -a kinex -m anthropic/MODEL -e google/vertex --device cuda:0
+```
+
+Both read Application Default Credentials (`GOOGLE_APPLICATION_CREDENTIALS`, otherwise
+gcloud's `application_default_credentials.json`). The adapter copies that file into the
+agent container as a 0600 file owned by the agent user; the host path is not forwarded and
+Kinex removes the copy after each episode. The agent under test can read it, so prefer a
+credential limited to Vertex AI. `[1m]` selects Claude Code's 1M-token context window;
+Kinex uses the window in Pi's model catalog. Claude Code uses Vertex natively. Kinex keeps
+Pi's Anthropic Messages client and its launcher sends those requests to the model's
+`streamRawPredict` endpoint with a token from the same credentials.
+
+Claude Code on Vertex AI uses the same `ClaudeCodeAgent` request policy, model pinning and
+usage audit as the other Claude Code endpoints; only authentication differs. Kinex keeps
+Pi's 50 retries.
 
 ## Custom servers
 

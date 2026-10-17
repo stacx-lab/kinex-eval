@@ -1,6 +1,7 @@
 // RLE's headless entrypoint; Kinex and Pi retain application and loop ownership.
 import { createHash, randomUUID } from 'node:crypto';
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -78,6 +79,59 @@ export function auditFetch(fetch, emit, request, attempts) {
   };
 }
 
+// Send Pi's Anthropic Messages requests to Claude on Vertex AI. This wraps the process
+// fetch, so compaction, cache warming and every other Pi call path are routed alike.
+// Any other Anthropic API path fails rather than reaching Anthropic with the placeholder key.
+export function vertexFetch(fetch, { project, region }, token) {
+  const host = region === 'global' ? 'aiplatform.googleapis.com' : `${region}-aiplatform.googleapis.com`;
+  const models = `https://${host}/v1/projects/${project}/locations/${region}/publishers/anthropic/models`;
+  return async (input, init) => {
+    const request = new Request(input, init);
+    const url = new URL(request.url);
+    if (url.origin !== 'https://api.anthropic.com') return fetch(input, init);
+    const counting = url.pathname === '/v1/messages/count_tokens';
+    if (!counting && url.pathname !== '/v1/messages') {
+      throw new Error(`Anthropic API path unsupported on Vertex AI: ${url.pathname}`);
+    }
+    const { model, ...body } = JSON.parse(await request.text());
+    const headers = new Headers(request.headers);
+    headers.delete('x-api-key');
+    headers.set('authorization', `Bearer ${await token()}`);
+    const target = counting ? `${models}/count-tokens:rawPredict`
+      : `${models}/${model}:${body.stream ? 'streamRawPredict' : 'rawPredict'}`;
+    return fetch(target, { method: 'POST', headers, signal: request.signal,
+      body: JSON.stringify(counting ? { model, ...body } : { anthropic_version: 'vertex-2023-10-16', ...body }) });
+  };
+}
+
+// Gemini on Vertex AI where Pi 1.1.0's request does not match the model's API (gemini-4-argon): the model
+// accepts only a discrete thinking level and rejects thinkingBudget, and its VALIDATED function-calling mode
+// rejects some Kinex tool schemas (top-level oneOf), so tools are called in the default AUTO mode instead.
+// Only Vertex AI generateContent requests for that model are touched.
+export function geminiVertexFetch(fetch, model, { thinkingLevel, autoToolMode }) {
+  const pattern = new RegExp(`/publishers/google/models/${model.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:(stream)?[gG]enerateContent`);
+  return async (input, init) => {
+    const request = new Request(input, init);
+    if (!pattern.test(new URL(request.url).pathname)) return fetch(input, init);
+    const body = JSON.parse(await request.text());
+    const thinking = body.generationConfig?.thinkingConfig;
+    if (thinking && thinkingLevel) {
+      delete thinking.thinkingBudget;
+      thinking.thinkingLevel = thinkingLevel;
+    }
+    if (autoToolMode && body.toolConfig?.functionCallingConfig?.mode === 'VALIDATED') {
+      delete body.toolConfig.functionCallingConfig.mode;
+      if (!Object.keys(body.toolConfig.functionCallingConfig).length) delete body.toolConfig.functionCallingConfig;
+      if (!Object.keys(body.toolConfig).length) delete body.toolConfig;
+    }
+    if (process.env.RLEBENCH_DEBUG_REQUESTS) {
+      await appendFile(process.env.RLEBENCH_DEBUG_REQUESTS, JSON.stringify({ url: request.url, body }) + '\n');
+    }
+    return fetch(request.url, { method: request.method, headers: request.headers, signal: request.signal,
+      body: JSON.stringify(body) });
+  };
+}
+
 function usage(message) {
   const value = message.usage ?? {};
   const inputs = [value.input, value.cacheRead, value.cacheWrite].map(count);
@@ -106,6 +160,21 @@ async function main() {
   if (!audit) throw new Error('RLEBENCH_PROVIDER_AUDIT is required');
   await mkdir(path.dirname(audit), { recursive: true });
   await appendFile(audit, '', { mode: 0o600 });
+  if (config.gemini_vertex_compat) {
+    globalThis.fetch = geminiVertexFetch(globalThis.fetch, config.model.split('/').slice(1).join('/'), {
+      thinkingLevel: config.gemini_vertex_compat.thinking_level,
+      autoToolMode: config.gemini_vertex_compat.auto_tool_mode });
+  }
+  if (config.vertex && config.model.startsWith('anthropic/')) {
+    // The runtime's own Google auth library reads GOOGLE_APPLICATION_CREDENTIALS and refreshes tokens.
+    const { GoogleAuth } = createRequire(path.join(runtime, 'package.json'))('google-auth-library');
+    const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/cloud-platform'] });
+    globalThis.fetch = vertexFetch(globalThis.fetch, config.vertex, async () => {
+      const token = await auth.getAccessToken();
+      if (!token) throw new Error('Vertex AI credentials produced no access token');
+      return token;
+    });
+  }
   // Do not activate branch-specific benchmark instrumentation.
   delete process.env.KINEX_PROVIDER_AUDIT;
   const app = await createApplication({ cwd: process.cwd(), model: config.model,

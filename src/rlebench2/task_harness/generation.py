@@ -20,8 +20,8 @@ from .instructions import MARKER
 
 def task_name(source_path):
     name = Path(source_path).parent.name
-    if not re.fullmatch(r"[0-9]{2}-[a-z0-9]+(?:-[a-z0-9]+)*", name):
-        raise ValueError("Task definitions must live in numbered directories, e.g. 01-open-fridge")
+    if not re.fullmatch(r"[0-9]{2,}-[a-z0-9]+(?:-[a-z0-9]+)*", name):
+        raise ValueError("Task definitions must live in numbered directories, e.g. 01-open-fridge (two or more digits: 001-open-fridge in a family of hundreds)")
     return name
 
 

@@ -39,7 +39,7 @@ def publish(root, family, staged):
         raise ValueError("Artifact registry ownership mismatch")
     previous = record.get("task_paths", [])
     for name in {*names, *previous}:
-        if not re.fullmatch(r"[0-9]{2}-[a-z0-9]+(?:-[a-z0-9]+)*", name):
+        if not re.fullmatch(r"[0-9]{2,}-[a-z0-9]+(?:-[a-z0-9]+)*", name):
             raise ValueError("Generated tasks must use numbered directory names")
         path = output_path(root, target / name)
         if path.exists():

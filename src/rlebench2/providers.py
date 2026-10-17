@@ -5,6 +5,8 @@ import re
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
+from .agent_adapters import vertex
+
 ALIASES = {"cc": "claude-code", "codex-cli": "codex", "agy": "antigravity-cli",
            "grok": "grok-build"}
 DEFAULTS = {"claude-code": "anthropic/api", "codex": "openai/api",
@@ -18,14 +20,17 @@ COMPAT = {
     "deepseek/api": ("https://api.deepseek.com/anthropic", ("DEEPSEEK_API_KEY",), "ANTHROPIC_AUTH_TOKEN"),
 }
 ENDPOINTS = {
-    "claude-code": ("anthropic/api", "anthropic/claude-code", *COMPAT),
+    "claude-code": ("anthropic/api", "anthropic/claude-code", "google/vertex", *COMPAT),
     "codex": ("openai/api", "openai/codex"),
-    "antigravity-cli": ("gemini/api",),
+    "antigravity-cli": ("gemini/api", "google/vertex"),
     "grok-build": ("xai/api", "xai/grok-build"),
-    "kinex": ("openai/api", "openai/codex", "anthropic/api", "kimi/api", "kimi/api-cn"),
+    "kinex": ("openai/api", "openai/codex", "anthropic/api", "google/vertex", "kimi/api",
+              "kimi/api-cn"),
 }
 CLAUDE_AUTH = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_FORCE_OAUTH",
                "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "AWS_BEARER_TOKEN_BEDROCK")
+VERTEX_MODEL = re.compile(r"anthropic/[A-Za-z0-9][A-Za-z0-9_.@-]*(\[1m\])?")
+VERTEX_GEMINI_MODEL = re.compile(r"google/gemini-[A-Za-z0-9][A-Za-z0-9_.-]*")
 
 
 @dataclass
@@ -105,6 +110,14 @@ def resolve(agent, model=None, endpoint=None, *, environ=None):
             # result/session files if the switch were in AgentConfig.env.
             result.host_env["CLAUDE_FORCE_OAUTH"] = "1"
             result.unsets = [key for key in CLAUDE_AUTH if key not in result.env] + ["ANTHROPIC_BASE_URL"]
+        elif endpoint == "google/vertex":
+            # Claude on Vertex AI with Application Default Credentials; `[1m]` is
+            # Claude Code's own selector for the 1M-token context window.
+            if not VERTEX_MODEL.fullmatch(model):
+                raise ValueError("Vertex AI Claude models are anthropic/MODEL or anthropic/MODEL[1m]")
+            result.agent = "rlebench2.agent_adapters.claude_code:VertexClaudeCodeAgent"
+            result.kwargs["vertex"] = vertex.settings(env.get)
+            result.unsets = [*CLAUDE_AUTH, "ANTHROPIC_BASE_URL"]
         elif endpoint == "anthropic/api":
             key = credential("ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
             base("ANTHROPIC_BASE_URL", "ANTHROPIC_BASE_URL")
@@ -132,6 +145,14 @@ def resolve(agent, model=None, endpoint=None, *, environ=None):
             credential("OPENAI_API_KEY", "OPENAI_API_KEY")
             base("OPENAI_BASE_URL", "OPENAI_BASE_URL", "OPENAI_API_BASE")
             result.unsets = ["CODEX_FORCE_AUTH_JSON", "CODEX_AUTH_JSON_PATH"]
+    elif agent == "antigravity-cli" and endpoint == "google/vertex":
+        # agy's enterprise ADC path calls Gemini on Vertex AI; effort is part of agy's model slug.
+        if not VERTEX_GEMINI_MODEL.fullmatch(model if "/" in model else "google/" + model):
+            raise ValueError("Antigravity on Vertex AI takes google/gemini-MODEL")
+        result.agent = "rlebench2.agent_adapters.antigravity:VertexAntigravityAgent"
+        result.model = model if "/" in model else "google/" + model
+        result.kwargs["vertex"] = vertex.settings(env.get)
+        result.unsets = ["GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GEMINI_BASE_URL", "GOOGLE_GENAI_USE_VERTEXAI"]
     elif agent == "antigravity-cli":
         credential("GEMINI_API_KEY", "GEMINI_API_KEY")
         result.model = model if "/" in model else "google/" + model
@@ -150,8 +171,23 @@ def resolve(agent, model=None, endpoint=None, *, environ=None):
     else:  # Kinex's native providers; endpoint selection also chooses the transport.
         result.agent = "rlebench2.agent_adapters.kinex.adapter:KinexAgent"
         provider = {"openai/api": "openai", "openai/codex": "openai-codex", "anthropic/api": "anthropic",
-                    "kimi/api": "moonshotai", "kimi/api-cn": "moonshotai-cn"}[endpoint]
+                    "google/vertex": "anthropic", "kimi/api": "moonshotai",
+                    "kimi/api-cn": "moonshotai-cn"}[endpoint]
         result.model = provider + "/" + model.split("/", 1)[-1]
+        if endpoint == "google/vertex" and VERTEX_GEMINI_MODEL.fullmatch(model):
+            # Gemini on Vertex AI through Pi's native google-vertex provider (Application Default Credentials).
+            result.model = "google-vertex/" + model.split("/", 1)[1]
+            result.kwargs["vertex"] = vertex.settings(env.get)
+            result.unsets = ["GOOGLE_API_KEY", "GEMINI_API_KEY", "GOOGLE_CLOUD_API_KEY"]
+            return result
+        if endpoint == "google/vertex":
+            if not VERTEX_MODEL.fullmatch(model):
+                raise ValueError("Vertex AI models are anthropic/MODEL, anthropic/MODEL[1m] or google/gemini-MODEL")
+            # Pi's catalog declares each Claude model's context window; `[1m]` is Claude Code's selector.
+            result.model = result.model.removesuffix("[1m]")
+            result.kwargs["vertex"] = vertex.settings(env.get)
+            result.unsets = ["ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL"]
+            return result
         if endpoint == "openai/codex":
             result.kwargs["subscription"] = True
             for variable in ("KINEX_AUTH_JSON_PATH", "KINEX_DATA_DIR", "XDG_DATA_HOME"):

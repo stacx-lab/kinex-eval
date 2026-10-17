@@ -5,6 +5,11 @@ from string import Formatter
 
 from rlebench2.agent_adapters.instructions import MARKER
 
+# A binding path naming the episode's own native language (RoboCasa's ep_meta lang): for catalogs whose native goals
+# name scene-sampled objects that the public context does not list field by field. The value is the whole native
+# instruction of this episode, so such a goal is exactly the simulator's own wording.
+NATIVE_INSTRUCTION = "native_instruction"
+
 
 def validate_instruction(value, *, resolved=False):
     if not isinstance(value, str) or not value.strip():
@@ -31,9 +36,12 @@ def validate_bindings(goal, bindings):
     validate_instruction(goal.format_map(dict.fromkeys(fields, "scene value")), resolved=True)
 
 
-def context_values(context, bindings):
+def context_values(context, bindings, native=""):
     values = {}
     for name, path in bindings.items():
+        if path == NATIVE_INSTRUCTION:
+            values[name] = native.strip() if isinstance(native, str) else native
+            continue
         value = context
         for key in path.split("."):
             if not isinstance(value, dict) or key not in value:
@@ -66,7 +74,7 @@ def resolve_instruction(spec, description):
     task = description["task"]
     if task["id"] != spec["task"]["id"]:
         raise ValueError("Public instruction belongs to a different task")
-    values = (context_values(task["context"], template["bindings"]) if "context" in task
+    values = (context_values(task["context"], template["bindings"], task.get(NATIVE_INSTRUCTION, "")) if "context" in task
               else bound_values(goal, task["instruction"], template["bindings"]))
     for name, value in values.items():
         if not isinstance(value, str) or not value.strip() or any(c in value for c in "{}\n\r"):
