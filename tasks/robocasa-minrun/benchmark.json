@@ -1,0 +1,1894 @@
+{
+ "name": "RC300-MinEpisodes",
+ "version": "1.0",
+ "date": "2026-10-17",
+ "objective": "Solve every one of the 300 RoboCasa365 composite tasks at least once, starting from an empty library, with the fewest simulator episodes. The fixed unit is the trial (one task, up to three episodes on seeds 0/1/2, stopped at the first success); everything a harness does between trials is free.",
+ "environment": {
+  "taskset": "task11-ep3-all (robocasa365-benchmark 0.10.3-native-steps, protocol episodic-learning-v2): 300 composite tasks, 3 episodes, seeds 0/1/2",
+  "taskset_config": "tasks/robocasa-minrun/taskset.yaml",
+  "prepare": ".venv/bin/rlebench prepare task11 --variant ep3-all --config tasks/robocasa-minrun/taskset.yaml  ->  generated/task11-ep3-all/",
+  "task_image": "sha256:52b9955e21dc6f194aa24dea0f63479f4e839880701871fa1dc0476c113a10bb (agent image of the reference runs, identical for all 300 tasks)",
+  "simulator_adapter": "RoboEnv c071a25 with patches/base-frame.compose.yaml (mobile-base velocity commands applied in the robot body frame; fixed 2026-10-16)",
+  "infrastructure_patches": [
+   "patches/gpu-timeout.compose.yaml (GPU discovery timeout 15 s -> 120 s; no behavioural effect)"
+  ],
+  "network_policy": "patches/no-internet.compose.yaml: the worker container resolves only the model API; its Python dependencies install from an offline wheelhouse (patches/wheelhouse.txt)",
+  "compose_paths": "the compose patches mount files through ${ROBOCASA_MINRUN}: the absolute path of this directory"
+ },
+ "trial": {
+  "episodes": 3,
+  "seeds": [
+   0,
+   1,
+   2
+  ],
+  "stop_on_success": true,
+  "native_steps_per_episode": 6000,
+  "safety_timeout_s": 28800,
+  "between_episodes": "fresh conversation; working directory, tools, skills and memos retained; the agent is told whether the previous episode succeeded and its native steps (episodic-learning-v2: previous_episode_feedback, memory_retention=retain)",
+  "worker": {
+   "agent": "kinex",
+   "model": "claude-opus-5-5 (Vertex AI, 1M context)",
+   "max_turns_per_episode": 90,
+   "wall_timeout_s_per_episode": 7200
+  },
+  "verifier": "the task's native verifier (tests/verify.py), timeout 1800 s; success = completed true for the episode",
+  "start_state": "empty library: the first trial of every task ships nothing but the agent's own defaults"
+ },
+ "metric": {
+  "primary": "E300: episodes counted over all scored trials in order of episode end time, at the moment the last of the 300 tasks obtains its first success (lower is better)",
+  "episode": "one seed's run of the task simulator in which the agent acted (elapsed > 0) and the native verifier returned a verdict",
+  "scored_trial": "status completed with a valid verifier verdict; a trial without one (infrastructure) yields no success and its episodes are reported as voided",
+  "validity": "voided episodes must be at most 5% of E300; every counted success must pass the audit (audit.py)",
+  "report_at_budgets": [
+   300,
+   600,
+   900,
+   1200,
+   1761
+  ],
+  "secondary": [
+   "solved@B for the budgets above",
+   "the curve solved(E)",
+   "episodes and successes per library version",
+   "total episodes spent",
+   "cost in USD",
+   "wall clock",
+   "number of library versions"
+  ]
+ },
+ "rules": {
+  "fixed": [
+   "the task set, the task image and the trial protocol above; no extra episodes, turns or time",
+   "the worker agent and model",
+   "start from an empty library",
+   "workers and any harness agent reach only the model API",
+   "no access to the benchmark's, simulator's or tasks' source, data or checkers, and no external material, by any agent or operator action that feeds the harness",
+   "no modification of the simulator, the verifier or the task files",
+   "harness code contains no task identifiers and no RoboCasa-specific logic; everything task-specific is derived by the harness from its own trials and shipped to workers as library content",
+   "no manual task-specific intervention by an operator (choosing orders, editing libraries, pausing or retrying particular tasks)"
+  ],
+  "free": [
+   "which tasks run when, how many in parallel, when a task is retried",
+   "what workers receive beyond the task (skills, tools, briefs, memos), provided the harness produced it from trial evidence",
+   "how and when the harness distills evidence, with what agent and budget",
+   "when the run stops"
+  ],
+  "operator": "infrastructure repair and general harness code changes during a run are allowed; each is logged with a timestamp and a summary in the submission's change log, and none may name a task"
+ },
+ "reporting": [
+  "score.json from score.py",
+  "audit.json from audit.py",
+  "the curve (score.json: curve)",
+  "the operator change log",
+  "every library version shipped",
+  "transcripts of every scored trial (retained for audit)"
+ ],
+ "baselines": {
+  "B0_previous_campaign": "rsi-runs/rc365-outer restricted to the 300 composite tasks (2026-10-14 to 16): E300 = 1761 episodes (937 trials); 2745 episodes (1478 trials) spent in total; parallel retries with up to 8 attempts per task and version; includes episodes run before the base-frame fix",
+  "R1_reference_run": "rc300 (2026-10-17): rsi branch feat/outer-loop-campaign, campaign/ with batches of 24/48/96/132 and a distillation between batches, one trial per task per library version",
+  "one_shot_empty_library": "first trial of 24 random tasks with the empty library (R1 batch 1): 12/24 first-episode successes, 17/24 within three episodes"
+ },
+ "tasks": [
+  {
+   "id": "task11-066-make-ice-lemonade",
+   "task": "task11-ep3-all/066-make-ice-lemonade",
+   "native_id": "robocasa/make-ice-lemonade",
+   "goal": "Grab a lemon wedge from the fridge and one ice cube from the ice bowl, and put them in the glass of lemonade."
+  },
+  {
+   "id": "task11-067-place-equal-ice-cubes",
+   "task": "task11-ep3-all/067-place-equal-ice-cubes",
+   "native_id": "robocasa/place-equal-ice-cubes",
+   "goal": "There are four ice cubes in the ice bowl. Place two ice cubes in each glass of water."
+  },
+  {
+   "id": "task11-068-place-ice-in-cup",
+   "task": "task11-ep3-all/068-place-ice-in-cup",
+   "native_id": "robocasa/place-ice-in-cup",
+   "goal": "There are two ice cubes in the ice bowl. Place both ice cubes in the glass cup."
+  },
+  {
+   "id": "task11-069-retrieve-ice-tray",
+   "task": "task11-ep3-all/069-retrieve-ice-tray",
+   "native_id": "robocasa/retrieve-ice-tray",
+   "goal": "Open the freezer door, pick up the ice cube tray from the freezer, and place it on the dining counter."
+  },
+  {
+   "id": "task11-070-arrange-buffet-dessert",
+   "task": "task11-ep3-all/070-arrange-buffet-dessert",
+   "native_id": "robocasa/arrange-buffet-dessert",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-071-cut-buffet-pizza",
+   "task": "task11-ep3-all/071-cut-buffet-pizza",
+   "native_id": "robocasa/cut-buffet-pizza",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-072-divide-buffet-trays",
+   "task": "task11-ep3-all/072-divide-buffet-trays",
+   "native_id": "robocasa/divide-buffet-trays",
+   "goal": "Gather the {vegetables} from the fridge and place them on a tray on the dining counter. Then gather the {meats} from the fridge and place them on the other tray. Release the food and move the gripper clear of the food and both trays."
+  },
+  {
+   "id": "task11-073-place-beverages-together",
+   "task": "task11-ep3-all/073-place-beverages-together",
+   "native_id": "robocasa/place-beverages-together",
+   "goal": "Place the drinks on the dining counter in a tight cluster."
+  },
+  {
+   "id": "task11-074-tong-buffet-setup",
+   "task": "task11-ep3-all/074-tong-buffet-setup",
+   "native_id": "robocasa/tong-buffet-setup",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-075-beverage-sorting",
+   "task": "task11-ep3-all/075-beverage-sorting",
+   "native_id": "robocasa/beverage-sorting",
+   "goal": "Sort all alcoholic drinks to one cabinet, and non-alcoholic drinks to the other."
+  },
+  {
+   "id": "task11-076-gather-tableware",
+   "task": "task11-ep3-all/076-gather-tableware",
+   "native_id": "robocasa/gather-tableware",
+   "goal": "Gather all objects into one cabinet and sort the glasses and bowls to opposite sides."
+  },
+  {
+   "id": "task11-077-reset-cabinet-doors",
+   "task": "task11-ep3-all/077-reset-cabinet-doors",
+   "native_id": "robocasa/reset-cabinet-doors",
+   "goal": "Close all open cabinet doors."
+  },
+  {
+   "id": "task11-078-restock-bowls",
+   "task": "task11-ep3-all/078-restock-bowls",
+   "native_id": "robocasa/restock-bowls",
+   "goal": "Open the cabinet. Pick the bowls from the counter and place them in the cabinet. Then close the cabinet."
+  },
+  {
+   "id": "task11-079-restock-pantry",
+   "task": "task11-ep3-all/079-restock-pantry",
+   "native_id": "robocasa/restock-pantry",
+   "goal": "Pick the cans from the counter and place them in their designated side in the cabinet."
+  },
+  {
+   "id": "task11-080-stack-cans",
+   "task": "task11-ep3-all/080-stack-cans",
+   "native_id": "robocasa/stack-cans",
+   "goal": "Stack two cans on top of the other two cans in the cabinet."
+  },
+  {
+   "id": "task11-081-stocking-breakfast-foods",
+   "task": "task11-ep3-all/081-stocking-breakfast-foods",
+   "native_id": "robocasa/stocking-breakfast-foods",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-082-categorize-condiments",
+   "task": "task11-ep3-all/082-categorize-condiments",
+   "native_id": "robocasa/categorize-condiments",
+   "goal": "Put the shaker and condiment bottle from the counter next to their counterparts in the cabinet."
+  },
+  {
+   "id": "task11-083-line-up-condiments",
+   "task": "task11-ep3-all/083-line-up-condiments",
+   "native_id": "robocasa/line-up-condiments",
+   "goal": "Take two condiments from the cabinet and move them on the counter near the stove.Make sure the condiments are lined up with each other, next to each other."
+  },
+  {
+   "id": "task11-084-organize-condiments",
+   "task": "task11-ep3-all/084-organize-condiments",
+   "native_id": "robocasa/organize-condiments",
+   "goal": "There are various items on the counter. Only move the condiments/shakers into the cabinet."
+  },
+  {
+   "id": "task11-085-cookie-dough-prep",
+   "task": "task11-ep3-all/085-cookie-dough-prep",
+   "native_id": "robocasa/cookie-dough-prep",
+   "goal": "Pick the egg and butter from the fridge and place them by the bowl for mixing."
+  },
+  {
+   "id": "task11-086-cool-baked-cake",
+   "task": "task11-ep3-all/086-cool-baked-cake",
+   "native_id": "robocasa/cool-baked-cake",
+   "goal": "Take the baked cake out of the oven and place it on the plate for cooling. Then close the oven door."
+  },
+  {
+   "id": "task11-087-cool-baked-cookies",
+   "task": "task11-ep3-all/087-cool-baked-cookies",
+   "native_id": "robocasa/cool-baked-cookies",
+   "goal": "Open the oven door and slide the top rack out. Then take the tray with baked cookies out of the oven and place it on the counter for cooling."
+  },
+  {
+   "id": "task11-088-cupcake-cleanup",
+   "task": "task11-ep3-all/088-cupcake-cleanup",
+   "native_id": "robocasa/cupcake-cleanup",
+   "goal": "Move the fresh-baked cupcake off the tray onto the counter, and place the bowl used for mixing into the sink."
+  },
+  {
+   "id": "task11-089-mix-cake-frosting",
+   "task": "task11-ep3-all/089-mix-cake-frosting",
+   "native_id": "robocasa/mix-cake-frosting",
+   "goal": "Add butter and sugar cubes to the stand mixer bowl and then turn on the stand mixer to begin making frosting."
+  },
+  {
+   "id": "task11-090-organize-baking-ingredients",
+   "task": "task11-ep3-all/090-organize-baking-ingredients",
+   "native_id": "robocasa/organize-baking-ingredients",
+   "goal": "Gather the eggs and milk located in the vicinity of the sink area and place them right next to the bowl."
+  },
+  {
+   "id": "task11-091-pastry-display",
+   "task": "task11-ep3-all/091-pastry-display",
+   "native_id": "robocasa/pastry-display",
+   "goal": "Place the pastries on the plates."
+  },
+  {
+   "id": "task11-092-boil-corn",
+   "task": "task11-ep3-all/092-boil-corn",
+   "native_id": "robocasa/boil-corn",
+   "goal": "Place both pieces of corn from the plate into the saucepan. Then place the lid on the saucepan to start boiling the corn."
+  },
+  {
+   "id": "task11-093-boil-eggs",
+   "task": "task11-ep3-all/093-boil-eggs",
+   "native_id": "robocasa/boil-eggs",
+   "goal": "Place both eggs from the plate into the saucepan with boiling water."
+  },
+  {
+   "id": "task11-094-boil-pot",
+   "task": "task11-ep3-all/094-boil-pot",
+   "native_id": "robocasa/boil-pot",
+   "goal": "Take the pot filled with water and place it on the stove. Then turn on the stove burner to begin boiling the water."
+  },
+  {
+   "id": "task11-095-cool-kettle",
+   "task": "task11-ep3-all/095-cool-kettle",
+   "native_id": "robocasa/cool-kettle",
+   "goal": "The kettle is done boiling. Turn off the stove, then wait for 150 timesteps before moving the kettle to the dining table."
+  },
+  {
+   "id": "task11-096-fill-kettle",
+   "task": "task11-ep3-all/096-fill-kettle",
+   "native_id": "robocasa/fill-kettle",
+   "goal": "Open the cabinet, pick the kettle from the cabinet, and place it in the sink."
+  },
+  {
+   "id": "task11-097-heat-multiple-water",
+   "task": "task11-ep3-all/097-heat-multiple-water",
+   "native_id": "robocasa/heat-multiple-water",
+   "goal": "Pick the kettle from the cabinet and place it on a stove burner. Then pick the pot from the counter and place it on another stove burner. Finally, turn both burners on."
+  },
+  {
+   "id": "task11-098-place-lid-to-boil",
+   "task": "task11-ep3-all/098-place-lid-to-boil",
+   "native_id": "robocasa/place-lid-to-boil",
+   "goal": "Place the lid on the saucepan on the stove to boil the water faster."
+  },
+  {
+   "id": "task11-099-start-electric-kettle",
+   "task": "task11-ep3-all/099-start-electric-kettle",
+   "native_id": "robocasa/start-electric-kettle",
+   "goal": "Close the electric kettle lid and turn on the electric kettle."
+  },
+  {
+   "id": "task11-100-arrange-tea",
+   "task": "task11-ep3-all/100-arrange-tea",
+   "native_id": "robocasa/arrange-tea",
+   "goal": "Pick the kettle from the counter and place it on the tray. Then pick the mug from the cabinet and place it on the tray. Then close the cabinet doors."
+  },
+  {
+   "id": "task11-101-deliver-brewed-coffee",
+   "task": "task11-ep3-all/101-deliver-brewed-coffee",
+   "native_id": "robocasa/deliver-brewed-coffee",
+   "goal": "Pick up the brewed coffee from the coffee machine and place it next to the breakfast plate on the dining counter."
+  },
+  {
+   "id": "task11-102-kettle-boiling",
+   "task": "task11-ep3-all/102-kettle-boiling",
+   "native_id": "robocasa/kettle-boiling",
+   "goal": "Pick the kettle from the counter and place it on a stove burner. Then turn the burner on."
+  },
+  {
+   "id": "task11-103-organize-coffee-condiments",
+   "task": "task11-ep3-all/103-organize-coffee-condiments",
+   "native_id": "robocasa/organize-coffee-condiments",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-104-prepare-coffee",
+   "task": "task11-ep3-all/104-prepare-coffee",
+   "native_id": "robocasa/prepare-coffee",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-105-sweeten-coffee",
+   "task": "task11-ep3-all/105-sweeten-coffee",
+   "native_id": "robocasa/sweeten-coffee",
+   "goal": "Take a sugar cube from the saucer and place it inside the coffee. Then, grab milk from the fridge and place it next to the coffee on the counter to sweeten the coffee. "
+  },
+  {
+   "id": "task11-106-oven-broil-fish",
+   "task": "task11-ep3-all/106-oven-broil-fish",
+   "native_id": "robocasa/oven-broil-fish",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-107-prepare-broiling-station",
+   "task": "task11-ep3-all/107-prepare-broiling-station",
+   "native_id": "robocasa/prepare-broiling-station",
+   "goal": "Pick up the tongs from the counter and place them near the plate next to the oven."
+  },
+  {
+   "id": "task11-108-remove-broiled-fish",
+   "task": "task11-ep3-all/108-remove-broiled-fish",
+   "native_id": "robocasa/remove-broiled-fish",
+   "goal": "Take the fish from the oven and place it on the plate on the counter."
+  },
+  {
+   "id": "task11-109-toaster-oven-broil-fish",
+   "task": "task11-ep3-all/109-toaster-oven-broil-fish",
+   "native_id": "robocasa/toaster-oven-broil-fish",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-110-wash-fish",
+   "task": "task11-ep3-all/110-wash-fish",
+   "native_id": "robocasa/wash-fish",
+   "goal": "Take the fish out of the fridge, briefly rinse it in the sink, and place it on the tray next to the sink."
+  },
+  {
+   "id": "task11-111-arrange-cutting-fruits",
+   "task": "task11-ep3-all/111-arrange-cutting-fruits",
+   "native_id": "robocasa/arrange-cutting-fruits",
+   "goal": "Place the fruits in the fridge on the cutting board by the sink to make a fruit bowl. Leave the non-fruit items in the fridge."
+  },
+  {
+   "id": "task11-112-arrange-vegetables",
+   "task": "task11-ep3-all/112-arrange-vegetables",
+   "native_id": "robocasa/arrange-vegetables",
+   "goal": "Pick the vegetables from the sink and place them on the cutting board."
+  },
+  {
+   "id": "task11-113-bread-setup-slicing",
+   "task": "task11-ep3-all/113-bread-setup-slicing",
+   "native_id": "robocasa/bread-setup-slicing",
+   "goal": "Place all breads on the cutting board."
+  },
+  {
+   "id": "task11-114-clear-cutting-board",
+   "task": "task11-ep3-all/114-clear-cutting-board",
+   "native_id": "robocasa/clear-cutting-board",
+   "goal": "Clear the non-vegetable object off the cutting board and place the vegetables onto it."
+  },
+  {
+   "id": "task11-115-meat-transfer",
+   "task": "task11-ep3-all/115-meat-transfer",
+   "native_id": "robocasa/meat-transfer",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-116-organize-vegetables",
+   "task": "task11-ep3-all/116-organize-vegetables",
+   "native_id": "robocasa/organize-vegetables",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-117-cutting-tool-selection",
+   "task": "task11-ep3-all/117-cutting-tool-selection",
+   "native_id": "robocasa/cutting-tool-selection",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-118-gather-cutting-tools",
+   "task": "task11-ep3-all/118-gather-cutting-tools",
+   "native_id": "robocasa/gather-cutting-tools",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-119-clean-blender-jug",
+   "task": "task11-ep3-all/119-clean-blender-jug",
+   "native_id": "robocasa/clean-blender-jug",
+   "goal": "Take the blender jug and place it in the sink to prepare it for cleaning."
+  },
+  {
+   "id": "task11-120-prep-fridge-for-cleaning",
+   "task": "task11-ep3-all/120-prep-fridge-for-cleaning",
+   "native_id": "robocasa/prep-fridge-for-cleaning",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-121-prep-sink-for-cleaning",
+   "task": "task11-ep3-all/121-prep-sink-for-cleaning",
+   "native_id": "robocasa/prep-sink-for-cleaning",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-122-clear-food-waste",
+   "task": "task11-ep3-all/122-clear-food-waste",
+   "native_id": "robocasa/clear-food-waste",
+   "goal": "Move the food items out of the sink and into the colander."
+  },
+  {
+   "id": "task11-123-clear-sink-area",
+   "task": "task11-ep3-all/123-clear-sink-area",
+   "native_id": "robocasa/clear-sink-area",
+   "goal": "Clear the mugs and bowl far away from the sink."
+  },
+  {
+   "id": "task11-124-rinse-sink-basin",
+   "task": "task11-ep3-all/124-rinse-sink-basin",
+   "native_id": "robocasa/rinse-sink-basin",
+   "goal": "Turn on the sink and manuever the spout to wash all locations of the sink basin."
+  },
+  {
+   "id": "task11-125-bowl-and-cup",
+   "task": "task11-ep3-all/125-bowl-and-cup",
+   "native_id": "robocasa/bowl-and-cup",
+   "goal": "Place the cup inside the bowl on the dining table and move the bowl to any counter."
+  },
+  {
+   "id": "task11-126-candle-cleanup",
+   "task": "task11-ep3-all/126-candle-cleanup",
+   "native_id": "robocasa/candle-cleanup",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-127-clear-receptacles-for-cleaning",
+   "task": "task11-ep3-all/127-clear-receptacles-for-cleaning",
+   "native_id": "robocasa/clear-receptacles-for-cleaning",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-128-cluster-items-for-clearing",
+   "task": "task11-ep3-all/128-cluster-items-for-clearing",
+   "native_id": "robocasa/cluster-items-for-clearing",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-129-condiment-collection",
+   "task": "task11-ep3-all/129-condiment-collection",
+   "native_id": "robocasa/condiment-collection",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-130-dessert-assembly",
+   "task": "task11-ep3-all/130-dessert-assembly",
+   "native_id": "robocasa/dessert-assembly",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-131-drinkware-consolidation",
+   "task": "task11-ep3-all/131-drinkware-consolidation",
+   "native_id": "robocasa/drinkware-consolidation",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-132-food-cleanup",
+   "task": "task11-ep3-all/132-food-cleanup",
+   "native_id": "robocasa/food-cleanup",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-133-defrost-by-category",
+   "task": "task11-ep3-all/133-defrost-by-category",
+   "native_id": "robocasa/defrost-by-category",
+   "goal": "There is a mixed pile of frozen fruits and vegetables on the counter. Locate all the frozen vegetables and place the items in a bowl on the counter. Take all the frozen fruits and defrost them in a running sink."
+  },
+  {
+   "id": "task11-134-microwave-thawing",
+   "task": "task11-ep3-all/134-microwave-thawing",
+   "native_id": "robocasa/microwave-thawing",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-135-microwave-thawing-fridge",
+   "task": "task11-ep3-all/135-microwave-thawing-fridge",
+   "native_id": "robocasa/microwave-thawing-fridge",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-136-move-to-counter",
+   "task": "task11-ep3-all/136-move-to-counter",
+   "native_id": "robocasa/move-to-counter",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-137-quick-thaw",
+   "task": "task11-ep3-all/137-quick-thaw",
+   "native_id": "robocasa/quick-thaw",
+   "goal": "Retrieve the frozen meat and place it in the pot on a burner. Then turn the burner on."
+  },
+  {
+   "id": "task11-138-thaw-in-sink",
+   "task": "task11-ep3-all/138-thaw-in-sink",
+   "native_id": "robocasa/thaw-in-sink",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-139-build-appetizer-plate",
+   "task": "task11-ep3-all/139-build-appetizer-plate",
+   "native_id": "robocasa/build-appetizer-plate",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-140-display-meat-variety",
+   "task": "task11-ep3-all/140-display-meat-variety",
+   "native_id": "robocasa/display-meat-variety",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-141-meat-skewer-assembly",
+   "task": "task11-ep3-all/141-meat-skewer-assembly",
+   "native_id": "robocasa/meat-skewer-assembly",
+   "goal": "Move the kebab skewers from the plate to the oven tray for oven preparation."
+  },
+  {
+   "id": "task11-142-mixed-fruit-platter",
+   "task": "task11-ep3-all/142-mixed-fruit-platter",
+   "native_id": "robocasa/mixed-fruit-platter",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-143-assemble-cooking-array",
+   "task": "task11-ep3-all/143-assemble-cooking-array",
+   "native_id": "robocasa/assemble-cooking-array",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-144-distribute-steak-on-pans",
+   "task": "task11-ep3-all/144-distribute-steak-on-pans",
+   "native_id": "robocasa/distribute-steak-on-pans",
+   "goal": "Turn on the stove burner for the empty pan. Then move one steak from the full pan to the empty pan to achieve better heat distribution and more room for maneuverability."
+  },
+  {
+   "id": "task11-145-frying-pan-adjustment",
+   "task": "task11-ep3-all/145-frying-pan-adjustment",
+   "native_id": "robocasa/frying-pan-adjustment",
+   "goal": "Pick and place the pan from the current burner to another burner and turn the burner on."
+  },
+  {
+   "id": "task11-146-meal-prep-staging",
+   "task": "task11-ep3-all/146-meal-prep-staging",
+   "native_id": "robocasa/meal-prep-staging",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-147-press-chicken",
+   "task": "task11-ep3-all/147-press-chicken",
+   "native_id": "robocasa/press-chicken",
+   "goal": "Pick up the spatula from the plate and lightly press it against the chicken for a few seconds, then release."
+  },
+  {
+   "id": "task11-148-rotate-pan",
+   "task": "task11-ep3-all/148-rotate-pan",
+   "native_id": "robocasa/rotate-pan",
+   "goal": "Rotate the pan to help distribute the heat more evenly."
+  },
+  {
+   "id": "task11-149-searing-meat",
+   "task": "task11-ep3-all/149-searing-meat",
+   "native_id": "robocasa/searing-meat",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-150-setup-frying",
+   "task": "task11-ep3-all/150-setup-frying",
+   "native_id": "robocasa/setup-frying",
+   "goal": "Pick the pan from the cabinet and place it on the stove. Then turn on the stove burner for the pan."
+  },
+  {
+   "id": "task11-151-add-lemon-to-fish",
+   "task": "task11-ep3-all/151-add-lemon-to-fish",
+   "native_id": "robocasa/add-lemon-to-fish",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-152-add-sugar-cubes",
+   "task": "task11-ep3-all/152-add-sugar-cubes",
+   "native_id": "robocasa/add-sugar-cubes",
+   "goal": "Take the two sugar cubes and place them on the plate with the cake."
+  },
+  {
+   "id": "task11-153-garnish-cake",
+   "task": "task11-ep3-all/153-garnish-cake",
+   "native_id": "robocasa/garnish-cake",
+   "goal": "Place one cherry either on top of the cake or on the cake plate, next to the cake. Then place one strawberry on the cake plate, next to the cake."
+  },
+  {
+   "id": "task11-154-garnish-cupcake",
+   "task": "task11-ep3-all/154-garnish-cupcake",
+   "native_id": "robocasa/garnish-cupcake",
+   "goal": "Take the cinnamon bottle from the cabinet and place it on the dining table, next to the plate with the cupcake. Then take the chocolate from the dining counter and place it on the cupcake plate."
+  },
+  {
+   "id": "task11-155-garnish-pancake",
+   "task": "task11-ep3-all/155-garnish-pancake",
+   "native_id": "robocasa/garnish-pancake",
+   "goal": "Take the strawberry from the fridge and place it on top of the pancake, located on the dining counter."
+  },
+  {
+   "id": "task11-156-load-dishwasher",
+   "task": "task11-ep3-all/156-load-dishwasher",
+   "native_id": "robocasa/load-dishwasher",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-157-prepare-dishwasher",
+   "task": "task11-ep3-all/157-prepare-dishwasher",
+   "native_id": "robocasa/prepare-dishwasher",
+   "goal": "Open the dishwasher door and pull out the top rack."
+  },
+  {
+   "id": "task11-158-create-child-friendly-fridge",
+   "task": "task11-ep3-all/158-create-child-friendly-fridge",
+   "native_id": "robocasa/create-child-friendly-fridge",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-159-load-condiments-in-fridge",
+   "task": "task11-ep3-all/159-load-condiments-in-fridge",
+   "native_id": "robocasa/load-condiments-in-fridge",
+   "goal": "Place the {condiment1} and {condiment2} from the counter on the top shelf of the fridge. Move any existing top-shelf items to other shelves. Release the items and move the gripper clear of the stored items."
+  },
+  {
+   "id": "task11-160-load-fridge-by-type",
+   "task": "task11-ep3-all/160-load-fridge-by-type",
+   "native_id": "robocasa/load-fridge-by-type",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-161-load-fridge-fifo",
+   "task": "task11-ep3-all/161-load-fridge-fifo",
+   "native_id": "robocasa/load-fridge-fifo",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-162-load-prepared-food",
+   "task": "task11-ep3-all/162-load-prepared-food",
+   "native_id": "robocasa/load-prepared-food",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-163-move-freezer-to-fridge",
+   "task": "task11-ep3-all/163-move-freezer-to-fridge",
+   "native_id": "robocasa/move-freezer-to-fridge",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-164-place-veggies-in-drawer",
+   "task": "task11-ep3-all/164-place-veggies-in-drawer",
+   "native_id": "robocasa/place-veggies-in-drawer",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-165-rearrange-fridge-items",
+   "task": "task11-ep3-all/165-rearrange-fridge-items",
+   "native_id": "robocasa/rearrange-fridge-items",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-166-choose-ripe-fruit",
+   "task": "task11-ep3-all/166-choose-ripe-fruit",
+   "native_id": "robocasa/choose-ripe-fruit",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-167-fill-blender-jug",
+   "task": "task11-ep3-all/167-fill-blender-jug",
+   "native_id": "robocasa/fill-blender-jug",
+   "goal": "Turn on the sink faucet and place the jug under the water for a few seconds to fill it up."
+  },
+  {
+   "id": "task11-168-juice-fruit-reamer",
+   "task": "task11-ep3-all/168-juice-fruit-reamer",
+   "native_id": "robocasa/juice-fruit-reamer",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-169-prepare-cheese-station",
+   "task": "task11-ep3-all/169-prepare-cheese-station",
+   "native_id": "robocasa/prepare-cheese-station",
+   "goal": "Pick the cheese from the fridge and the cheese grater from the cabinet and place them next to the salad bowl."
+  },
+  {
+   "id": "task11-170-wash-lettuce",
+   "task": "task11-ep3-all/170-wash-lettuce",
+   "native_id": "robocasa/wash-lettuce",
+   "goal": "Wash the lettuce in the sink by running water over it."
+  },
+  {
+   "id": "task11-171-add-ice-cubes",
+   "task": "task11-ep3-all/171-add-ice-cubes",
+   "native_id": "robocasa/add-ice-cubes",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-172-add-sweetener",
+   "task": "task11-ep3-all/172-add-sweetener",
+   "native_id": "robocasa/add-sweetener",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-173-blend-ingredients",
+   "task": "task11-ep3-all/173-blend-ingredients",
+   "native_id": "robocasa/blend-ingredients",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-174-place-straw",
+   "task": "task11-ep3-all/174-place-straw",
+   "native_id": "robocasa/place-straw",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-175-prepare-smoothie",
+   "task": "task11-ep3-all/175-prepare-smoothie",
+   "native_id": "robocasa/prepare-smoothie",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-176-arrange-tea-accompaniments",
+   "task": "task11-ep3-all/176-arrange-tea-accompaniments",
+   "native_id": "robocasa/arrange-tea-accompaniments",
+   "goal": "Take out the milk from the fridge and place it on the tray on the counter. Then take the sugar cube near the tray and place it in the tray."
+  },
+  {
+   "id": "task11-177-serve-tea",
+   "task": "task11-ep3-all/177-serve-tea",
+   "native_id": "robocasa/serve-tea",
+   "goal": "Pick the cup of tea, navigate to the dining table, and place it on the saucer."
+  },
+  {
+   "id": "task11-178-strainer-setup",
+   "task": "task11-ep3-all/178-strainer-setup",
+   "native_id": "robocasa/strainer-setup",
+   "goal": "Open the cabinet and setup a tea strainer by placing it in the bowl upright."
+  },
+  {
+   "id": "task11-179-bread-selection",
+   "task": "task11-ep3-all/179-bread-selection",
+   "native_id": "robocasa/bread-selection",
+   "goal": "From the different types of pastries on the counter, select a croissant and place it on the cutting board. Then retrieve a jar of jam from the cabinet and place it alongside the croissant on the cutting board."
+  },
+  {
+   "id": "task11-180-prepare-toast",
+   "task": "task11-ep3-all/180-prepare-toast",
+   "native_id": "robocasa/prepare-toast",
+   "goal": "Pick the bread, place it on the cutting board, pick the jam, place it on the counter, and close the cabinet."
+  },
+  {
+   "id": "task11-181-sweet-savory-toast-setup",
+   "task": "task11-ep3-all/181-sweet-savory-toast-setup",
+   "native_id": "robocasa/sweet-savory-toast-setup",
+   "goal": "Pick the avocado and bread from the counter and place them on the plate. Then pick the jam from the cabinet and place it next to the plate. Lastly close the cabinet door."
+  },
+  {
+   "id": "task11-182-clear-freezer",
+   "task": "task11-ep3-all/182-clear-freezer",
+   "native_id": "robocasa/clear-freezer",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-183-freeze-bottled-waters",
+   "task": "task11-ep3-all/183-freeze-bottled-waters",
+   "native_id": "robocasa/freeze-bottled-waters",
+   "goal": "Take the bottled waters from the counter and place them in the freezer to freeze. Close the freezer door after placing the bottles."
+  },
+  {
+   "id": "task11-184-freeze-ice-tray",
+   "task": "task11-ep3-all/184-freeze-ice-tray",
+   "native_id": "robocasa/freeze-ice-tray",
+   "goal": "The ice cube tray has been filled with water. Take the tray and place it in the freezer to make ice. Close the freezer door after placing the tray."
+  },
+  {
+   "id": "task11-185-maximize-freezer-space",
+   "task": "task11-ep3-all/185-maximize-freezer-space",
+   "native_id": "robocasa/maximize-freezer-space",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-186-move-fridge-to-freezer",
+   "task": "task11-ep3-all/186-move-fridge-to-freezer",
+   "native_id": "robocasa/move-fridge-to-freezer",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-187-move-to-freezer-drawer",
+   "task": "task11-ep3-all/187-move-to-freezer-drawer",
+   "native_id": "robocasa/move-to-freezer-drawer",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-188-reorganize-frozen-vegetables",
+   "task": "task11-ep3-all/188-reorganize-frozen-vegetables",
+   "native_id": "robocasa/reorganize-frozen-vegetables",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-189-separate-freezer-rack",
+   "task": "task11-ep3-all/189-separate-freezer-rack",
+   "native_id": "robocasa/separate-freezer-rack",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-190-choose-measuring-cup",
+   "task": "task11-ep3-all/190-choose-measuring-cup",
+   "native_id": "robocasa/choose-measuring-cup",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-191-organize-measuring-cups",
+   "task": "task11-ep3-all/191-organize-measuring-cups",
+   "native_id": "robocasa/organize-measuring-cups",
+   "goal": "Organize the measuring cups left to right, smallest to largest. The measuring cups must be rotated so the handle points directly outward towards the front of the counter. Make sure the measuring cups are upright."
+  },
+  {
+   "id": "task11-192-weigh-ingredients",
+   "task": "task11-ep3-all/192-weigh-ingredients",
+   "native_id": "robocasa/weigh-ingredients",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-193-prep-for-tenderizing",
+   "task": "task11-ep3-all/193-prep-for-tenderizing",
+   "native_id": "robocasa/prep-for-tenderizing",
+   "goal": "Open the cabinet, retrieve the rolling pin, and place it next to the meat on the cutting board to prepare for tenderizing."
+  },
+  {
+   "id": "task11-194-prep-marinating-meat",
+   "task": "task11-ep3-all/194-prep-marinating-meat",
+   "native_id": "robocasa/prep-marinating-meat",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-195-filter-microwavable-item",
+   "task": "task11-ep3-all/195-filter-microwavable-item",
+   "native_id": "robocasa/filter-microwavable-item",
+   "goal": "Remove the {fruit} from the bowl and place it on the small plate. Then place the bowl with only the {meat} in the microwave, close the door, and press the start button to microwave the meat. Release the bowl and move the gripper clear of it."
+  },
+  {
+   "id": "task11-196-microwave-correct-meal",
+   "task": "task11-ep3-all/196-microwave-correct-meal",
+   "native_id": "robocasa/microwave-correct-meal",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-197-microwave-defrost-meat",
+   "task": "task11-ep3-all/197-microwave-defrost-meat",
+   "native_id": "robocasa/microwave-defrost-meat",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-198-place-microwave-safe-item",
+   "task": "task11-ep3-all/198-place-microwave-safe-item",
+   "native_id": "robocasa/place-microwave-safe-item",
+   "goal": "Place the microwavable item in the microwave. Then, close the microwave door and press the start button."
+  },
+  {
+   "id": "task11-199-reheat-meal",
+   "task": "task11-ep3-all/199-reheat-meal",
+   "native_id": "robocasa/reheat-meal",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-200-return-heated-food",
+   "task": "task11-ep3-all/200-return-heated-food",
+   "native_id": "robocasa/return-heated-food",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-201-blend-salsa-mix",
+   "task": "task11-ep3-all/201-blend-salsa-mix",
+   "native_id": "robocasa/blend-salsa-mix",
+   "goal": "Open the blender lid and place the tomato, chili pepper, and onion in the blender. Then place the lid back on and press the power button to make salsa."
+  },
+  {
+   "id": "task11-202-blend-vegetable-sauce",
+   "task": "task11-ep3-all/202-blend-vegetable-sauce",
+   "native_id": "robocasa/blend-vegetable-sauce",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-203-cheese-mixing",
+   "task": "task11-ep3-all/203-cheese-mixing",
+   "native_id": "robocasa/cheese-mixing",
+   "goal": "Put the cheese in the pot filled with milk and stir."
+  },
+  {
+   "id": "task11-204-make-cheesecake-filling",
+   "task": "task11-ep3-all/204-make-cheesecake-filling",
+   "native_id": "robocasa/make-cheesecake-filling",
+   "goal": "Add the butter stick, sugar cube, and cream cheese stick to the stand mixer bowl, lower the mixer head fully, and turn the speed knob to begin making cheesecake filling."
+  },
+  {
+   "id": "task11-205-make-chocolate-milk",
+   "task": "task11-ep3-all/205-make-chocolate-milk",
+   "native_id": "robocasa/make-chocolate-milk",
+   "goal": "Place one chocolate piece and one sugar cube in the warm glass of milk to make chocolate flavored milk."
+  },
+  {
+   "id": "task11-206-prepare-veggie-dip",
+   "task": "task11-ep3-all/206-prepare-veggie-dip",
+   "native_id": "robocasa/prepare-veggie-dip",
+   "goal": "Pick the {vegetable} and the cream cheese from the fridge, place both fully inside the blender, and turn it on."
+  },
+  {
+   "id": "task11-207-colorful-salsa",
+   "task": "task11-ep3-all/207-colorful-salsa",
+   "native_id": "robocasa/colorful-salsa",
+   "goal": "Place the avocado, onion, tomato, and bell pepper on the cutting board."
+  },
+  {
+   "id": "task11-208-make-banana-milkshake",
+   "task": "task11-ep3-all/208-make-banana-milkshake",
+   "native_id": "robocasa/make-banana-milkshake",
+   "goal": "Grab the honey bottle and place it next to the blender. Then grab the milk and banana from the fridge, and place the milk next to the blender while placing the banana in the blender jug to prepare making a banana milkshake."
+  },
+  {
+   "id": "task11-209-spicy-marinade",
+   "task": "task11-ep3-all/209-spicy-marinade",
+   "native_id": "robocasa/spicy-marinade",
+   "goal": "Open the cabinet. Place the bowl and condiment on the counter. Then place the lime and garlic on the cutting board."
+  },
+  {
+   "id": "task11-210-empty-dish-rack",
+   "task": "task11-ep3-all/210-empty-dish-rack",
+   "native_id": "robocasa/empty-dish-rack",
+   "goal": "Pick up the mug from the dish rack and place it inside the open cabinet where all mugs go. Then close the cabinet door(s)."
+  },
+  {
+   "id": "task11-211-organize-mugs-by-handle",
+   "task": "task11-ep3-all/211-organize-mugs-by-handle",
+   "native_id": "robocasa/organize-mugs-by-handle",
+   "goal": "Pick the mug on the counter and place it in the cabinet with the handle facing the right, like the mugs already inside."
+  },
+  {
+   "id": "task11-212-stack-bowls-cabinet",
+   "task": "task11-ep3-all/212-stack-bowls-cabinet",
+   "native_id": "robocasa/stack-bowls-cabinet",
+   "goal": "Pick up the bowls on the counter and stack them on top of one another in the open cabinet. Place the smaller bowl on top of the larger bowl."
+  },
+  {
+   "id": "task11-213-recycle-bottles-by-size",
+   "task": "task11-ep3-all/213-recycle-bottles-by-size",
+   "native_id": "robocasa/recycle-bottles-by-size",
+   "goal": "Place the large bottle from the dining counter next to the other large bottle outside the sink, and place the small bottle from the dining counter next to the other small bottle inside the sink."
+  },
+  {
+   "id": "task11-214-recycle-bottles-by-type",
+   "task": "task11-ep3-all/214-recycle-bottles-by-type",
+   "native_id": "robocasa/recycle-bottles-by-type",
+   "goal": "Move the plastic bottles in the middle to the plastics group, and the glass bottles in the middle to the glass group."
+  },
+  {
+   "id": "task11-215-recycle-soda-cans",
+   "task": "task11-ep3-all/215-recycle-soda-cans",
+   "native_id": "robocasa/recycle-soda-cans",
+   "goal": "Four empty soda cans are scattered around the kitchen. Gather all the cans and cluster them next to the stove for recycling."
+  },
+  {
+   "id": "task11-216-recycle-stacked-yogurt",
+   "task": "task11-ep3-all/216-recycle-stacked-yogurt",
+   "native_id": "robocasa/recycle-stacked-yogurt",
+   "goal": "Stack the yogurt containers by placing the smaller containers on top of the larger containers."
+  },
+  {
+   "id": "task11-217-arrange-utensils-by-type",
+   "task": "task11-ep3-all/217-arrange-utensils-by-type",
+   "native_id": "robocasa/arrange-utensils-by-type",
+   "goal": "Organize the utensils by type. Pick up the wooden spoons from the counter and place them in the open cabinet. Then pick up the metallic utensils from the counter and place them in the open drawer."
+  },
+  {
+   "id": "task11-218-cluster-utensils-in-drawer",
+   "task": "task11-ep3-all/218-cluster-utensils-in-drawer",
+   "native_id": "robocasa/cluster-utensils-in-drawer",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-219-organize-metallic-utensils",
+   "task": "task11-ep3-all/219-organize-metallic-utensils",
+   "native_id": "robocasa/organize-metallic-utensils",
+   "goal": "Pick up the metallic utensils from the counter and place them in the open drawer. Make sure not to pick up any wooden utensils."
+  },
+  {
+   "id": "task11-220-pack-food-by-temp",
+   "task": "task11-ep3-all/220-pack-food-by-temp",
+   "native_id": "robocasa/pack-food-by-temp",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-221-pack-fruit-container",
+   "task": "task11-ep3-all/221-pack-fruit-container",
+   "native_id": "robocasa/pack-fruit-container",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-222-pack-identical-lunches",
+   "task": "task11-ep3-all/222-pack-identical-lunches",
+   "native_id": "robocasa/pack-identical-lunches",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-223-pack-snack",
+   "task": "task11-ep3-all/223-pack-snack",
+   "native_id": "robocasa/pack-snack",
+   "goal": "Take the snack from the cabinet and place it next to the tupperware containing the packed lunch on the counter to take on the go."
+  },
+  {
+   "id": "task11-224-balanced-meal-prep",
+   "task": "task11-ep3-all/224-balanced-meal-prep",
+   "native_id": "robocasa/balanced-meal-prep",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-225-plate-steak-meal",
+   "task": "task11-ep3-all/225-plate-steak-meal",
+   "native_id": "robocasa/plate-steak-meal",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-226-plate-store-dinner",
+   "task": "task11-ep3-all/226-plate-store-dinner",
+   "native_id": "robocasa/plate-store-dinner",
+   "goal": "Place one of the steaks on the plate and the other in the bowl. Then place the bowl in the fridge."
+  },
+  {
+   "id": "task11-227-distribute-chicken",
+   "task": "task11-ep3-all/227-distribute-chicken",
+   "native_id": "robocasa/distribute-chicken",
+   "goal": "Take the chicken drumsticks from the pan and place one on each plate on the dining counter."
+  },
+  {
+   "id": "task11-228-portion-fruit-bowl",
+   "task": "task11-ep3-all/228-portion-fruit-bowl",
+   "native_id": "robocasa/portion-fruit-bowl",
+   "goal": "Take the fruits from the plate on the dining counter and place two fruits in each bowl."
+  },
+  {
+   "id": "task11-229-portion-hot-dogs",
+   "task": "task11-ep3-all/229-portion-hot-dogs",
+   "native_id": "robocasa/portion-hot-dogs",
+   "goal": "Place one bun and one sausage from the bowl on each plate."
+  },
+  {
+   "id": "task11-230-portion-in-tupperware",
+   "task": "task11-ep3-all/230-portion-in-tupperware",
+   "native_id": "robocasa/portion-in-tupperware",
+   "goal": "Place one cooked food and one vegetable from the large plate to each tupperware container."
+  },
+  {
+   "id": "task11-231-portion-on-size",
+   "task": "task11-ep3-all/231-portion-on-size",
+   "native_id": "robocasa/portion-on-size",
+   "goal": "Take the smaller bowl and place it next to the appetizer plate on the dining counter, and place the larger bowl next to the plate with cooked food."
+  },
+  {
+   "id": "task11-232-portion-yogurt",
+   "task": "task11-ep3-all/232-portion-yogurt",
+   "native_id": "robocasa/portion-yogurt",
+   "goal": "Place two yogurt containers on each plate."
+  },
+  {
+   "id": "task11-233-scale-portioning",
+   "task": "task11-ep3-all/233-scale-portioning",
+   "native_id": "robocasa/scale-portioning",
+   "goal": "Take the {meat} from the fridge and place it on the digital scale on the counter by the fridge. Release it and move the gripper clear while waiting a few seconds for a reading. Then move it to the plate on the dining counter, release it, and move the gripper clear."
+  },
+  {
+   "id": "task11-234-add-marshmallow",
+   "task": "task11-ep3-all/234-add-marshmallow",
+   "native_id": "robocasa/add-marshmallow",
+   "goal": " Pick up the marshmallow and place it in the cup of hot chocolate on the dining counter."
+  },
+  {
+   "id": "task11-235-sweeten-hot-chocolate",
+   "task": "task11-ep3-all/235-sweeten-hot-chocolate",
+   "native_id": "robocasa/sweeten-hot-chocolate",
+   "goal": "Pick up the sugar cube(s) and place them in the saucepan with hot chocolate."
+  },
+  {
+   "id": "task11-236-blend-marinade",
+   "task": "task11-ep3-all/236-blend-marinade",
+   "native_id": "robocasa/blend-marinade",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-237-gather-marinade-ingredients",
+   "task": "task11-ep3-all/237-gather-marinade-ingredients",
+   "native_id": "robocasa/gather-marinade-ingredients",
+   "goal": "Retrieve the bottle and the shaker from the cabinet and place them next to the mixing bowl on the counter. Then add garlic from the fridge to the mixing bowl."
+  },
+  {
+   "id": "task11-238-place-meat-in-marinade",
+   "task": "task11-ep3-all/238-place-meat-in-marinade",
+   "native_id": "robocasa/place-meat-in-marinade",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-239-gather-vegetables",
+   "task": "task11-ep3-all/239-gather-vegetables",
+   "native_id": "robocasa/gather-vegetables",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-240-heat-kebab-sandwich",
+   "task": "task11-ep3-all/240-heat-kebab-sandwich",
+   "native_id": "robocasa/heat-kebab-sandwich",
+   "goal": "Pick up the kebab skewer and baguette bread, and place them inside the toaster oven. Close the toaster oven door and start by setting the timer."
+  },
+  {
+   "id": "task11-241-hot-dog-setup",
+   "task": "task11-ep3-all/241-hot-dog-setup",
+   "native_id": "robocasa/hot-dog-setup",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-242-prepare-sandwich-station",
+   "task": "task11-ep3-all/242-prepare-sandwich-station",
+   "native_id": "robocasa/prepare-sandwich-station",
+   "goal": "Carry the bowl containing the sandwich ingredients from the fridge and place it on the counter near the toaster oven. Next, pick up the baguette from the fridge and place it near the toaster oven as well."
+  },
+  {
+   "id": "task11-243-prepare-sausage-cheese",
+   "task": "task11-ep3-all/243-prepare-sausage-cheese",
+   "native_id": "robocasa/prepare-sausage-cheese",
+   "goal": "Retrieve the sausage and cheese from the fridge and place them on the cutting board on the counter."
+  },
+  {
+   "id": "task11-244-toast-heatable-ingredients",
+   "task": "task11-ep3-all/244-toast-heatable-ingredients",
+   "native_id": "robocasa/toast-heatable-ingredients",
+   "goal": "Open the toaster oven door and place the heatable sandwich ingredients on the rack only. Make sure the cold/unheable items are still on the plate."
+  },
+  {
+   "id": "task11-245-heat-mug",
+   "task": "task11-ep3-all/245-heat-mug",
+   "native_id": "robocasa/heat-mug",
+   "goal": "Pick the mug from the counter and place it inside the microwave. Then close the microwave."
+  },
+  {
+   "id": "task11-246-make-loaded-potato",
+   "task": "task11-ep3-all/246-make-loaded-potato",
+   "native_id": "robocasa/make-loaded-potato",
+   "goal": "Retrieve the reheated potato from the microwave, then place the potato, cheese, and condiment on the cutting board."
+  },
+  {
+   "id": "task11-247-reheat-meat-on-stove",
+   "task": "task11-ep3-all/247-reheat-meat-on-stove",
+   "native_id": "robocasa/reheat-meat-on-stove",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-248-simmering-sauce",
+   "task": "task11-ep3-all/248-simmering-sauce",
+   "native_id": "robocasa/simmering-sauce",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-249-waffle-reheat",
+   "task": "task11-ep3-all/249-waffle-reheat",
+   "native_id": "robocasa/waffle-reheat",
+   "goal": "Open the microwave, place the bowl with waffle inside the microwave, then close the microwave door and turn it on."
+  },
+  {
+   "id": "task11-250-warm-croissant",
+   "task": "task11-ep3-all/250-warm-croissant",
+   "native_id": "robocasa/warm-croissant",
+   "goal": "Pick the croissant and place it on the pan. Then turn on the stove to warm the croissant."
+  },
+  {
+   "id": "task11-251-fresh-produce-organization",
+   "task": "task11-ep3-all/251-fresh-produce-organization",
+   "native_id": "robocasa/fresh-produce-organization",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-252-refill-condiment-station",
+   "task": "task11-ep3-all/252-refill-condiment-station",
+   "native_id": "robocasa/refill-condiment-station",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-253-restock-canned-food",
+   "task": "task11-ep3-all/253-restock-canned-food",
+   "native_id": "robocasa/restock-canned-food",
+   "goal": "Restock the canned food cabinet by taking the new fresh canned food from the counter and placing it in the cabinet. Then, take the old canned food from the cabinet and place it on the counter."
+  },
+  {
+   "id": "task11-254-restock-sink-supplies",
+   "task": "task11-ep3-all/254-restock-sink-supplies",
+   "native_id": "robocasa/restock-sink-supplies",
+   "goal": "Restock the sink supplies by placing the sponge and soap dispenser on the counter and next to the sink. Make sure the soap dispenser is upright."
+  },
+  {
+   "id": "task11-255-remove-cutting-board-items",
+   "task": "task11-ep3-all/255-remove-cutting-board-items",
+   "native_id": "robocasa/remove-cutting-board-items",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-256-rinse-cutting-board",
+   "task": "task11-ep3-all/256-rinse-cutting-board",
+   "native_id": "robocasa/rinse-cutting-board",
+   "goal": "Turn on the sink faucet with hot water and rinse the cutting board for ten seconds, then turn off the faucet. Push the cutting board to reach the water if necessary."
+  },
+  {
+   "id": "task11-257-sanitize-prep-cutting-board",
+   "task": "task11-ep3-all/257-sanitize-prep-cutting-board",
+   "native_id": "robocasa/sanitize-prep-cutting-board",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-258-scrub-cutting-board",
+   "task": "task11-ep3-all/258-scrub-cutting-board",
+   "native_id": "robocasa/scrub-cutting-board",
+   "goal": "Pick up the sponge from the counter and scrub across a broad area of the cutting board, keeping the sponge grasped and in contact with the board throughout the scrubbing motion. Once finished, release the sponge and retract the gripper well away from it."
+  },
+  {
+   "id": "task11-259-arrange-sink-sanitization",
+   "task": "task11-ep3-all/259-arrange-sink-sanitization",
+   "native_id": "robocasa/arrange-sink-sanitization",
+   "goal": "Place the sponge and dishbrush next to the sink on the counter."
+  },
+  {
+   "id": "task11-260-clean-microwave",
+   "task": "task11-ep3-all/260-clean-microwave",
+   "native_id": "robocasa/clean-microwave",
+   "goal": "Place the sponge inside the microwave to prepare for sanitizing."
+  },
+  {
+   "id": "task11-261-countertop-cleanup",
+   "task": "task11-ep3-all/261-countertop-cleanup",
+   "native_id": "robocasa/countertop-cleanup",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-262-prep-for-sanitizing",
+   "task": "task11-ep3-all/262-prep-for-sanitizing",
+   "native_id": "robocasa/prep-for-sanitizing",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-263-sanitize-sink",
+   "task": "task11-ep3-all/263-sanitize-sink",
+   "native_id": "robocasa/sanitize-sink",
+   "goal": "Pick up the sponge from the counter and rub it across the sink. When finished, drop the sponge."
+  },
+  {
+   "id": "task11-264-wipe-table",
+   "task": "task11-ep3-all/264-wipe-table",
+   "native_id": "robocasa/wipe-table",
+   "goal": "Pick up the sponge from the counter and wipe the counter by gripping it and pressing it against the surface. Once finished, release the sponge."
+  },
+  {
+   "id": "task11-265-adjust-heat",
+   "task": "task11-ep3-all/265-adjust-heat",
+   "native_id": "robocasa/adjust-heat",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-266-butter-on-pan",
+   "task": "task11-ep3-all/266-butter-on-pan",
+   "native_id": "robocasa/butter-on-pan",
+   "goal": "Pick up the butter stick and place it in the pan. Then turn on the burner for the pan."
+  },
+  {
+   "id": "task11-267-place-vegetables-evenly",
+   "task": "task11-ep3-all/267-place-vegetables-evenly",
+   "native_id": "robocasa/place-vegetables-evenly",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-268-preheat-pot",
+   "task": "task11-ep3-all/268-preheat-pot",
+   "native_id": "robocasa/preheat-pot",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-269-shake-pan",
+   "task": "task11-ep3-all/269-shake-pan",
+   "native_id": "robocasa/shake-pan",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-270-stir-vegetables",
+   "task": "task11-ep3-all/270-stir-vegetables",
+   "native_id": "robocasa/stir-vegetables",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-271-tilt-pan",
+   "task": "task11-ep3-all/271-tilt-pan",
+   "native_id": "robocasa/tilt-pan",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-272-lemon-seasoning-fish",
+   "task": "task11-ep3-all/272-lemon-seasoning-fish",
+   "native_id": "robocasa/lemon-seasoning-fish",
+   "goal": "Retrieve a lemon from the fridge and place it on the cutting board with the fish."
+  },
+  {
+   "id": "task11-273-seasoning-steak",
+   "task": "task11-ep3-all/273-seasoning-steak",
+   "native_id": "robocasa/seasoning-steak",
+   "goal": "Retrieve the shaker from the cabinet and place it next the steak on a plate on the dining table."
+  },
+  {
+   "id": "task11-274-set-up-spice-station",
+   "task": "task11-ep3-all/274-set-up-spice-station",
+   "native_id": "robocasa/set-up-spice-station",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-275-alcohol-serving-prep",
+   "task": "task11-ep3-all/275-alcohol-serving-prep",
+   "native_id": "robocasa/alcohol-serving-prep",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-276-deliver-straw",
+   "task": "task11-ep3-all/276-deliver-straw",
+   "native_id": "robocasa/deliver-straw",
+   "goal": "Take a straw from the drawer in front and place it inside the glass cup on the dining counter."
+  },
+  {
+   "id": "task11-277-match-cup-and-drink",
+   "task": "task11-ep3-all/277-match-cup-and-drink",
+   "native_id": "robocasa/match-cup-and-drink",
+   "goal": "There is a wine glass and glass cup on the dining counter. Place the wine bottle next to the wine glass and the juice bottle next to the glass cup."
+  },
+  {
+   "id": "task11-278-prepare-cocktail-station",
+   "task": "task11-ep3-all/278-prepare-cocktail-station",
+   "native_id": "robocasa/prepare-cocktail-station",
+   "goal": "There is a bowl on the dining counter. Grab a lemon wedge from the fridge and place it in the bowl. Then get the liquor bottle and glass cup from the cabinet and place them next to the bowl."
+  },
+  {
+   "id": "task11-279-prepare-drink-station",
+   "task": "task11-ep3-all/279-prepare-drink-station",
+   "native_id": "robocasa/prepare-drink-station",
+   "goal": "There is a tray on the dining counter. Grab the cup, mug, and pitcher and place them on the tray. The pitcher may be placed next to the tray if it cannot fit the tray."
+  },
+  {
+   "id": "task11-280-serve-meal-juice",
+   "task": "task11-ep3-all/280-serve-meal-juice",
+   "native_id": "robocasa/serve-meal-juice",
+   "goal": "Pick up the orange juice cups from the counter and place one next to each plate on the dining counter."
+  },
+  {
+   "id": "task11-281-setup-soda-bowl",
+   "task": "task11-ep3-all/281-setup-soda-bowl",
+   "native_id": "robocasa/setup-soda-bowl",
+   "goal": "Open the fridge, grab two sodas, and place both sodas inside the bowl with ice on the dining counter."
+  },
+  {
+   "id": "task11-282-dessert-upgrade",
+   "task": "task11-ep3-all/282-dessert-upgrade",
+   "native_id": "robocasa/dessert-upgrade",
+   "goal": "Move the dessert items from the plates to the tray."
+  },
+  {
+   "id": "task11-283-pan-transfer",
+   "task": "task11-ep3-all/283-pan-transfer",
+   "native_id": "robocasa/pan-transfer",
+   "goal": "Pick up the pan and dump the vegetables in it onto the plate. Then return the pan to the stove."
+  },
+  {
+   "id": "task11-284-place-food-in-bowls",
+   "task": "task11-ep3-all/284-place-food-in-bowls",
+   "native_id": "robocasa/place-food-in-bowls",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-285-prepare-soup-serving",
+   "task": "task11-ep3-all/285-prepare-soup-serving",
+   "native_id": "robocasa/prepare-soup-serving",
+   "goal": "Open the cabinet and move the ladle to the pot. Then close the cabinet."
+  },
+  {
+   "id": "task11-286-serve-steak",
+   "task": "task11-ep3-all/286-serve-steak",
+   "native_id": "robocasa/serve-steak",
+   "goal": "Pick up the pan with the steak in it and place it on the dining table. Then place the steak on the plate."
+  },
+  {
+   "id": "task11-287-align-silverware",
+   "task": "task11-ep3-all/287-align-silverware",
+   "native_id": "robocasa/align-silverware",
+   "goal": "Take the fork and place it on the left side of the plate. Then take the spoon and place it on the right side of the plate. Make sure they're directly next to the plate."
+  },
+  {
+   "id": "task11-288-arrange-bread-basket",
+   "task": "task11-ep3-all/288-arrange-bread-basket",
+   "native_id": "robocasa/arrange-bread-basket",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-289-arrange-bread-bowl",
+   "task": "task11-ep3-all/289-arrange-bread-bowl",
+   "native_id": "robocasa/arrange-bread-bowl",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-290-arrange-drinkware",
+   "task": "task11-ep3-all/290-arrange-drinkware",
+   "native_id": "robocasa/arrange-drinkware",
+   "goal": "Place the pitcher and cup on the dining counter for serving."
+  },
+  {
+   "id": "task11-291-beverage-organization",
+   "task": "task11-ep3-all/291-beverage-organization",
+   "native_id": "robocasa/beverage-organization",
+   "goal": "Move the drinks to the dining counter."
+  },
+  {
+   "id": "task11-292-date-night",
+   "task": "task11-ep3-all/292-date-night",
+   "native_id": "robocasa/date-night",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-293-seasoning-spice-setup",
+   "task": "task11-ep3-all/293-seasoning-spice-setup",
+   "native_id": "robocasa/seasoning-spice-setup",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-294-set-bowls-for-soup",
+   "task": "task11-ep3-all/294-set-bowls-for-soup",
+   "native_id": "robocasa/set-bowls-for-soup",
+   "goal": "Move the bowls from the cabinet to the plates on the dining table."
+  },
+  {
+   "id": "task11-295-setup-bowls",
+   "task": "task11-ep3-all/295-setup-bowls",
+   "native_id": "robocasa/setup-bowls",
+   "goal": "Pick up the bowls from the cabinet and place each bowl in front of a stool on the dining counter."
+  },
+  {
+   "id": "task11-296-setup-butter-plate",
+   "task": "task11-ep3-all/296-setup-butter-plate",
+   "native_id": "robocasa/setup-butter-plate",
+   "goal": "Retrieve the butter from the fridge and place it on a plate on the dining table. Then retrieve the butter knife by the fridge and place it near the plate."
+  },
+  {
+   "id": "task11-297-setup-fruit-bowl",
+   "task": "task11-ep3-all/297-setup-fruit-bowl",
+   "native_id": "robocasa/setup-fruit-bowl",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-298-setup-wine-glasses",
+   "task": "task11-ep3-all/298-setup-wine-glasses",
+   "native_id": "robocasa/setup-wine-glasses",
+   "goal": "Retrieve the wine glasses from the counter and place one next to each plate."
+  },
+  {
+   "id": "task11-299-size-sorting",
+   "task": "task11-ep3-all/299-size-sorting",
+   "native_id": "robocasa/size-sorting",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-300-turn-off-simmered-sauce-heat",
+   "task": "task11-ep3-all/300-turn-off-simmered-sauce-heat",
+   "native_id": "robocasa/turn-off-simmered-sauce-heat",
+   "goal": "Wait until the marinara sauce is simmered to a deep red color and then turn off the stove."
+  },
+  {
+   "id": "task11-301-clean-board",
+   "task": "task11-ep3-all/301-clean-board",
+   "native_id": "robocasa/clean-board",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-302-retrieve-meat",
+   "task": "task11-ep3-all/302-retrieve-meat",
+   "native_id": "robocasa/retrieve-meat",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-303-set-up-cutting-station",
+   "task": "task11-ep3-all/303-set-up-cutting-station",
+   "native_id": "robocasa/set-up-cutting-station",
+   "goal": "Pick up the knife from the drawer and place it on the cutting board. Then place the meat from the plate to the cutting board."
+  },
+  {
+   "id": "task11-304-add-to-soup-pot",
+   "task": "task11-ep3-all/304-add-to-soup-pot",
+   "native_id": "robocasa/add-to-soup-pot",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-305-begin-slow-cooking",
+   "task": "task11-ep3-all/305-begin-slow-cooking",
+   "native_id": "robocasa/begin-slow-cooking",
+   "goal": "Set the burner covering the saucepan with broth to low heat, and place the lid on the saucepan to begin slow cooking."
+  },
+  {
+   "id": "task11-306-stop-slow-cooking",
+   "task": "task11-ep3-all/306-stop-slow-cooking",
+   "native_id": "robocasa/stop-slow-cooking",
+   "goal": "Turn off the stove burner and place the saucepan lid on the counter to prepare serving the broth."
+  },
+  {
+   "id": "task11-307-bread-and-cheese",
+   "task": "task11-ep3-all/307-bread-and-cheese",
+   "native_id": "robocasa/bread-and-cheese",
+   "goal": "Place the bread and cheese on the cutting board."
+  },
+  {
+   "id": "task11-308-cereal-and-bowl",
+   "task": "task11-ep3-all/308-cereal-and-bowl",
+   "native_id": "robocasa/cereal-and-bowl",
+   "goal": "Open the cabinet. Pick the cereal and bowl from the cabinet and place them on the counter next to the milk. Then close the cabinet."
+  },
+  {
+   "id": "task11-309-make-fruit-bowl",
+   "task": "task11-ep3-all/309-make-fruit-bowl",
+   "native_id": "robocasa/make-fruit-bowl",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-310-veggie-dip-prep",
+   "task": "task11-ep3-all/310-veggie-dip-prep",
+   "native_id": "robocasa/veggie-dip-prep",
+   "goal": "Place the two vegetables and bowl onto the tray for setting up a vegetable dip station."
+  },
+  {
+   "id": "task11-311-yogurt-delight-prep",
+   "task": "task11-ep3-all/311-yogurt-delight-prep",
+   "native_id": "robocasa/yogurt-delight-prep",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-312-separate-raw-ingredients",
+   "task": "task11-ep3-all/312-separate-raw-ingredients",
+   "native_id": "robocasa/separate-raw-ingredients",
+   "goal": "Place the meat/seafood item(s) on the cutting board and the vegetable item(s) in the bowl to avoid cross-contamination."
+  },
+  {
+   "id": "task11-313-sort-breakfast-ingredients",
+   "task": "task11-ep3-all/313-sort-breakfast-ingredients",
+   "native_id": "robocasa/sort-breakfast-ingredients",
+   "goal": "Place the jam next to the plate of bread and the cereal next to the carton of milk on the dining counter."
+  },
+  {
+   "id": "task11-314-multistep-steaming",
+   "task": "task11-ep3-all/314-multistep-steaming",
+   "native_id": "robocasa/multistep-steaming",
+   "goal": "Turn on the sink faucet. Move the {vegetable} from the counter into the sink while the water is running. Turn off the faucet, move the vegetable into the pot next to the stove, and move the pot to the {burner} burner."
+  },
+  {
+   "id": "task11-315-steam-fish",
+   "task": "task11-ep3-all/315-steam-fish",
+   "native_id": "robocasa/steam-fish",
+   "goal": "Place the fish on the pan with soy sauce and turn the stove knob on to start steaming."
+  },
+  {
+   "id": "task11-316-steam-in-microwave",
+   "task": "task11-ep3-all/316-steam-in-microwave",
+   "native_id": "robocasa/steam-in-microwave",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-317-prepare-veggies-for-steaming",
+   "task": "task11-ep3-all/317-prepare-veggies-for-steaming",
+   "native_id": "robocasa/prepare-veggies-for-steaming",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-318-remove-steamed-vegetables",
+   "task": "task11-ep3-all/318-remove-steamed-vegetables",
+   "native_id": "robocasa/remove-steamed-vegetables",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-319-steam-veggies-with-water",
+   "task": "task11-ep3-all/319-steam-veggies-with-water",
+   "native_id": "robocasa/steam-veggies-with-water",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-320-freeze-cooked-food",
+   "task": "task11-ep3-all/320-freeze-cooked-food",
+   "native_id": "robocasa/freeze-cooked-food",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-321-prepare-storing-leftovers",
+   "task": "task11-ep3-all/321-prepare-storing-leftovers",
+   "native_id": "robocasa/prepare-storing-leftovers",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-322-store-dumplings",
+   "task": "task11-ep3-all/322-store-dumplings",
+   "native_id": "robocasa/store-dumplings",
+   "goal": "Place two dumplings into each of the tupperware containers and then place both containers on a shelf in the fridge. Release the dumplings and containers and move the gripper clear of them."
+  },
+  {
+   "id": "task11-323-store-leftovers-by-type",
+   "task": "task11-ep3-all/323-store-leftovers-by-type",
+   "native_id": "robocasa/store-leftovers-by-type",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-324-store-leftovers-in-bowl",
+   "task": "task11-ep3-all/324-store-leftovers-in-bowl",
+   "native_id": "robocasa/store-leftovers-in-bowl",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-325-drawer-utensil-sort",
+   "task": "task11-ep3-all/325-drawer-utensil-sort",
+   "native_id": "robocasa/drawer-utensil-sort",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-326-organize-cleaning-supplies",
+   "task": "task11-ep3-all/326-organize-cleaning-supplies",
+   "native_id": "robocasa/organize-cleaning-supplies",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-327-place-breakfast-items-away",
+   "task": "task11-ep3-all/327-place-breakfast-items-away",
+   "native_id": "robocasa/place-breakfast-items-away",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-328-snack-sorting",
+   "task": "task11-ep3-all/328-snack-sorting",
+   "native_id": "robocasa/snack-sorting",
+   "goal": "Place the bar in the bowl and close the drawer."
+  },
+  {
+   "id": "task11-329-utensil-shuffle",
+   "task": "task11-ep3-all/329-utensil-shuffle",
+   "native_id": "robocasa/utensil-shuffle",
+   "goal": "Pick and place the utensils into the open drawer."
+  },
+  {
+   "id": "task11-330-get-toasted-bread",
+   "task": "task11-ep3-all/330-get-toasted-bread",
+   "native_id": "robocasa/get-toasted-bread",
+   "goal": "Start the toaster. Once the lever pops up, take the bread to the plate on the dining counter."
+  },
+  {
+   "id": "task11-331-pj-sandwich-prep",
+   "task": "task11-ep3-all/331-pj-sandwich-prep",
+   "native_id": "robocasa/pj-sandwich-prep",
+   "goal": "Pick up the two toasted bread slices and place them in a bowl next to the toaster. Then carry the bowl to the dining counter and place it next to the peanut butter bottle and jelly jar to make a peanut butter and jelly sandwich."
+  },
+  {
+   "id": "task11-332-serve-warm-croissant",
+   "task": "task11-ep3-all/332-serve-warm-croissant",
+   "native_id": "robocasa/serve-warm-croissant",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-333-toast-bagel",
+   "task": "task11-ep3-all/333-toast-bagel",
+   "native_id": "robocasa/toast-bagel",
+   "goal": "Pick up the bagel from the plate, place it on the toaster oven rack, close the door, and set the timer."
+  },
+  {
+   "id": "task11-334-toast-baguette",
+   "task": "task11-ep3-all/334-toast-baguette",
+   "native_id": "robocasa/toast-baguette",
+   "goal": "Pull the toaster oven rack outwards. Pick up the baguette from the plate and place it on the toaster oven rack. Close the toaster oven door fully and set the temperature to the lowest setting."
+  },
+  {
+   "id": "task11-335-toast-on-correct-rack",
+   "task": "task11-ep3-all/335-toast-on-correct-rack",
+   "native_id": "robocasa/toast-on-correct-rack",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-336-toast-one-slot-pair",
+   "task": "task11-ep3-all/336-toast-one-slot-pair",
+   "native_id": "robocasa/toast-one-slot-pair",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-337-clear-sink",
+   "task": "task11-ep3-all/337-clear-sink",
+   "native_id": "robocasa/clear-sink",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-338-collect-washing-supplies",
+   "task": "task11-ep3-all/338-collect-washing-supplies",
+   "native_id": "robocasa/collect-washing-supplies",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-339-divide-basins",
+   "task": "task11-ep3-all/339-divide-basins",
+   "native_id": "robocasa/divide-basins",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-340-dry-dishes",
+   "task": "task11-ep3-all/340-dry-dishes",
+   "native_id": "robocasa/dry-dishes",
+   "goal": "Pick the cup and bowl from the sink and place them on the counter for drying."
+  },
+  {
+   "id": "task11-341-dry-drinkware",
+   "task": "task11-ep3-all/341-dry-drinkware",
+   "native_id": "robocasa/dry-drinkware",
+   "goal": "Pick up the mug and place it upside down in the open cabinet."
+  },
+  {
+   "id": "task11-342-dump-leftovers",
+   "task": "task11-ep3-all/342-dump-leftovers",
+   "native_id": "robocasa/dump-leftovers",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-343-place-dishes-by-sink",
+   "task": "task11-ep3-all/343-place-dishes-by-sink",
+   "native_id": "robocasa/place-dishes-by-sink",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-344-place-on-dish-rack",
+   "task": "task11-ep3-all/344-place-on-dish-rack",
+   "native_id": "robocasa/place-on-dish-rack",
+   "goal": "Transfer the clean items from the right sink basin to the dish rack for drying. Leave any dirty items in the left basin untouched."
+  },
+  {
+   "id": "task11-345-pre-rinse-station",
+   "task": "task11-ep3-all/345-pre-rinse-station",
+   "native_id": "robocasa/pre-rinse-station",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-346-pre-soak-pan",
+   "task": "task11-ep3-all/346-pre-soak-pan",
+   "native_id": "robocasa/pre-soak-pan",
+   "goal": "Pick the pan and sponge and place them into the sink. Then turn on the water."
+  },
+  {
+   "id": "task11-347-return-washing-supplies",
+   "task": "task11-ep3-all/347-return-washing-supplies",
+   "native_id": "robocasa/return-washing-supplies",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-348-rinse-bowls",
+   "task": "task11-ep3-all/348-rinse-bowls",
+   "native_id": "robocasa/rinse-bowls",
+   "goal": "Rinse each bowl for a few seconds and place them down in the sink or on the counter."
+  },
+  {
+   "id": "task11-349-rinse-fragile-item",
+   "task": "task11-ep3-all/349-rinse-fragile-item",
+   "native_id": "robocasa/rinse-fragile-item",
+   "goal": "Rinse the teapot briefly and place it in the dish rack when done."
+  },
+  {
+   "id": "task11-350-scrub-bowl",
+   "task": "task11-ep3-all/350-scrub-bowl",
+   "native_id": "robocasa/scrub-bowl",
+   "goal": "Use the sponge to scrub the bowl inside the sink."
+  },
+  {
+   "id": "task11-351-soak-sponge",
+   "task": "task11-ep3-all/351-soak-sponge",
+   "native_id": "robocasa/soak-sponge",
+   "goal": "Soak the sponge with water for a few seconds and then drop it inside the sink."
+  },
+  {
+   "id": "task11-352-sorting-cleanup",
+   "task": "task11-ep3-all/352-sorting-cleanup",
+   "native_id": "robocasa/sorting-cleanup",
+   "goal": "Pick the mug and place it in the sink. Pick the bowl and place it in the open cabinet and then close the cabinet."
+  },
+  {
+   "id": "task11-353-stack-bowls-in-sink",
+   "task": "task11-ep3-all/353-stack-bowls-in-sink",
+   "native_id": "robocasa/stack-bowls-in-sink",
+   "goal": "Stack the bowls in the sink."
+  },
+  {
+   "id": "task11-354-transport-cookware",
+   "task": "task11-ep3-all/354-transport-cookware",
+   "native_id": "robocasa/transport-cookware",
+   "goal": "Move the pot and pan from the stove into the sink."
+  },
+  {
+   "id": "task11-355-afterwash-sorting",
+   "task": "task11-ep3-all/355-afterwash-sorting",
+   "native_id": "robocasa/afterwash-sorting",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-356-air-dry-fruit",
+   "task": "task11-ep3-all/356-air-dry-fruit",
+   "native_id": "robocasa/air-dry-fruit",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-357-clear-clutter",
+   "task": "task11-ep3-all/357-clear-clutter",
+   "native_id": "robocasa/clear-clutter",
+   "goal": "Pick up all produce items and place them in the sink. Turn on the sink faucet to wash them. Then turn the sink off and put them in the tray."
+  },
+  {
+   "id": "task11-358-clear-sink-space",
+   "task": "task11-ep3-all/358-clear-sink-space",
+   "native_id": "robocasa/clear-sink-space",
+   "goal": "Pick the objects in the sink and place them on the counter to clear sink space for washing produce."
+  },
+  {
+   "id": "task11-359-drain-veggies",
+   "task": "task11-ep3-all/359-drain-veggies",
+   "native_id": "robocasa/drain-veggies",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-360-gather-produce-washing",
+   "task": "task11-ep3-all/360-gather-produce-washing",
+   "native_id": "robocasa/gather-produce-washing",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-361-prepare-vegetable-roasting",
+   "task": "task11-ep3-all/361-prepare-vegetable-roasting",
+   "native_id": "robocasa/prepare-vegetable-roasting",
+   "goal": "Pick the {vegetable} from the fridge and hold it under running water from the sink faucet to wash it. Then place it on the tray next to the sink to prepare for roasting. Release it and move the gripper clear."
+  },
+  {
+   "id": "task11-362-prewash-food-assembly",
+   "task": "task11-ep3-all/362-prewash-food-assembly",
+   "native_id": "robocasa/prewash-food-assembly",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-363-prewash-food-sorting",
+   "task": "task11-ep3-all/363-prewash-food-sorting",
+   "native_id": "robocasa/prewash-food-sorting",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-364-wash-fruit-colander",
+   "task": "task11-ep3-all/364-wash-fruit-colander",
+   "native_id": "robocasa/wash-fruit-colander",
+   "goal": "{native_goal}"
+  },
+  {
+   "id": "task11-365-wash-in-saucepan",
+   "task": "task11-ep3-all/365-wash-in-saucepan",
+   "native_id": "robocasa/wash-in-saucepan",
+   "goal": "{native_goal}"
+  }
+ ]
+}

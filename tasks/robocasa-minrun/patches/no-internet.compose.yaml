@@ -1,0 +1,17 @@
+# Network policy for the worker (2026-10-16): no internet except the model API. The worker container resolves only the
+# Vertex AI endpoint and Google's OAuth token endpoint (pinned below, resolved when this file was written); every other
+# external name fails (dns points at no resolver). Service names (sim) still resolve through Docker's embedded DNS.
+# The worker's Python runtime dependencies (Kinex's workspace project: numpy, scipy, Pillow, PyYAML,
+# opencv-python-headless) install offline from a read-only wheelhouse (added 08:45 UTC: with the network closed, the
+# first exec of every episode had failed to install them).
+services:
+  main:
+    dns: [127.0.0.1]
+    extra_hosts:
+      - "aiplatform.googleapis.com:192.179.16.95"
+      - "oauth2.googleapis.com:173.194.194.95"
+    environment:
+      UV_OFFLINE: "1"
+      UV_FIND_LINKS: /opt/wheelhouse
+    volumes:
+      - ${ROBOCASA_MINRUN}/wheelhouse:/opt/wheelhouse:ro

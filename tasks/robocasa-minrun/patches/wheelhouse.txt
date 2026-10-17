@@ -1,0 +1,9 @@
+# The worker's Python dependencies (Kinex's workspace project), installed offline from ${ROBOCASA_MINRUN}/wheelhouse
+# because the worker has no network (no-internet.compose.yaml sets UV_OFFLINE and UV_FIND_LINKS). Build it once:
+#   pip download -d wheelhouse --only-binary=:all: --platform manylinux_2_28_x86_64 --python-version 3.12 -r patches/wheelhouse.txt
+# (the reference runs carried cp311-cp314 wheels; add --python-version for each interpreter the agent image may use).
+numpy==2.5.4
+scipy==1.18.1
+pillow==12.3.0
+pyyaml==6.0.3
+opencv-python-headless==4.14.0.94

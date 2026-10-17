@@ -1,0 +1,6 @@
+# Showcase infrastructure patch: RoboEnv's GPU discovery before every episode launch (sim service) gets 120 s instead of a
+# hard-coded 15 s, which times out under host load. The mounted file is RoboEnv 1827c43's gpu.py with that one change.
+services:
+  sim:
+    volumes:
+      - ${ROBOCASA_MINRUN}/patches/gpu.py:/opt/bootstrap/lib/python3.12/site-packages/roboenv/provisioning/gpu.py:ro

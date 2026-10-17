@@ -1,0 +1,8 @@
+# Base command frame fix (2026-10-16): RoboEnv's RoboCasa body-frame conversion pre-rotated every base command by
+# 2*theta for robosuite's MobileBaseJointVelocityController (-theta), but RoboCasa kitchens use
+# LegacyMobileBaseJointVelocityController (+theta), so commands moved off the heading by 2*theta. The mounted file is
+# RoboEnv c071a25's adapters/robocasa/base.py with the controller-aware conversion (same as the RoboEnv working tree).
+services:
+  sim:
+    volumes:
+      - ${ROBOCASA_MINRUN}/patches/base.py:/opt/sim-env/lib/python3.11/site-packages/roboenv_runtime/adapters/robocasa/base.py:ro

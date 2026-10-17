@@ -1,0 +1,1818 @@
+{
+ "name": "B0 previous campaign (rc365-outer) on the 300 composite tasks",
+ "tasks_solved": 300,
+ "E300": 1761,
+ "trials_until_all_solved": 937,
+ "episodes_total": 2745,
+ "trials_total": 1478,
+ "solved_at_budget": {
+  "300": 106,
+  "600": 185,
+  "900": 242,
+  "1200": 285,
+  "1761": 300
+ },
+ "curve": [
+  {
+   "episodes": 6,
+   "solved": 1,
+   "task": "task11-071-cut-buffet-pizza",
+   "at": null
+  },
+  {
+   "episodes": 11,
+   "solved": 2,
+   "task": "task11-076-gather-tableware",
+   "at": null
+  },
+  {
+   "episodes": 21,
+   "solved": 3,
+   "task": "task11-086-cool-baked-cake",
+   "at": null
+  },
+  {
+   "episodes": 23,
+   "solved": 4,
+   "task": "task11-088-cupcake-cleanup",
+   "at": null
+  },
+  {
+   "episodes": 24,
+   "solved": 5,
+   "task": "task11-089-mix-cake-frosting",
+   "at": null
+  },
+  {
+   "episodes": 25,
+   "solved": 6,
+   "task": "task11-090-organize-baking-ingredients",
+   "at": null
+  },
+  {
+   "episodes": 30,
+   "solved": 7,
+   "task": "task11-095-cool-kettle",
+   "at": null
+  },
+  {
+   "episodes": 31,
+   "solved": 8,
+   "task": "task11-096-fill-kettle",
+   "at": null
+  },
+  {
+   "episodes": 34,
+   "solved": 9,
+   "task": "task11-099-start-electric-kettle",
+   "at": null
+  },
+  {
+   "episodes": 35,
+   "solved": 10,
+   "task": "task11-100-arrange-tea",
+   "at": null
+  },
+  {
+   "episodes": 36,
+   "solved": 11,
+   "task": "task11-101-deliver-brewed-coffee",
+   "at": null
+  },
+  {
+   "episodes": 37,
+   "solved": 12,
+   "task": "task11-102-kettle-boiling",
+   "at": null
+  },
+  {
+   "episodes": 38,
+   "solved": 13,
+   "task": "task11-103-organize-coffee-condiments",
+   "at": null
+  },
+  {
+   "episodes": 39,
+   "solved": 14,
+   "task": "task11-104-prepare-coffee",
+   "at": null
+  },
+  {
+   "episodes": 48,
+   "solved": 15,
+   "task": "task11-113-bread-setup-slicing",
+   "at": null
+  },
+  {
+   "episodes": 51,
+   "solved": 16,
+   "task": "task11-116-organize-vegetables",
+   "at": null
+  },
+  {
+   "episodes": 52,
+   "solved": 17,
+   "task": "task11-117-cutting-tool-selection",
+   "at": null
+  },
+  {
+   "episodes": 53,
+   "solved": 18,
+   "task": "task11-118-gather-cutting-tools",
+   "at": null
+  },
+  {
+   "episodes": 54,
+   "solved": 19,
+   "task": "task11-119-clean-blender-jug",
+   "at": null
+  },
+  {
+   "episodes": 58,
+   "solved": 20,
+   "task": "task11-123-clear-sink-area",
+   "at": null
+  },
+  {
+   "episodes": 64,
+   "solved": 21,
+   "task": "task11-129-condiment-collection",
+   "at": null
+  },
+  {
+   "episodes": 65,
+   "solved": 22,
+   "task": "task11-130-dessert-assembly",
+   "at": null
+  },
+  {
+   "episodes": 72,
+   "solved": 23,
+   "task": "task11-137-quick-thaw",
+   "at": null
+  },
+  {
+   "episodes": 76,
+   "solved": 24,
+   "task": "task11-141-meat-skewer-assembly",
+   "at": null
+  },
+  {
+   "episodes": 78,
+   "solved": 25,
+   "task": "task11-143-assemble-cooking-array",
+   "at": null
+  },
+  {
+   "episodes": 81,
+   "solved": 26,
+   "task": "task11-146-meal-prep-staging",
+   "at": null
+  },
+  {
+   "episodes": 83,
+   "solved": 27,
+   "task": "task11-148-rotate-pan",
+   "at": null
+  },
+  {
+   "episodes": 84,
+   "solved": 28,
+   "task": "task11-149-searing-meat",
+   "at": null
+  },
+  {
+   "episodes": 85,
+   "solved": 29,
+   "task": "task11-150-setup-frying",
+   "at": null
+  },
+  {
+   "episodes": 87,
+   "solved": 30,
+   "task": "task11-152-add-sugar-cubes",
+   "at": null
+  },
+  {
+   "episodes": 88,
+   "solved": 31,
+   "task": "task11-153-garnish-cake",
+   "at": null
+  },
+  {
+   "episodes": 101,
+   "solved": 32,
+   "task": "task11-166-choose-ripe-fruit",
+   "at": null
+  },
+  {
+   "episodes": 103,
+   "solved": 33,
+   "task": "task11-168-juice-fruit-reamer",
+   "at": null
+  },
+  {
+   "episodes": 107,
+   "solved": 34,
+   "task": "task11-172-add-sweetener",
+   "at": null
+  },
+  {
+   "episodes": 108,
+   "solved": 35,
+   "task": "task11-173-blend-ingredients",
+   "at": null
+  },
+  {
+   "episodes": 113,
+   "solved": 36,
+   "task": "task11-178-strainer-setup",
+   "at": null
+  },
+  {
+   "episodes": 114,
+   "solved": 37,
+   "task": "task11-179-bread-selection",
+   "at": null
+  },
+  {
+   "episodes": 121,
+   "solved": 38,
+   "task": "task11-186-move-fridge-to-freezer",
+   "at": null
+  },
+  {
+   "episodes": 125,
+   "solved": 39,
+   "task": "task11-190-choose-measuring-cup",
+   "at": null
+  },
+  {
+   "episodes": 126,
+   "solved": 40,
+   "task": "task11-191-organize-measuring-cups",
+   "at": null
+  },
+  {
+   "episodes": 128,
+   "solved": 41,
+   "task": "task11-193-prep-for-tenderizing",
+   "at": null
+  },
+  {
+   "episodes": 129,
+   "solved": 42,
+   "task": "task11-194-prep-marinating-meat",
+   "at": null
+  },
+  {
+   "episodes": 138,
+   "solved": 43,
+   "task": "task11-203-cheese-mixing",
+   "at": null
+  },
+  {
+   "episodes": 140,
+   "solved": 44,
+   "task": "task11-205-make-chocolate-milk",
+   "at": null
+  },
+  {
+   "episodes": 142,
+   "solved": 45,
+   "task": "task11-207-colorful-salsa",
+   "at": null
+  },
+  {
+   "episodes": 144,
+   "solved": 46,
+   "task": "task11-209-spicy-marinade",
+   "at": null
+  },
+  {
+   "episodes": 145,
+   "solved": 47,
+   "task": "task11-210-empty-dish-rack",
+   "at": null
+  },
+  {
+   "episodes": 146,
+   "solved": 48,
+   "task": "task11-211-organize-mugs-by-handle",
+   "at": null
+  },
+  {
+   "episodes": 147,
+   "solved": 49,
+   "task": "task11-212-stack-bowls-cabinet",
+   "at": null
+  },
+  {
+   "episodes": 159,
+   "solved": 50,
+   "task": "task11-224-balanced-meal-prep",
+   "at": null
+  },
+  {
+   "episodes": 160,
+   "solved": 51,
+   "task": "task11-225-plate-steak-meal",
+   "at": null
+  },
+  {
+   "episodes": 163,
+   "solved": 52,
+   "task": "task11-228-portion-fruit-bowl",
+   "at": null
+  },
+  {
+   "episodes": 164,
+   "solved": 53,
+   "task": "task11-229-portion-hot-dogs",
+   "at": null
+  },
+  {
+   "episodes": 165,
+   "solved": 54,
+   "task": "task11-230-portion-in-tupperware",
+   "at": null
+  },
+  {
+   "episodes": 170,
+   "solved": 55,
+   "task": "task11-235-sweeten-hot-chocolate",
+   "at": null
+  },
+  {
+   "episodes": 180,
+   "solved": 56,
+   "task": "task11-245-heat-mug",
+   "at": null
+  },
+  {
+   "episodes": 184,
+   "solved": 57,
+   "task": "task11-249-waffle-reheat",
+   "at": null
+  },
+  {
+   "episodes": 185,
+   "solved": 58,
+   "task": "task11-250-warm-croissant",
+   "at": null
+  },
+  {
+   "episodes": 188,
+   "solved": 59,
+   "task": "task11-253-restock-canned-food",
+   "at": null
+  },
+  {
+   "episodes": 189,
+   "solved": 60,
+   "task": "task11-254-restock-sink-supplies",
+   "at": null
+  },
+  {
+   "episodes": 195,
+   "solved": 61,
+   "task": "task11-260-clean-microwave",
+   "at": null
+  },
+  {
+   "episodes": 197,
+   "solved": 62,
+   "task": "task11-262-prep-for-sanitizing",
+   "at": null
+  },
+  {
+   "episodes": 201,
+   "solved": 63,
+   "task": "task11-266-butter-on-pan",
+   "at": null
+  },
+  {
+   "episodes": 202,
+   "solved": 64,
+   "task": "task11-267-place-vegetables-evenly",
+   "at": null
+  },
+  {
+   "episodes": 203,
+   "solved": 65,
+   "task": "task11-268-preheat-pot",
+   "at": null
+  },
+  {
+   "episodes": 204,
+   "solved": 66,
+   "task": "task11-269-shake-pan",
+   "at": null
+  },
+  {
+   "episodes": 205,
+   "solved": 67,
+   "task": "task11-270-stir-vegetables",
+   "at": null
+  },
+  {
+   "episodes": 206,
+   "solved": 68,
+   "task": "task11-271-tilt-pan",
+   "at": null
+  },
+  {
+   "episodes": 211,
+   "solved": 69,
+   "task": "task11-276-deliver-straw",
+   "at": null
+  },
+  {
+   "episodes": 212,
+   "solved": 70,
+   "task": "task11-277-match-cup-and-drink",
+   "at": null
+  },
+  {
+   "episodes": 218,
+   "solved": 71,
+   "task": "task11-283-pan-transfer",
+   "at": null
+  },
+  {
+   "episodes": 219,
+   "solved": 72,
+   "task": "task11-284-place-food-in-bowls",
+   "at": null
+  },
+  {
+   "episodes": 221,
+   "solved": 73,
+   "task": "task11-286-serve-steak",
+   "at": null
+  },
+  {
+   "episodes": 224,
+   "solved": 74,
+   "task": "task11-289-arrange-bread-bowl",
+   "at": null
+  },
+  {
+   "episodes": 226,
+   "solved": 75,
+   "task": "task11-291-beverage-organization",
+   "at": null
+  },
+  {
+   "episodes": 233,
+   "solved": 76,
+   "task": "task11-298-setup-wine-glasses",
+   "at": null
+  },
+  {
+   "episodes": 235,
+   "solved": 77,
+   "task": "task11-300-turn-off-simmered-sauce-heat",
+   "at": null
+  },
+  {
+   "episodes": 236,
+   "solved": 78,
+   "task": "task11-301-clean-board",
+   "at": null
+  },
+  {
+   "episodes": 237,
+   "solved": 79,
+   "task": "task11-302-retrieve-meat",
+   "at": null
+  },
+  {
+   "episodes": 241,
+   "solved": 80,
+   "task": "task11-306-stop-slow-cooking",
+   "at": null
+  },
+  {
+   "episodes": 242,
+   "solved": 81,
+   "task": "task11-307-bread-and-cheese",
+   "at": null
+  },
+  {
+   "episodes": 244,
+   "solved": 82,
+   "task": "task11-309-make-fruit-bowl",
+   "at": null
+  },
+  {
+   "episodes": 245,
+   "solved": 83,
+   "task": "task11-310-veggie-dip-prep",
+   "at": null
+  },
+  {
+   "episodes": 248,
+   "solved": 84,
+   "task": "task11-313-sort-breakfast-ingredients",
+   "at": null
+  },
+  {
+   "episodes": 250,
+   "solved": 85,
+   "task": "task11-315-steam-fish",
+   "at": null
+  },
+  {
+   "episodes": 251,
+   "solved": 86,
+   "task": "task11-316-steam-in-microwave",
+   "at": null
+  },
+  {
+   "episodes": 252,
+   "solved": 87,
+   "task": "task11-317-prepare-veggies-for-steaming",
+   "at": null
+  },
+  {
+   "episodes": 253,
+   "solved": 88,
+   "task": "task11-318-remove-steamed-vegetables",
+   "at": null
+  },
+  {
+   "episodes": 256,
+   "solved": 89,
+   "task": "task11-321-prepare-storing-leftovers",
+   "at": null
+  },
+  {
+   "episodes": 260,
+   "solved": 90,
+   "task": "task11-325-drawer-utensil-sort",
+   "at": null
+  },
+  {
+   "episodes": 263,
+   "solved": 91,
+   "task": "task11-328-snack-sorting",
+   "at": null
+  },
+  {
+   "episodes": 266,
+   "solved": 92,
+   "task": "task11-331-pj-sandwich-prep",
+   "at": null
+  },
+  {
+   "episodes": 268,
+   "solved": 93,
+   "task": "task11-333-toast-bagel",
+   "at": null
+  },
+  {
+   "episodes": 269,
+   "solved": 94,
+   "task": "task11-334-toast-baguette",
+   "at": null
+  },
+  {
+   "episodes": 271,
+   "solved": 95,
+   "task": "task11-336-toast-one-slot-pair",
+   "at": null
+  },
+  {
+   "episodes": 275,
+   "solved": 96,
+   "task": "task11-340-dry-dishes",
+   "at": null
+  },
+  {
+   "episodes": 276,
+   "solved": 97,
+   "task": "task11-341-dry-drinkware",
+   "at": null
+  },
+  {
+   "episodes": 277,
+   "solved": 98,
+   "task": "task11-342-dump-leftovers",
+   "at": null
+  },
+  {
+   "episodes": 279,
+   "solved": 99,
+   "task": "task11-344-place-on-dish-rack",
+   "at": null
+  },
+  {
+   "episodes": 280,
+   "solved": 100,
+   "task": "task11-345-pre-rinse-station",
+   "at": null
+  },
+  {
+   "episodes": 288,
+   "solved": 101,
+   "task": "task11-353-stack-bowls-in-sink",
+   "at": null
+  },
+  {
+   "episodes": 289,
+   "solved": 102,
+   "task": "task11-354-transport-cookware",
+   "at": null
+  },
+  {
+   "episodes": 291,
+   "solved": 103,
+   "task": "task11-356-air-dry-fruit",
+   "at": null
+  },
+  {
+   "episodes": 293,
+   "solved": 104,
+   "task": "task11-358-clear-sink-space",
+   "at": null
+  },
+  {
+   "episodes": 298,
+   "solved": 105,
+   "task": "task11-363-prewash-food-sorting",
+   "at": null
+  },
+  {
+   "episodes": 300,
+   "solved": 106,
+   "task": "task11-365-wash-in-saucepan",
+   "at": null
+  },
+  {
+   "episodes": 301,
+   "solved": 107,
+   "task": "task11-361-prepare-vegetable-roasting",
+   "at": "2026-10-14T19:48:50Z"
+  },
+  {
+   "episodes": 305,
+   "solved": 108,
+   "task": "task11-343-place-dishes-by-sink",
+   "at": "2026-10-14T20:27:24Z"
+  },
+  {
+   "episodes": 307,
+   "solved": 109,
+   "task": "task11-350-scrub-bowl",
+   "at": "2026-10-14T20:27:40Z"
+  },
+  {
+   "episodes": 308,
+   "solved": 110,
+   "task": "task11-319-steam-veggies-with-water",
+   "at": "2026-10-14T20:28:15Z"
+  },
+  {
+   "episodes": 309,
+   "solved": 111,
+   "task": "task11-349-rinse-fragile-item",
+   "at": "2026-10-14T20:33:00Z"
+  },
+  {
+   "episodes": 310,
+   "solved": 112,
+   "task": "task11-312-separate-raw-ingredients",
+   "at": "2026-10-14T20:33:02Z"
+  },
+  {
+   "episodes": 311,
+   "solved": 113,
+   "task": "task11-337-clear-sink",
+   "at": "2026-10-14T20:33:15Z"
+  },
+  {
+   "episodes": 312,
+   "solved": 114,
+   "task": "task11-330-get-toasted-bread",
+   "at": "2026-10-14T20:33:45Z"
+  },
+  {
+   "episodes": 313,
+   "solved": 115,
+   "task": "task11-304-add-to-soup-pot",
+   "at": "2026-10-14T20:37:41Z"
+  },
+  {
+   "episodes": 314,
+   "solved": 116,
+   "task": "task11-335-toast-on-correct-rack",
+   "at": "2026-10-14T20:39:01Z"
+  },
+  {
+   "episodes": 315,
+   "solved": 117,
+   "task": "task11-352-sorting-cleanup",
+   "at": "2026-10-14T20:39:37Z"
+  },
+  {
+   "episodes": 317,
+   "solved": 118,
+   "task": "task11-329-utensil-shuffle",
+   "at": "2026-10-14T20:42:58Z"
+  },
+  {
+   "episodes": 318,
+   "solved": 119,
+   "task": "task11-347-return-washing-supplies",
+   "at": "2026-10-14T20:44:52Z"
+  },
+  {
+   "episodes": 320,
+   "solved": 120,
+   "task": "task11-311-yogurt-delight-prep",
+   "at": "2026-10-14T20:46:23Z"
+  },
+  {
+   "episodes": 324,
+   "solved": 121,
+   "task": "task11-303-set-up-cutting-station",
+   "at": "2026-10-14T20:52:36Z"
+  },
+  {
+   "episodes": 326,
+   "solved": 122,
+   "task": "task11-338-collect-washing-supplies",
+   "at": "2026-10-14T20:57:56Z"
+  },
+  {
+   "episodes": 328,
+   "solved": 123,
+   "task": "task11-327-place-breakfast-items-away",
+   "at": "2026-10-14T21:00:47Z"
+  },
+  {
+   "episodes": 333,
+   "solved": 124,
+   "task": "task11-355-afterwash-sorting",
+   "at": "2026-10-14T21:02:54Z"
+  },
+  {
+   "episodes": 336,
+   "solved": 125,
+   "task": "task11-323-store-leftovers-by-type",
+   "at": "2026-10-14T21:10:37Z"
+  },
+  {
+   "episodes": 337,
+   "solved": 126,
+   "task": "task11-290-arrange-drinkware",
+   "at": "2026-10-14T21:11:47Z"
+  },
+  {
+   "episodes": 339,
+   "solved": 127,
+   "task": "task11-282-dessert-upgrade",
+   "at": "2026-10-14T21:15:56Z"
+  },
+  {
+   "episodes": 344,
+   "solved": 128,
+   "task": "task11-326-organize-cleaning-supplies",
+   "at": "2026-10-14T21:21:08Z"
+  },
+  {
+   "episodes": 347,
+   "solved": 129,
+   "task": "task11-332-serve-warm-croissant",
+   "at": "2026-10-14T21:26:15Z"
+  },
+  {
+   "episodes": 352,
+   "solved": 130,
+   "task": "task11-308-cereal-and-bowl",
+   "at": "2026-10-14T21:28:39Z"
+  },
+  {
+   "episodes": 354,
+   "solved": 131,
+   "task": "task11-264-wipe-table",
+   "at": "2026-10-14T21:29:51Z"
+  },
+  {
+   "episodes": 356,
+   "solved": 132,
+   "task": "task11-295-setup-bowls",
+   "at": "2026-10-14T21:30:01Z"
+  },
+  {
+   "episodes": 357,
+   "solved": 133,
+   "task": "task11-272-lemon-seasoning-fish",
+   "at": "2026-10-14T21:31:07Z"
+  },
+  {
+   "episodes": 358,
+   "solved": 134,
+   "task": "task11-288-arrange-bread-basket",
+   "at": "2026-10-14T21:35:28Z"
+  },
+  {
+   "episodes": 359,
+   "solved": 135,
+   "task": "task11-255-remove-cutting-board-items",
+   "at": "2026-10-14T21:36:50Z"
+  },
+  {
+   "episodes": 361,
+   "solved": 136,
+   "task": "task11-258-scrub-cutting-board",
+   "at": "2026-10-14T21:37:49Z"
+  },
+  {
+   "episodes": 362,
+   "solved": 137,
+   "task": "task11-274-set-up-spice-station",
+   "at": "2026-10-14T21:45:04Z"
+  },
+  {
+   "episodes": 366,
+   "solved": 138,
+   "task": "task11-257-sanitize-prep-cutting-board",
+   "at": "2026-10-14T21:49:48Z"
+  },
+  {
+   "episodes": 370,
+   "solved": 139,
+   "task": "task11-252-refill-condiment-station",
+   "at": "2026-10-14T21:56:07Z"
+  },
+  {
+   "episodes": 378,
+   "solved": 140,
+   "task": "task11-247-reheat-meat-on-stove",
+   "at": "2026-10-14T22:01:57Z"
+  },
+  {
+   "episodes": 380,
+   "solved": 141,
+   "task": "task11-273-seasoning-steak",
+   "at": "2026-10-14T22:05:03Z"
+  },
+  {
+   "episodes": 390,
+   "solved": 142,
+   "task": "task11-248-simmering-sauce",
+   "at": "2026-10-14T22:09:50Z"
+  },
+  {
+   "episodes": 391,
+   "solved": 143,
+   "task": "task11-232-portion-yogurt",
+   "at": "2026-10-14T22:13:58Z"
+  },
+  {
+   "episodes": 392,
+   "solved": 144,
+   "task": "task11-243-prepare-sausage-cheese",
+   "at": "2026-10-14T22:15:28Z"
+  },
+  {
+   "episodes": 399,
+   "solved": 145,
+   "task": "task11-238-place-meat-in-marinade",
+   "at": "2026-10-14T22:25:23Z"
+  },
+  {
+   "episodes": 402,
+   "solved": 146,
+   "task": "task11-239-gather-vegetables",
+   "at": "2026-10-14T22:29:01Z"
+  },
+  {
+   "episodes": 405,
+   "solved": 147,
+   "task": "task11-281-setup-soda-bowl",
+   "at": "2026-10-14T22:32:47Z"
+  },
+  {
+   "episodes": 407,
+   "solved": 148,
+   "task": "task11-244-toast-heatable-ingredients",
+   "at": "2026-10-14T22:35:01Z"
+  },
+  {
+   "episodes": 412,
+   "solved": 149,
+   "task": "task11-227-distribute-chicken",
+   "at": "2026-10-14T22:35:55Z"
+  },
+  {
+   "episodes": 416,
+   "solved": 150,
+   "task": "task11-246-make-loaded-potato",
+   "at": "2026-10-14T22:39:51Z"
+  },
+  {
+   "episodes": 418,
+   "solved": 151,
+   "task": "task11-231-portion-on-size",
+   "at": "2026-10-14T22:39:58Z"
+  },
+  {
+   "episodes": 449,
+   "solved": 152,
+   "task": "task11-171-add-ice-cubes",
+   "at": "2026-10-15T09:41:14Z"
+  },
+  {
+   "episodes": 450,
+   "solved": 153,
+   "task": "task11-234-add-marshmallow",
+   "at": "2026-10-15T09:42:15Z"
+  },
+  {
+   "episodes": 451,
+   "solved": 154,
+   "task": "task11-121-prep-sink-for-cleaning",
+   "at": "2026-10-15T09:52:09Z"
+  },
+  {
+   "episodes": 452,
+   "solved": 155,
+   "task": "task11-219-organize-metallic-utensils",
+   "at": "2026-10-15T09:52:35Z"
+  },
+  {
+   "episodes": 453,
+   "solved": 156,
+   "task": "task11-305-begin-slow-cooking",
+   "at": "2026-10-15T09:53:05Z"
+  },
+  {
+   "episodes": 467,
+   "solved": 157,
+   "task": "task11-093-boil-eggs",
+   "at": "2026-10-15T10:08:37Z"
+  },
+  {
+   "episodes": 468,
+   "solved": 158,
+   "task": "task11-132-food-cleanup",
+   "at": "2026-10-15T10:09:26Z"
+  },
+  {
+   "episodes": 469,
+   "solved": 159,
+   "task": "task11-085-cookie-dough-prep",
+   "at": "2026-10-15T10:09:33Z"
+  },
+  {
+   "episodes": 480,
+   "solved": 160,
+   "task": "task11-070-arrange-buffet-dessert",
+   "at": "2026-10-15T10:18:03Z"
+  },
+  {
+   "episodes": 497,
+   "solved": 161,
+   "task": "task11-094-boil-pot",
+   "at": "2026-10-15T10:37:59Z"
+  },
+  {
+   "episodes": 498,
+   "solved": 162,
+   "task": "task11-214-recycle-bottles-by-type",
+   "at": "2026-10-15T10:39:40Z"
+  },
+  {
+   "episodes": 503,
+   "solved": 163,
+   "task": "task11-107-prepare-broiling-station",
+   "at": "2026-10-15T10:41:03Z"
+  },
+  {
+   "episodes": 504,
+   "solved": 164,
+   "task": "task11-177-serve-tea",
+   "at": "2026-10-15T10:41:37Z"
+  },
+  {
+   "episodes": 505,
+   "solved": 165,
+   "task": "task11-192-weigh-ingredients",
+   "at": "2026-10-15T10:43:30Z"
+  },
+  {
+   "episodes": 506,
+   "solved": 166,
+   "task": "task11-156-load-dishwasher",
+   "at": "2026-10-15T10:44:52Z"
+  },
+  {
+   "episodes": 510,
+   "solved": 167,
+   "task": "task11-115-meat-transfer",
+   "at": "2026-10-15T10:50:02Z"
+  },
+  {
+   "episodes": 512,
+   "solved": 168,
+   "task": "task11-097-heat-multiple-water",
+   "at": "2026-10-15T10:50:22Z"
+  },
+  {
+   "episodes": 514,
+   "solved": 169,
+   "task": "task11-066-make-ice-lemonade",
+   "at": "2026-10-15T10:52:43Z"
+  },
+  {
+   "episodes": 519,
+   "solved": 170,
+   "task": "task11-114-clear-cutting-board",
+   "at": "2026-10-15T10:56:03Z"
+  },
+  {
+   "episodes": 521,
+   "solved": 171,
+   "task": "task11-208-make-banana-milkshake",
+   "at": "2026-10-15T10:57:59Z"
+  },
+  {
+   "episodes": 525,
+   "solved": 172,
+   "task": "task11-176-arrange-tea-accompaniments",
+   "at": "2026-10-15T11:02:39Z"
+  },
+  {
+   "episodes": 535,
+   "solved": 173,
+   "task": "task11-109-toaster-oven-broil-fish",
+   "at": "2026-10-15T11:08:14Z"
+  },
+  {
+   "episodes": 545,
+   "solved": 174,
+   "task": "task11-197-microwave-defrost-meat",
+   "at": "2026-10-15T11:15:45Z"
+  },
+  {
+   "episodes": 558,
+   "solved": 175,
+   "task": "task11-074-tong-buffet-setup",
+   "at": "2026-10-15T11:25:37Z"
+  },
+  {
+   "episodes": 560,
+   "solved": 176,
+   "task": "task11-199-reheat-meal",
+   "at": "2026-10-15T11:26:29Z"
+  },
+  {
+   "episodes": 565,
+   "solved": 177,
+   "task": "task11-204-make-cheesecake-filling",
+   "at": "2026-10-15T11:32:06Z"
+  },
+  {
+   "episodes": 577,
+   "solved": 178,
+   "task": "task11-082-categorize-condiments",
+   "at": "2026-10-15T14:35:28Z"
+  },
+  {
+   "episodes": 594,
+   "solved": 179,
+   "task": "task11-218-cluster-utensils-in-drawer",
+   "at": "2026-10-15T23:52:27Z"
+  },
+  {
+   "episodes": 595,
+   "solved": 180,
+   "task": "task11-068-place-ice-in-cup",
+   "at": "2026-10-15T23:53:08Z"
+  },
+  {
+   "episodes": 596,
+   "solved": 181,
+   "task": "task11-091-pastry-display",
+   "at": "2026-10-15T23:53:23Z"
+  },
+  {
+   "episodes": 597,
+   "solved": 182,
+   "task": "task11-112-arrange-vegetables",
+   "at": "2026-10-15T23:53:25Z"
+  },
+  {
+   "episodes": 598,
+   "solved": 183,
+   "task": "task11-147-press-chicken",
+   "at": "2026-10-15T23:53:27Z"
+  },
+  {
+   "episodes": 599,
+   "solved": 184,
+   "task": "task11-145-frying-pan-adjustment",
+   "at": "2026-10-15T23:56:26Z"
+  },
+  {
+   "episodes": 600,
+   "solved": 185,
+   "task": "task11-092-boil-corn",
+   "at": "2026-10-15T23:58:02Z"
+  },
+  {
+   "episodes": 601,
+   "solved": 186,
+   "task": "task11-187-move-to-freezer-drawer",
+   "at": "2026-10-15T23:58:04Z"
+  },
+  {
+   "episodes": 602,
+   "solved": 187,
+   "task": "task11-213-recycle-bottles-by-size",
+   "at": "2026-10-15T23:58:24Z"
+  },
+  {
+   "episodes": 603,
+   "solved": 188,
+   "task": "task11-200-return-heated-food",
+   "at": "2026-10-16T00:00:01Z"
+  },
+  {
+   "episodes": 604,
+   "solved": 189,
+   "task": "task11-136-move-to-counter",
+   "at": "2026-10-16T00:00:50Z"
+  },
+  {
+   "episodes": 606,
+   "solved": 190,
+   "task": "task11-080-stack-cans",
+   "at": "2026-10-16T00:01:07Z"
+  },
+  {
+   "episodes": 608,
+   "solved": 191,
+   "task": "task11-125-bowl-and-cup",
+   "at": "2026-10-16T00:02:12Z"
+  },
+  {
+   "episodes": 609,
+   "solved": 192,
+   "task": "task11-067-place-equal-ice-cubes",
+   "at": "2026-10-16T00:02:52Z"
+  },
+  {
+   "episodes": 611,
+   "solved": 193,
+   "task": "task11-216-recycle-stacked-yogurt",
+   "at": "2026-10-16T00:02:59Z"
+  },
+  {
+   "episodes": 612,
+   "solved": 194,
+   "task": "task11-144-distribute-steak-on-pans",
+   "at": "2026-10-16T00:03:31Z"
+  },
+  {
+   "episodes": 614,
+   "solved": 195,
+   "task": "task11-122-clear-food-waste",
+   "at": "2026-10-16T00:03:35Z"
+  },
+  {
+   "episodes": 615,
+   "solved": 196,
+   "task": "task11-106-oven-broil-fish",
+   "at": "2026-10-16T00:03:59Z"
+  },
+  {
+   "episodes": 616,
+   "solved": 197,
+   "task": "task11-084-organize-condiments",
+   "at": "2026-10-16T00:05:07Z"
+  },
+  {
+   "episodes": 617,
+   "solved": 198,
+   "task": "task11-134-microwave-thawing",
+   "at": "2026-10-16T00:06:17Z"
+  },
+  {
+   "episodes": 619,
+   "solved": 199,
+   "task": "task11-133-defrost-by-category",
+   "at": "2026-10-16T00:06:54Z"
+  },
+  {
+   "episodes": 620,
+   "solved": 200,
+   "task": "task11-135-microwave-thawing-fridge",
+   "at": "2026-10-16T00:07:44Z"
+  },
+  {
+   "episodes": 622,
+   "solved": 201,
+   "task": "task11-221-pack-fruit-container",
+   "at": "2026-10-16T00:07:49Z"
+  },
+  {
+   "episodes": 623,
+   "solved": 202,
+   "task": "task11-162-load-prepared-food",
+   "at": "2026-10-16T00:08:53Z"
+  },
+  {
+   "episodes": 624,
+   "solved": 203,
+   "task": "task11-195-filter-microwavable-item",
+   "at": "2026-10-16T00:09:19Z"
+  },
+  {
+   "episodes": 625,
+   "solved": 204,
+   "task": "task11-198-place-microwave-safe-item",
+   "at": "2026-10-16T00:10:14Z"
+  },
+  {
+   "episodes": 627,
+   "solved": 205,
+   "task": "task11-073-place-beverages-together",
+   "at": "2026-10-16T00:10:52Z"
+  },
+  {
+   "episodes": 628,
+   "solved": 206,
+   "task": "task11-167-fill-blender-jug",
+   "at": "2026-10-16T00:12:23Z"
+  },
+  {
+   "episodes": 629,
+   "solved": 207,
+   "task": "task11-174-place-straw",
+   "at": "2026-10-16T00:12:24Z"
+  },
+  {
+   "episodes": 631,
+   "solved": 208,
+   "task": "task11-223-pack-snack",
+   "at": "2026-10-16T00:12:49Z"
+  },
+  {
+   "episodes": 633,
+   "solved": 209,
+   "task": "task11-189-separate-freezer-rack",
+   "at": "2026-10-16T00:17:44Z"
+  },
+  {
+   "episodes": 635,
+   "solved": 210,
+   "task": "task11-180-prepare-toast",
+   "at": "2026-10-16T00:17:52Z"
+  },
+  {
+   "episodes": 636,
+   "solved": 211,
+   "task": "task11-077-reset-cabinet-doors",
+   "at": "2026-10-16T00:18:26Z"
+  },
+  {
+   "episodes": 638,
+   "solved": 212,
+   "task": "task11-105-sweeten-coffee",
+   "at": "2026-10-16T00:19:16Z"
+  },
+  {
+   "episodes": 640,
+   "solved": 213,
+   "task": "task11-169-prepare-cheese-station",
+   "at": "2026-10-16T00:19:39Z"
+  },
+  {
+   "episodes": 641,
+   "solved": 214,
+   "task": "task11-185-maximize-freezer-space",
+   "at": "2026-10-16T00:20:41Z"
+  },
+  {
+   "episodes": 644,
+   "solved": 215,
+   "task": "task11-110-wash-fish",
+   "at": "2026-10-16T00:22:17Z"
+  },
+  {
+   "episodes": 648,
+   "solved": 216,
+   "task": "task11-157-prepare-dishwasher",
+   "at": "2026-10-16T00:24:41Z"
+  },
+  {
+   "episodes": 657,
+   "solved": 217,
+   "task": "task11-098-place-lid-to-boil",
+   "at": "2026-10-16T00:33:35Z"
+  },
+  {
+   "episodes": 662,
+   "solved": 218,
+   "task": "task11-188-reorganize-frozen-vegetables",
+   "at": "2026-10-16T00:34:26Z"
+  },
+  {
+   "episodes": 667,
+   "solved": 219,
+   "task": "task11-196-microwave-correct-meal",
+   "at": "2026-10-16T00:37:06Z"
+  },
+  {
+   "episodes": 681,
+   "solved": 220,
+   "task": "task11-165-rearrange-fridge-items",
+   "at": "2026-10-16T00:42:00Z"
+  },
+  {
+   "episodes": 690,
+   "solved": 221,
+   "task": "task11-175-prepare-smoothie",
+   "at": "2026-10-16T00:44:17Z"
+  },
+  {
+   "episodes": 692,
+   "solved": 222,
+   "task": "task11-081-stocking-breakfast-foods",
+   "at": "2026-10-16T00:45:16Z"
+  },
+  {
+   "episodes": 698,
+   "solved": 223,
+   "task": "task11-083-line-up-condiments",
+   "at": "2026-10-16T00:46:35Z"
+  },
+  {
+   "episodes": 701,
+   "solved": 224,
+   "task": "task11-160-load-fridge-by-type",
+   "at": "2026-10-16T00:46:58Z"
+  },
+  {
+   "episodes": 710,
+   "solved": 225,
+   "task": "task11-163-move-freezer-to-fridge",
+   "at": "2026-10-16T00:48:22Z"
+  },
+  {
+   "episodes": 716,
+   "solved": 226,
+   "task": "task11-217-arrange-utensils-by-type",
+   "at": "2026-10-16T00:52:31Z"
+  },
+  {
+   "episodes": 722,
+   "solved": 227,
+   "task": "task11-154-garnish-cupcake",
+   "at": "2026-10-16T00:54:55Z"
+  },
+  {
+   "episodes": 753,
+   "solved": 228,
+   "task": "task11-087-cool-baked-cookies",
+   "at": "2026-10-16T01:22:14Z"
+  },
+  {
+   "episodes": 755,
+   "solved": 229,
+   "task": "task11-259-arrange-sink-sanitization",
+   "at": "2026-10-16T01:22:46Z"
+  },
+  {
+   "episodes": 757,
+   "solved": 230,
+   "task": "task11-360-gather-produce-washing",
+   "at": "2026-10-16T01:25:53Z"
+  },
+  {
+   "episodes": 765,
+   "solved": 231,
+   "task": "task11-233-scale-portioning",
+   "at": "2026-10-16T01:30:31Z"
+  },
+  {
+   "episodes": 769,
+   "solved": 232,
+   "task": "task11-120-prep-fridge-for-cleaning",
+   "at": "2026-10-16T01:34:18Z"
+  },
+  {
+   "episodes": 774,
+   "solved": 233,
+   "task": "task11-128-cluster-items-for-clearing",
+   "at": "2026-10-16T01:34:47Z"
+  },
+  {
+   "episodes": 775,
+   "solved": 234,
+   "task": "task11-078-restock-bowls",
+   "at": "2026-10-16T01:37:09Z"
+  },
+  {
+   "episodes": 777,
+   "solved": 235,
+   "task": "task11-215-recycle-soda-cans",
+   "at": "2026-10-16T01:37:56Z"
+  },
+  {
+   "episodes": 779,
+   "solved": 236,
+   "task": "task11-292-date-night",
+   "at": "2026-10-16T01:44:22Z"
+  },
+  {
+   "episodes": 786,
+   "solved": 237,
+   "task": "task11-242-prepare-sandwich-station",
+   "at": "2026-10-16T01:50:00Z"
+  },
+  {
+   "episodes": 809,
+   "solved": 238,
+   "task": "task11-108-remove-broiled-fish",
+   "at": "2026-10-16T02:00:26Z"
+  },
+  {
+   "episodes": 823,
+   "solved": 239,
+   "task": "task11-237-gather-marinade-ingredients",
+   "at": "2026-10-16T02:08:31Z"
+  },
+  {
+   "episodes": 835,
+   "solved": 240,
+   "task": "task11-296-setup-butter-plate",
+   "at": "2026-10-16T02:16:16Z"
+  },
+  {
+   "episodes": 883,
+   "solved": 241,
+   "task": "task11-278-prepare-cocktail-station",
+   "at": "2026-10-16T02:49:07Z"
+  },
+  {
+   "episodes": 886,
+   "solved": 242,
+   "task": "task11-275-alcohol-serving-prep",
+   "at": "2026-10-16T02:49:53Z"
+  },
+  {
+   "episodes": 908,
+   "solved": 243,
+   "task": "task11-297-setup-fruit-bowl",
+   "at": "2026-10-16T05:13:32Z"
+  },
+  {
+   "episodes": 910,
+   "solved": 244,
+   "task": "task11-280-serve-meal-juice",
+   "at": "2026-10-16T05:18:23Z"
+  },
+  {
+   "episodes": 912,
+   "solved": 245,
+   "task": "task11-139-build-appetizer-plate",
+   "at": "2026-10-16T05:22:33Z"
+  },
+  {
+   "episodes": 935,
+   "solved": 246,
+   "task": "task11-314-multistep-steaming",
+   "at": "2026-10-16T05:40:19Z"
+  },
+  {
+   "episodes": 940,
+   "solved": 247,
+   "task": "task11-285-prepare-soup-serving",
+   "at": "2026-10-16T05:45:08Z"
+  },
+  {
+   "episodes": 945,
+   "solved": 248,
+   "task": "task11-111-arrange-cutting-fruits",
+   "at": "2026-10-16T05:46:30Z"
+  },
+  {
+   "episodes": 962,
+   "solved": 249,
+   "task": "task11-184-freeze-ice-tray",
+   "at": "2026-10-16T05:56:39Z"
+  },
+  {
+   "episodes": 1001,
+   "solved": 250,
+   "task": "task11-161-load-fridge-fifo",
+   "at": "2026-10-16T06:32:21Z"
+  },
+  {
+   "episodes": 1011,
+   "solved": 251,
+   "task": "task11-299-size-sorting",
+   "at": "2026-10-16T07:10:12Z"
+  },
+  {
+   "episodes": 1012,
+   "solved": 252,
+   "task": "task11-263-sanitize-sink",
+   "at": "2026-10-16T07:14:41Z"
+  },
+  {
+   "episodes": 1013,
+   "solved": 253,
+   "task": "task11-265-adjust-heat",
+   "at": "2026-10-16T07:15:52Z"
+  },
+  {
+   "episodes": 1015,
+   "solved": 254,
+   "task": "task11-079-restock-pantry",
+   "at": "2026-10-16T07:17:58Z"
+  },
+  {
+   "episodes": 1016,
+   "solved": 255,
+   "task": "task11-164-place-veggies-in-drawer",
+   "at": "2026-10-16T07:20:49Z"
+  },
+  {
+   "episodes": 1018,
+   "solved": 256,
+   "task": "task11-339-divide-basins",
+   "at": "2026-10-16T07:25:45Z"
+  },
+  {
+   "episodes": 1019,
+   "solved": 257,
+   "task": "task11-320-freeze-cooked-food",
+   "at": "2026-10-16T07:28:48Z"
+  },
+  {
+   "episodes": 1021,
+   "solved": 258,
+   "task": "task11-131-drinkware-consolidation",
+   "at": "2026-10-16T07:29:36Z"
+  },
+  {
+   "episodes": 1022,
+   "solved": 259,
+   "task": "task11-201-blend-salsa-mix",
+   "at": "2026-10-16T07:34:24Z"
+  },
+  {
+   "episodes": 1023,
+   "solved": 260,
+   "task": "task11-324-store-leftovers-in-bowl",
+   "at": "2026-10-16T07:34:50Z"
+  },
+  {
+   "episodes": 1024,
+   "solved": 261,
+   "task": "task11-240-heat-kebab-sandwich",
+   "at": "2026-10-16T07:35:11Z"
+  },
+  {
+   "episodes": 1028,
+   "solved": 262,
+   "task": "task11-124-rinse-sink-basin",
+   "at": "2026-10-16T07:35:15Z"
+  },
+  {
+   "episodes": 1029,
+   "solved": 263,
+   "task": "task11-075-beverage-sorting",
+   "at": "2026-10-16T07:37:00Z"
+  },
+  {
+   "episodes": 1030,
+   "solved": 264,
+   "task": "task11-159-load-condiments-in-fridge",
+   "at": "2026-10-16T07:37:07Z"
+  },
+  {
+   "episodes": 1032,
+   "solved": 265,
+   "task": "task11-287-align-silverware",
+   "at": "2026-10-16T07:40:26Z"
+  },
+  {
+   "episodes": 1033,
+   "solved": 266,
+   "task": "task11-138-thaw-in-sink",
+   "at": "2026-10-16T07:44:39Z"
+  },
+  {
+   "episodes": 1035,
+   "solved": 267,
+   "task": "task11-181-sweet-savory-toast-setup",
+   "at": "2026-10-16T07:44:50Z"
+  },
+  {
+   "episodes": 1036,
+   "solved": 268,
+   "task": "task11-126-candle-cleanup",
+   "at": "2026-10-16T07:45:13Z"
+  },
+  {
+   "episodes": 1037,
+   "solved": 269,
+   "task": "task11-348-rinse-bowls",
+   "at": "2026-10-16T07:46:09Z"
+  },
+  {
+   "episodes": 1038,
+   "solved": 270,
+   "task": "task11-170-wash-lettuce",
+   "at": "2026-10-16T07:47:45Z"
+  },
+  {
+   "episodes": 1039,
+   "solved": 271,
+   "task": "task11-256-rinse-cutting-board",
+   "at": "2026-10-16T07:48:23Z"
+  },
+  {
+   "episodes": 1040,
+   "solved": 272,
+   "task": "task11-069-retrieve-ice-tray",
+   "at": "2026-10-16T07:49:57Z"
+  },
+  {
+   "episodes": 1042,
+   "solved": 273,
+   "task": "task11-155-garnish-pancake",
+   "at": "2026-10-16T07:51:03Z"
+  },
+  {
+   "episodes": 1056,
+   "solved": 274,
+   "task": "task11-151-add-lemon-to-fish",
+   "at": "2026-10-16T07:55:43Z"
+  },
+  {
+   "episodes": 1060,
+   "solved": 275,
+   "task": "task11-364-wash-fruit-colander",
+   "at": "2026-10-16T07:56:41Z"
+  },
+  {
+   "episodes": 1067,
+   "solved": 276,
+   "task": "task11-251-fresh-produce-organization",
+   "at": "2026-10-16T08:00:32Z"
+  },
+  {
+   "episodes": 1079,
+   "solved": 277,
+   "task": "task11-362-prewash-food-assembly",
+   "at": "2026-10-16T08:00:41Z"
+  },
+  {
+   "episodes": 1080,
+   "solved": 278,
+   "task": "task11-351-soak-sponge",
+   "at": "2026-10-16T08:01:06Z"
+  },
+  {
+   "episodes": 1082,
+   "solved": 279,
+   "task": "task11-293-seasoning-spice-setup",
+   "at": "2026-10-16T08:01:37Z"
+  },
+  {
+   "episodes": 1096,
+   "solved": 280,
+   "task": "task11-279-prepare-drink-station",
+   "at": "2026-10-16T08:06:52Z"
+  },
+  {
+   "episodes": 1100,
+   "solved": 281,
+   "task": "task11-359-drain-veggies",
+   "at": "2026-10-16T08:07:26Z"
+  },
+  {
+   "episodes": 1116,
+   "solved": 282,
+   "task": "task11-346-pre-soak-pan",
+   "at": "2026-10-16T08:10:48Z"
+  },
+  {
+   "episodes": 1122,
+   "solved": 283,
+   "task": "task11-182-clear-freezer",
+   "at": "2026-10-16T08:10:53Z"
+  },
+  {
+   "episodes": 1137,
+   "solved": 284,
+   "task": "task11-294-set-bowls-for-soup",
+   "at": "2026-10-16T08:12:22Z"
+  },
+  {
+   "episodes": 1140,
+   "solved": 285,
+   "task": "task11-222-pack-identical-lunches",
+   "at": "2026-10-16T08:12:55Z"
+  },
+  {
+   "episodes": 1227,
+   "solved": 286,
+   "task": "task11-183-freeze-bottled-waters",
+   "at": "2026-10-16T08:23:23Z"
+  },
+  {
+   "episodes": 1266,
+   "solved": 287,
+   "task": "task11-158-create-child-friendly-fridge",
+   "at": "2026-10-16T08:30:16Z"
+  },
+  {
+   "episodes": 1300,
+   "solved": 288,
+   "task": "task11-127-clear-receptacles-for-cleaning",
+   "at": "2026-10-16T08:34:43Z"
+  },
+  {
+   "episodes": 1312,
+   "solved": 289,
+   "task": "task11-142-mixed-fruit-platter",
+   "at": "2026-10-16T08:36:51Z"
+  },
+  {
+   "episodes": 1341,
+   "solved": 290,
+   "task": "task11-226-plate-store-dinner",
+   "at": "2026-10-16T08:42:45Z"
+  },
+  {
+   "episodes": 1351,
+   "solved": 291,
+   "task": "task11-357-clear-clutter",
+   "at": "2026-10-16T08:44:33Z"
+  },
+  {
+   "episodes": 1390,
+   "solved": 292,
+   "task": "task11-261-countertop-cleanup",
+   "at": "2026-10-16T08:50:24Z"
+  },
+  {
+   "episodes": 1412,
+   "solved": 293,
+   "task": "task11-236-blend-marinade",
+   "at": "2026-10-16T08:55:20Z"
+  },
+  {
+   "episodes": 1413,
+   "solved": 294,
+   "task": "task11-140-display-meat-variety",
+   "at": "2026-10-16T08:57:37Z"
+  },
+  {
+   "episodes": 1430,
+   "solved": 295,
+   "task": "task11-202-blend-vegetable-sauce",
+   "at": "2026-10-16T09:00:58Z"
+  },
+  {
+   "episodes": 1527,
+   "solved": 296,
+   "task": "task11-206-prepare-veggie-dip",
+   "at": "2026-10-16T09:22:28Z"
+  },
+  {
+   "episodes": 1557,
+   "solved": 297,
+   "task": "task11-241-hot-dog-setup",
+   "at": "2026-10-16T09:31:38Z"
+  },
+  {
+   "episodes": 1580,
+   "solved": 298,
+   "task": "task11-072-divide-buffet-trays",
+   "at": "2026-10-16T09:40:05Z"
+  },
+  {
+   "episodes": 1682,
+   "solved": 299,
+   "task": "task11-322-store-dumplings",
+   "at": "2026-10-16T10:12:21Z"
+  },
+  {
+   "episodes": 1761,
+   "solved": 300,
+   "task": "task11-220-pack-food-by-temp",
+   "at": "2026-10-16T10:53:39Z"
+  }
+ ],
+ "note": "clean trials of the campaign's 14 rsi roots plus the round-1 one-episode sweep, in time order; episodes run before the base-frame fix of 2026-10-16 are included (a harder environment); the exclusion policy of the campaign's final corpus applies"
+}

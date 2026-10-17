@@ -1,0 +1,1412 @@
+name: robocasa365-benchmark
+version: 0.10.3-native-steps
+backend: robocasa
+selection:
+- robocasa/make-ice-lemonade
+- robocasa/place-equal-ice-cubes
+- robocasa/place-ice-in-cup
+- robocasa/retrieve-ice-tray
+- robocasa/arrange-buffet-dessert
+- robocasa/cut-buffet-pizza
+- robocasa/divide-buffet-trays
+- robocasa/place-beverages-together
+- robocasa/tong-buffet-setup
+- robocasa/beverage-sorting
+- robocasa/gather-tableware
+- robocasa/reset-cabinet-doors
+- robocasa/restock-bowls
+- robocasa/restock-pantry
+- robocasa/stack-cans
+- robocasa/stocking-breakfast-foods
+- robocasa/categorize-condiments
+- robocasa/line-up-condiments
+- robocasa/organize-condiments
+- robocasa/cookie-dough-prep
+- robocasa/cool-baked-cake
+- robocasa/cool-baked-cookies
+- robocasa/cupcake-cleanup
+- robocasa/mix-cake-frosting
+- robocasa/organize-baking-ingredients
+- robocasa/pastry-display
+- robocasa/boil-corn
+- robocasa/boil-eggs
+- robocasa/boil-pot
+- robocasa/cool-kettle
+- robocasa/fill-kettle
+- robocasa/heat-multiple-water
+- robocasa/place-lid-to-boil
+- robocasa/start-electric-kettle
+- robocasa/arrange-tea
+- robocasa/deliver-brewed-coffee
+- robocasa/kettle-boiling
+- robocasa/organize-coffee-condiments
+- robocasa/prepare-coffee
+- robocasa/sweeten-coffee
+- robocasa/oven-broil-fish
+- robocasa/prepare-broiling-station
+- robocasa/remove-broiled-fish
+- robocasa/toaster-oven-broil-fish
+- robocasa/wash-fish
+- robocasa/arrange-cutting-fruits
+- robocasa/arrange-vegetables
+- robocasa/bread-setup-slicing
+- robocasa/clear-cutting-board
+- robocasa/meat-transfer
+- robocasa/organize-vegetables
+- robocasa/cutting-tool-selection
+- robocasa/gather-cutting-tools
+- robocasa/clean-blender-jug
+- robocasa/prep-fridge-for-cleaning
+- robocasa/prep-sink-for-cleaning
+- robocasa/clear-food-waste
+- robocasa/clear-sink-area
+- robocasa/rinse-sink-basin
+- robocasa/bowl-and-cup
+- robocasa/candle-cleanup
+- robocasa/clear-receptacles-for-cleaning
+- robocasa/cluster-items-for-clearing
+- robocasa/condiment-collection
+- robocasa/dessert-assembly
+- robocasa/drinkware-consolidation
+- robocasa/food-cleanup
+- robocasa/defrost-by-category
+- robocasa/microwave-thawing
+- robocasa/microwave-thawing-fridge
+- robocasa/move-to-counter
+- robocasa/quick-thaw
+- robocasa/thaw-in-sink
+- robocasa/build-appetizer-plate
+- robocasa/display-meat-variety
+- robocasa/meat-skewer-assembly
+- robocasa/mixed-fruit-platter
+- robocasa/assemble-cooking-array
+- robocasa/distribute-steak-on-pans
+- robocasa/frying-pan-adjustment
+- robocasa/meal-prep-staging
+- robocasa/press-chicken
+- robocasa/rotate-pan
+- robocasa/searing-meat
+- robocasa/setup-frying
+- robocasa/add-lemon-to-fish
+- robocasa/add-sugar-cubes
+- robocasa/garnish-cake
+- robocasa/garnish-cupcake
+- robocasa/garnish-pancake
+- robocasa/load-dishwasher
+- robocasa/prepare-dishwasher
+- robocasa/create-child-friendly-fridge
+- robocasa/load-condiments-in-fridge
+- robocasa/load-fridge-by-type
+- robocasa/load-fridge-fifo
+- robocasa/load-prepared-food
+- robocasa/move-freezer-to-fridge
+- robocasa/place-veggies-in-drawer
+- robocasa/rearrange-fridge-items
+- robocasa/choose-ripe-fruit
+- robocasa/fill-blender-jug
+- robocasa/juice-fruit-reamer
+- robocasa/prepare-cheese-station
+- robocasa/wash-lettuce
+- robocasa/add-ice-cubes
+- robocasa/add-sweetener
+- robocasa/blend-ingredients
+- robocasa/place-straw
+- robocasa/prepare-smoothie
+- robocasa/arrange-tea-accompaniments
+- robocasa/serve-tea
+- robocasa/strainer-setup
+- robocasa/bread-selection
+- robocasa/prepare-toast
+- robocasa/sweet-savory-toast-setup
+- robocasa/clear-freezer
+- robocasa/freeze-bottled-waters
+- robocasa/freeze-ice-tray
+- robocasa/maximize-freezer-space
+- robocasa/move-fridge-to-freezer
+- robocasa/move-to-freezer-drawer
+- robocasa/reorganize-frozen-vegetables
+- robocasa/separate-freezer-rack
+- robocasa/choose-measuring-cup
+- robocasa/organize-measuring-cups
+- robocasa/weigh-ingredients
+- robocasa/prep-for-tenderizing
+- robocasa/prep-marinating-meat
+- robocasa/filter-microwavable-item
+- robocasa/microwave-correct-meal
+- robocasa/microwave-defrost-meat
+- robocasa/place-microwave-safe-item
+- robocasa/reheat-meal
+- robocasa/return-heated-food
+- robocasa/blend-salsa-mix
+- robocasa/blend-vegetable-sauce
+- robocasa/cheese-mixing
+- robocasa/make-cheesecake-filling
+- robocasa/make-chocolate-milk
+- robocasa/prepare-veggie-dip
+- robocasa/colorful-salsa
+- robocasa/make-banana-milkshake
+- robocasa/spicy-marinade
+- robocasa/empty-dish-rack
+- robocasa/organize-mugs-by-handle
+- robocasa/stack-bowls-cabinet
+- robocasa/recycle-bottles-by-size
+- robocasa/recycle-bottles-by-type
+- robocasa/recycle-soda-cans
+- robocasa/recycle-stacked-yogurt
+- robocasa/arrange-utensils-by-type
+- robocasa/cluster-utensils-in-drawer
+- robocasa/organize-metallic-utensils
+- robocasa/pack-food-by-temp
+- robocasa/pack-fruit-container
+- robocasa/pack-identical-lunches
+- robocasa/pack-snack
+- robocasa/balanced-meal-prep
+- robocasa/plate-steak-meal
+- robocasa/plate-store-dinner
+- robocasa/distribute-chicken
+- robocasa/portion-fruit-bowl
+- robocasa/portion-hot-dogs
+- robocasa/portion-in-tupperware
+- robocasa/portion-on-size
+- robocasa/portion-yogurt
+- robocasa/scale-portioning
+- robocasa/add-marshmallow
+- robocasa/sweeten-hot-chocolate
+- robocasa/blend-marinade
+- robocasa/gather-marinade-ingredients
+- robocasa/place-meat-in-marinade
+- robocasa/gather-vegetables
+- robocasa/heat-kebab-sandwich
+- robocasa/hot-dog-setup
+- robocasa/prepare-sandwich-station
+- robocasa/prepare-sausage-cheese
+- robocasa/toast-heatable-ingredients
+- robocasa/heat-mug
+- robocasa/make-loaded-potato
+- robocasa/reheat-meat-on-stove
+- robocasa/simmering-sauce
+- robocasa/waffle-reheat
+- robocasa/warm-croissant
+- robocasa/fresh-produce-organization
+- robocasa/refill-condiment-station
+- robocasa/restock-canned-food
+- robocasa/restock-sink-supplies
+- robocasa/remove-cutting-board-items
+- robocasa/rinse-cutting-board
+- robocasa/sanitize-prep-cutting-board
+- robocasa/scrub-cutting-board
+- robocasa/arrange-sink-sanitization
+- robocasa/clean-microwave
+- robocasa/countertop-cleanup
+- robocasa/prep-for-sanitizing
+- robocasa/sanitize-sink
+- robocasa/wipe-table
+- robocasa/adjust-heat
+- robocasa/butter-on-pan
+- robocasa/place-vegetables-evenly
+- robocasa/preheat-pot
+- robocasa/shake-pan
+- robocasa/stir-vegetables
+- robocasa/tilt-pan
+- robocasa/lemon-seasoning-fish
+- robocasa/seasoning-steak
+- robocasa/set-up-spice-station
+- robocasa/alcohol-serving-prep
+- robocasa/deliver-straw
+- robocasa/match-cup-and-drink
+- robocasa/prepare-cocktail-station
+- robocasa/prepare-drink-station
+- robocasa/serve-meal-juice
+- robocasa/setup-soda-bowl
+- robocasa/dessert-upgrade
+- robocasa/pan-transfer
+- robocasa/place-food-in-bowls
+- robocasa/prepare-soup-serving
+- robocasa/serve-steak
+- robocasa/align-silverware
+- robocasa/arrange-bread-basket
+- robocasa/arrange-bread-bowl
+- robocasa/arrange-drinkware
+- robocasa/beverage-organization
+- robocasa/date-night
+- robocasa/seasoning-spice-setup
+- robocasa/set-bowls-for-soup
+- robocasa/setup-bowls
+- robocasa/setup-butter-plate
+- robocasa/setup-fruit-bowl
+- robocasa/setup-wine-glasses
+- robocasa/size-sorting
+- robocasa/turn-off-simmered-sauce-heat
+- robocasa/clean-board
+- robocasa/retrieve-meat
+- robocasa/set-up-cutting-station
+- robocasa/add-to-soup-pot
+- robocasa/begin-slow-cooking
+- robocasa/stop-slow-cooking
+- robocasa/bread-and-cheese
+- robocasa/cereal-and-bowl
+- robocasa/make-fruit-bowl
+- robocasa/veggie-dip-prep
+- robocasa/yogurt-delight-prep
+- robocasa/separate-raw-ingredients
+- robocasa/sort-breakfast-ingredients
+- robocasa/multistep-steaming
+- robocasa/steam-fish
+- robocasa/steam-in-microwave
+- robocasa/prepare-veggies-for-steaming
+- robocasa/remove-steamed-vegetables
+- robocasa/steam-veggies-with-water
+- robocasa/freeze-cooked-food
+- robocasa/prepare-storing-leftovers
+- robocasa/store-dumplings
+- robocasa/store-leftovers-by-type
+- robocasa/store-leftovers-in-bowl
+- robocasa/drawer-utensil-sort
+- robocasa/organize-cleaning-supplies
+- robocasa/place-breakfast-items-away
+- robocasa/snack-sorting
+- robocasa/utensil-shuffle
+- robocasa/get-toasted-bread
+- robocasa/pj-sandwich-prep
+- robocasa/serve-warm-croissant
+- robocasa/toast-bagel
+- robocasa/toast-baguette
+- robocasa/toast-on-correct-rack
+- robocasa/toast-one-slot-pair
+- robocasa/clear-sink
+- robocasa/collect-washing-supplies
+- robocasa/divide-basins
+- robocasa/dry-dishes
+- robocasa/dry-drinkware
+- robocasa/dump-leftovers
+- robocasa/place-dishes-by-sink
+- robocasa/place-on-dish-rack
+- robocasa/pre-rinse-station
+- robocasa/pre-soak-pan
+- robocasa/return-washing-supplies
+- robocasa/rinse-bowls
+- robocasa/rinse-fragile-item
+- robocasa/scrub-bowl
+- robocasa/soak-sponge
+- robocasa/sorting-cleanup
+- robocasa/stack-bowls-in-sink
+- robocasa/transport-cookware
+- robocasa/afterwash-sorting
+- robocasa/air-dry-fruit
+- robocasa/clear-clutter
+- robocasa/clear-sink-space
+- robocasa/drain-veggies
+- robocasa/gather-produce-washing
+- robocasa/prepare-vegetable-roasting
+- robocasa/prewash-food-assembly
+- robocasa/prewash-food-sorting
+- robocasa/wash-fruit-colander
+- robocasa/wash-in-saucepan
+protocol:
+  episodes: 3
+  seeds:
+  - 0
+  - 1
+  - 2
+  safety_timeout_sec: 28800
+  task_step_limits:
+    robocasa/adjust-toaster-oven-temperature: 6000
+    robocasa/adjust-water-temperature: 6000
+    robocasa/cheesy-bread: 6000
+    robocasa/close-blender-lid: 6000
+    robocasa/close-cabinet: 6000
+    robocasa/close-dishwasher: 6000
+    robocasa/close-drawer: 6000
+    robocasa/close-electric-kettle-lid: 6000
+    robocasa/close-fridge: 6000
+    robocasa/close-fridge-drawer: 6000
+    robocasa/close-microwave: 6000
+    robocasa/close-oven: 6000
+    robocasa/close-stand-mixer-head: 6000
+    robocasa/close-toaster-oven-door: 6000
+    robocasa/coffee-serve-mug: 6000
+    robocasa/coffee-setup-mug: 6000
+    robocasa/lower-heat: 6000
+    robocasa/make-iced-coffee: 6000
+    robocasa/navigate-kitchen: 6000
+    robocasa/open-blender-lid: 6000
+    robocasa/open-cabinet: 6000
+    robocasa/open-dishwasher: 6000
+    robocasa/open-drawer: 6000
+    robocasa/open-electric-kettle-lid: 6000
+    robocasa/open-fridge: 6000
+    robocasa/open-fridge-drawer: 6000
+    robocasa/open-microwave: 6000
+    robocasa/open-oven: 6000
+    robocasa/open-stand-mixer-head: 6000
+    robocasa/open-toaster-oven-door: 6000
+    robocasa/pack-dessert: 6000
+    robocasa/pick-place-cabinet-to-counter: 6000
+    robocasa/pick-place-counter-to-blender: 6000
+    robocasa/pick-place-counter-to-cabinet: 6000
+    robocasa/pick-place-counter-to-drawer: 6000
+    robocasa/pick-place-microwave: 6000
+    robocasa/pick-place-counter-to-oven: 6000
+    robocasa/pick-place-counter-to-sink: 6000
+    robocasa/pick-place-counter-to-stand-mixer: 6000
+    robocasa/pick-place-counter-to-stove: 6000
+    robocasa/pick-place-counter-to-toaster-oven: 6000
+    robocasa/pick-place-drawer-to-counter: 6000
+    robocasa/pick-place-fridge-drawer-to-shelf: 6000
+    robocasa/pick-place-fridge-shelf-to-drawer: 6000
+    robocasa/pick-place-microwave-to-counter: 6000
+    robocasa/pick-place-sink-to-counter: 6000
+    robocasa/pick-place-stove-to-counter: 6000
+    robocasa/pick-place-toaster-oven-to-counter: 6000
+    robocasa/pick-place-toaster-to-counter: 6000
+    robocasa/preheat-oven: 6000
+    robocasa/slide-dishwasher-rack: 6000
+    robocasa/slide-oven-rack: 6000
+    robocasa/slide-toaster-oven-rack: 6000
+    robocasa/start-coffee-machine: 6000
+    robocasa/turn-off-microwave: 6000
+    robocasa/turn-off-sink-faucet: 6000
+    robocasa/turn-off-stove: 6000
+    robocasa/turn-on-blender: 6000
+    robocasa/turn-on-electric-kettle: 6000
+    robocasa/turn-on-microwave: 6000
+    robocasa/turn-on-sink-faucet: 6000
+    robocasa/turn-on-stove: 6000
+    robocasa/turn-on-toaster: 6000
+    robocasa/turn-on-toaster-oven: 6000
+    robocasa/turn-sink-spout: 6000
+    robocasa/make-ice-lemonade: 6000
+    robocasa/place-equal-ice-cubes: 6000
+    robocasa/place-ice-in-cup: 6000
+    robocasa/retrieve-ice-tray: 6000
+    robocasa/arrange-buffet-dessert: 6000
+    robocasa/cut-buffet-pizza: 6000
+    robocasa/divide-buffet-trays: 6000
+    robocasa/place-beverages-together: 6000
+    robocasa/tong-buffet-setup: 6000
+    robocasa/beverage-sorting: 6000
+    robocasa/gather-tableware: 6000
+    robocasa/reset-cabinet-doors: 6000
+    robocasa/restock-bowls: 6000
+    robocasa/restock-pantry: 6000
+    robocasa/stack-cans: 6000
+    robocasa/stocking-breakfast-foods: 6000
+    robocasa/categorize-condiments: 6000
+    robocasa/line-up-condiments: 6000
+    robocasa/organize-condiments: 6000
+    robocasa/cookie-dough-prep: 6000
+    robocasa/cool-baked-cake: 6000
+    robocasa/cool-baked-cookies: 6000
+    robocasa/cupcake-cleanup: 6000
+    robocasa/mix-cake-frosting: 6000
+    robocasa/organize-baking-ingredients: 6000
+    robocasa/pastry-display: 6000
+    robocasa/boil-corn: 6000
+    robocasa/boil-eggs: 6000
+    robocasa/boil-pot: 6000
+    robocasa/cool-kettle: 6000
+    robocasa/fill-kettle: 6000
+    robocasa/heat-multiple-water: 6000
+    robocasa/place-lid-to-boil: 6000
+    robocasa/start-electric-kettle: 6000
+    robocasa/arrange-tea: 6000
+    robocasa/deliver-brewed-coffee: 6000
+    robocasa/kettle-boiling: 6000
+    robocasa/organize-coffee-condiments: 6000
+    robocasa/prepare-coffee: 6000
+    robocasa/sweeten-coffee: 6000
+    robocasa/oven-broil-fish: 6000
+    robocasa/prepare-broiling-station: 6000
+    robocasa/remove-broiled-fish: 6000
+    robocasa/toaster-oven-broil-fish: 6000
+    robocasa/wash-fish: 6000
+    robocasa/arrange-cutting-fruits: 6000
+    robocasa/arrange-vegetables: 6000
+    robocasa/bread-setup-slicing: 6000
+    robocasa/clear-cutting-board: 6000
+    robocasa/meat-transfer: 6000
+    robocasa/organize-vegetables: 6000
+    robocasa/cutting-tool-selection: 6000
+    robocasa/gather-cutting-tools: 6000
+    robocasa/clean-blender-jug: 6000
+    robocasa/prep-fridge-for-cleaning: 6000
+    robocasa/prep-sink-for-cleaning: 6000
+    robocasa/clear-food-waste: 6000
+    robocasa/clear-sink-area: 6000
+    robocasa/rinse-sink-basin: 6000
+    robocasa/bowl-and-cup: 6000
+    robocasa/candle-cleanup: 6000
+    robocasa/clear-receptacles-for-cleaning: 6000
+    robocasa/cluster-items-for-clearing: 6000
+    robocasa/condiment-collection: 6000
+    robocasa/dessert-assembly: 6000
+    robocasa/drinkware-consolidation: 6000
+    robocasa/food-cleanup: 6000
+    robocasa/defrost-by-category: 6000
+    robocasa/microwave-thawing: 6000
+    robocasa/microwave-thawing-fridge: 6000
+    robocasa/move-to-counter: 6000
+    robocasa/quick-thaw: 6000
+    robocasa/thaw-in-sink: 6000
+    robocasa/build-appetizer-plate: 6000
+    robocasa/display-meat-variety: 6000
+    robocasa/meat-skewer-assembly: 6000
+    robocasa/mixed-fruit-platter: 6000
+    robocasa/assemble-cooking-array: 6000
+    robocasa/distribute-steak-on-pans: 6000
+    robocasa/frying-pan-adjustment: 6000
+    robocasa/meal-prep-staging: 6000
+    robocasa/press-chicken: 6000
+    robocasa/rotate-pan: 6000
+    robocasa/searing-meat: 6000
+    robocasa/setup-frying: 6000
+    robocasa/add-lemon-to-fish: 6000
+    robocasa/add-sugar-cubes: 6000
+    robocasa/garnish-cake: 6000
+    robocasa/garnish-cupcake: 6000
+    robocasa/garnish-pancake: 6000
+    robocasa/load-dishwasher: 6000
+    robocasa/prepare-dishwasher: 6000
+    robocasa/create-child-friendly-fridge: 6000
+    robocasa/load-condiments-in-fridge: 6000
+    robocasa/load-fridge-by-type: 6000
+    robocasa/load-fridge-fifo: 6000
+    robocasa/load-prepared-food: 6000
+    robocasa/move-freezer-to-fridge: 6000
+    robocasa/place-veggies-in-drawer: 6000
+    robocasa/rearrange-fridge-items: 6000
+    robocasa/choose-ripe-fruit: 6000
+    robocasa/fill-blender-jug: 6000
+    robocasa/juice-fruit-reamer: 6000
+    robocasa/prepare-cheese-station: 6000
+    robocasa/wash-lettuce: 6000
+    robocasa/add-ice-cubes: 6000
+    robocasa/add-sweetener: 6000
+    robocasa/blend-ingredients: 6000
+    robocasa/place-straw: 6000
+    robocasa/prepare-smoothie: 6000
+    robocasa/arrange-tea-accompaniments: 6000
+    robocasa/serve-tea: 6000
+    robocasa/strainer-setup: 6000
+    robocasa/bread-selection: 6000
+    robocasa/prepare-toast: 6000
+    robocasa/sweet-savory-toast-setup: 6000
+    robocasa/clear-freezer: 6000
+    robocasa/freeze-bottled-waters: 6000
+    robocasa/freeze-ice-tray: 6000
+    robocasa/maximize-freezer-space: 6000
+    robocasa/move-fridge-to-freezer: 6000
+    robocasa/move-to-freezer-drawer: 6000
+    robocasa/reorganize-frozen-vegetables: 6000
+    robocasa/separate-freezer-rack: 6000
+    robocasa/choose-measuring-cup: 6000
+    robocasa/organize-measuring-cups: 6000
+    robocasa/weigh-ingredients: 6000
+    robocasa/prep-for-tenderizing: 6000
+    robocasa/prep-marinating-meat: 6000
+    robocasa/filter-microwavable-item: 6000
+    robocasa/microwave-correct-meal: 6000
+    robocasa/microwave-defrost-meat: 6000
+    robocasa/place-microwave-safe-item: 6000
+    robocasa/reheat-meal: 6000
+    robocasa/return-heated-food: 6000
+    robocasa/blend-salsa-mix: 6000
+    robocasa/blend-vegetable-sauce: 6000
+    robocasa/cheese-mixing: 6000
+    robocasa/make-cheesecake-filling: 6000
+    robocasa/make-chocolate-milk: 6000
+    robocasa/prepare-veggie-dip: 6000
+    robocasa/colorful-salsa: 6000
+    robocasa/make-banana-milkshake: 6000
+    robocasa/spicy-marinade: 6000
+    robocasa/empty-dish-rack: 6000
+    robocasa/organize-mugs-by-handle: 6000
+    robocasa/stack-bowls-cabinet: 6000
+    robocasa/recycle-bottles-by-size: 6000
+    robocasa/recycle-bottles-by-type: 6000
+    robocasa/recycle-soda-cans: 6000
+    robocasa/recycle-stacked-yogurt: 6000
+    robocasa/arrange-utensils-by-type: 6000
+    robocasa/cluster-utensils-in-drawer: 6000
+    robocasa/organize-metallic-utensils: 6000
+    robocasa/pack-food-by-temp: 6000
+    robocasa/pack-fruit-container: 6000
+    robocasa/pack-identical-lunches: 6000
+    robocasa/pack-snack: 6000
+    robocasa/balanced-meal-prep: 6000
+    robocasa/plate-steak-meal: 6000
+    robocasa/plate-store-dinner: 6000
+    robocasa/distribute-chicken: 6000
+    robocasa/portion-fruit-bowl: 6000
+    robocasa/portion-hot-dogs: 6000
+    robocasa/portion-in-tupperware: 6000
+    robocasa/portion-on-size: 6000
+    robocasa/portion-yogurt: 6000
+    robocasa/scale-portioning: 6000
+    robocasa/add-marshmallow: 6000
+    robocasa/sweeten-hot-chocolate: 6000
+    robocasa/blend-marinade: 6000
+    robocasa/gather-marinade-ingredients: 6000
+    robocasa/place-meat-in-marinade: 6000
+    robocasa/gather-vegetables: 6000
+    robocasa/heat-kebab-sandwich: 6000
+    robocasa/hot-dog-setup: 6000
+    robocasa/prepare-sandwich-station: 6000
+    robocasa/prepare-sausage-cheese: 6000
+    robocasa/toast-heatable-ingredients: 6000
+    robocasa/heat-mug: 6000
+    robocasa/make-loaded-potato: 6000
+    robocasa/reheat-meat-on-stove: 6000
+    robocasa/simmering-sauce: 6000
+    robocasa/waffle-reheat: 6000
+    robocasa/warm-croissant: 6000
+    robocasa/fresh-produce-organization: 6000
+    robocasa/refill-condiment-station: 6000
+    robocasa/restock-canned-food: 6000
+    robocasa/restock-sink-supplies: 6000
+    robocasa/remove-cutting-board-items: 6000
+    robocasa/rinse-cutting-board: 6000
+    robocasa/sanitize-prep-cutting-board: 6000
+    robocasa/scrub-cutting-board: 6000
+    robocasa/arrange-sink-sanitization: 6000
+    robocasa/clean-microwave: 6000
+    robocasa/countertop-cleanup: 6000
+    robocasa/prep-for-sanitizing: 6000
+    robocasa/sanitize-sink: 6000
+    robocasa/wipe-table: 6000
+    robocasa/adjust-heat: 6000
+    robocasa/butter-on-pan: 6000
+    robocasa/place-vegetables-evenly: 6000
+    robocasa/preheat-pot: 6000
+    robocasa/shake-pan: 6000
+    robocasa/stir-vegetables: 6000
+    robocasa/tilt-pan: 6000
+    robocasa/lemon-seasoning-fish: 6000
+    robocasa/seasoning-steak: 6000
+    robocasa/set-up-spice-station: 6000
+    robocasa/alcohol-serving-prep: 6000
+    robocasa/deliver-straw: 6000
+    robocasa/match-cup-and-drink: 6000
+    robocasa/prepare-cocktail-station: 6000
+    robocasa/prepare-drink-station: 6000
+    robocasa/serve-meal-juice: 6000
+    robocasa/setup-soda-bowl: 6000
+    robocasa/dessert-upgrade: 6000
+    robocasa/pan-transfer: 6000
+    robocasa/place-food-in-bowls: 6000
+    robocasa/prepare-soup-serving: 6000
+    robocasa/serve-steak: 6000
+    robocasa/align-silverware: 6000
+    robocasa/arrange-bread-basket: 6000
+    robocasa/arrange-bread-bowl: 6000
+    robocasa/arrange-drinkware: 6000
+    robocasa/beverage-organization: 6000
+    robocasa/date-night: 6000
+    robocasa/seasoning-spice-setup: 6000
+    robocasa/set-bowls-for-soup: 6000
+    robocasa/setup-bowls: 6000
+    robocasa/setup-butter-plate: 6000
+    robocasa/setup-fruit-bowl: 6000
+    robocasa/setup-wine-glasses: 6000
+    robocasa/size-sorting: 6000
+    robocasa/turn-off-simmered-sauce-heat: 6000
+    robocasa/clean-board: 6000
+    robocasa/retrieve-meat: 6000
+    robocasa/set-up-cutting-station: 6000
+    robocasa/add-to-soup-pot: 6000
+    robocasa/begin-slow-cooking: 6000
+    robocasa/stop-slow-cooking: 6000
+    robocasa/bread-and-cheese: 6000
+    robocasa/cereal-and-bowl: 6000
+    robocasa/make-fruit-bowl: 6000
+    robocasa/veggie-dip-prep: 6000
+    robocasa/yogurt-delight-prep: 6000
+    robocasa/separate-raw-ingredients: 6000
+    robocasa/sort-breakfast-ingredients: 6000
+    robocasa/multistep-steaming: 6000
+    robocasa/steam-fish: 6000
+    robocasa/steam-in-microwave: 6000
+    robocasa/prepare-veggies-for-steaming: 6000
+    robocasa/remove-steamed-vegetables: 6000
+    robocasa/steam-veggies-with-water: 6000
+    robocasa/freeze-cooked-food: 6000
+    robocasa/prepare-storing-leftovers: 6000
+    robocasa/store-dumplings: 6000
+    robocasa/store-leftovers-by-type: 6000
+    robocasa/store-leftovers-in-bowl: 6000
+    robocasa/drawer-utensil-sort: 6000
+    robocasa/organize-cleaning-supplies: 6000
+    robocasa/place-breakfast-items-away: 6000
+    robocasa/snack-sorting: 6000
+    robocasa/utensil-shuffle: 6000
+    robocasa/get-toasted-bread: 6000
+    robocasa/pj-sandwich-prep: 6000
+    robocasa/serve-warm-croissant: 6000
+    robocasa/toast-bagel: 6000
+    robocasa/toast-baguette: 6000
+    robocasa/toast-on-correct-rack: 6000
+    robocasa/toast-one-slot-pair: 6000
+    robocasa/clear-sink: 6000
+    robocasa/collect-washing-supplies: 6000
+    robocasa/divide-basins: 6000
+    robocasa/dry-dishes: 6000
+    robocasa/dry-drinkware: 6000
+    robocasa/dump-leftovers: 6000
+    robocasa/place-dishes-by-sink: 6000
+    robocasa/place-on-dish-rack: 6000
+    robocasa/pre-rinse-station: 6000
+    robocasa/pre-soak-pan: 6000
+    robocasa/return-washing-supplies: 6000
+    robocasa/rinse-bowls: 6000
+    robocasa/rinse-fragile-item: 6000
+    robocasa/scrub-bowl: 6000
+    robocasa/soak-sponge: 6000
+    robocasa/sorting-cleanup: 6000
+    robocasa/stack-bowls-in-sink: 6000
+    robocasa/transport-cookware: 6000
+    robocasa/afterwash-sorting: 6000
+    robocasa/air-dry-fruit: 6000
+    robocasa/clear-clutter: 6000
+    robocasa/clear-sink-space: 6000
+    robocasa/drain-veggies: 6000
+    robocasa/gather-produce-washing: 6000
+    robocasa/prepare-vegetable-roasting: 6000
+    robocasa/prewash-food-assembly: 6000
+    robocasa/prewash-food-sorting: 6000
+    robocasa/wash-fruit-colander: 6000
+    robocasa/wash-in-saucepan: 6000
+  instruction_overrides:
+  - robocasa/adjust-toaster-oven-temperature
+  - robocasa/adjust-water-temperature
+  - robocasa/cheesy-bread
+  - robocasa/close-blender-lid
+  - robocasa/close-cabinet
+  - robocasa/close-dishwasher
+  - robocasa/close-drawer
+  - robocasa/close-electric-kettle-lid
+  - robocasa/close-fridge
+  - robocasa/close-fridge-drawer
+  - robocasa/close-microwave
+  - robocasa/close-oven
+  - robocasa/close-stand-mixer-head
+  - robocasa/close-toaster-oven-door
+  - robocasa/coffee-serve-mug
+  - robocasa/coffee-setup-mug
+  - robocasa/lower-heat
+  - robocasa/make-iced-coffee
+  - robocasa/navigate-kitchen
+  - robocasa/open-blender-lid
+  - robocasa/open-cabinet
+  - robocasa/open-dishwasher
+  - robocasa/open-drawer
+  - robocasa/open-electric-kettle-lid
+  - robocasa/open-fridge
+  - robocasa/open-fridge-drawer
+  - robocasa/open-microwave
+  - robocasa/open-oven
+  - robocasa/open-stand-mixer-head
+  - robocasa/open-toaster-oven-door
+  - robocasa/pack-dessert
+  - robocasa/pick-place-cabinet-to-counter
+  - robocasa/pick-place-counter-to-blender
+  - robocasa/pick-place-counter-to-cabinet
+  - robocasa/pick-place-counter-to-drawer
+  - robocasa/pick-place-microwave
+  - robocasa/pick-place-counter-to-oven
+  - robocasa/pick-place-counter-to-sink
+  - robocasa/pick-place-counter-to-stand-mixer
+  - robocasa/pick-place-counter-to-stove
+  - robocasa/pick-place-counter-to-toaster-oven
+  - robocasa/pick-place-drawer-to-counter
+  - robocasa/pick-place-fridge-drawer-to-shelf
+  - robocasa/pick-place-fridge-shelf-to-drawer
+  - robocasa/pick-place-microwave-to-counter
+  - robocasa/pick-place-sink-to-counter
+  - robocasa/pick-place-stove-to-counter
+  - robocasa/pick-place-toaster-oven-to-counter
+  - robocasa/pick-place-toaster-to-counter
+  - robocasa/preheat-oven
+  - robocasa/slide-dishwasher-rack
+  - robocasa/slide-oven-rack
+  - robocasa/slide-toaster-oven-rack
+  - robocasa/start-coffee-machine
+  - robocasa/turn-off-microwave
+  - robocasa/turn-off-sink-faucet
+  - robocasa/turn-off-stove
+  - robocasa/turn-on-blender
+  - robocasa/turn-on-electric-kettle
+  - robocasa/turn-on-microwave
+  - robocasa/turn-on-sink-faucet
+  - robocasa/turn-on-stove
+  - robocasa/turn-on-toaster
+  - robocasa/turn-on-toaster-oven
+  - robocasa/turn-sink-spout
+  - robocasa/make-ice-lemonade
+  - robocasa/place-equal-ice-cubes
+  - robocasa/place-ice-in-cup
+  - robocasa/retrieve-ice-tray
+  - robocasa/arrange-buffet-dessert
+  - robocasa/cut-buffet-pizza
+  - robocasa/divide-buffet-trays
+  - robocasa/place-beverages-together
+  - robocasa/tong-buffet-setup
+  - robocasa/beverage-sorting
+  - robocasa/gather-tableware
+  - robocasa/reset-cabinet-doors
+  - robocasa/restock-bowls
+  - robocasa/restock-pantry
+  - robocasa/stack-cans
+  - robocasa/stocking-breakfast-foods
+  - robocasa/categorize-condiments
+  - robocasa/line-up-condiments
+  - robocasa/organize-condiments
+  - robocasa/cookie-dough-prep
+  - robocasa/cool-baked-cake
+  - robocasa/cool-baked-cookies
+  - robocasa/cupcake-cleanup
+  - robocasa/mix-cake-frosting
+  - robocasa/organize-baking-ingredients
+  - robocasa/pastry-display
+  - robocasa/boil-corn
+  - robocasa/boil-eggs
+  - robocasa/boil-pot
+  - robocasa/cool-kettle
+  - robocasa/fill-kettle
+  - robocasa/heat-multiple-water
+  - robocasa/place-lid-to-boil
+  - robocasa/start-electric-kettle
+  - robocasa/arrange-tea
+  - robocasa/deliver-brewed-coffee
+  - robocasa/kettle-boiling
+  - robocasa/organize-coffee-condiments
+  - robocasa/prepare-coffee
+  - robocasa/sweeten-coffee
+  - robocasa/oven-broil-fish
+  - robocasa/prepare-broiling-station
+  - robocasa/remove-broiled-fish
+  - robocasa/toaster-oven-broil-fish
+  - robocasa/wash-fish
+  - robocasa/arrange-cutting-fruits
+  - robocasa/arrange-vegetables
+  - robocasa/bread-setup-slicing
+  - robocasa/clear-cutting-board
+  - robocasa/meat-transfer
+  - robocasa/organize-vegetables
+  - robocasa/cutting-tool-selection
+  - robocasa/gather-cutting-tools
+  - robocasa/clean-blender-jug
+  - robocasa/prep-fridge-for-cleaning
+  - robocasa/prep-sink-for-cleaning
+  - robocasa/clear-food-waste
+  - robocasa/clear-sink-area
+  - robocasa/rinse-sink-basin
+  - robocasa/bowl-and-cup
+  - robocasa/candle-cleanup
+  - robocasa/clear-receptacles-for-cleaning
+  - robocasa/cluster-items-for-clearing
+  - robocasa/condiment-collection
+  - robocasa/dessert-assembly
+  - robocasa/drinkware-consolidation
+  - robocasa/food-cleanup
+  - robocasa/defrost-by-category
+  - robocasa/microwave-thawing
+  - robocasa/microwave-thawing-fridge
+  - robocasa/move-to-counter
+  - robocasa/quick-thaw
+  - robocasa/thaw-in-sink
+  - robocasa/build-appetizer-plate
+  - robocasa/display-meat-variety
+  - robocasa/meat-skewer-assembly
+  - robocasa/mixed-fruit-platter
+  - robocasa/assemble-cooking-array
+  - robocasa/distribute-steak-on-pans
+  - robocasa/frying-pan-adjustment
+  - robocasa/meal-prep-staging
+  - robocasa/press-chicken
+  - robocasa/rotate-pan
+  - robocasa/searing-meat
+  - robocasa/setup-frying
+  - robocasa/add-lemon-to-fish
+  - robocasa/add-sugar-cubes
+  - robocasa/garnish-cake
+  - robocasa/garnish-cupcake
+  - robocasa/garnish-pancake
+  - robocasa/load-dishwasher
+  - robocasa/prepare-dishwasher
+  - robocasa/create-child-friendly-fridge
+  - robocasa/load-condiments-in-fridge
+  - robocasa/load-fridge-by-type
+  - robocasa/load-fridge-fifo
+  - robocasa/load-prepared-food
+  - robocasa/move-freezer-to-fridge
+  - robocasa/place-veggies-in-drawer
+  - robocasa/rearrange-fridge-items
+  - robocasa/choose-ripe-fruit
+  - robocasa/fill-blender-jug
+  - robocasa/juice-fruit-reamer
+  - robocasa/prepare-cheese-station
+  - robocasa/wash-lettuce
+  - robocasa/add-ice-cubes
+  - robocasa/add-sweetener
+  - robocasa/blend-ingredients
+  - robocasa/place-straw
+  - robocasa/prepare-smoothie
+  - robocasa/arrange-tea-accompaniments
+  - robocasa/serve-tea
+  - robocasa/strainer-setup
+  - robocasa/bread-selection
+  - robocasa/prepare-toast
+  - robocasa/sweet-savory-toast-setup
+  - robocasa/clear-freezer
+  - robocasa/freeze-bottled-waters
+  - robocasa/freeze-ice-tray
+  - robocasa/maximize-freezer-space
+  - robocasa/move-fridge-to-freezer
+  - robocasa/move-to-freezer-drawer
+  - robocasa/reorganize-frozen-vegetables
+  - robocasa/separate-freezer-rack
+  - robocasa/choose-measuring-cup
+  - robocasa/organize-measuring-cups
+  - robocasa/weigh-ingredients
+  - robocasa/prep-for-tenderizing
+  - robocasa/prep-marinating-meat
+  - robocasa/filter-microwavable-item
+  - robocasa/microwave-correct-meal
+  - robocasa/microwave-defrost-meat
+  - robocasa/place-microwave-safe-item
+  - robocasa/reheat-meal
+  - robocasa/return-heated-food
+  - robocasa/blend-salsa-mix
+  - robocasa/blend-vegetable-sauce
+  - robocasa/cheese-mixing
+  - robocasa/make-cheesecake-filling
+  - robocasa/make-chocolate-milk
+  - robocasa/prepare-veggie-dip
+  - robocasa/colorful-salsa
+  - robocasa/make-banana-milkshake
+  - robocasa/spicy-marinade
+  - robocasa/empty-dish-rack
+  - robocasa/organize-mugs-by-handle
+  - robocasa/stack-bowls-cabinet
+  - robocasa/recycle-bottles-by-size
+  - robocasa/recycle-bottles-by-type
+  - robocasa/recycle-soda-cans
+  - robocasa/recycle-stacked-yogurt
+  - robocasa/arrange-utensils-by-type
+  - robocasa/cluster-utensils-in-drawer
+  - robocasa/organize-metallic-utensils
+  - robocasa/pack-food-by-temp
+  - robocasa/pack-fruit-container
+  - robocasa/pack-identical-lunches
+  - robocasa/pack-snack
+  - robocasa/balanced-meal-prep
+  - robocasa/plate-steak-meal
+  - robocasa/plate-store-dinner
+  - robocasa/distribute-chicken
+  - robocasa/portion-fruit-bowl
+  - robocasa/portion-hot-dogs
+  - robocasa/portion-in-tupperware
+  - robocasa/portion-on-size
+  - robocasa/portion-yogurt
+  - robocasa/scale-portioning
+  - robocasa/add-marshmallow
+  - robocasa/sweeten-hot-chocolate
+  - robocasa/blend-marinade
+  - robocasa/gather-marinade-ingredients
+  - robocasa/place-meat-in-marinade
+  - robocasa/gather-vegetables
+  - robocasa/heat-kebab-sandwich
+  - robocasa/hot-dog-setup
+  - robocasa/prepare-sandwich-station
+  - robocasa/prepare-sausage-cheese
+  - robocasa/toast-heatable-ingredients
+  - robocasa/heat-mug
+  - robocasa/make-loaded-potato
+  - robocasa/reheat-meat-on-stove
+  - robocasa/simmering-sauce
+  - robocasa/waffle-reheat
+  - robocasa/warm-croissant
+  - robocasa/fresh-produce-organization
+  - robocasa/refill-condiment-station
+  - robocasa/restock-canned-food
+  - robocasa/restock-sink-supplies
+  - robocasa/remove-cutting-board-items
+  - robocasa/rinse-cutting-board
+  - robocasa/sanitize-prep-cutting-board
+  - robocasa/scrub-cutting-board
+  - robocasa/arrange-sink-sanitization
+  - robocasa/clean-microwave
+  - robocasa/countertop-cleanup
+  - robocasa/prep-for-sanitizing
+  - robocasa/sanitize-sink
+  - robocasa/wipe-table
+  - robocasa/adjust-heat
+  - robocasa/butter-on-pan
+  - robocasa/place-vegetables-evenly
+  - robocasa/preheat-pot
+  - robocasa/shake-pan
+  - robocasa/stir-vegetables
+  - robocasa/tilt-pan
+  - robocasa/lemon-seasoning-fish
+  - robocasa/seasoning-steak
+  - robocasa/set-up-spice-station
+  - robocasa/alcohol-serving-prep
+  - robocasa/deliver-straw
+  - robocasa/match-cup-and-drink
+  - robocasa/prepare-cocktail-station
+  - robocasa/prepare-drink-station
+  - robocasa/serve-meal-juice
+  - robocasa/setup-soda-bowl
+  - robocasa/dessert-upgrade
+  - robocasa/pan-transfer
+  - robocasa/place-food-in-bowls
+  - robocasa/prepare-soup-serving
+  - robocasa/serve-steak
+  - robocasa/align-silverware
+  - robocasa/arrange-bread-basket
+  - robocasa/arrange-bread-bowl
+  - robocasa/arrange-drinkware
+  - robocasa/beverage-organization
+  - robocasa/date-night
+  - robocasa/seasoning-spice-setup
+  - robocasa/set-bowls-for-soup
+  - robocasa/setup-bowls
+  - robocasa/setup-butter-plate
+  - robocasa/setup-fruit-bowl
+  - robocasa/setup-wine-glasses
+  - robocasa/size-sorting
+  - robocasa/turn-off-simmered-sauce-heat
+  - robocasa/clean-board
+  - robocasa/retrieve-meat
+  - robocasa/set-up-cutting-station
+  - robocasa/add-to-soup-pot
+  - robocasa/begin-slow-cooking
+  - robocasa/stop-slow-cooking
+  - robocasa/bread-and-cheese
+  - robocasa/cereal-and-bowl
+  - robocasa/make-fruit-bowl
+  - robocasa/veggie-dip-prep
+  - robocasa/yogurt-delight-prep
+  - robocasa/separate-raw-ingredients
+  - robocasa/sort-breakfast-ingredients
+  - robocasa/multistep-steaming
+  - robocasa/steam-fish
+  - robocasa/steam-in-microwave
+  - robocasa/prepare-veggies-for-steaming
+  - robocasa/remove-steamed-vegetables
+  - robocasa/steam-veggies-with-water
+  - robocasa/freeze-cooked-food
+  - robocasa/prepare-storing-leftovers
+  - robocasa/store-dumplings
+  - robocasa/store-leftovers-by-type
+  - robocasa/store-leftovers-in-bowl
+  - robocasa/drawer-utensil-sort
+  - robocasa/organize-cleaning-supplies
+  - robocasa/place-breakfast-items-away
+  - robocasa/snack-sorting
+  - robocasa/utensil-shuffle
+  - robocasa/get-toasted-bread
+  - robocasa/pj-sandwich-prep
+  - robocasa/serve-warm-croissant
+  - robocasa/toast-bagel
+  - robocasa/toast-baguette
+  - robocasa/toast-on-correct-rack
+  - robocasa/toast-one-slot-pair
+  - robocasa/clear-sink
+  - robocasa/collect-washing-supplies
+  - robocasa/divide-basins
+  - robocasa/dry-dishes
+  - robocasa/dry-drinkware
+  - robocasa/dump-leftovers
+  - robocasa/place-dishes-by-sink
+  - robocasa/place-on-dish-rack
+  - robocasa/pre-rinse-station
+  - robocasa/pre-soak-pan
+  - robocasa/return-washing-supplies
+  - robocasa/rinse-bowls
+  - robocasa/rinse-fragile-item
+  - robocasa/scrub-bowl
+  - robocasa/soak-sponge
+  - robocasa/sorting-cleanup
+  - robocasa/stack-bowls-in-sink
+  - robocasa/transport-cookware
+  - robocasa/afterwash-sorting
+  - robocasa/air-dry-fruit
+  - robocasa/clear-clutter
+  - robocasa/clear-sink-space
+  - robocasa/drain-veggies
+  - robocasa/gather-produce-washing
+  - robocasa/prepare-vegetable-roasting
+  - robocasa/prewash-food-assembly
+  - robocasa/prewash-food-sorting
+  - robocasa/wash-fruit-colander
+  - robocasa/wash-in-saucepan
+  instruction_bindings:
+    robocasa/adjust-toaster-oven-temperature:
+      native_goal: native_instruction
+    robocasa/adjust-water-temperature:
+      native_goal: native_instruction
+    robocasa/close-cabinet:
+      native_goal: native_instruction
+    robocasa/close-dishwasher:
+      native_goal: native_instruction
+    robocasa/close-drawer:
+      native_goal: native_instruction
+    robocasa/close-fridge:
+      native_goal: native_instruction
+    robocasa/close-microwave:
+      native_goal: native_instruction
+    robocasa/close-oven:
+      native_goal: native_instruction
+    robocasa/coffee-serve-mug:
+      native_goal: native_instruction
+    robocasa/coffee-setup-mug:
+      native_goal: native_instruction
+    robocasa/navigate-kitchen:
+      native_goal: native_instruction
+    robocasa/open-cabinet:
+      native_goal: native_instruction
+    robocasa/open-dishwasher:
+      native_goal: native_instruction
+    robocasa/open-drawer:
+      native_goal: native_instruction
+    robocasa/open-fridge:
+      native_goal: native_instruction
+    robocasa/open-microwave:
+      native_goal: native_instruction
+    robocasa/open-oven:
+      native_goal: native_instruction
+    robocasa/pack-dessert:
+      native_goal: native_instruction
+    robocasa/pick-place-cabinet-to-counter:
+      native_goal: native_instruction
+    robocasa/pick-place-counter-to-blender:
+      native_goal: native_instruction
+    robocasa/pick-place-counter-to-cabinet:
+      native_goal: native_instruction
+    robocasa/pick-place-counter-to-drawer:
+      native_goal: native_instruction
+    robocasa/pick-place-microwave:
+      native_goal: native_instruction
+    robocasa/pick-place-counter-to-oven:
+      native_goal: native_instruction
+    robocasa/pick-place-counter-to-sink:
+      native_goal: native_instruction
+    robocasa/pick-place-counter-to-stand-mixer:
+      native_goal: native_instruction
+    robocasa/pick-place-counter-to-stove:
+      native_goal: native_instruction
+    robocasa/pick-place-counter-to-toaster-oven:
+      native_goal: native_instruction
+    robocasa/pick-place-drawer-to-counter:
+      native_goal: native_instruction
+    robocasa/pick-place-fridge-drawer-to-shelf:
+      native_goal: native_instruction
+    robocasa/pick-place-fridge-shelf-to-drawer:
+      native_goal: native_instruction
+    robocasa/pick-place-microwave-to-counter:
+      native_goal: native_instruction
+    robocasa/pick-place-sink-to-counter:
+      native_goal: native_instruction
+    robocasa/pick-place-stove-to-counter:
+      native_goal: native_instruction
+    robocasa/pick-place-toaster-oven-to-counter:
+      native_goal: native_instruction
+    robocasa/slide-dishwasher-rack:
+      native_goal: native_instruction
+    robocasa/slide-oven-rack:
+      native_goal: native_instruction
+    robocasa/slide-toaster-oven-rack:
+      native_goal: native_instruction
+    robocasa/turn-off-sink-faucet:
+      native_goal: native_instruction
+    robocasa/turn-off-stove:
+      native_goal: native_instruction
+    robocasa/turn-on-sink-faucet:
+      native_goal: native_instruction
+    robocasa/turn-on-stove:
+      native_goal: native_instruction
+    robocasa/turn-sink-spout:
+      native_goal: native_instruction
+    robocasa/arrange-buffet-dessert:
+      native_goal: native_instruction
+    robocasa/cut-buffet-pizza:
+      native_goal: native_instruction
+    robocasa/divide-buffet-trays:
+      vegetables: vegetables
+      meats: meats
+    robocasa/tong-buffet-setup:
+      native_goal: native_instruction
+    robocasa/stocking-breakfast-foods:
+      native_goal: native_instruction
+    robocasa/organize-coffee-condiments:
+      native_goal: native_instruction
+    robocasa/prepare-coffee:
+      native_goal: native_instruction
+    robocasa/oven-broil-fish:
+      native_goal: native_instruction
+    robocasa/toaster-oven-broil-fish:
+      native_goal: native_instruction
+    robocasa/meat-transfer:
+      native_goal: native_instruction
+    robocasa/organize-vegetables:
+      native_goal: native_instruction
+    robocasa/cutting-tool-selection:
+      native_goal: native_instruction
+    robocasa/gather-cutting-tools:
+      native_goal: native_instruction
+    robocasa/prep-fridge-for-cleaning:
+      native_goal: native_instruction
+    robocasa/prep-sink-for-cleaning:
+      native_goal: native_instruction
+    robocasa/candle-cleanup:
+      native_goal: native_instruction
+    robocasa/clear-receptacles-for-cleaning:
+      native_goal: native_instruction
+    robocasa/cluster-items-for-clearing:
+      native_goal: native_instruction
+    robocasa/condiment-collection:
+      native_goal: native_instruction
+    robocasa/dessert-assembly:
+      native_goal: native_instruction
+    robocasa/drinkware-consolidation:
+      native_goal: native_instruction
+    robocasa/food-cleanup:
+      native_goal: native_instruction
+    robocasa/microwave-thawing:
+      native_goal: native_instruction
+    robocasa/microwave-thawing-fridge:
+      native_goal: native_instruction
+    robocasa/move-to-counter:
+      native_goal: native_instruction
+    robocasa/thaw-in-sink:
+      native_goal: native_instruction
+    robocasa/build-appetizer-plate:
+      native_goal: native_instruction
+    robocasa/display-meat-variety:
+      native_goal: native_instruction
+    robocasa/mixed-fruit-platter:
+      native_goal: native_instruction
+    robocasa/assemble-cooking-array:
+      native_goal: native_instruction
+    robocasa/meal-prep-staging:
+      native_goal: native_instruction
+    robocasa/searing-meat:
+      native_goal: native_instruction
+    robocasa/add-lemon-to-fish:
+      native_goal: native_instruction
+    robocasa/load-dishwasher:
+      native_goal: native_instruction
+    robocasa/create-child-friendly-fridge:
+      native_goal: native_instruction
+    robocasa/load-condiments-in-fridge:
+      condiment1: objects.condiment1
+      condiment2: objects.condiment2
+    robocasa/load-fridge-by-type:
+      native_goal: native_instruction
+    robocasa/load-fridge-fifo:
+      native_goal: native_instruction
+    robocasa/load-prepared-food:
+      native_goal: native_instruction
+    robocasa/move-freezer-to-fridge:
+      native_goal: native_instruction
+    robocasa/place-veggies-in-drawer:
+      native_goal: native_instruction
+    robocasa/rearrange-fridge-items:
+      native_goal: native_instruction
+    robocasa/choose-ripe-fruit:
+      native_goal: native_instruction
+    robocasa/juice-fruit-reamer:
+      native_goal: native_instruction
+    robocasa/add-ice-cubes:
+      native_goal: native_instruction
+    robocasa/add-sweetener:
+      native_goal: native_instruction
+    robocasa/blend-ingredients:
+      native_goal: native_instruction
+    robocasa/place-straw:
+      native_goal: native_instruction
+    robocasa/prepare-smoothie:
+      native_goal: native_instruction
+    robocasa/clear-freezer:
+      native_goal: native_instruction
+    robocasa/maximize-freezer-space:
+      native_goal: native_instruction
+    robocasa/move-fridge-to-freezer:
+      native_goal: native_instruction
+    robocasa/move-to-freezer-drawer:
+      native_goal: native_instruction
+    robocasa/reorganize-frozen-vegetables:
+      native_goal: native_instruction
+    robocasa/separate-freezer-rack:
+      native_goal: native_instruction
+    robocasa/choose-measuring-cup:
+      native_goal: native_instruction
+    robocasa/weigh-ingredients:
+      native_goal: native_instruction
+    robocasa/prep-marinating-meat:
+      native_goal: native_instruction
+    robocasa/filter-microwavable-item:
+      fruit: objects.fruit
+      meat: objects.meat
+    robocasa/microwave-correct-meal:
+      native_goal: native_instruction
+    robocasa/microwave-defrost-meat:
+      native_goal: native_instruction
+    robocasa/reheat-meal:
+      native_goal: native_instruction
+    robocasa/return-heated-food:
+      native_goal: native_instruction
+    robocasa/blend-vegetable-sauce:
+      native_goal: native_instruction
+    robocasa/prepare-veggie-dip:
+      vegetable: objects.vegetable
+    robocasa/cluster-utensils-in-drawer:
+      native_goal: native_instruction
+    robocasa/pack-food-by-temp:
+      native_goal: native_instruction
+    robocasa/pack-fruit-container:
+      native_goal: native_instruction
+    robocasa/pack-identical-lunches:
+      native_goal: native_instruction
+    robocasa/balanced-meal-prep:
+      native_goal: native_instruction
+    robocasa/plate-steak-meal:
+      native_goal: native_instruction
+    robocasa/scale-portioning:
+      meat: objects.meat
+    robocasa/blend-marinade:
+      native_goal: native_instruction
+    robocasa/place-meat-in-marinade:
+      native_goal: native_instruction
+    robocasa/gather-vegetables:
+      native_goal: native_instruction
+    robocasa/hot-dog-setup:
+      native_goal: native_instruction
+    robocasa/reheat-meat-on-stove:
+      native_goal: native_instruction
+    robocasa/simmering-sauce:
+      native_goal: native_instruction
+    robocasa/fresh-produce-organization:
+      native_goal: native_instruction
+    robocasa/refill-condiment-station:
+      native_goal: native_instruction
+    robocasa/remove-cutting-board-items:
+      native_goal: native_instruction
+    robocasa/sanitize-prep-cutting-board:
+      native_goal: native_instruction
+    robocasa/countertop-cleanup:
+      native_goal: native_instruction
+    robocasa/prep-for-sanitizing:
+      native_goal: native_instruction
+    robocasa/adjust-heat:
+      native_goal: native_instruction
+    robocasa/place-vegetables-evenly:
+      native_goal: native_instruction
+    robocasa/preheat-pot:
+      native_goal: native_instruction
+    robocasa/shake-pan:
+      native_goal: native_instruction
+    robocasa/stir-vegetables:
+      native_goal: native_instruction
+    robocasa/tilt-pan:
+      native_goal: native_instruction
+    robocasa/set-up-spice-station:
+      native_goal: native_instruction
+    robocasa/alcohol-serving-prep:
+      native_goal: native_instruction
+    robocasa/place-food-in-bowls:
+      native_goal: native_instruction
+    robocasa/arrange-bread-basket:
+      native_goal: native_instruction
+    robocasa/arrange-bread-bowl:
+      native_goal: native_instruction
+    robocasa/date-night:
+      native_goal: native_instruction
+    robocasa/seasoning-spice-setup:
+      native_goal: native_instruction
+    robocasa/setup-fruit-bowl:
+      native_goal: native_instruction
+    robocasa/size-sorting:
+      native_goal: native_instruction
+    robocasa/clean-board:
+      native_goal: native_instruction
+    robocasa/retrieve-meat:
+      native_goal: native_instruction
+    robocasa/add-to-soup-pot:
+      native_goal: native_instruction
+    robocasa/make-fruit-bowl:
+      native_goal: native_instruction
+    robocasa/yogurt-delight-prep:
+      native_goal: native_instruction
+    robocasa/multistep-steaming:
+      vegetable: objects.vegetable1
+      burner: burner
+    robocasa/steam-in-microwave:
+      native_goal: native_instruction
+    robocasa/prepare-veggies-for-steaming:
+      native_goal: native_instruction
+    robocasa/remove-steamed-vegetables:
+      native_goal: native_instruction
+    robocasa/steam-veggies-with-water:
+      native_goal: native_instruction
+    robocasa/freeze-cooked-food:
+      native_goal: native_instruction
+    robocasa/prepare-storing-leftovers:
+      native_goal: native_instruction
+    robocasa/store-leftovers-by-type:
+      native_goal: native_instruction
+    robocasa/store-leftovers-in-bowl:
+      native_goal: native_instruction
+    robocasa/drawer-utensil-sort:
+      native_goal: native_instruction
+    robocasa/organize-cleaning-supplies:
+      native_goal: native_instruction
+    robocasa/place-breakfast-items-away:
+      native_goal: native_instruction
+    robocasa/serve-warm-croissant:
+      native_goal: native_instruction
+    robocasa/toast-on-correct-rack:
+      native_goal: native_instruction
+    robocasa/toast-one-slot-pair:
+      native_goal: native_instruction
+    robocasa/clear-sink:
+      native_goal: native_instruction
+    robocasa/collect-washing-supplies:
+      native_goal: native_instruction
+    robocasa/divide-basins:
+      native_goal: native_instruction
+    robocasa/dump-leftovers:
+      native_goal: native_instruction
+    robocasa/place-dishes-by-sink:
+      native_goal: native_instruction
+    robocasa/pre-rinse-station:
+      native_goal: native_instruction
+    robocasa/return-washing-supplies:
+      native_goal: native_instruction
+    robocasa/afterwash-sorting:
+      native_goal: native_instruction
+    robocasa/air-dry-fruit:
+      native_goal: native_instruction
+    robocasa/drain-veggies:
+      native_goal: native_instruction
+    robocasa/gather-produce-washing:
+      native_goal: native_instruction
+    robocasa/prepare-vegetable-roasting:
+      vegetable: objects.vegetable
+    robocasa/prewash-food-assembly:
+      native_goal: native_instruction
+    robocasa/prewash-food-sorting:
+      native_goal: native_instruction
+    robocasa/wash-fruit-colander:
+      native_goal: native_instruction
+    robocasa/wash-in-saucepan:
+      native_goal: native_instruction
+  version: episodic-learning-v2
+  previous_episode_feedback: true
+  memory_retention: retain
+environment:
+  realtime: false
+  max_steps: 6000
+  stop_on_success: true
+  recording: true
