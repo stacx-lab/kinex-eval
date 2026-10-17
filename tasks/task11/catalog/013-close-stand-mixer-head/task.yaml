@@ -1,0 +1,10 @@
+id: robocasa/close-stand-mixer-head
+robot: robocasa/robocasa-panda-omron
+instruction: Close the stand mixer head.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: CloseStandMixerHead
+  max_steps: 6000

@@ -1,0 +1,11 @@
+id: robocasa/toast-heatable-ingredients
+robot: robocasa/robocasa-panda-omron
+instruction: Open the toaster oven door and place the heatable sandwich ingredients on the rack only. Make sure the cold/unheable
+  items are still on the plate.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: ToastHeatableIngredients
+  max_steps: 6000

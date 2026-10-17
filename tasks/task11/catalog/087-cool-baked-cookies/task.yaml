@@ -1,0 +1,11 @@
+id: robocasa/cool-baked-cookies
+robot: robocasa/robocasa-panda-omron
+instruction: Open the oven door and slide the top rack out. Then take the tray with baked cookies out of the oven and place
+  it on the counter for cooling.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: CoolBakedCookies
+  max_steps: 6000

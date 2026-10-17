@@ -1,0 +1,11 @@
+id: robocasa/boil-pot
+robot: robocasa/robocasa-panda-omron
+instruction: Take the pot filled with water and place it on the stove. Then turn on the stove burner to begin boiling the
+  water.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: BoilPot
+  max_steps: 6000

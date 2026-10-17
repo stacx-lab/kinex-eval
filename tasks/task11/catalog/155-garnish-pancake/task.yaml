@@ -1,0 +1,10 @@
+id: robocasa/garnish-pancake
+robot: robocasa/robocasa-panda-omron
+instruction: Take the strawberry from the fridge and place it on top of the pancake, located on the dining counter.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: GarnishPancake
+  max_steps: 6000

@@ -1,0 +1,11 @@
+id: robocasa/place-on-dish-rack
+robot: robocasa/robocasa-panda-omron
+instruction: Transfer the clean items from the right sink basin to the dish rack for drying. Leave any dirty items in the
+  left basin untouched.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PlaceOnDishRack
+  max_steps: 6000

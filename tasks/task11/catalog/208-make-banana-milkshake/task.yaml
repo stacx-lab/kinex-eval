@@ -1,0 +1,11 @@
+id: robocasa/make-banana-milkshake
+robot: robocasa/robocasa-panda-omron
+instruction: Grab the honey bottle and place it next to the blender. Then grab the milk and banana from the fridge, and place
+  the milk next to the blender while placing the banana in the blender jug to prepare making a banana milkshake.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: MakeBananaMilkshake
+  max_steps: 6000

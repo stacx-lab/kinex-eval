@@ -1,0 +1,10 @@
+id: robocasa/deliver-brewed-coffee
+robot: robocasa/robocasa-panda-omron
+instruction: Pick up the brewed coffee from the coffee machine and place it next to the breakfast plate on the dining counter.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: DeliverBrewedCoffee
+  max_steps: 6000

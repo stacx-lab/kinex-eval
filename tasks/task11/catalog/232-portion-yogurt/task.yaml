@@ -1,0 +1,10 @@
+id: robocasa/portion-yogurt
+robot: robocasa/robocasa-panda-omron
+instruction: Place two yogurt containers on each plate.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PortionYogurt
+  max_steps: 6000

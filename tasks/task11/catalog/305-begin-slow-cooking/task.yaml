@@ -1,0 +1,11 @@
+id: robocasa/begin-slow-cooking
+robot: robocasa/robocasa-panda-omron
+instruction: Set the burner covering the saucepan with broth to low heat, and place the lid on the saucepan to begin slow
+  cooking.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: BeginSlowCooking
+  max_steps: 6000

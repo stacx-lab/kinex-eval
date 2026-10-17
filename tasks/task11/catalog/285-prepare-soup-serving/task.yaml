@@ -1,0 +1,10 @@
+id: robocasa/prepare-soup-serving
+robot: robocasa/robocasa-panda-omron
+instruction: Open the cabinet and move the ladle to the pot. Then close the cabinet.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PrepareSoupServing
+  max_steps: 6000

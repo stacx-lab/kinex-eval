@@ -1,0 +1,10 @@
+id: robocasa/toast-bagel
+robot: robocasa/robocasa-panda-omron
+instruction: Pick up the bagel from the plate, place it on the toaster oven rack, close the door, and set the timer.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: ToastBagel
+  max_steps: 6000

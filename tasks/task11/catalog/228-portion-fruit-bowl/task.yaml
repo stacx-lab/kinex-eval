@@ -1,0 +1,10 @@
+id: robocasa/portion-fruit-bowl
+robot: robocasa/robocasa-panda-omron
+instruction: Take the fruits from the plate on the dining counter and place two fruits in each bowl.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PortionFruitBowl
+  max_steps: 6000

@@ -1,0 +1,10 @@
+id: robocasa/clear-sink-area
+robot: robocasa/robocasa-panda-omron
+instruction: Clear the mugs and bowl far away from the sink.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: ClearSinkArea
+  max_steps: 6000

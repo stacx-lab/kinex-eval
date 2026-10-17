@@ -1,0 +1,10 @@
+id: robocasa/start-coffee-machine
+robot: robocasa/robocasa-panda-omron
+instruction: Press the button on the coffee machine to serve coffee.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: StartCoffeeMachine
+  max_steps: 6000

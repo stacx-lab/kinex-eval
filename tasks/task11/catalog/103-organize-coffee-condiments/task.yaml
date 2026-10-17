@@ -1,0 +1,10 @@
+id: robocasa/organize-coffee-condiments
+robot: robocasa/robocasa-panda-omron
+instruction: '{native_goal}'
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: OrganizeCoffeeCondiments
+  max_steps: 6000

@@ -1,0 +1,10 @@
+id: robocasa/arrange-drinkware
+robot: robocasa/robocasa-panda-omron
+instruction: Place the pitcher and cup on the dining counter for serving.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: ArrangeDrinkware
+  max_steps: 6000

@@ -1,0 +1,10 @@
+id: robocasa/dry-dishes
+robot: robocasa/robocasa-panda-omron
+instruction: Pick the cup and bowl from the sink and place them on the counter for drying.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: DryDishes
+  max_steps: 6000

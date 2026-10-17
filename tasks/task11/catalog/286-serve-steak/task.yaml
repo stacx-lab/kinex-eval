@@ -1,0 +1,10 @@
+id: robocasa/serve-steak
+robot: robocasa/robocasa-panda-omron
+instruction: Pick up the pan with the steak in it and place it on the dining table. Then place the steak on the plate.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: ServeSteak
+  max_steps: 6000

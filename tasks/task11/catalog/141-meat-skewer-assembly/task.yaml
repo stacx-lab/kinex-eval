@@ -1,0 +1,10 @@
+id: robocasa/meat-skewer-assembly
+robot: robocasa/robocasa-panda-omron
+instruction: Move the kebab skewers from the plate to the oven tray for oven preparation.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: MeatSkewerAssembly
+  max_steps: 6000

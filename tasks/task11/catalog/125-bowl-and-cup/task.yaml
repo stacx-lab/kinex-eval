@@ -1,0 +1,10 @@
+id: robocasa/bowl-and-cup
+robot: robocasa/robocasa-panda-omron
+instruction: Place the cup inside the bowl on the dining table and move the bowl to any counter.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: BowlAndCup
+  max_steps: 6000

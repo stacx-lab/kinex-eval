@@ -1,0 +1,10 @@
+id: robocasa/turn-on-toaster
+robot: robocasa/robocasa-panda-omron
+instruction: Push down the lever of the toaster to turn it on.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: TurnOnToaster
+  max_steps: 6000

@@ -1,0 +1,10 @@
+id: robocasa/dry-drinkware
+robot: robocasa/robocasa-panda-omron
+instruction: Pick up the mug and place it upside down in the open cabinet.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: DryDrinkware
+  max_steps: 6000

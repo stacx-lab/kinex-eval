@@ -1,0 +1,11 @@
+id: robocasa/pj-sandwich-prep
+robot: robocasa/robocasa-panda-omron
+instruction: Pick up the two toasted bread slices and place them in a bowl next to the toaster. Then carry the bowl to the
+  dining counter and place it next to the peanut butter bottle and jelly jar to make a peanut butter and jelly sandwich.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PJSandwichPrep
+  max_steps: 6000

@@ -1,0 +1,11 @@
+id: robocasa/sweeten-coffee
+robot: robocasa/robocasa-panda-omron
+instruction: 'Take a sugar cube from the saucer and place it inside the coffee. Then, grab milk from the fridge and place
+  it next to the coffee on the counter to sweeten the coffee. '
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: SweetenCoffee
+  max_steps: 6000

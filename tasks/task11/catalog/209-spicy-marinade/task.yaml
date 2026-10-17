@@ -1,0 +1,11 @@
+id: robocasa/spicy-marinade
+robot: robocasa/robocasa-panda-omron
+instruction: Open the cabinet. Place the bowl and condiment on the counter. Then place the lime and garlic on the cutting
+  board.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: SpicyMarinade
+  max_steps: 6000

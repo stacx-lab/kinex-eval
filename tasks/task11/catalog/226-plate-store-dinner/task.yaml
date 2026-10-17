@@ -1,0 +1,10 @@
+id: robocasa/plate-store-dinner
+robot: robocasa/robocasa-panda-omron
+instruction: Place one of the steaks on the plate and the other in the bowl. Then place the bowl in the fridge.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PlateStoreDinner
+  max_steps: 6000

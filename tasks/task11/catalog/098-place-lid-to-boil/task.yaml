@@ -1,0 +1,10 @@
+id: robocasa/place-lid-to-boil
+robot: robocasa/robocasa-panda-omron
+instruction: Place the lid on the saucepan on the stove to boil the water faster.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PlaceLidToBoil
+  max_steps: 6000

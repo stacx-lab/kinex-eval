@@ -1,0 +1,10 @@
+id: robocasa/close-blender-lid
+robot: robocasa/robocasa-panda-omron
+instruction: Close the lid blender by securely placing the lid on top.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: CloseBlenderLid
+  max_steps: 6000

@@ -1,0 +1,10 @@
+id: robocasa/fill-blender-jug
+robot: robocasa/robocasa-panda-omron
+instruction: Turn on the sink faucet and place the jug under the water for a few seconds to fill it up.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: FillBlenderJug
+  max_steps: 6000

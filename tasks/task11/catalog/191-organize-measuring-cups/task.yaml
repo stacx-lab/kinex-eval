@@ -1,0 +1,11 @@
+id: robocasa/organize-measuring-cups
+robot: robocasa/robocasa-panda-omron
+instruction: Organize the measuring cups left to right, smallest to largest. The measuring cups must be rotated so the handle
+  points directly outward towards the front of the counter. Make sure the measuring cups are upright.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: OrganizeMeasuringCups
+  max_steps: 6000

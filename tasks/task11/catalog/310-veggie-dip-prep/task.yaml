@@ -1,0 +1,10 @@
+id: robocasa/veggie-dip-prep
+robot: robocasa/robocasa-panda-omron
+instruction: Place the two vegetables and bowl onto the tray for setting up a vegetable dip station.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: VeggieDipPrep
+  max_steps: 6000

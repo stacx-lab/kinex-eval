@@ -1,0 +1,10 @@
+id: robocasa/distribute-chicken
+robot: robocasa/robocasa-panda-omron
+instruction: Take the chicken drumsticks from the pan and place one on each plate on the dining counter.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: DistributeChicken
+  max_steps: 6000

@@ -1,0 +1,10 @@
+id: robocasa/organize-condiments
+robot: robocasa/robocasa-panda-omron
+instruction: There are various items on the counter. Only move the condiments/shakers into the cabinet.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: OrganizeCondiments
+  max_steps: 6000

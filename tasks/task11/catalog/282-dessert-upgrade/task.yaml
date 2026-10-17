@@ -1,0 +1,10 @@
+id: robocasa/dessert-upgrade
+robot: robocasa/robocasa-panda-omron
+instruction: Move the dessert items from the plates to the tray.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: DessertUpgrade
+  max_steps: 6000

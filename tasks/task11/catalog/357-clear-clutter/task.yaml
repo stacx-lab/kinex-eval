@@ -1,0 +1,11 @@
+id: robocasa/clear-clutter
+robot: robocasa/robocasa-panda-omron
+instruction: Pick up all produce items and place them in the sink. Turn on the sink faucet to wash them. Then turn the sink
+  off and put them in the tray.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: ClearClutter
+  max_steps: 6000

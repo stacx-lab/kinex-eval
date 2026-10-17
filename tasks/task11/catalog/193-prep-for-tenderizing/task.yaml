@@ -1,0 +1,11 @@
+id: robocasa/prep-for-tenderizing
+robot: robocasa/robocasa-panda-omron
+instruction: Open the cabinet, retrieve the rolling pin, and place it next to the meat on the cutting board to prepare for
+  tenderizing.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PrepForTenderizing
+  max_steps: 6000

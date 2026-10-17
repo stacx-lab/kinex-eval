@@ -1,0 +1,10 @@
+id: robocasa/pick-place-toaster-to-counter
+robot: robocasa/robocasa-panda-omron
+instruction: Place the toasted item on a plate.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PickPlaceToasterToCounter
+  max_steps: 6000

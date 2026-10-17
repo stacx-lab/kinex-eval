@@ -1,0 +1,10 @@
+id: robocasa/restock-bowls
+robot: robocasa/robocasa-panda-omron
+instruction: Open the cabinet. Pick the bowls from the counter and place them in the cabinet. Then close the cabinet.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: RestockBowls
+  max_steps: 6000

@@ -1,0 +1,10 @@
+id: robocasa/place-beverages-together
+robot: robocasa/robocasa-panda-omron
+instruction: Place the drinks on the dining counter in a tight cluster.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PlaceBeveragesTogether
+  max_steps: 6000

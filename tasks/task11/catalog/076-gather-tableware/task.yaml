@@ -1,0 +1,10 @@
+id: robocasa/gather-tableware
+robot: robocasa/robocasa-panda-omron
+instruction: Gather all objects into one cabinet and sort the glasses and bowls to opposite sides.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: GatherTableware
+  max_steps: 6000

@@ -1,0 +1,11 @@
+id: robocasa/freeze-ice-tray
+robot: robocasa/robocasa-panda-omron
+instruction: The ice cube tray has been filled with water. Take the tray and place it in the freezer to make ice. Close the
+  freezer door after placing the tray.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: FreezeIceTray
+  max_steps: 6000

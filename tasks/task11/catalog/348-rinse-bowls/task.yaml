@@ -1,0 +1,10 @@
+id: robocasa/rinse-bowls
+robot: robocasa/robocasa-panda-omron
+instruction: Rinse each bowl for a few seconds and place them down in the sink or on the counter.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: RinseBowls
+  max_steps: 6000

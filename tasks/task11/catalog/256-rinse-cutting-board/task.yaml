@@ -1,0 +1,11 @@
+id: robocasa/rinse-cutting-board
+robot: robocasa/robocasa-panda-omron
+instruction: Turn on the sink faucet with hot water and rinse the cutting board for ten seconds, then turn off the faucet.
+  Push the cutting board to reach the water if necessary.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: RinseCuttingBoard
+  max_steps: 6000

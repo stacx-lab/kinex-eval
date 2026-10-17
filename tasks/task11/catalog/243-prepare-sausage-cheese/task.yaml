@@ -1,0 +1,10 @@
+id: robocasa/prepare-sausage-cheese
+robot: robocasa/robocasa-panda-omron
+instruction: Retrieve the sausage and cheese from the fridge and place them on the cutting board on the counter.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PrepareSausageCheese
+  max_steps: 6000

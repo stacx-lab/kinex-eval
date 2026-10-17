@@ -1,0 +1,11 @@
+id: robocasa/empty-dish-rack
+robot: robocasa/robocasa-panda-omron
+instruction: Pick up the mug from the dish rack and place it inside the open cabinet where all mugs go. Then close the cabinet
+  door(s).
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: EmptyDishRack
+  max_steps: 6000

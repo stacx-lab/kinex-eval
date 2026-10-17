@@ -1,0 +1,11 @@
+id: robocasa/restock-canned-food
+robot: robocasa/robocasa-panda-omron
+instruction: Restock the canned food cabinet by taking the new fresh canned food from the counter and placing it in the cabinet.
+  Then, take the old canned food from the cabinet and place it on the counter.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: RestockCannedFood
+  max_steps: 6000

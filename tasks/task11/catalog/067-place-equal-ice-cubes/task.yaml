@@ -1,0 +1,10 @@
+id: robocasa/place-equal-ice-cubes
+robot: robocasa/robocasa-panda-omron
+instruction: There are four ice cubes in the ice bowl. Place two ice cubes in each glass of water.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PlaceEqualIceCubes
+  max_steps: 6000

@@ -1,0 +1,11 @@
+id: robocasa/setup-butter-plate
+robot: robocasa/robocasa-panda-omron
+instruction: Retrieve the butter from the fridge and place it on a plate on the dining table. Then retrieve the butter knife
+  by the fridge and place it near the plate.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: SetupButterPlate
+  max_steps: 6000

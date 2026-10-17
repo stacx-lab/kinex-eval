@@ -1,0 +1,10 @@
+id: robocasa/get-toasted-bread
+robot: robocasa/robocasa-panda-omron
+instruction: Start the toaster. Once the lever pops up, take the bread to the plate on the dining counter.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: GetToastedBread
+  max_steps: 6000

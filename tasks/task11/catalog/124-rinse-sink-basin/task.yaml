@@ -1,0 +1,10 @@
+id: robocasa/rinse-sink-basin
+robot: robocasa/robocasa-panda-omron
+instruction: Turn on the sink and manuever the spout to wash all locations of the sink basin.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: RinseSinkBasin
+  max_steps: 6000

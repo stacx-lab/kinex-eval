@@ -1,0 +1,11 @@
+id: robocasa/arrange-utensils-by-type
+robot: robocasa/robocasa-panda-omron
+instruction: Organize the utensils by type. Pick up the wooden spoons from the counter and place them in the open cabinet.
+  Then pick up the metallic utensils from the counter and place them in the open drawer.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: ArrangeUtensilsByType
+  max_steps: 6000

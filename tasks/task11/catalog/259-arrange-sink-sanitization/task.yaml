@@ -1,0 +1,10 @@
+id: robocasa/arrange-sink-sanitization
+robot: robocasa/robocasa-panda-omron
+instruction: Place the sponge and dishbrush next to the sink on the counter.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: ArrangeSinkSanitization
+  max_steps: 6000

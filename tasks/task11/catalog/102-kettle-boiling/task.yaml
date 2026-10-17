@@ -1,0 +1,10 @@
+id: robocasa/kettle-boiling
+robot: robocasa/robocasa-panda-omron
+instruction: Pick the kettle from the counter and place it on a stove burner. Then turn the burner on.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: KettleBoiling
+  max_steps: 6000

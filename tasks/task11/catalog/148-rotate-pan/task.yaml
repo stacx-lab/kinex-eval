@@ -1,0 +1,10 @@
+id: robocasa/rotate-pan
+robot: robocasa/robocasa-panda-omron
+instruction: Rotate the pan to help distribute the heat more evenly.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: RotatePan
+  max_steps: 6000

@@ -1,0 +1,10 @@
+id: robocasa/separate-raw-ingredients
+robot: robocasa/robocasa-panda-omron
+instruction: Place the meat/seafood item(s) on the cutting board and the vegetable item(s) in the bowl to avoid cross-contamination.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: SeparateRawIngredients
+  max_steps: 6000

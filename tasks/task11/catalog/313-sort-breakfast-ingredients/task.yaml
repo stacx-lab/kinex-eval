@@ -1,0 +1,10 @@
+id: robocasa/sort-breakfast-ingredients
+robot: robocasa/robocasa-panda-omron
+instruction: Place the jam next to the plate of bread and the cereal next to the carton of milk on the dining counter.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: SortBreakfastIngredients
+  max_steps: 6000

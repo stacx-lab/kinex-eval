@@ -1,0 +1,11 @@
+id: robocasa/arrange-tea
+robot: robocasa/robocasa-panda-omron
+instruction: Pick the kettle from the counter and place it on the tray. Then pick the mug from the cabinet and place it on
+  the tray. Then close the cabinet doors.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: ArrangeTea
+  max_steps: 6000

@@ -1,0 +1,10 @@
+id: robocasa/pan-transfer
+robot: robocasa/robocasa-panda-omron
+instruction: Pick up the pan and dump the vegetables in it onto the plate. Then return the pan to the stove.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PanTransfer
+  max_steps: 6000

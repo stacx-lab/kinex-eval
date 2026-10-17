@@ -1,0 +1,10 @@
+id: robocasa/quick-thaw
+robot: robocasa/robocasa-panda-omron
+instruction: Retrieve the frozen meat and place it in the pot on a burner. Then turn the burner on.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: QuickThaw
+  max_steps: 6000

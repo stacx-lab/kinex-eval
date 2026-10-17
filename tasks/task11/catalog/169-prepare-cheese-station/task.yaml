@@ -1,0 +1,10 @@
+id: robocasa/prepare-cheese-station
+robot: robocasa/robocasa-panda-omron
+instruction: Pick the cheese from the fridge and the cheese grater from the cabinet and place them next to the salad bowl.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PrepareCheeseStation
+  max_steps: 6000

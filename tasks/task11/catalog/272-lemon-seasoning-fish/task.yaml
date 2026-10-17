@@ -1,0 +1,10 @@
+id: robocasa/lemon-seasoning-fish
+robot: robocasa/robocasa-panda-omron
+instruction: Retrieve a lemon from the fridge and place it on the cutting board with the fish.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: LemonSeasoningFish
+  max_steps: 6000

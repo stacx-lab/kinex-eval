@@ -1,0 +1,11 @@
+id: robocasa/prepare-drink-station
+robot: robocasa/robocasa-panda-omron
+instruction: There is a tray on the dining counter. Grab the cup, mug, and pitcher and place them on the tray. The pitcher
+  may be placed next to the tray if it cannot fit the tray.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PrepareDrinkStation
+  max_steps: 6000

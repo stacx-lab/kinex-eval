@@ -1,0 +1,11 @@
+id: robocasa/toast-baguette
+robot: robocasa/robocasa-panda-omron
+instruction: Pull the toaster oven rack outwards. Pick up the baguette from the plate and place it on the toaster oven rack.
+  Close the toaster oven door fully and set the temperature to the lowest setting.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: ToastBaguette
+  max_steps: 6000

@@ -1,0 +1,11 @@
+id: robocasa/restock-sink-supplies
+robot: robocasa/robocasa-panda-omron
+instruction: Restock the sink supplies by placing the sponge and soap dispenser on the counter and next to the sink. Make
+  sure the soap dispenser is upright.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: RestockSinkSupplies
+  max_steps: 6000

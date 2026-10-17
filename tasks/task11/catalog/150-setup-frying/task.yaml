@@ -1,0 +1,10 @@
+id: robocasa/setup-frying
+robot: robocasa/robocasa-panda-omron
+instruction: Pick the pan from the cabinet and place it on the stove. Then turn on the stove burner for the pan.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: SetupFrying
+  max_steps: 6000

@@ -1,0 +1,10 @@
+id: robocasa/thaw-in-sink
+robot: robocasa/robocasa-panda-omron
+instruction: '{native_goal}'
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: ThawInSink
+  max_steps: 6000

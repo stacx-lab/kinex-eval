@@ -1,0 +1,10 @@
+id: robocasa/mix-cake-frosting
+robot: robocasa/robocasa-panda-omron
+instruction: Add butter and sugar cubes to the stand mixer bowl and then turn on the stand mixer to begin making frosting.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: MixCakeFrosting
+  max_steps: 6000

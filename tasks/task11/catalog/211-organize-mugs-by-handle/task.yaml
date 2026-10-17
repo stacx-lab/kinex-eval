@@ -1,0 +1,11 @@
+id: robocasa/organize-mugs-by-handle
+robot: robocasa/robocasa-panda-omron
+instruction: Pick the mug on the counter and place it in the cabinet with the handle facing the right, like the mugs already
+  inside.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: OrganizeMugsByHandle
+  max_steps: 6000

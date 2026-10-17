@@ -1,0 +1,11 @@
+id: robocasa/garnish-cupcake
+robot: robocasa/robocasa-panda-omron
+instruction: Take the cinnamon bottle from the cabinet and place it on the dining table, next to the plate with the cupcake.
+  Then take the chocolate from the dining counter and place it on the cupcake plate.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: GarnishCupcake
+  max_steps: 6000

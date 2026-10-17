@@ -1,0 +1,11 @@
+id: robocasa/recycle-soda-cans
+robot: robocasa/robocasa-panda-omron
+instruction: Four empty soda cans are scattered around the kitchen. Gather all the cans and cluster them next to the stove
+  for recycling.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: RecycleSodaCans
+  max_steps: 6000

@@ -1,0 +1,10 @@
+id: robocasa/steam-fish
+robot: robocasa/robocasa-panda-omron
+instruction: Place the fish on the pan with soy sauce and turn the stove knob on to start steaming.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: SteamFish
+  max_steps: 6000

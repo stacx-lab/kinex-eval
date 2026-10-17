@@ -1,0 +1,10 @@
+id: robocasa/prepare-broiling-station
+robot: robocasa/robocasa-panda-omron
+instruction: Pick up the tongs from the counter and place them near the plate next to the oven.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PrepareBroilingStation
+  max_steps: 6000

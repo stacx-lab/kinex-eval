@@ -1,0 +1,10 @@
+id: robocasa/sanitize-sink
+robot: robocasa/robocasa-panda-omron
+instruction: Pick up the sponge from the counter and rub it across the sink. When finished, drop the sponge.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: SanitizeSink
+  max_steps: 6000

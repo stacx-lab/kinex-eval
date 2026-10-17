@@ -1,0 +1,10 @@
+id: robocasa/close-toaster-oven-door
+robot: robocasa/robocasa-panda-omron
+instruction: Close the toaster oven door.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: CloseToasterOvenDoor
+  max_steps: 6000

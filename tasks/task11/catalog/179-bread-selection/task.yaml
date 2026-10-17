@@ -1,0 +1,11 @@
+id: robocasa/bread-selection
+robot: robocasa/robocasa-panda-omron
+instruction: From the different types of pastries on the counter, select a croissant and place it on the cutting board. Then
+  retrieve a jar of jam from the cabinet and place it alongside the croissant on the cutting board.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: BreadSelection
+  max_steps: 6000

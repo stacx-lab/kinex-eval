@@ -1,0 +1,10 @@
+id: robocasa/make-chocolate-milk
+robot: robocasa/robocasa-panda-omron
+instruction: Place one chocolate piece and one sugar cube in the warm glass of milk to make chocolate flavored milk.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: MakeChocolateMilk
+  max_steps: 6000

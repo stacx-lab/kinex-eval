@@ -1,0 +1,10 @@
+id: robocasa/deliver-straw
+robot: robocasa/robocasa-panda-omron
+instruction: Take a straw from the drawer in front and place it inside the glass cup on the dining counter.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: DeliverStraw
+  max_steps: 6000

@@ -1,0 +1,11 @@
+id: robocasa/align-silverware
+robot: robocasa/robocasa-panda-omron
+instruction: Take the fork and place it on the left side of the plate. Then take the spoon and place it on the right side
+  of the plate. Make sure they're directly next to the plate.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: AlignSilverware
+  max_steps: 6000

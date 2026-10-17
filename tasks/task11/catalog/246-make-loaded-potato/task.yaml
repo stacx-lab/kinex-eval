@@ -1,0 +1,11 @@
+id: robocasa/make-loaded-potato
+robot: robocasa/robocasa-panda-omron
+instruction: Retrieve the reheated potato from the microwave, then place the potato, cheese, and condiment on the cutting
+  board.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: MakeLoadedPotato
+  max_steps: 6000

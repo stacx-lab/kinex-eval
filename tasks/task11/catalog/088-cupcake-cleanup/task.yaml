@@ -1,0 +1,10 @@
+id: robocasa/cupcake-cleanup
+robot: robocasa/robocasa-panda-omron
+instruction: Move the fresh-baked cupcake off the tray onto the counter, and place the bowl used for mixing into the sink.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: CupcakeCleanup
+  max_steps: 6000

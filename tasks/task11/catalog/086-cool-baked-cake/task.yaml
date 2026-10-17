@@ -1,0 +1,10 @@
+id: robocasa/cool-baked-cake
+robot: robocasa/robocasa-panda-omron
+instruction: Take the baked cake out of the oven and place it on the plate for cooling. Then close the oven door.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: CoolBakedCake
+  max_steps: 6000

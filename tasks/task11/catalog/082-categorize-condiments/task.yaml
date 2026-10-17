@@ -1,0 +1,10 @@
+id: robocasa/categorize-condiments
+robot: robocasa/robocasa-panda-omron
+instruction: Put the shaker and condiment bottle from the counter next to their counterparts in the cabinet.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: CategorizeCondiments
+  max_steps: 6000

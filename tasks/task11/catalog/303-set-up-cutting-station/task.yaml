@@ -1,0 +1,11 @@
+id: robocasa/set-up-cutting-station
+robot: robocasa/robocasa-panda-omron
+instruction: Pick up the knife from the drawer and place it on the cutting board. Then place the meat from the plate to the
+  cutting board.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: SetUpCuttingStation
+  max_steps: 6000

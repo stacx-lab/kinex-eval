@@ -1,0 +1,10 @@
+id: robocasa/rinse-fragile-item
+robot: robocasa/robocasa-panda-omron
+instruction: Rinse the teapot briefly and place it in the dish rack when done.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: RinseFragileItem
+  max_steps: 6000

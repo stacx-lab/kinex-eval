@@ -1,0 +1,11 @@
+id: robocasa/defrost-by-category
+robot: robocasa/robocasa-panda-omron
+instruction: There is a mixed pile of frozen fruits and vegetables on the counter. Locate all the frozen vegetables and place
+  the items in a bowl on the counter. Take all the frozen fruits and defrost them in a running sink.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: DefrostByCategory
+  max_steps: 6000

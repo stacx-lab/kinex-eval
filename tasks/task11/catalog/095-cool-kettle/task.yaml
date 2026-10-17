@@ -1,0 +1,11 @@
+id: robocasa/cool-kettle
+robot: robocasa/robocasa-panda-omron
+instruction: The kettle is done boiling. Turn off the stove, then wait for 150 timesteps before moving the kettle to the dining
+  table.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: CoolKettle
+  max_steps: 6000

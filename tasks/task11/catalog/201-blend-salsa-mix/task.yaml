@@ -1,0 +1,11 @@
+id: robocasa/blend-salsa-mix
+robot: robocasa/robocasa-panda-omron
+instruction: Open the blender lid and place the tomato, chili pepper, and onion in the blender. Then place the lid back on
+  and press the power button to make salsa.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: BlendSalsaMix
+  max_steps: 6000

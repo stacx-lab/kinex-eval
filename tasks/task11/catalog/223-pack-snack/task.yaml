@@ -1,0 +1,11 @@
+id: robocasa/pack-snack
+robot: robocasa/robocasa-panda-omron
+instruction: Take the snack from the cabinet and place it next to the tupperware containing the packed lunch on the counter
+  to take on the go.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PackSnack
+  max_steps: 6000

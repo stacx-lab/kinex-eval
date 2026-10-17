@@ -1,0 +1,10 @@
+id: robocasa/serve-tea
+robot: robocasa/robocasa-panda-omron
+instruction: Pick the cup of tea, navigate to the dining table, and place it on the saucer.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: ServeTea
+  max_steps: 6000

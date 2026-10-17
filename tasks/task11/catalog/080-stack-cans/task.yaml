@@ -1,0 +1,10 @@
+id: robocasa/stack-cans
+robot: robocasa/robocasa-panda-omron
+instruction: Stack two cans on top of the other two cans in the cabinet.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: StackCans
+  max_steps: 6000

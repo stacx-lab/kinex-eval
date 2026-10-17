@@ -1,0 +1,10 @@
+id: robocasa/close-electric-kettle-lid
+robot: robocasa/robocasa-panda-omron
+instruction: Close the lid of the electric kettle.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: CloseElectricKettleLid
+  max_steps: 6000

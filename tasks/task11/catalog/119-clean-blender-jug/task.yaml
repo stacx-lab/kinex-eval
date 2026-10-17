@@ -1,0 +1,10 @@
+id: robocasa/clean-blender-jug
+robot: robocasa/robocasa-panda-omron
+instruction: Take the blender jug and place it in the sink to prepare it for cleaning.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: CleanBlenderJug
+  max_steps: 6000

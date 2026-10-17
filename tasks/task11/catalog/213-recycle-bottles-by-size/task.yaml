@@ -1,0 +1,11 @@
+id: robocasa/recycle-bottles-by-size
+robot: robocasa/robocasa-panda-omron
+instruction: Place the large bottle from the dining counter next to the other large bottle outside the sink, and place the
+  small bottle from the dining counter next to the other small bottle inside the sink.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: RecycleBottlesBySize
+  max_steps: 6000

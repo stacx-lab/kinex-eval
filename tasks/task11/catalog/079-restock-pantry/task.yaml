@@ -1,0 +1,10 @@
+id: robocasa/restock-pantry
+robot: robocasa/robocasa-panda-omron
+instruction: Pick the cans from the counter and place them in their designated side in the cabinet.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: RestockPantry
+  max_steps: 6000

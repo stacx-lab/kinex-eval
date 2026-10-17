@@ -1,0 +1,10 @@
+id: robocasa/portion-in-tupperware
+robot: robocasa/robocasa-panda-omron
+instruction: Place one cooked food and one vegetable from the large plate to each tupperware container.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PortionInTupperware
+  max_steps: 6000

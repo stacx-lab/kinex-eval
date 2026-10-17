@@ -1,0 +1,10 @@
+id: robocasa/turn-off-microwave
+robot: robocasa/robocasa-panda-omron
+instruction: Press the start button on the microwave.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: TurnOffMicrowave
+  max_steps: 6000

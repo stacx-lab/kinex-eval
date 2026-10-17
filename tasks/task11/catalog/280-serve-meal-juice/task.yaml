@@ -1,0 +1,10 @@
+id: robocasa/serve-meal-juice
+robot: robocasa/robocasa-panda-omron
+instruction: Pick up the orange juice cups from the counter and place one next to each plate on the dining counter.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: ServeMealJuice
+  max_steps: 6000

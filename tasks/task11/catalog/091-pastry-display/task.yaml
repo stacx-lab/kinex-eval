@@ -1,0 +1,10 @@
+id: robocasa/pastry-display
+robot: robocasa/robocasa-panda-omron
+instruction: Place the pastries on the plates.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PastryDisplay
+  max_steps: 6000

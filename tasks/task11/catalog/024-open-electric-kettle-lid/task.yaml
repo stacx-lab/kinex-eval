@@ -1,0 +1,10 @@
+id: robocasa/open-electric-kettle-lid
+robot: robocasa/robocasa-panda-omron
+instruction: Press the button to open the lid of the electric kettle.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: OpenElectricKettleLid
+  max_steps: 6000

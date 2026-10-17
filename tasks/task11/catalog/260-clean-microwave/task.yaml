@@ -1,0 +1,10 @@
+id: robocasa/clean-microwave
+robot: robocasa/robocasa-panda-omron
+instruction: Place the sponge inside the microwave to prepare for sanitizing.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: CleanMicrowave
+  max_steps: 6000

@@ -1,0 +1,10 @@
+id: robocasa/make-ice-lemonade
+robot: robocasa/robocasa-panda-omron
+instruction: Grab a lemon wedge from the fridge and one ice cube from the ice bowl, and put them in the glass of lemonade.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: MakeIceLemonade
+  max_steps: 6000

@@ -1,0 +1,10 @@
+id: robocasa/open-blender-lid
+robot: robocasa/robocasa-panda-omron
+instruction: Open the blender by taking off the lid and placing it on the counter.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: OpenBlenderLid
+  max_steps: 6000

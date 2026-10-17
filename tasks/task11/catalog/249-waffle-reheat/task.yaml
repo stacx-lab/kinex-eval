@@ -1,0 +1,11 @@
+id: robocasa/waffle-reheat
+robot: robocasa/robocasa-panda-omron
+instruction: Open the microwave, place the bowl with waffle inside the microwave, then close the microwave door and turn it
+  on.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: WaffleReheat
+  max_steps: 6000

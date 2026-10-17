@@ -1,0 +1,10 @@
+id: robocasa/place-ice-in-cup
+robot: robocasa/robocasa-panda-omron
+instruction: There are two ice cubes in the ice bowl. Place both ice cubes in the glass cup.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PlaceIceInCup
+  max_steps: 6000

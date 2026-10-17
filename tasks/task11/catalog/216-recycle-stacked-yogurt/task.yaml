@@ -1,0 +1,10 @@
+id: robocasa/recycle-stacked-yogurt
+robot: robocasa/robocasa-panda-omron
+instruction: Stack the yogurt containers by placing the smaller containers on top of the larger containers.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: RecycleStackedYogurt
+  max_steps: 6000

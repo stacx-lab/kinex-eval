@@ -1,0 +1,10 @@
+id: robocasa/wash-fish
+robot: robocasa/robocasa-panda-omron
+instruction: Take the fish out of the fridge, briefly rinse it in the sink, and place it on the tray next to the sink.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: WashFish
+  max_steps: 6000

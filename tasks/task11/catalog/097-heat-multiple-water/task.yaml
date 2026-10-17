@@ -1,0 +1,11 @@
+id: robocasa/heat-multiple-water
+robot: robocasa/robocasa-panda-omron
+instruction: Pick the kettle from the cabinet and place it on a stove burner. Then pick the pot from the counter and place
+  it on another stove burner. Finally, turn both burners on.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: HeatMultipleWater
+  max_steps: 6000

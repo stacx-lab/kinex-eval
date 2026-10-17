@@ -1,0 +1,10 @@
+id: robocasa/turn-off-simmered-sauce-heat
+robot: robocasa/robocasa-panda-omron
+instruction: Wait until the marinara sauce is simmered to a deep red color and then turn off the stove.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: TurnOffSimmeredSauceHeat
+  max_steps: 6000

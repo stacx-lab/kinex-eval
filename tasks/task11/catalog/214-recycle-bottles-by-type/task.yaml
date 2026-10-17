@@ -1,0 +1,11 @@
+id: robocasa/recycle-bottles-by-type
+robot: robocasa/robocasa-panda-omron
+instruction: Move the plastic bottles in the middle to the plastics group, and the glass bottles in the middle to the glass
+  group.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: RecycleBottlesByType
+  max_steps: 6000

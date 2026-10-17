@@ -1,0 +1,10 @@
+id: robocasa/warm-croissant
+robot: robocasa/robocasa-panda-omron
+instruction: Pick the croissant and place it on the pan. Then turn on the stove to warm the croissant.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: WarmCroissant
+  max_steps: 6000

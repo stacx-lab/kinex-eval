@@ -1,0 +1,10 @@
+id: robocasa/beverage-sorting
+robot: robocasa/robocasa-panda-omron
+instruction: Sort all alcoholic drinks to one cabinet, and non-alcoholic drinks to the other.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: BeverageSorting
+  max_steps: 6000

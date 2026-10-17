@@ -1,0 +1,10 @@
+id: robocasa/strainer-setup
+robot: robocasa/robocasa-panda-omron
+instruction: Open the cabinet and setup a tea strainer by placing it in the bowl upright.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: StrainerSetup
+  max_steps: 6000

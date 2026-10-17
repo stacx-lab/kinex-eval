@@ -1,0 +1,10 @@
+id: robocasa/set-bowls-for-soup
+robot: robocasa/robocasa-panda-omron
+instruction: Move the bowls from the cabinet to the plates on the dining table.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: SetBowlsForSoup
+  max_steps: 6000

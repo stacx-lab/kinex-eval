@@ -1,0 +1,11 @@
+id: robocasa/arrange-cutting-fruits
+robot: robocasa/robocasa-panda-omron
+instruction: Place the fruits in the fridge on the cutting board by the sink to make a fruit bowl. Leave the non-fruit items
+  in the fridge.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: ArrangeCuttingFruits
+  max_steps: 6000

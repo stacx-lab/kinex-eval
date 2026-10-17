@@ -1,0 +1,11 @@
+id: robocasa/gather-marinade-ingredients
+robot: robocasa/robocasa-panda-omron
+instruction: Retrieve the bottle and the shaker from the cabinet and place them next to the mixing bowl on the counter. Then
+  add garlic from the fridge to the mixing bowl.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: GatherMarinadeIngredients
+  max_steps: 6000

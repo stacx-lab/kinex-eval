@@ -1,0 +1,10 @@
+id: robocasa/add-sugar-cubes
+robot: robocasa/robocasa-panda-omron
+instruction: Take the two sugar cubes and place them on the plate with the cake.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: AddSugarCubes
+  max_steps: 6000

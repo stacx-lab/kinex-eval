@@ -1,0 +1,11 @@
+id: robocasa/prepare-sandwich-station
+robot: robocasa/robocasa-panda-omron
+instruction: Carry the bowl containing the sandwich ingredients from the fridge and place it on the counter near the toaster
+  oven. Next, pick up the baguette from the fridge and place it near the toaster oven as well.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PrepareSandwichStation
+  max_steps: 6000

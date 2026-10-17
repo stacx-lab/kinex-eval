@@ -1,0 +1,10 @@
+id: robocasa/start-electric-kettle
+robot: robocasa/robocasa-panda-omron
+instruction: Close the electric kettle lid and turn on the electric kettle.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: StartElectricKettle
+  max_steps: 6000

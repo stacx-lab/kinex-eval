@@ -1,0 +1,10 @@
+id: robocasa/snack-sorting
+robot: robocasa/robocasa-panda-omron
+instruction: Place the bar in the bowl and close the drawer.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: SnackSorting
+  max_steps: 6000

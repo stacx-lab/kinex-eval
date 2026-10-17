@@ -1,0 +1,10 @@
+id: robocasa/reset-cabinet-doors
+robot: robocasa/robocasa-panda-omron
+instruction: Close all open cabinet doors.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: ResetCabinetDoors
+  max_steps: 6000

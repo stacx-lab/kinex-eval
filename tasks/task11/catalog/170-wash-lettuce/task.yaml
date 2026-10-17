@@ -1,0 +1,10 @@
+id: robocasa/wash-lettuce
+robot: robocasa/robocasa-panda-omron
+instruction: Wash the lettuce in the sink by running water over it.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: WashLettuce
+  max_steps: 6000

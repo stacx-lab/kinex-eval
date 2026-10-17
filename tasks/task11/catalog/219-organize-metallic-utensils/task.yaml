@@ -1,0 +1,11 @@
+id: robocasa/organize-metallic-utensils
+robot: robocasa/robocasa-panda-omron
+instruction: Pick up the metallic utensils from the counter and place them in the open drawer. Make sure not to pick up any
+  wooden utensils.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: OrganizeMetallicUtensils
+  max_steps: 6000

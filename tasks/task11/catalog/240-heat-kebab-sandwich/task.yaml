@@ -1,0 +1,11 @@
+id: robocasa/heat-kebab-sandwich
+robot: robocasa/robocasa-panda-omron
+instruction: Pick up the kebab skewer and baguette bread, and place them inside the toaster oven. Close the toaster oven door
+  and start by setting the timer.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: HeatKebabSandwich
+  max_steps: 6000

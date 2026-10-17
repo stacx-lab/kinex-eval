@@ -1,0 +1,11 @@
+id: robocasa/portion-on-size
+robot: robocasa/robocasa-panda-omron
+instruction: Take the smaller bowl and place it next to the appetizer plate on the dining counter, and place the larger bowl
+  next to the plate with cooked food.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: PortionOnSize
+  max_steps: 6000

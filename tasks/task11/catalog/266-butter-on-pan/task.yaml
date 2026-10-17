@@ -1,0 +1,10 @@
+id: robocasa/butter-on-pan
+robot: robocasa/robocasa-panda-omron
+instruction: Pick up the butter stick and place it in the pan. Then turn on the burner for the pan.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: ButterOnPan
+  max_steps: 6000

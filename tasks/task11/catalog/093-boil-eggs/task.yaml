@@ -1,0 +1,10 @@
+id: robocasa/boil-eggs
+robot: robocasa/robocasa-panda-omron
+instruction: Place both eggs from the plate into the saucepan with boiling water.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: BoilEggs
+  max_steps: 6000

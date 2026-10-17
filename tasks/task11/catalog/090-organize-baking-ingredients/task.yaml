@@ -1,0 +1,10 @@
+id: robocasa/organize-baking-ingredients
+robot: robocasa/robocasa-panda-omron
+instruction: Gather the eggs and milk located in the vicinity of the sink area and place them right next to the bowl.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: OrganizeBakingIngredients
+  max_steps: 6000

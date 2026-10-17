@@ -1,0 +1,11 @@
+id: robocasa/stack-bowls-cabinet
+robot: robocasa/robocasa-panda-omron
+instruction: Pick up the bowls on the counter and stack them on top of one another in the open cabinet. Place the smaller
+  bowl on top of the larger bowl.
+seed: 0
+budget_mode: official
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: StackBowlsCabinet
+  max_steps: 6000
