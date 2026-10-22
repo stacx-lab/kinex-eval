@@ -1,0 +1,72 @@
+id: isaaclab/t2-can-round-trip
+robot: isaaclab/isaaclab-booster-t2
+instruction: Pick up the tomato soup can on the dining table and carry it to the green square on the kitchen
+  island. Release it there for half a second. Then pick it up again and return it to the blue square on
+  the dining table, released and resting for half a second.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: false
+backend_kwargs:
+  task_name: t2-household
+  max_steps: 18000
+  task_spec:
+    version: 1
+    scene: kitchen
+    start:
+    - 0.0
+    - 0.45
+    - 1.5708
+    items:
+      can:
+        model: 2
+        xy:
+        - 0.3
+        - 1.12
+        surface: dining_table
+        yaw: 0.0
+    boxes:
+    - name: green_zone
+      pos:
+      - -0.3
+      - -1.3
+      - 0.901
+      size:
+      - 0.36
+      - 0.36
+      - 0.002
+      color:
+      - 0.1
+      - 0.7
+      - 0.2
+    - name: blue_zone
+      pos:
+      - 0.3
+      - 1.3
+      - 0.761
+      size:
+      - 0.36
+      - 0.36
+      - 0.002
+      color:
+      - 0.1
+      - 0.2
+      - 0.9
+    stages:
+    - - kind: place
+        item: can
+        surface: kitchen_island
+        xy:
+        - -0.3
+        - -1.3
+        radius: 0.18
+        upright: false
+    - - kind: place
+        item: can
+        surface: dining_table
+        xy:
+        - 0.3
+        - 1.3
+        radius: 0.18
+        upright: false
+    hold_s: 0.5

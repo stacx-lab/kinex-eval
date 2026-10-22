@@ -316,6 +316,34 @@ def test_retry_preserves_session_and_completed_tool(
                and usage["output_tokens_details"] == {"reasoning_tokens": 0} for usage in normalized)
 
 
+@pytest.mark.parametrize("api", ["openai-responses", "openai-codex-responses"])
+def test_image_audit_matches_provider_input_without_copying_image(responses_session, tmp_path, api):
+    import hashlib
+
+    models_file = tmp_path / "config/agent/models.json"
+    models = json.loads(models_file.read_text())
+    models["providers"]["openai"]["models"][0]["input"] = ["text", "image"]
+    models_file.write_text(json.dumps(models))
+    (tmp_path / "sensor.png").write_bytes(base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+    ))
+    result, calls = responses_session([{"tool": "read", "args": {"path": "sensor.png"}}, {}], api=api)
+    assert result.returncode == 0, result.stdout + result.stderr
+    image, = [part for item in calls[-1]["input"]
+              for field in ["content", "output"] if isinstance(item.get(field), list)
+              for part in item[field]
+              if part.get("type") == "input_image"]
+    events = [json.loads(line) for line in (tmp_path / "provider-requests.jsonl").read_text().splitlines()]
+    prepared = [event for event in events if event["event"] == "request.prepared"]
+    assert prepared[0]["input_images"] == []
+    observed, = prepared[-1]["input_images"]
+    assert observed["source"] == "inline"
+    assert observed["image_sha256"] == hashlib.sha256(
+        json.dumps(image["image_url"], separators=(",", ":")).encode()
+    ).hexdigest()
+    assert image["image_url"] not in json.dumps(events)
+
+
 def test_retry_exhaustion_is_bounded(responses_session):
     result, calls = responses_session(
         [{"status": 503, "error": "service unavailable"}] * 51,

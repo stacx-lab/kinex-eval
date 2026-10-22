@@ -6,8 +6,9 @@ prepares agent workspaces and reports results. [RoboEnv](https://github.com/stac
 and [RoboBridge](https://github.com/stacx-lab/robobridge) provide simulation,
 control interfaces and native task verdicts.
 
-The benchmark contains **164 curated tasks across six simulators** through
-RoboEnv. LIBERO, RoboTwin and RoboDojo also have **132 RoboBridge task entries**
+The benchmark contains **176 task definitions across seven simulators** through
+RoboEnv, including 12 new T2 tasks whose native acceptance is tracked separately.
+LIBERO, RoboTwin and RoboDojo also have **132 RoboBridge task entries**
 with native sensor and action interfaces.
 
 | Simulator | Tasks per provider | RoboEnv family | RoboBridge family | Control budget | Frequency |
@@ -18,8 +19,10 @@ with native sensor and action interfaces.
 | RoboDojo | 42 | [task04](tasks/task04/README.md) | [task10](tasks/task10/README.md) | 1,875 | 25 Hz |
 | BEHAVIOR | 10 | [task05](tasks/task05/README.md) | — | 5,867–39,090 | 30 Hz |
 | SIMPLE G1 | 12 | [task06](tasks/task06/README.md) | — | 3,750 | 50 Hz |
+| Booster T2 | 12 | [task11](tasks/task11/README.md) | — | Realtime; optional 18,000 stepped | 50 Hz |
 
-Each task uses one fresh episode and an eight-hour agent wall limit. All catalog
+Each task uses one fresh episode. Task11 has a one-hour wall limit and defaults
+to realtime execution; other families retain their eight-hour wall limit. All catalog
 tasks are selected by default. Manifests specify fixed seeds and initialization
 selectors; three RoboTwin tasks use different seeds by provider. LIBERO through
 RoboEnv adds five initialization steps to its 600-action budget. See

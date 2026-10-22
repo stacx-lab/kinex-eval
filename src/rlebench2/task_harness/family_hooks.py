@@ -27,13 +27,27 @@ def configuration(directory, backend, path=None):
 def validate_tasks(directory, available):
     owned = load_catalog(Path(directory) / "catalog")
     benchmark = Benchmark.load(Path(directory) / "manifest.yaml")
-    supported = {native_identity(task): task for task, _ in load_catalog(available).values()}
+    examples = [task for task, _ in load_catalog(available).values()]
+    supported = {native_identity(task): task for task in examples}
     for task, _ in owned.values():
+        backend = BACKENDS[task.backend]
+        if backend.evidence == "t2":
+            from roboenv_runtime.adapters.isaaclab.registry import get_task
+
+            # The provider exposes factories and debug examples; RLE owns the layouts/goals.
+            name = task.backend_kwargs.get("task_name")
+            if not any(native.robot == task.robot
+                       and native.backend_kwargs.get("task_name") == name for native in examples):
+                raise ValueError(f"Prepared RoboEnv does not support curated tasks: {task.id}")
+            factory = get_task(name)
+            if factory.embodiment != "booster_t2":
+                raise ValueError(f"T2 requires a Booster T2 factory: {task.id}")
+            factory.definition(task.backend_kwargs.get("task_spec"))
+            continue
         identity = native_identity(task)
         if identity not in supported:
             raise ValueError(f"Prepared RoboEnv does not support curated tasks: {task.id}")
         native = supported[identity]
-        backend = BACKENDS[task.backend]
         if (task.robot != native.robot
                 or (task.id not in benchmark.protocol.instruction_overrides and task.instruction != native.instruction)
                 or any(task.backend_kwargs.get(k) != native.backend_kwargs.get(k) for k in backend.metadata_keys)):

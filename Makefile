@@ -1,7 +1,7 @@
 PYTHON ?= .venv/bin/python
 RLEBENCH = $(PYTHON) -m rlebench2
-FAMILIES = task01 task02 task03 task04 task05 task06 task08 task09 task10
-SIMULATORS = robocasa libero robotwin robodojo behavior simple native-libero native-robotwin native-robodojo
+FAMILIES = task01 task02 task03 task04 task05 task06 task08 task09 task10 task11
+SIMULATORS = robocasa libero robotwin robodojo behavior simple native-libero native-robotwin native-robodojo isaaclab
 
 .DEFAULT_GOAL := install
 .PHONY: install test lint dist $(FAMILIES) $(addsuffix -assets,$(FAMILIES)) \
@@ -38,6 +38,7 @@ sim-robotwin sim-robotwin-clean: FAMILY = task03
 sim-robodojo sim-robodojo-clean: FAMILY = task04
 sim-behavior sim-behavior-clean: FAMILY = task05
 sim-simple sim-simple-clean: FAMILY = task06
+sim-isaaclab sim-isaaclab-clean: FAMILY = task11
 
 sim-native-libero sim-native-libero-clean: FAMILY = task08
 sim-native-robotwin sim-native-robotwin-clean: FAMILY = task09

@@ -104,14 +104,19 @@ class Benchmark:
             raise ValueError("The new learning protocol requires a new benchmark version")
         env = data["environment"]
         if (not isinstance(env, dict) or set(env) - {"recording", "port"} != {"realtime", "max_steps", "stop_on_success"}
-                or env["realtime"] is not False or env["stop_on_success"] is not True):
-            raise ValueError("Use synchronous bounded episodes with native stop-on-success")
+                or type(env["realtime"]) is not bool or env["stop_on_success"] is not True):
+            raise ValueError("Use an explicit execution mode and native stop-on-success")
+        if env["realtime"]:
+            if provider != "roboenv" or backend != "isaaclab":
+                raise ValueError("Realtime benchmark evidence is currently supported for Isaac Lab")
+            if env["max_steps"] is not None or data["protocol"].task_step_limits:
+                raise ValueError("Realtime uses the wall-clock timeout, without a native frame limit")
         if "port" in env and (type(env["port"]) is not int or not 1 <= env["port"] <= 65535):
             raise ValueError("environment.port must be between 1 and 65535")
         if type(env.get("recording", False)) is not bool:
             raise ValueError("environment.recording must be a boolean")
         for limit in (env["max_steps"], *data["protocol"].task_step_limits.values()):
-            if limit is None and backend == "libero" and provider == "roboenv":
+            if limit is None and provider == "roboenv" and (backend == "libero" or env["realtime"]):
                 continue
             if type(limit) is not int or limit <= (5 if backend == "libero" and provider == "roboenv" else 0):
                 raise ValueError("Native step limit must exceed the backend's initialization frames")
@@ -138,7 +143,7 @@ class Benchmark:
 
     def episode(self, task, index):
         kwargs = {**task["backend_kwargs"], **self.environment}
-        kwargs.pop("realtime")
+        realtime = kwargs.pop("realtime")
         kwargs.pop("recording", None)
         kwargs.pop("port", None)
         stop_on_success = kwargs.pop("stop_on_success")
@@ -151,6 +156,6 @@ class Benchmark:
 
             return validate({**task, "seed": self.protocol.task_seeds.get(task["id"], self.protocol.seeds)[index],
                              "backend_kwargs": kwargs})
-        return {**task, "execution_mode": "stepped", "stop_on_success": stop_on_success,
+        return {**task, "execution_mode": "realtime" if realtime else "stepped", "stop_on_success": stop_on_success,
                 "seed": self.protocol.task_seeds.get(task["id"], self.protocol.seeds)[index],
                 "backend_kwargs": kwargs}

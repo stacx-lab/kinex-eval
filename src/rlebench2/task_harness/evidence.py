@@ -74,6 +74,8 @@ def validate_simple_initialization(observation, spec):
 def validate_initialization(observation, spec):
     task = spec["task"]
     backend, seed, kwargs = task["id"].split("/", 1)[0], spec["seed"], task["backend_kwargs"]
+    if backend == "isaaclab":
+        return validate_t2_initialization(observation, spec)
     if backend == "simple" and (
             observation.get("task") != task["id"] or observation.get("seed") != seed
             or observation.get("budget") != {"used": 0, "max": spec["max_steps"], "unit": "action_frames"}
@@ -128,4 +130,35 @@ def validate_initialization(observation, spec):
             or actual_hash != init[key]
             or (backend != "robotwin" and state.get("sha256") != actual_hash)):
         raise ValueError("Native initial state checksum is invalid")
+    return init
+
+
+def validate_t2_initialization(observation, spec):
+    """Realtime may already have advanced; validate the retained reset snapshot."""
+    task = spec["task"]
+    kwargs = task["backend_kwargs"]
+    init = observation.get("initialization", {})
+    initial = observation.get("initial_state", {})
+    expected = {"requested_seed": spec["seed"], "effective_seed": spec["seed"],
+                "task_name": kwargs["task_name"], "control_protocol": "booster-t2-palm-wbc/1",
+                "control_interval_s": 0.02, "physics_interval_s": 0.005,
+                "initialization_frames": 100}
+    if (observation.get("schema") != "roboenv/booster-t2-record/1"
+            or observation.get("backend") != "isaaclab"
+            or observation.get("task") != task["id"] or observation.get("seed") != spec["seed"]
+            or observation.get("task_definition") != kwargs["task_spec"]
+            or observation.get("execution_mode") != task["execution_mode"]
+            or observation.get("stop_on_success") is not True
+            or observation.get("budget", {}).get("max") != spec["max_steps"]
+            or observation.get("budget", {}).get("unit") != "action_frames"
+            or any(init.get(k) != v for k, v in expected.items())
+            or initial.get("steps") != 0 or initial.get("fallen") is not False
+            or state_hash(initial) != init.get("loaded_state_sha256")
+            or state_hash(kwargs["task_spec"]) != init.get("task_sha256")
+            or not observation.get("sources")
+            or state_hash(observation["sources"]) != init.get("sources_sha256")):
+        raise ValueError("T2 initialization differs from the requested protocol")
+    for key in ("loaded_state_sha256", "task_sha256", "sources_sha256", "asset_sha256", "policy_sha256"):
+        if not re.fullmatch(r"[a-f0-9]{64}", init.get(key, "")):
+            raise ValueError("Missing T2 source, asset or initial-state identity")
     return init

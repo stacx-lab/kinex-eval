@@ -1,0 +1,79 @@
+id: isaaclab/t2-deliver-two-objects
+robot: isaaclab/isaaclab-booster-t2
+instruction: Carry the apple and the tomato soup can from the kitchen island to the dining table. Put
+  the apple in the green square and the can in the blue square. Pick up each object rather than sliding
+  it; leave both released and resting for half a second.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: false
+backend_kwargs:
+  task_name: t2-household
+  max_steps: 18000
+  task_spec:
+    version: 1
+    scene: kitchen
+    start:
+    - 0.0
+    - -0.55
+    - -1.5708
+    items:
+      apple:
+        model: 12
+        xy:
+        - -0.3
+        - -1.17
+        surface: kitchen_island
+        yaw: 0.0
+      can:
+        model: 2
+        xy:
+        - 0.3
+        - -1.17
+        surface: kitchen_island
+        yaw: 0.0
+    boxes:
+    - name: green_zone
+      pos:
+      - -0.4
+      - 1.3
+      - 0.761
+      size:
+      - 0.36
+      - 0.36
+      - 0.002
+      color:
+      - 0.1
+      - 0.7
+      - 0.2
+    - name: blue_zone
+      pos:
+      - 0.4
+      - 1.3
+      - 0.761
+      size:
+      - 0.36
+      - 0.36
+      - 0.002
+      color:
+      - 0.1
+      - 0.2
+      - 0.9
+    stages:
+    - - kind: place
+        item: apple
+        surface: dining_table
+        xy:
+        - -0.4
+        - 1.3
+        radius: 0.18
+        upright: false
+      - kind: place
+        item: can
+        surface: dining_table
+        xy:
+        - 0.4
+        - 1.3
+        radius: 0.18
+        upright: false
+    hold_s: 0.5

@@ -7,6 +7,19 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const digest = value => createHash('sha256').update(JSON.stringify(value) ?? 'null').digest('hex');
 const count = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
 
+export function imageInputs(payload) {
+  return (Array.isArray(payload.input) ? payload.input : []).flatMap(item => {
+    const parts = item.type === 'function_call_output' ? item.output : item.content;
+    return (Array.isArray(parts) ? parts : []).filter(part => part.type === 'input_image')
+      .map(part => ({
+        source: typeof part.image_url === 'string' && part.image_url.startsWith('data:')
+          ? 'inline' : 'reference',
+        image_sha256: digest(part.image_url ?? part.file_id ?? null),
+        detail: part.detail ?? null,
+      }));
+  });
+}
+
 // Observe the bytes delivered to Pi without storing prompts, images or credentials.
 // Pi also uses the agent's stream function for compaction and branch summaries.
 export function auditFetch(fetch, emit, request, attempts) {
@@ -146,6 +159,7 @@ async function main() {
       await emit({ event: 'request.prepared', request_id: request, observation: 'pi-on-payload',
         provider: model.provider, model: model.id, service_tier: effective.service_tier ?? null,
         reasoning_effort: effective.reasoning?.effort ?? null,
+        input_images: imageInputs(effective),
         prompt_cache_key_sha256: effective.prompt_cache_key == null ? null : digest(effective.prompt_cache_key),
         prompt_cache_retention: effective.prompt_cache_retention ?? null,
         payload_sha256: digest(effective), request_identity: 'local-stream-call' });

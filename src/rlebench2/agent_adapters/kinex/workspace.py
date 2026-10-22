@@ -60,7 +60,7 @@ def prepare(public="/run/rlebench/public", workspace="/workspace"):
     devices = root / "devices"
     remove_generated(devices)
     export_devices(read_json(source / "devices.json"), devices,
-                   read_json(source / "connection.json"))
+                   read_json(source / "connection.json"), resources=source / "device-resources")
     shutil.copy2(source / "workspace.yaml", root / "workspace.yaml")
     instruction = workspace / "instruction.md"
     if instruction.is_file():

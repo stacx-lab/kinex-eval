@@ -10,6 +10,12 @@ from roboenv.provisioning.sources import sync
 
 
 def prepare_selected(backend, root, prefix):
+    if backend == "isaaclab":
+        from roboenv.provisioning.booster_t2_assets import prepare_assets
+
+        sync(root, [backend])
+        report = install(backend, prefix, project=root)
+        return {**report, **prepare_assets(root), "selected_embodiment": "booster_t2"}
     if backend == "robodojo":
         # task04 selects ARX X5. YAM conversion requires a native Isaac launch and
         # belongs to YAM preparation, not to this image build.

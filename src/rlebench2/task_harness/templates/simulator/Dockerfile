@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 ARG SIM_BASE=ubuntu:24.04
 FROM ${SIM_BASE}
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# CUDA is supplied by the pinned base; only Ubuntu system libraries are installed here.
+RUN rm -f /etc/apt/sources.list.d/cuda*.list && apt-get update && apt-get install -y --no-install-recommends \
     python3 python3-venv build-essential ca-certificates git ffmpeg zstd \
     libgl1 libegl1 libglib2.0-0 libsm6 libxext6 libxrender1 libgomp1 \
     libvulkan1 libx11-6 libxi6 libxrandr2 libxcursor1 libxinerama1 \
