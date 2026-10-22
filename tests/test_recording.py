@@ -42,6 +42,35 @@ def test_recording_completeness_is_separate_from_reward(tmp_path):
     assert module.recording_status(tmp_path)["complete"] is False
 
 
+@pytest.mark.parametrize("missing", [None, "head", "hand"])
+def test_three_view_recording_exports_every_view_and_rejects_missing_video(tmp_path, missing):
+    episode, output = tmp_path / "episode", tmp_path / "out"
+    directory = episode / "evidence/recording"
+    directory.mkdir(parents=True)
+    output.mkdir()
+    names = ["third_person", "head", "hand"]
+    manifest = {"schema": "roboenv/recording/1", "status": "complete", "state": "closed",
+                "views": [{"name": name} for name in names], "fps": 10, "error": None,
+                "captured_samples": 3, "accepted_samples": 3, "received_samples": 3,
+                "represented_samples": 3, "dropped_samples": 0, "encoded_frames": 3}
+    (directory / "manifest.json").write_text(json.dumps(manifest))
+    for name in names:
+        if name != missing:
+            (directory / f"{name}.mp4").write_bytes(f"{name} video".encode())
+    result = module.export_evidence(episode, output, recording=True)
+    assert result["recording"]["complete"] is (missing is None)
+    assert result["recording"]["manifest"] == manifest
+    if missing is None:
+        assert [v["path"] for v in result["recording"]["videos"]] == [
+            f"recording/{name}.mp4" for name in names]
+    else:
+        assert f"Missing spectator video: {missing}" in result["recording"]["error"]
+    with tarfile.open(output / "evidence.tar.gz") as archive:
+        for name in names:
+            member = f"episode/evidence/recording/{name}.mp4"
+            assert (member in archive.getnames()) is (name != missing)
+
+
 @pytest.mark.parametrize("recording", [False, True])
 def test_evidence_export_keeps_native_files_and_honors_recording_switch(tmp_path, monkeypatch, recording):
     evidence, output = tmp_path / "episode", tmp_path / "out"

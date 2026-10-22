@@ -23,6 +23,12 @@ initialization frames are excluded. Report modes separately; they are not paired
 measurements of equal physical exposure. One seed is an onboarding baseline,
 not a robust multi-seed performance estimate.
 
+Recording uses RoboEnv's three default spectator views: `third_person` (overview),
+`head` (the head camera's optical mount), and `hand` (a close-up following both hands).
+All three videos and their shared simulation timeline are retained in owner evidence
+and exported by RLE-Bench. These spectator products do not add agent observations.
+Prepare the simulator image again after updating RoboEnv to include these views.
+
 ```sh
 rlebench list task11
 rlebench prepare-sim task11 --roboenv ../RoboEnv
