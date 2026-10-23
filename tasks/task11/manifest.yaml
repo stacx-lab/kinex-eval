@@ -1,5 +1,5 @@
 name: booster-t2-household
-version: 0.3.0-realtime
+version: 0.4.0-realtime
 backend: isaaclab
 selection: all
 protocol:

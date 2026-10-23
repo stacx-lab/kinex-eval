@@ -1,6 +1,6 @@
 # Task 11: Booster T2 household manipulation
 
-Twenty version-3 tasks use RoboEnv's Isaac Lab backend and Booster T2 with Revo2
+Twenty version-4 tasks use RoboEnv's Isaac Lab backend and Booster T2 with Revo2
 hands in a connected, furnished living/dining room, kitchen and entry. These are
 custom benchmark tasks, not official LIBERO, RoboTwin or SIMPLE results.
 
@@ -28,16 +28,22 @@ custom benchmark tasks, not official LIBERO, RoboTwin or SIMPLE results.
 | 20 | Deliver the parcel through the door | Open the door first and carry the parcel through with both hands |
 
 The exact instructions and complete layouts are in `catalog/`. They select the
-single `t2-household` factory with `backend_kwargs.task_spec.version: 3`.
+single `t2-household` factory with `backend_kwargs.task_spec.version: 4`.
 RoboEnv owns the physical assets, shared room geometry, input validation,
 contact measurements and verifier. This family owns task selection, language
-and evaluation protocol. Source-authored assets have actual cavities, articulated
-joints and support surfaces; they do not require the legacy SIMPLE scene depot.
+and evaluation protocol. Version 4 composes pinned SIMPLE/HSSD furniture and GraspNet props in the
+accepted household layout. It requires the checksum-verified SIMPLE scene depot.
+The original HSSD floor plan is not used: task coordinates, routes and all 20
+instructions remain unchanged. GraspNet supplies the tomato soup can, bowl, apple
+and cracker box; task-specific mechanisms retain native joints and open cavities,
+with HSSD diffuse materials. Asset reuse coverage is not a claim that all objects
+are scanned or supplied by SIMPLE. Version 3 definitions retain their authored
+room and physics for historical replay.
 
-The `0.3.0-realtime` protocol specifies seeds 0, 1 and 2: 20 tasks and 60 episodes.
+The `0.4.0-realtime` protocol specifies seeds 0, 1 and 2: 20 tasks and 60 episodes.
 Each episode has a 3,600-second wall-clock deadline, native stop-on-success and
 recording. Physics continues during reasoning and tool calls, without a frame
-cap. `stepped.yaml` selects `0.3.0-stepped`: idle physics freezes, with 18,000
+cap. `stepped.yaml` selects `0.4.0-stepped`: idle physics freezes, with 18,000
 control frames (360 simulated seconds at 50 Hz) and the same wall deadline.
 The 100 standing initialization frames are excluded. Seeds vary the robot's
 initial pose slightly; they do not constitute three independently randomized
@@ -75,5 +81,5 @@ T2-control completion evidence, camera/scene inspection, and fresh-process
 replay. CPU tests, construction and no-action startup checks establish different
 parts of that contract; none alone certifies solvability or release quality.
 Retain the resolved task YAML, source identities and effective image with each
-receipt. Historical version-2 recordings keep their original definitions and
+receipt. Historical version-2 and version-3 recordings keep their original definitions and
 verdicts; this replacement does not relabel them.

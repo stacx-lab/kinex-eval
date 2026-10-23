@@ -392,7 +392,7 @@ def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch,
 
         def verify_t2(directory, *, scenes, articulated):
             assert directory == assets
-            assert scenes is False and articulated is False
+            assert scenes is True and articulated is False
             return {"files": 89}
 
         monkeypatch.setattr(booster_t2_assets, "verify_assets", verify_t2)
@@ -414,7 +414,9 @@ def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch,
             assert build[build.index("--build-context") + 1] == f"t2-assets={assets}"
             dockerfile = (output / "context/Dockerfile").read_text()
             assert "COPY --from=t2-assets /checkpoints/" in dockerfile
-            assert "COPY --from=t2-assets /scenes/" not in dockerfile
+            assert "COPY --from=t2-assets /scenes/hssd/" in dockerfile
+            assert "COPY --from=t2-assets /scenes/graspnet/" in dockerfile
+            assert "COPY --from=t2-assets /scenes/articulated/" not in dockerfile
     assert not (output / "context/asset-receipts/fixtures.private.log").exists()
     assert not (output / "context/RoboEnv/third_party/robocasa").exists()
     spec = read_json(value["deployment"])
