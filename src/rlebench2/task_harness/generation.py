@@ -157,6 +157,7 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 "realtime": benchmark.environment["realtime"],
                 "recording": benchmark.environment.get("recording", False),
                 "step_unit": backend.step_unit,
+                "required_recording_views": benchmark.environment.get("required_recording_views", []),
                 "previous_episode_feedback": benchmark.protocol.previous_episode_feedback,
                 "memory_retention": benchmark.protocol.memory_retention,
                 "instruction_policy": policy,

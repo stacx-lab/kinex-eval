@@ -1,5 +1,5 @@
 name: booster-t2-household
-version: 0.1.0-stepped
+version: 0.2.0-stepped
 backend: isaaclab
 selection: all
 protocol:
@@ -12,3 +12,7 @@ environment:
   max_steps: 18000
   stop_on_success: true
   recording: true
+  required_recording_views:
+  - third_person
+  - head
+  - hand

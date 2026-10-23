@@ -44,14 +44,18 @@ def snapshot(workspace, output, previous):
     return report
 
 
-def recording_status(evidence):
+def recording_status(evidence, *, required_views=()):
     """Report spectator products without interpreting them as replay evidence."""
     directory = Path(evidence) / "recording"
     result = {"complete": False, "video_available": False}
     try:
         episodes = sorted(path for path in directory.glob("*/manifest.json") if not path.is_symlink())
         if not (directory / "manifest.json").exists() and len(episodes) == 1:
-            return bridge_recording_status(episodes[0])
+            report = bridge_recording_status(episodes[0])
+            available = {v["name"] for v in report.get("manifest", {}).get("views", [])}
+            if set(required_views) - available:
+                report.update(complete=False, error="Missing protocol-required recording views")
+            return report
         manifest = read_json(directory / "manifest.json")
         if manifest.get("schema") != "roboenv/recording/1":
             raise ValueError("Unknown RoboEnv recording schema")
@@ -59,6 +63,12 @@ def recording_status(evidence):
         views = manifest.get("views")
         if not isinstance(views, list) or not views:
             raise ValueError("Recording has no spectator views")
+        names = [v["name"] for v in views]
+        if len(set(names)) != len(names):
+            raise ValueError("Duplicate spectator views")
+        missing = set(required_views) - set(names)
+        if missing:
+            raise ValueError(f"Missing protocol-required recording views: {', '.join(sorted(missing))}")
         videos = []
         for view in views:
             name = view["name"]
@@ -352,7 +362,7 @@ def terminal_evidence_status(directory, output):
     return result
 
 
-def export_evidence(evidence, output, *, recording=False, timeout=300):
+def export_evidence(evidence, output, *, recording=False, required_views=(), timeout=300):
     """Bound optional artifact work after the verifier has saved its verdict.
 
     Called by the Linux verifier's main thread. A partial archive is retained
@@ -422,7 +432,7 @@ def export_evidence(evidence, output, *, recording=False, timeout=300):
         if recording:
             # Validate media last: its deadline must not prevent exporting owner evidence.
             try:
-                result["recording"].update(recording_status(evidence / "evidence"))
+                result["recording"].update(recording_status(evidence / "evidence", required_views=required_views))
             except Exception as exc:
                 result["recording"].update(complete=False, error=f"{type(exc).__name__}: {exc}")
     except Exception as exc:

@@ -83,7 +83,7 @@ def test_evidence_export_keeps_native_files_and_honors_recording_switch(tmp_path
         (evidence / "evidence" / name / "worker-data").write_bytes(b"runtime scratch")
     link = evidence / "evidence/audio-runtime"
     link.symlink_to(tmp_path / "expired-worker-directory", target_is_directory=True)
-    def inspect(_):
+    def inspect(_, **kwargs):
         assert recording, "Disabled recording must not load recording APIs"
         return {"complete": True}
     monkeypatch.setattr(module, "recording_status", inspect)
@@ -101,6 +101,22 @@ def test_evidence_export_keeps_native_files_and_honors_recording_switch(tmp_path
     assert not (output / "evidence.tar.gz.partial").exists()
 
 
+def test_protocol_rejects_undeclared_t2_views_but_other_protocols_can_use_one_view(tmp_path):
+    directory = tmp_path / "recording"
+    directory.mkdir()
+    manifest = {"schema": "roboenv/recording/1", "status": "complete", "state": "closed",
+                "views": [{"name": "third_person"}], "fps": 10, "error": None,
+                "captured_samples": 3, "accepted_samples": 3, "received_samples": 3,
+                "represented_samples": 3, "dropped_samples": 0, "encoded_frames": 3}
+    (directory / "manifest.json").write_text(json.dumps(manifest))
+    (directory / "third_person.mp4").write_bytes(b"video")
+    assert module.recording_status(tmp_path)["complete"]
+    required = ["third_person", "head", "hand"]
+    report = module.recording_status(tmp_path, required_views=required)
+    assert not report["complete"]
+    assert "head" in report["error"] and "hand" in report["error"]
+
+
 
 def test_video_validation_deadline_preserves_finished_evidence_archive(tmp_path, monkeypatch):
     import signal
@@ -111,7 +127,7 @@ def test_video_validation_deadline_preserves_finished_evidence_archive(tmp_path,
     output.mkdir()
     (evidence / "evidence/terminal.json").write_bytes(b"native verdict")
 
-    def slow_validation(_):
+    def slow_validation(_, **kwargs):
         assert (output / "evidence.tar.gz").is_file()
         time.sleep(1)
         return {"complete": True}

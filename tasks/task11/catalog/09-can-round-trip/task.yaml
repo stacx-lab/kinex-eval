@@ -9,9 +9,9 @@ execution_mode: realtime
 stop_on_success: false
 backend_kwargs:
   task_name: t2-household
-  max_steps: 18000
+  max_steps: null
   task_spec:
-    version: 1
+    version: 2
     scene: kitchen
     start:
     - 0.0
@@ -56,17 +56,12 @@ backend_kwargs:
     - - kind: place
         item: can
         surface: kitchen_island
-        xy:
-        - -0.3
-        - -1.3
-        radius: 0.18
         upright: false
+        zone: green_zone
     - - kind: place
         item: can
         surface: dining_table
-        xy:
-        - 0.3
-        - 1.3
-        radius: 0.18
         upright: false
+        zone: blue_zone
     hold_s: 0.5
+    articulated: {}

@@ -1,16 +1,16 @@
 id: isaaclab/t2-ordered-reach
 robot: isaaclab/isaaclab-booster-t2
-instruction: Walk to the table. First touch the blue block with your left hand for one second, then touch
-  the red block with your right hand for one second.
+instruction: Touch the blue block with your left hand for one second, then touch the red block with your
+  right hand for one second. Begin the red-block contact only after finishing the blue-block contact.
 seed: 0
 budget_mode: practice
 execution_mode: realtime
 stop_on_success: false
 backend_kwargs:
   task_name: t2-household
-  max_steps: 18000
+  max_steps: null
   task_spec:
-    version: 1
+    version: 2
     scene: null
     start:
     - 0.0
@@ -65,3 +65,4 @@ backend_kwargs:
         box: red_block
         side: right
     hold_s: 1.0
+    articulated: {}

@@ -21,7 +21,7 @@ def test_task11_explicit_modes(config, mode, limit, tmp_path, roboenv_project):
     family = load(ROOT, "task11")
     benchmark = family.configuration(ROOT / "tasks/task11" / config)
     paths = sorted(family.task_source().glob("*/task.yaml"))
-    assert len(paths) == 12
+    assert len(paths) == 20
     for path in paths:
         episode = benchmark.episode(yaml.safe_load(path.read_text()), 0)
         assert episode["execution_mode"] == mode
@@ -44,6 +44,8 @@ def test_task11_explicit_modes(config, mode, limit, tmp_path, roboenv_project):
     for entry in generated:
         directory = output / entry["path"]
         family.validate_task(directory)
+        protocol = json.loads((directory / "tests/protocol.json").read_text())
+        assert protocol["required_recording_views"] == ["third_person", "head", "hand"]
         selected = yaml.safe_load((directory / "environment/sim/episode_01.yaml").read_text())
         assert selected["execution_mode"] == mode
         assert selected["backend_kwargs"]["task_name"] == "t2-household"

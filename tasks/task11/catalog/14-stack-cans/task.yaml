@@ -1,0 +1,42 @@
+id: isaaclab/t2-stack-cans
+robot: isaaclab/isaaclab-booster-t2
+instruction: Pick up the can on the left and stack it upright on the can on the right. Keep the lower
+  can in its original position. Release the upper can, aligned within 1.5 cm of the lower can, and leave
+  both resting for half a second.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: false
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 2
+    scene: kitchen
+    start:
+    - 0.0
+    - 0.45
+    - 1.5708
+    items:
+      upper:
+        model: 2
+        xy:
+        - -0.3
+        - 1.2
+        surface: dining_table
+        yaw: 0.0
+      lower:
+        model: 2
+        xy:
+        - 0.3
+        - 1.2
+        surface: dining_table
+        yaw: 0.0
+    boxes: []
+    articulated: {}
+    stages:
+    - - kind: stack
+        item: upper
+        support: lower
+        tolerance: 0.015
+    hold_s: 0.5

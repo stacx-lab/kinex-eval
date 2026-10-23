@@ -1,0 +1,39 @@
+id: isaaclab/t2-open-oven
+robot: isaaclab/isaaclab-booster-t2
+instruction: Pull either oven door down until it is nearly horizontal (at least 80 degrees open). Keep
+  it steady for half a second.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: false
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 2
+    scene: null
+    start:
+    - 0.0
+    - 0.0
+    - 0.0
+    items: {}
+    boxes: []
+    articulated:
+      fixture:
+        model: 2
+        xy:
+        - 1.1
+        - 0.0
+        support: 0.0
+        yaw: 0.0
+        joints: {}
+    stages:
+    - - kind: joint
+        object: fixture
+        joints:
+        - articulate_joint_1
+        - articulate_joint_2
+        min: 1.4
+        max: 1.5708
+        absolute: false
+    hold_s: 0.5

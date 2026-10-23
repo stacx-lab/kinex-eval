@@ -1,0 +1,37 @@
+id: isaaclab/t2-rotate-box
+robot: isaaclab/isaaclab-booster-t2
+instruction: Turn the upright cracker box a quarter turn counterclockwise on the dining table, without
+  lifting it. Keep its position within 8 cm of where it started. Release it upright, within 10 degrees
+  of the target orientation, for half a second.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: false
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 2
+    scene: kitchen
+    start:
+    - 0.0
+    - 0.45
+    - 1.5708
+    items:
+      box:
+        model: 0
+        xy:
+        - 0.1
+        - 1.18
+        surface: dining_table
+        yaw: 0.0
+    boxes: []
+    articulated: {}
+    stages:
+    - - kind: rotate
+        item: box
+        surface: dining_table
+        yaw: 1.5707963267948966
+        tolerance: 0.175
+        drift: 0.08
+    hold_s: 0.5

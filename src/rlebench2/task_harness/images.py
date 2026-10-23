@@ -43,7 +43,7 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
         from roboenv.provisioning.booster_t2_assets import asset_root, verify_assets
 
         assets = asset_root(project)
-        verify_assets(assets)
+        verify_assets(assets, articulated=True)
         dockerfile = context / "Dockerfile"
         dockerfile.write_text(dockerfile.read_text().replace(
             "COPY install.py /opt/rlebench-install.py",

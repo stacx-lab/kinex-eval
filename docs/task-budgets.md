@@ -1,6 +1,6 @@
 # Control budgets
 
-The original **164 RoboEnv tasks** have control-step budgets. The 12 new T2 tasks
+Six simulator families (164 tasks) use native control-step budgets. The 20 T2 tasks
 in task11 default to realtime execution with a one-hour wall deadline and no
 frame cap; their optional stepped protocol allows 18,000 frames at 50 Hz.
 T2's 100 standing initialization frames are outside that budget. Keep the
