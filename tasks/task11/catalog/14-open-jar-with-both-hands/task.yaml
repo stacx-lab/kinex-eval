@@ -1,0 +1,53 @@
+id: isaaclab/t2-open-jar-with-both-hands
+robot: isaaclab/isaaclab-booster-t2
+instruction: Hold the storage jar clear of the counter with one hand. While holding it there, use your
+  other hand to remove its lift-off lid. Put the jar back upright on the counter and place the lid on
+  the small dish, then let go of both.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: true
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 3
+    scene: household
+    start:
+    - 2
+    - -3.55
+    - 1.5707963267948966
+    items:
+      jar:
+        model: jar
+        pos:
+        - 1.85
+        - -2.49
+        - 0.9
+        yaw: 0.0
+        fixed: false
+      lid:
+        model: jar_lid
+        pos:
+        - 1.85
+        - -2.49
+        - 1.05
+        yaw: 0.0
+        fixed: false
+      dish:
+        model: dish
+        pos:
+        - 2.33
+        - -2.4
+        - 0.9
+        yaw: 0.0
+        fixed: true
+    boxes: []
+    articulated: {}
+    stages:
+    - - kind: open_jar
+        jar: jar
+        lid: lid
+        dish: dish
+        table: kitchen_island
+    hold_s: 0.35

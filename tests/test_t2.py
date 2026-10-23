@@ -20,6 +20,10 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_task11_explicit_modes(config, mode, limit, tmp_path, roboenv_project):
     family = load(ROOT, "task11")
     benchmark = family.configuration(ROOT / "tasks/task11" / config)
+    manifest = yaml.safe_load((ROOT / "tasks/task11" / config).read_text())
+    assert manifest["version"] == "0.3.0-" + mode
+    assert manifest["protocol"]["seeds"] == [0, 1, 2]
+    assert manifest["protocol"]["episodes"] == 3
     paths = sorted(family.task_source().glob("*/task.yaml"))
     assert len(paths) == 20
     for path in paths:
@@ -46,14 +50,20 @@ def test_task11_explicit_modes(config, mode, limit, tmp_path, roboenv_project):
         family.validate_task(directory)
         protocol = json.loads((directory / "tests/protocol.json").read_text())
         assert protocol["required_recording_views"] == ["third_person", "head", "hand"]
-        selected = yaml.safe_load((directory / "environment/sim/episode_01.yaml").read_text())
-        assert selected["execution_mode"] == mode
-        assert selected["backend_kwargs"]["task_name"] == "t2-household"
-        assert selected["backend_kwargs"]["max_steps"] == limit
-        original = definitions[selected["id"]]
-        assert selected["backend_kwargs"]["task_spec"] == original["backend_kwargs"]["task_spec"]
-        assert list(selected["backend_kwargs"]["task_spec"]["items"]) == list(
-            original["backend_kwargs"]["task_spec"]["items"])
+        episodes = sorted((directory / "environment/sim").glob("episode_*.yaml"))
+        assert len(episodes) == 3
+        for seed, episode_path in enumerate(episodes):
+            selected = yaml.safe_load(episode_path.read_text())
+            assert selected["seed"] == seed
+            assert selected["execution_mode"] == mode
+            assert selected["backend_kwargs"]["task_name"] == "t2-household"
+            assert selected["backend_kwargs"]["max_steps"] == limit
+            original = definitions[selected["id"]]
+            assert selected["instruction"] == original["instruction"]
+            assert selected["backend_kwargs"]["task_spec"] == original["backend_kwargs"]["task_spec"]
+            assert selected["backend_kwargs"]["task_spec"]["version"] == 3
+            assert list(selected["backend_kwargs"]["task_spec"]["items"]) == list(
+                original["backend_kwargs"]["task_spec"]["items"])
 
 
 def test_realtime_rejects_silent_frame_caps(tmp_path):
@@ -77,7 +87,7 @@ def test_task11_definitions_resolve_without_provider_task_copies(roboenv_project
         factory = get_task(kwargs["task_name"])
         assert factory.definition(kwargs["task_spec"]) == kwargs["task_spec"]
         assert len(resolved.bindings.devices) == 8
-        if path.parent.name not in {"01-reach-table", "05-can-in-bowl"}:
+        if resolved.task.id not in {"isaaclab/t2-reach-table", "isaaclab/t2-can-in-bowl"}:
             assert not (roboenv_project / "catalog/tasks" / resolved.task.id).exists()
 
 
@@ -89,7 +99,7 @@ def test_task11_preparation_rejects_unsupported_native_inputs(tmp_path, roboenv_
 
     directory = tmp_path / "task11"
     shutil.copytree(ROOT / "tasks/task11", directory)
-    path = directory / "catalog/07-carry-box/task.yaml"
+    path = directory / "catalog/07-carry-bowl-level/task.yaml"
     task = yaml.safe_load(path.read_text())
     if change == "factory":
         task["backend_kwargs"]["task_name"] = "unknown-factory"
@@ -106,7 +116,7 @@ def test_task11_preparation_rejects_unsupported_native_inputs(tmp_path, roboenv_
 
 def test_t2_initialization_checks_retained_state_after_realtime_advances():
     family = load(ROOT, "task11")
-    path = family.task_source() / "07-carry-box/task.yaml"
+    path = family.task_source() / "07-carry-bowl-level/task.yaml"
     task = family.configuration().episode(yaml.safe_load(path.read_text()), 0)
     spec = {"seed": 0, "max_steps": None, "task": task}
     initial = {"steps": 0, "fallen": False, "root": [0., 0., .8]}

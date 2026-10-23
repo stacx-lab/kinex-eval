@@ -1,0 +1,43 @@
+id: isaaclab/t2-slide-can
+robot: isaaclab/isaaclab-booster-t2
+instruction: Slide the can along the tabletop to the center of the round placemat without picking it up.
+  Let go and leave it resting there.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: true
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 3
+    scene: household
+    start:
+    - -2
+    - -1.2
+    - -1.5707963267948966
+    items:
+      can:
+        model: can_tomato
+        pos:
+        - -2.42
+        - -2.26
+        - 0.82
+        yaw: 0.0
+        fixed: false
+      mat:
+        model: round_mat
+        pos:
+        - -1.76
+        - -2.42
+        - 0.82
+        yaw: 0.0
+        fixed: true
+    boxes: []
+    articulated: {}
+    stages:
+    - - kind: slide
+        item: can
+        target: mat
+        surface: reading_desk
+    hold_s: 0.35

@@ -1,0 +1,43 @@
+id: isaaclab/t2-store-remote-drawer
+robot: isaaclab/isaaclab-booster-t2
+instruction: Pull open the sideboard drawer, put the remote control inside, and close the drawer. Let
+  go and leave the remote stored inside.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: true
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 3
+    scene: household
+    start:
+    - -3.65
+    - 1.45
+    - 1.5707963267948966
+    items:
+      remote:
+        model: remote
+        pos:
+        - -3.4
+        - 2.4
+        - 0.86
+        yaw: 0.0
+        fixed: false
+    boxes: []
+    articulated:
+      drawer:
+        model: drawer_cabinet
+        pos:
+        - -3.65
+        - 2.6
+        - 0
+        yaw: 0.0
+        joints:
+          slide: 0.0
+    stages:
+    - - kind: store
+        remote: remote
+        drawer: drawer
+    hold_s: 0.35

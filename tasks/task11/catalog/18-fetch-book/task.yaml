@@ -1,0 +1,43 @@
+id: isaaclab/t2-fetch-book
+robot: isaaclab/isaaclab-booster-t2
+instruction: Go to the bookcase, pick up the book lying on the lower open shelf, and bring it back to
+  the center of the tray on the reading desk. Let go and leave it resting there.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: true
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 3
+    scene: household
+    start:
+    - -2
+    - -1.25
+    - -1.5707963267948966
+    items:
+      book:
+        model: book
+        pos:
+        - 0
+        - 3.58
+        - 0.95
+        yaw: 3.141592653589793
+        fixed: false
+      tray:
+        model: tray
+        pos:
+        - -2
+        - -2.4
+        - 0.82
+        yaw: 0.0
+        fixed: true
+    boxes: []
+    articulated: {}
+    stages:
+    - - kind: fetch
+        item: book
+        source: book_shelf
+        target: tray
+    hold_s: 0.35

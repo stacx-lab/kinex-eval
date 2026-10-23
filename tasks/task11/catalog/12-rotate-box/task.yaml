@@ -1,0 +1,51 @@
+id: isaaclab/t2-rotate-box
+robot: isaaclab/isaaclab-booster-t2
+instruction: Keep the cracker box standing on the rectangular placemat and turn it so its front label
+  faces the plate beside the mat. Let go and leave it standing on the mat.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: true
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 3
+    scene: household
+    start:
+    - -2
+    - 0.75
+    - 1.5707963267948966
+    items:
+      mat:
+        model: rectangular_mat
+        pos:
+        - -2.12
+        - 1.96
+        - 0.82
+        yaw: 0.0
+        fixed: true
+      box:
+        model: cracker_box
+        pos:
+        - -2.12
+        - 1.96
+        - 0.824
+        yaw: 3.141592653589793
+        fixed: false
+      plate:
+        model: plate
+        pos:
+        - -1.58
+        - 1.96
+        - 0.82
+        yaw: 0.0
+        fixed: false
+    boxes: []
+    articulated: {}
+    stages:
+    - - kind: turn
+        item: box
+        mat: mat
+        plate: plate
+    hold_s: 0.35

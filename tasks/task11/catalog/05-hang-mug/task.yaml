@@ -1,0 +1,41 @@
+id: isaaclab/t2-hang-mug
+robot: isaaclab/isaaclab-booster-t2
+instruction: Pick up the mug and hang it by its handle on the mug rack. Let go and leave it hanging securely.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: true
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 3
+    scene: household
+    start:
+    - 2
+    - -3.55
+    - 1.5707963267948966
+    items:
+      mug:
+        model: mug
+        pos:
+        - 1.73
+        - -2.56
+        - 0.9
+        yaw: 0.0
+        fixed: false
+      rack:
+        model: mug_rack
+        pos:
+        - 2.25
+        - -2.16
+        - 0.9
+        yaw: 0.0
+        fixed: true
+    boxes: []
+    articulated: {}
+    stages:
+    - - kind: hang
+        mug: mug
+        rack: rack
+    hold_s: 0.35

@@ -1,0 +1,41 @@
+id: isaaclab/t2-push-chair
+robot: isaaclab/isaaclab-booster-t2
+instruction: Push the office chair in under the desk and leave it upright and still.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: true
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 3
+    scene: household
+    start:
+    - -2
+    - -0.75
+    - -1.5707963267948966
+    items: {}
+    boxes: []
+    articulated:
+      chair:
+        model: chair
+        pos:
+        - -2
+        - -1.7
+        - 0.004
+        yaw: 0.0
+        joints:
+          caster_0: 0.0
+          wheel_0: 0.0
+          caster_1: 0.0
+          wheel_1: 0.0
+          caster_2: 0.0
+          wheel_2: 0.0
+          caster_3: 0.0
+          wheel_3: 0.0
+    stages:
+    - - kind: push_chair
+        chair: chair
+        desk: reading_desk
+    hold_s: 0.35

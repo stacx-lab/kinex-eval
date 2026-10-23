@@ -1,0 +1,51 @@
+id: isaaclab/t2-insert-shape-blocks
+robot: isaaclab/isaaclab-booster-t2
+instruction: Pick up the cylinder and the cube and put each through the matching opening in the shape-sorting
+  box. Let go and leave both inside.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: true
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 3
+    scene: household
+    start:
+    - -2
+    - 0.75
+    - 1.5707963267948966
+    items:
+      cylinder:
+        model: cylinder_block
+        pos:
+        - -2.42
+        - 1.77
+        - 0.82
+        yaw: 0.0
+        fixed: false
+      cube:
+        model: cube_block
+        pos:
+        - -1.58
+        - 1.77
+        - 0.82
+        yaw: 0.0
+        fixed: false
+      sorter:
+        model: sorter
+        pos:
+        - -2
+        - 2.02
+        - 0.82
+        yaw: 0.0
+        fixed: true
+    boxes: []
+    articulated: {}
+    stages:
+    - - kind: insert
+        cylinder: cylinder
+        cube: cube
+        sorter: sorter
+    hold_s: 0.35

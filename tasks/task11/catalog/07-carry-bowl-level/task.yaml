@@ -1,0 +1,43 @@
+id: isaaclab/t2-carry-bowl-level
+robot: isaaclab/isaaclab-booster-t2
+instruction: Carry the bowl from the kitchen island to the center of the plate on the living-room sideboard,
+  keeping it roughly level as you carry it. Set it down and let go.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: true
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 3
+    scene: household
+    start:
+    - 2
+    - -3.55
+    - 1.5707963267948966
+    items:
+      bowl:
+        model: bowl
+        pos:
+        - 2
+        - -2.53
+        - 0.9
+        yaw: 0.0
+        fixed: false
+      plate:
+        model: plate
+        pos:
+        - -3.85
+        - 0
+        - 0.85
+        yaw: 0.0
+        fixed: true
+    boxes: []
+    articulated: {}
+    stages:
+    - - kind: carry_level
+        item: bowl
+        source: kitchen_island
+        target: plate
+    hold_s: 0.35

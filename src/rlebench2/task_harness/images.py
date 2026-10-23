@@ -43,13 +43,13 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
         from roboenv.provisioning.booster_t2_assets import asset_root, verify_assets
 
         assets = asset_root(project)
-        verify_assets(assets, articulated=True)
+        # Task 11 version 3 authors its room and mechanisms in RoboEnv source.
+        verify_assets(assets, scenes=False, articulated=False)
         dockerfile = context / "Dockerfile"
         dockerfile.write_text(dockerfile.read_text().replace(
             "COPY install.py /opt/rlebench-install.py",
             "COPY --from=t2-assets /assets/ /opt/roboenv/assets/booster-t2/0bbcdc7016d9/assets/\n"
             "COPY --from=t2-assets /checkpoints/ /opt/roboenv/assets/booster-t2/0bbcdc7016d9/checkpoints/\n"
-            "COPY --from=t2-assets /scenes/ /opt/roboenv/assets/booster-t2/0bbcdc7016d9/scenes/\n"
             "COPY install.py /opt/rlebench-install.py"))
         options += ["--build-context", f"t2-assets={assets}"]
     if backend == "robocasa":

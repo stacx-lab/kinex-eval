@@ -1,11 +1,13 @@
 name: booster-t2-household
-version: 0.2.0-stepped
+version: 0.3.0-stepped
 backend: isaaclab
 selection: all
 protocol:
-  episodes: 1
+  episodes: 3
   seeds:
   - 0
+  - 1
+  - 2
   safety_timeout_sec: 3600
 environment:
   realtime: false

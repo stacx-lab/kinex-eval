@@ -1,0 +1,44 @@
+id: isaaclab/t2-light-reading-book
+robot: isaaclab/isaaclab-booster-t2
+instruction: Turn on the desk lamp using its switch and adjust the lamp head to light up the open pages
+  of the book. Let go and leave the pages well illuminated.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: true
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 3
+    scene: household
+    start:
+    - -2
+    - -1.2
+    - -1.5707963267948966
+    items:
+      book:
+        model: open_book
+        pos:
+        - -2.3
+        - -2.22
+        - 0.82
+        yaw: 3.141592653589793
+        fixed: false
+    boxes: []
+    articulated:
+      lamp:
+        model: lamp
+        pos:
+        - -2.3
+        - -2.7
+        - 0.82
+        yaw: 3.141592653589793
+        joints:
+          aim: 1.35
+          power: -0.3
+    stages:
+    - - kind: illuminate
+        lamp: lamp
+        book: book
+    hold_s: 0.35

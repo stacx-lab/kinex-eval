@@ -1,0 +1,64 @@
+id: isaaclab/t2-deliver-two-objects
+robot: isaaclab/isaaclab-booster-t2
+instruction: Carry the apple and the tomato soup can from the kitchen island to the dining table. Place
+  the apple in the center of the round plate and the can in the center of the rectangular tray, then let
+  go of both.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: true
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 3
+    scene: household
+    start:
+    - 2
+    - -3.55
+    - 1.5707963267948966
+    items:
+      apple:
+        model: apple
+        pos:
+        - 1.76
+        - -2.52
+        - 0.9
+        yaw: 0.0
+        fixed: false
+      can:
+        model: can_tomato
+        pos:
+        - 2.24
+        - -2.52
+        - 0.9
+        yaw: 0.0
+        fixed: false
+      plate:
+        model: plate
+        pos:
+        - 1.64
+        - 2
+        - 0.82
+        yaw: 0.0
+        fixed: true
+      tray:
+        model: tray
+        pos:
+        - 2.35
+        - 2
+        - 0.82
+        yaw: 0.0
+        fixed: true
+    boxes: []
+    articulated: {}
+    stages:
+    - - kind: deliver
+        items:
+        - apple
+        - can
+        targets:
+        - plate
+        - tray
+        source: kitchen_island
+    hold_s: 0.35

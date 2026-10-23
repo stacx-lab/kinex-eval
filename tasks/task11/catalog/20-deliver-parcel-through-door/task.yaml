@@ -1,0 +1,54 @@
+id: isaaclab/t2-deliver-parcel-through-door
+robot: isaaclab/isaaclab-booster-t2
+instruction: Push open the door to the entryway. Then pick up the parcel with both hands and carry it
+  with both hands through the doorway to the center of the tray on the entryway console. Set it down and
+  let go.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: true
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 3
+    scene: household
+    start:
+    - 3.5
+    - -0.65
+    - 0
+    items:
+      parcel:
+        model: parcel
+        pos:
+        - 3.75
+        - 0.9
+        - 0.85
+        yaw: 0.0
+        fixed: false
+      tray:
+        model: tray
+        pos:
+        - 6.8
+        - 0.9
+        - 0.85
+        yaw: 0.0
+        fixed: true
+    boxes: []
+    articulated:
+      door:
+        model: door
+        pos:
+        - 5
+        - -0.75
+        - 0
+        yaw: 0.0
+        joints:
+          hinge: 0.0
+    stages:
+    - - kind: parcel
+        parcel: parcel
+        door: door
+        target: tray
+        source: parcel_console
+    hold_s: 0.35
