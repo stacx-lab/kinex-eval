@@ -21,7 +21,7 @@ def test_task11_explicit_modes(config, mode, limit, tmp_path, roboenv_project):
     family = load(ROOT, "task11")
     benchmark = family.configuration(ROOT / "tasks/task11" / config)
     manifest = yaml.safe_load((ROOT / "tasks/task11" / config).read_text())
-    assert manifest["version"] == "0.4.0-" + mode
+    assert manifest["version"] == "0.5.0-" + mode
     assert manifest["protocol"]["seeds"] == [0, 1, 2]
     assert manifest["protocol"]["episodes"] == 3
     paths = sorted(family.task_source().glob("*/task.yaml"))
@@ -61,7 +61,7 @@ def test_task11_explicit_modes(config, mode, limit, tmp_path, roboenv_project):
             original = definitions[selected["id"]]
             assert selected["instruction"] == original["instruction"]
             assert selected["backend_kwargs"]["task_spec"] == original["backend_kwargs"]["task_spec"]
-            assert selected["backend_kwargs"]["task_spec"]["version"] == 4
+            assert selected["backend_kwargs"]["task_spec"]["version"] == 5
             assert list(selected["backend_kwargs"]["task_spec"]["items"]) == list(
                 original["backend_kwargs"]["task_spec"]["items"])
 

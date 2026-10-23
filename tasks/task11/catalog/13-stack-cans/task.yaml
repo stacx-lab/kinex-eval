@@ -1,7 +1,7 @@
 id: isaaclab/t2-stack-cans
 robot: isaaclab/isaaclab-booster-t2
-instruction: Pick up the tomato soup can and stack it upright on the bean can. Let go and leave the stack
-  standing on the table.
+instruction: Pick up the tomato soup can and stack it upright on the bean can. Let
+  go and leave the stack standing on the table.
 seed: 0
 budget_mode: practice
 execution_mode: realtime
@@ -10,28 +10,28 @@ backend_kwargs:
   task_name: t2-household
   max_steps: null
   task_spec:
-    version: 4
-    scene: simple_household
+    version: 5
+    scene: hssd_household
     start:
-    - -2
-    - -1.2
-    - -1.5707963267948966
+    - 4.50844
+    - -3.71457
+    - -3.141592653589793
     items:
       tomato:
         model: can_tomato
         pos:
-        - -2.25
-        - -2.27
-        - 0.82
-        yaw: 0.0
+        - 3.81294
+        - -3.46457
+        - 0.7493
+        yaw: -1.5707963267948966
         fixed: false
       beans:
         model: can_beans
         pos:
-        - -1.75
-        - -2.27
-        - 0.82
-        yaw: 0.0
+        - 3.81294
+        - -3.96457
+        - 0.7493
+        yaw: -1.5707963267948966
         fixed: false
     boxes: []
     articulated: {}

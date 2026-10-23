@@ -1,6 +1,6 @@
 # Task 11: Booster T2 household manipulation
 
-Twenty version-4 tasks use RoboEnv's Isaac Lab backend and Booster T2 with Revo2
+Twenty version-5 tasks use RoboEnv's Isaac Lab backend and Booster T2 with Revo2
 hands in a connected, furnished living/dining room, kitchen and entry. These are
 custom benchmark tasks, not official LIBERO, RoboTwin or SIMPLE results.
 
@@ -28,22 +28,32 @@ custom benchmark tasks, not official LIBERO, RoboTwin or SIMPLE results.
 | 20 | Deliver the parcel through the door | Open the door first and carry the parcel through with both hands |
 
 The exact instructions and complete layouts are in `catalog/`. They select the
-single `t2-household` factory with `backend_kwargs.task_spec.version: 4`.
+single `t2-household` factory with `backend_kwargs.task_spec.version: 5`.
 RoboEnv owns the physical assets, shared room geometry, input validation,
 contact measurements and verifier. This family owns task selection, language
-and evaluation protocol. Version 4 composes pinned SIMPLE/HSSD furniture and GraspNet props in the
-accepted household layout. It requires the checksum-verified SIMPLE scene depot.
-The original HSSD floor plan is not used: task coordinates, routes and all 20
-instructions remain unchanged. GraspNet supplies the tomato soup can, bowl, apple
-and cracker box; task-specific mechanisms retain native joints and open cavities,
-with HSSD diffuse materials. Asset reuse coverage is not a claim that all objects
-are scanned or supplied by SIMPLE. Version 3 definitions retain their authored
-room and physics for historical replay.
+and evaluation protocol. Version 5 uses the complete pinned SIMPLE/HSSD house 102344022, including its
+original architecture, furniture, materials and lighting style. Task stations
+are remapped onto the actual dining table, kitchen island, sideboard and office
+desk. Instructions and semantic goals remain unchanged; coordinates and routes
+are versioned. The activity table is a task alias of the original dining table.
+The old office chair and closed office door leaf are removed for access; task 19
+replaces one static sideboard with the functional drawer cabinet. A purpose-built
+open bookcase, two unscaled HSSD consoles, cart docking rails and a doorway in the
+existing entrance corridor supply task-specific fixtures. These additions are
+explicit adaptations, not claims about the source house's original floor plan.
 
-The `0.4.0-realtime` protocol specifies seeds 0, 1 and 2: 20 tasks and 60 episodes.
+GraspNet supplies the tomato soup can, bowl, apple and cracker box at their
+calibrated physical dimensions. Native task mechanisms retain their named joints,
+contact regions and open cavities, with rounded manufactured edges, continuous
+vessel rims and a continuous mug handle. These mechanisms are authored, not
+scanned SIMPLE articulated models. Verifier surfaces bind to actual USD furniture
+nodes; desk, bay and doorway checks use the new scene geometry. Versions 3 and 4
+retain their historical scene definitions for frozen-source replay.
+
+The `0.5.0-realtime` protocol specifies seeds 0, 1 and 2: 20 tasks and 60 episodes.
 Each episode has a 3,600-second wall-clock deadline, native stop-on-success and
 recording. Physics continues during reasoning and tool calls, without a frame
-cap. `stepped.yaml` selects `0.4.0-stepped`: idle physics freezes, with 18,000
+cap. `stepped.yaml` selects `0.5.0-stepped`: idle physics freezes, with 18,000
 control frames (360 simulated seconds at 50 Hz) and the same wall deadline.
 The 100 standing initialization frames are excluded. Seeds vary the robot's
 initial pose slightly; they do not constitute three independently randomized

@@ -1,7 +1,8 @@
 id: isaaclab/t2-ordered-reach
 robot: isaaclab/isaaclab-booster-t2
-instruction: Walk to the table with the blue and red blocks. Touch the blue block with your left hand
-  and move that hand away, then touch the red block with your right hand and move that hand away.
+instruction: Walk to the table with the blue and red blocks. Touch the blue block
+  with your left hand and move that hand away, then touch the red block with your
+  right hand and move that hand away.
 seed: 0
 budget_mode: practice
 execution_mode: realtime
@@ -10,27 +11,27 @@ backend_kwargs:
   task_name: t2-household
   max_steps: null
   task_spec:
-    version: 4
-    scene: simple_household
+    version: 5
+    scene: hssd_household
     start:
-    - -2
-    - 0.65
+    - -0.05115
+    - 0.11587
     - 1.5707963267948966
     items:
       blue:
         model: blue_block
         pos:
-        - -2.25
-        - 1.76
-        - 0.82
+        - -0.30115
+        - 1.22587
+        - 0.762082
         yaw: 0.0
         fixed: true
       red:
         model: red_block
         pos:
-        - -1.75
-        - 1.76
-        - 0.82
+        - 0.19885
+        - 1.22587
+        - 0.762082
         yaw: 0.0
         fixed: true
     boxes: []

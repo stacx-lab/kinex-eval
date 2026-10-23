@@ -1,7 +1,8 @@
 id: isaaclab/t2-pound-pegs-with-mallet
 robot: isaaclab/isaaclab-booster-t2
-instruction: Pick up the wooden mallet and use its head to tap both raised pegs down until their tops
-  are flush with the pounding bench. Put the mallet back on its stand and let go.
+instruction: Pick up the wooden mallet and use its head to tap both raised pegs down
+  until their tops are flush with the pounding bench. Put the mallet back on its stand
+  and let go.
 seed: 0
 budget_mode: practice
 execution_mode: realtime
@@ -10,27 +11,27 @@ backend_kwargs:
   task_name: t2-household
   max_steps: null
   task_spec:
-    version: 4
-    scene: simple_household
+    version: 5
+    scene: hssd_household
     start:
-    - -2
-    - 0.75
+    - -0.05115
+    - 0.21587
     - 1.5707963267948966
     items:
       stand:
         model: tool_stand
         pos:
-        - -2.4
-        - 2.02
-        - 0.82
+        - -0.45115
+        - 1.48587
+        - 0.762082
         yaw: 0.0
         fixed: true
       mallet:
         model: mallet
         pos:
-        - -2.4
-        - 2.02
-        - 0.836
+        - -0.45115
+        - 1.48587
+        - 0.778082
         yaw: 0.0
         fixed: false
     boxes: []
@@ -38,9 +39,9 @@ backend_kwargs:
       bench:
         model: pounding_bench
         pos:
-        - -1.8
-        - 1.99
-        - 0.82
+        - 0.14885
+        - 1.45587
+        - 0.762082
         yaw: 0.0
         joints:
           peg_a: 0.07
