@@ -18,6 +18,8 @@ class Backend:
 
 
 BACKENDS = {
+    "isaaclab": Backend(("task_name", "task_spec"), "native",
+                        startup_timeout_s=1800, healthcheck_retries=420),
     "simple": Backend(("env_id", "sim_mode", "dr_level", "arm_gravity_compensation"), "simple"),
     "robocasa": Backend(("task_name",), "mujoco"),
     "libero": Backend(("suite_name", "task_id"), "mujoco", "initial_state_indices", "init_state_index"),

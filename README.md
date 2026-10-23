@@ -8,7 +8,8 @@ control interfaces and native task verdicts.
 
 The benchmark contains **164 curated tasks across six simulators** through
 RoboEnv. LIBERO, RoboTwin and RoboDojo also have **132 RoboBridge task entries**
-with native sensor and action interfaces.
+with native sensor and action interfaces. A separate [ChemLab instrument family](tasks/task12/README.md)
+adds four realtime tasks on Isaac Lab.
 
 | Simulator | Tasks per provider | RoboEnv family | RoboBridge family | Control budget | Frequency |
 |---|---:|---|---|---:|---:|

@@ -24,9 +24,10 @@ def prepare_assets(project):
     return prepare(project)
 
 
-def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
+def prepare_simulator(directory, *, backend, project, uv, tag, labels=None, asset_family=None):
     required = {"robocasa": (), "libero": (), "robotwin": (), "robodojo": ("OMNI_KIT_ACCEPT_EULA",),
                 "simple": ("OMNI_KIT_ACCEPT_EULA",),
+                "isaaclab": ("OMNI_KIT_ACCEPT_EULA",),
                 "behavior": ("OMNI_KIT_ACCEPT_EULA", "ROBOENV_BEHAVIOR_ACCEPT_LICENSE")}[backend]
     if any(os.environ.get(key, "").upper() != "YES" for key in required):
         raise ValueError("Simulator preparation requires explicit existing license acceptance: "
@@ -36,9 +37,23 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
     shutil.copytree(Path(__file__).parent / "templates/simulator", context)
     copy_inputs(project, context / "RoboEnv", ROBOENV_INPUTS)
     shutil.copy2(uv, context / "uv")
-    isaac = backend in {"robodojo", "behavior", "simple"}
+    isaac = backend in {"robodojo", "behavior", "simple", "isaaclab"}
     base = "nvidia/cuda:12.8.1-devel-ubuntu24.04" if isaac else "ubuntu:24.04"
     options = [item for key, value in (labels or {}).items() for item in ("--label", f"{key}={value}")]
+    if asset_family is not None:
+        if (backend, asset_family) != ("isaaclab", "chemlab"):
+            raise ValueError("Unsupported native asset family")
+        from roboenv.provisioning.chemlab_assets import REVISION, asset_root, prepare
+
+        assets = asset_root()
+        prepare(assets)
+        # Retain the complete Git/LFS depot so the provider verifies the same
+        # released resources inside the image and again at native startup.
+        dockerfile = context / "Dockerfile"
+        dockerfile.write_text(dockerfile.read_text().replace(
+            "COPY install.py", f"COPY --from=chemlab-assets / /opt/roboenv/assets/chemlab/{REVISION}/\n"
+            "COPY install.py"))
+        options += ["--build-context", f"chemlab-assets={assets}", "--build-arg", f"ASSET_FAMILY={asset_family}"]
     if backend == "robocasa":
         assets, receipts = prepare_assets(project)
         shutil.copy2(Path(__file__).parent / "templates/robocasa/Dockerfile", context / "Dockerfile")
@@ -74,6 +89,8 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
         "runtime_options": {"shm_size": "8gb" if isaac else "4gb"},
         "source_revisions": inventory["source_revisions"],
         "upstream_lock_sha256": digest(project / "upstreams.lock.json"),
+        **({"asset_directory": f"/opt/roboenv/assets/chemlab/{REVISION}"}
+           if asset_family == "chemlab" else {}),
     })
     return {"deployment": str(deployment), "source": str(export / "source/tasks"),
             "catalog": str(export / "catalog")}

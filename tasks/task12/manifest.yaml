@@ -1,0 +1,13 @@
+name: chemlab-instruments
+version: 0.1.0-realtime
+backend: isaaclab
+selection: all
+protocol:
+  episodes: 1
+  seeds: [0]
+  safety_timeout_sec: 28800
+environment:
+  realtime: true
+  max_steps: null
+  stop_on_success: true
+  recording: true

@@ -104,13 +104,18 @@ class Benchmark:
             raise ValueError("The new learning protocol requires a new benchmark version")
         env = data["environment"]
         if (not isinstance(env, dict) or set(env) - {"recording", "port"} != {"realtime", "max_steps", "stop_on_success"}
-                or env["realtime"] is not False or env["stop_on_success"] is not True):
-            raise ValueError("Use synchronous bounded episodes with native stop-on-success")
+                or type(env["realtime"]) is not bool or env["stop_on_success"] is not True):
+            raise ValueError("Use explicit execution mode with native stop-on-success")
+        if env["realtime"] and (provider != "roboenv" or backend != "isaaclab"
+                                or env["max_steps"] is not None or data["protocol"].task_step_limits):
+            raise ValueError("Realtime Isaac Lab episodes require unlimited native frames")
         if "port" in env and (type(env["port"]) is not int or not 1 <= env["port"] <= 65535):
             raise ValueError("environment.port must be between 1 and 65535")
         if type(env.get("recording", False)) is not bool:
             raise ValueError("environment.recording must be a boolean")
         for limit in (env["max_steps"], *data["protocol"].task_step_limits.values()):
+            if env["realtime"] and limit is None:
+                continue
             if limit is None and backend == "libero" and provider == "roboenv":
                 continue
             if type(limit) is not int or limit <= (5 if backend == "libero" and provider == "roboenv" else 0):
@@ -138,11 +143,15 @@ class Benchmark:
 
     def episode(self, task, index):
         kwargs = {**task["backend_kwargs"], **self.environment}
-        kwargs.pop("realtime")
+        realtime = kwargs.pop("realtime")
         kwargs.pop("recording", None)
         kwargs.pop("port", None)
         stop_on_success = kwargs.pop("stop_on_success")
         kwargs["max_steps"] = self.protocol.task_step_limits.get(task["id"], kwargs["max_steps"])
+        if realtime:
+            # RoboEnv disables the native frame budget in realtime mode. Its
+            # constructor's legacy stepped limit must not receive a null value.
+            kwargs.pop("max_steps")
         backend = BACKENDS[self.backend]
         if backend.selector:
             kwargs[backend.task_selector] = getattr(self.protocol, backend.selector)[index]
@@ -151,6 +160,6 @@ class Benchmark:
 
             return validate({**task, "seed": self.protocol.task_seeds.get(task["id"], self.protocol.seeds)[index],
                              "backend_kwargs": kwargs})
-        return {**task, "execution_mode": "stepped", "stop_on_success": stop_on_success,
+        return {**task, "execution_mode": "realtime" if realtime else "stepped", "stop_on_success": stop_on_success,
                 "seed": self.protocol.task_seeds.get(task["id"], self.protocol.seeds)[index],
                 "backend_kwargs": kwargs}

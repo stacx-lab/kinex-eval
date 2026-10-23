@@ -99,12 +99,14 @@ def simulator_ready(value):
 
 def simulator_owner(family, config=None):
     benchmark = family.configuration(config)
-    return "sim-" + ("robobridge-" if benchmark.provider == "robobridge" else "") + benchmark.backend
+    namespace = getattr(family, "simulator_namespace", benchmark.backend)
+    return "sim-" + ("robobridge-" if benchmark.provider == "robobridge" else "") + namespace
 
 
 def simulator_receipt(root, family, config=None):
     benchmark = family.configuration(config)
-    namespace = ("robobridge-" if benchmark.provider == "robobridge" else "") + benchmark.backend
+    namespace = ("robobridge-" if benchmark.provider == "robobridge" else "") + getattr(
+        family, "simulator_namespace", benchmark.backend)
     return Path(root) / ".local/simulators" / namespace / "simulator.json"
 
 

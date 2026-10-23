@@ -27,6 +27,51 @@ def state_hash(value):
                                      allow_nan=False).encode()).hexdigest()
 
 
+def validate_chemlab_initialization(observation, spec):
+    """Bind the immutable reset snapshot, released assets and task to the episode.
+
+    Realtime may already have advanced when the owner obtains this record; the
+    current frame counter is deliberately not used as the reset identity.
+    """
+    from roboenv.provisioning.chemlab_assets import REPOSITORY, REVISION
+
+    task = spec["task"]
+    definition = task["backend_kwargs"]["task_spec"]
+    budget = observation.get("budget", {})
+    if (observation.get("schema") != "roboenv/chemlab-record/1"
+            or observation.get("seed") != spec["seed"]
+            or observation.get("task_definition") != definition
+            or task["execution_mode"] != "realtime"
+            or observation.get("execution_mode") != "realtime"
+            or observation.get("stop_on_success") is not True
+            or observation.get("rendered") is not True
+            or spec["max_steps"] is not None or budget.get("max", -1) is not None
+            or budget.get("unit") != "action_frames"
+            or type(budget.get("used")) is not int or budget["used"] < 0):
+        raise ValueError("ChemLab initialization differs from the realtime protocol")
+    assets = observation.get("assets", {})
+    instruments = assets.get("instruments", {})
+    sources = observation.get("sources", {})
+    initial = observation.get("initial_state", {})
+    if (assets.get("repository") != REPOSITORY or assets.get("revision") != REVISION
+            or observation.get("revision") != REVISION or len(instruments) != 203
+            or set(initial) != set(definition["instruments"])
+            or any(not isinstance(state, dict) or not state for state in initial.values())
+            or not sources or "tasks/chemlab/environment.py" not in sources
+            or any(not isinstance(v, str) or not re.fullmatch(r"[a-f0-9]{64}", v)
+                   for v in sources.values())):
+        raise ValueError("ChemLab source, reset state or released asset identity is missing")
+    for instrument in definition["instruments"].values():
+        record = instruments.get(instrument["asset"], {})
+        if any(not re.fullmatch(r"[a-f0-9]{64}", record.get(key, ""))
+               for key in ("contract_sha256", "urdf_sha256", "glb_sha256")):
+            raise ValueError("ChemLab selected instrument hashes are missing")
+    return {"task": task["id"], "seed": spec["seed"], "execution_mode": "realtime",
+            "asset_revision": REVISION, "assets_sha256": state_hash(assets),
+            "sources_sha256": state_hash(sources), "task_sha256": state_hash(definition),
+            "loaded_state_sha256": state_hash(initial)}
+
+
 def validate_behavior_scene(observation):
     """Reject cropped BEHAVIOR scenes before invoking an agent."""
     scene = observation.get("initialization", {}).get("scene_loading", {})
@@ -74,6 +119,8 @@ def validate_simple_initialization(observation, spec):
 def validate_initialization(observation, spec):
     task = spec["task"]
     backend, seed, kwargs = task["id"].split("/", 1)[0], spec["seed"], task["backend_kwargs"]
+    if backend == "isaaclab" and kwargs.get("task_name") == "chemlab-instruments":
+        return validate_chemlab_initialization(observation, spec)
     if backend == "simple" and (
             observation.get("task") != task["id"] or observation.get("seed") != seed
             or observation.get("budget") != {"used": 0, "max": spec["max_steps"], "unit": "action_frames"}

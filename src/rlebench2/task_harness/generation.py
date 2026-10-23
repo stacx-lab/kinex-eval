@@ -84,6 +84,10 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
             for index, seed in enumerate(seeds, 1):
                 episode = f"episode_{index:02d}"
                 config = benchmark.episode(task, index - 1)
+                if "asset_directory" in spec:
+                    # Native workers isolate HOME and sanitize environment variables.
+                    # Pass the image-local depot explicitly in the private task input.
+                    config["backend_kwargs"]["asset_directory"] = spec["asset_directory"]
                 maximum = benchmark.protocol.task_step_limits.get(task["id"], benchmark.environment["max_steps"])
                 yaml_path = private / f"{episode}.yaml"
                 yaml_path.write_text(yaml.safe_dump(config, sort_keys=False))
@@ -98,6 +102,19 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                     task_id=task["id"], goal=task["instruction"],
                     max_steps="no limit on" if maximum is None else str(maximum),
                     step_unit=backend.step_unit, control_guidance=control_guidance,
+                    execution_guidance=(
+                        "Execution mode is `realtime`: the environment advances continuously, including "
+                        "while you reason or read. Use the exported public device interfaces to control "
+                        "the instruments and inspect measured feedback. Sending a command does not prove "
+                        "that its target has been reached. Device stop affects only its declared scope."
+                        if benchmark.environment["realtime"] else
+                        "Execution mode is `stepped`: idle simulation\nis frozen. Joint and gripper writes "
+                        "use `actions` and `duration_s` to submit a buffer and\nreturn immediately. Call the "
+                        "world's `wait` action with `duration_s` to advance\nsimulation time and execute "
+                        "pending buffers; concurrent waits share the same\nclock. Reads and writes do not "
+                        "advance physics by themselves. Submission or\nelapsed time does not prove arrival; "
+                        "inspect measured feedback. Device stop\naffects only its declared scope without "
+                        "ending the episode."),
                     timeout_seconds=benchmark.protocol.safety_timeout_sec,
                     saved_resources=SAVED_RESOURCES,
                     environment_description=description,

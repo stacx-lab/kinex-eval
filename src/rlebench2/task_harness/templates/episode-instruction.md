@@ -13,13 +13,7 @@ Reuse your saved tools, skills, and memos.
 
 ## Limits
 
-You have ${max_steps} ${step_unit}. Execution mode is `stepped`: idle simulation
-is frozen. Joint and gripper writes use `actions` and `duration_s` to submit a buffer and
-return immediately. Call the world's `wait` action with `duration_s` to advance
-simulation time and execute pending buffers; concurrent waits share the same
-clock. Reads and writes do not advance physics by themselves. Submission or
-elapsed time does not prove arrival; inspect measured feedback. Device stop
-affects only its declared scope without ending the episode. The safety timeout is
+You have ${max_steps} ${step_unit}. ${execution_guidance} The safety timeout is
 ${timeout_seconds} seconds, including updates to saved resources.
 Do not launch or reset a simulation.
 
