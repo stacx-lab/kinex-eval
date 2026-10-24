@@ -37,7 +37,10 @@ are remapped onto the actual dining table, kitchen island, sideboard and office
 desk. Instructions and semantic goals remain unchanged; coordinates and routes
 are versioned. The activity table is a task alias of the original dining table.
 The old office chair and closed office door leaf are removed for access; task 19
-replaces one static sideboard with the functional drawer cabinet. A purpose-built
+replaces one static sideboard with the functional drawer cabinet and removes two
+decorations outside the new cabinet top. The door task excludes one source wall
+ornament that intersects its panel. Six original rugs are named floor supports.
+A purpose-built
 open bookcase, two unscaled HSSD consoles, cart docking rails and a doorway in the
 existing entrance corridor supply task-specific fixtures. These additions are
 explicit adaptations, not claims about the source house's original floor plan.
