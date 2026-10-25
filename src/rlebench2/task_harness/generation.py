@@ -98,6 +98,14 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                     task_id=task["id"], goal=task["instruction"],
                     max_steps="no limit on" if maximum is None else str(maximum),
                     step_unit=backend.step_unit, control_guidance=control_guidance,
+                    execution_guidance=(
+                        "Execution mode is `realtime`: physics continues during reasoning and tool calls. "
+                        "The world's `wait` action waits for the already-running simulation; it does not "
+                        "grant additional time or pause physics. Buffered motion stops at its declared duration."
+                        if benchmark.environment["realtime"] else
+                        "Execution mode is `stepped`: idle simulation is frozen. Call the world's "
+                        "`wait` action with `duration_s` to advance simulation time and execute pending buffers."
+                    ),
                     timeout_seconds=benchmark.protocol.safety_timeout_sec,
                     saved_resources=SAVED_RESOURCES,
                     environment_description=description,
@@ -149,6 +157,7 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 "realtime": benchmark.environment["realtime"],
                 "recording": benchmark.environment.get("recording", False),
                 "step_unit": backend.step_unit,
+                "required_recording_views": benchmark.environment.get("required_recording_views", []),
                 "previous_episode_feedback": benchmark.protocol.previous_episode_feedback,
                 "memory_retention": benchmark.protocol.memory_retention,
                 "instruction_policy": policy,

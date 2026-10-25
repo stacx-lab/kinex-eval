@@ -1,6 +1,7 @@
 include Makefile
 include docs/*.md
 include tasks/task*/README.md tasks/task*/__init__.py tasks/task*/build.py tasks/task*/manifest.yaml
+include tasks/task11/stepped.yaml
 recursive-include tasks/task*/catalog *.yaml
 include tests/conftest.py
 global-exclude *.py[cod] *~

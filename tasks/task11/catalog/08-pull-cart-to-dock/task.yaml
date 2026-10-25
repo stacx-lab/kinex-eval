@@ -1,0 +1,42 @@
+id: isaaclab/t2-pull-cart-to-dock
+robot: isaaclab/isaaclab-booster-t2
+instruction: Take the cart by its handle and pull it around the sofa to the cart bay
+  beside the kitchen island. Park the cart inside the bay with its handle facing the
+  room, then let go and leave it upright and still.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: true
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 5
+    scene: hssd_household
+    start:
+    - 3.65
+    - 3.9
+    - 0.0
+    items: {}
+    boxes: []
+    articulated:
+      cart:
+        model: cart
+        pos:
+        - 4.5
+        - 3.9
+        - 0.004
+        yaw: -1.5707963267948966
+        joints:
+          caster_0: 0.0
+          wheel_0: 0.0
+          caster_1: 0.0
+          wheel_1: 0.0
+          caster_2: 0.0
+          wheel_2: 0.0
+          caster_3: 0.0
+          wheel_3: 0.0
+    stages:
+    - - kind: pull_cart
+        cart: cart
+    hold_s: 0.35

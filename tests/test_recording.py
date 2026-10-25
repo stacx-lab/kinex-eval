@@ -42,6 +42,35 @@ def test_recording_completeness_is_separate_from_reward(tmp_path):
     assert module.recording_status(tmp_path)["complete"] is False
 
 
+@pytest.mark.parametrize("missing", [None, "head", "hand"])
+def test_three_view_recording_exports_every_view_and_rejects_missing_video(tmp_path, missing):
+    episode, output = tmp_path / "episode", tmp_path / "out"
+    directory = episode / "evidence/recording"
+    directory.mkdir(parents=True)
+    output.mkdir()
+    names = ["third_person", "head", "hand"]
+    manifest = {"schema": "roboenv/recording/1", "status": "complete", "state": "closed",
+                "views": [{"name": name} for name in names], "fps": 10, "error": None,
+                "captured_samples": 3, "accepted_samples": 3, "received_samples": 3,
+                "represented_samples": 3, "dropped_samples": 0, "encoded_frames": 3}
+    (directory / "manifest.json").write_text(json.dumps(manifest))
+    for name in names:
+        if name != missing:
+            (directory / f"{name}.mp4").write_bytes(f"{name} video".encode())
+    result = module.export_evidence(episode, output, recording=True)
+    assert result["recording"]["complete"] is (missing is None)
+    assert result["recording"]["manifest"] == manifest
+    if missing is None:
+        assert [v["path"] for v in result["recording"]["videos"]] == [
+            f"recording/{name}.mp4" for name in names]
+    else:
+        assert f"Missing spectator video: {missing}" in result["recording"]["error"]
+    with tarfile.open(output / "evidence.tar.gz") as archive:
+        for name in names:
+            member = f"episode/evidence/recording/{name}.mp4"
+            assert (member in archive.getnames()) is (name != missing)
+
+
 @pytest.mark.parametrize("recording", [False, True])
 def test_evidence_export_keeps_native_files_and_honors_recording_switch(tmp_path, monkeypatch, recording):
     evidence, output = tmp_path / "episode", tmp_path / "out"
@@ -54,7 +83,7 @@ def test_evidence_export_keeps_native_files_and_honors_recording_switch(tmp_path
         (evidence / "evidence" / name / "worker-data").write_bytes(b"runtime scratch")
     link = evidence / "evidence/audio-runtime"
     link.symlink_to(tmp_path / "expired-worker-directory", target_is_directory=True)
-    def inspect(_):
+    def inspect(_, **kwargs):
         assert recording, "Disabled recording must not load recording APIs"
         return {"complete": True}
     monkeypatch.setattr(module, "recording_status", inspect)
@@ -72,6 +101,22 @@ def test_evidence_export_keeps_native_files_and_honors_recording_switch(tmp_path
     assert not (output / "evidence.tar.gz.partial").exists()
 
 
+def test_protocol_rejects_undeclared_t2_views_but_other_protocols_can_use_one_view(tmp_path):
+    directory = tmp_path / "recording"
+    directory.mkdir()
+    manifest = {"schema": "roboenv/recording/1", "status": "complete", "state": "closed",
+                "views": [{"name": "third_person"}], "fps": 10, "error": None,
+                "captured_samples": 3, "accepted_samples": 3, "received_samples": 3,
+                "represented_samples": 3, "dropped_samples": 0, "encoded_frames": 3}
+    (directory / "manifest.json").write_text(json.dumps(manifest))
+    (directory / "third_person.mp4").write_bytes(b"video")
+    assert module.recording_status(tmp_path)["complete"]
+    required = ["third_person", "head", "hand"]
+    report = module.recording_status(tmp_path, required_views=required)
+    assert not report["complete"]
+    assert "head" in report["error"] and "hand" in report["error"]
+
+
 
 def test_video_validation_deadline_preserves_finished_evidence_archive(tmp_path, monkeypatch):
     import signal
@@ -82,7 +127,7 @@ def test_video_validation_deadline_preserves_finished_evidence_archive(tmp_path,
     output.mkdir()
     (evidence / "evidence/terminal.json").write_bytes(b"native verdict")
 
-    def slow_validation(_):
+    def slow_validation(_, **kwargs):
         assert (output / "evidence.tar.gz").is_file()
         time.sleep(1)
         return {"complete": True}

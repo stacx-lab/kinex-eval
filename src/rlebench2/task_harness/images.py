@@ -26,7 +26,7 @@ def prepare_assets(project):
 
 def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
     required = {"robocasa": (), "libero": (), "robotwin": (), "robodojo": ("OMNI_KIT_ACCEPT_EULA",),
-                "simple": ("OMNI_KIT_ACCEPT_EULA",),
+                "simple": ("OMNI_KIT_ACCEPT_EULA",), "isaaclab": ("OMNI_KIT_ACCEPT_EULA",),
                 "behavior": ("OMNI_KIT_ACCEPT_EULA", "ROBOENV_BEHAVIOR_ACCEPT_LICENSE")}[backend]
     if any(os.environ.get(key, "").upper() != "YES" for key in required):
         raise ValueError("Simulator preparation requires explicit existing license acceptance: "
@@ -36,9 +36,23 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
     shutil.copytree(Path(__file__).parent / "templates/simulator", context)
     copy_inputs(project, context / "RoboEnv", ROBOENV_INPUTS)
     shutil.copy2(uv, context / "uv")
-    isaac = backend in {"robodojo", "behavior", "simple"}
+    isaac = backend in {"robodojo", "behavior", "simple", "isaaclab"}
     base = "nvidia/cuda:12.8.1-devel-ubuntu24.04" if isaac else "ubuntu:24.04"
     options = [item for key, value in (labels or {}).items() for item in ("--label", f"{key}={value}")]
+    if backend == "isaaclab":
+        from roboenv.provisioning.booster_t2_assets import asset_root, verify_assets
+
+        assets = asset_root(project)
+        verify_assets(assets)
+        copies = "".join(
+            f"COPY --from=t2-assets /{part}/ /opt/roboenv/assets/booster-t2/{assets.name}/{part}/\n"
+            for part in ("assets", "checkpoints", "scenes/hssd", "scenes/graspnet")
+        )
+        dockerfile = context / "Dockerfile"
+        dockerfile.write_text(dockerfile.read_text().replace(
+            "COPY install.py /opt/rlebench-install.py",
+            copies + "COPY install.py /opt/rlebench-install.py"))
+        options += ["--build-context", f"t2-assets={assets}"]
     if backend == "robocasa":
         assets, receipts = prepare_assets(project)
         shutil.copy2(Path(__file__).parent / "templates/robocasa/Dockerfile", context / "Dockerfile")

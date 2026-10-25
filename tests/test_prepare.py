@@ -349,7 +349,7 @@ def test_populated_companion_symlinks_skip_staging_and_track_local_edits(pipelin
     assert ["build-simulator"] in pipeline.calls
 
 
-@pytest.mark.parametrize("backend", ["robocasa", "simple"])
+@pytest.mark.parametrize("backend", ["robocasa", "simple", "isaaclab"])
 def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch, family, backend):
     from importlib import import_module
 
@@ -385,6 +385,16 @@ def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch,
     assets, receipts = tmp_path / "assets", tmp_path / "receipts"
     assets.mkdir()
     receipts.mkdir()
+    if backend == "isaaclab":
+        from roboenv.provisioning import booster_t2_assets
+
+        monkeypatch.setattr(booster_t2_assets, "asset_root", lambda _: assets)
+
+        def verify_t2(directory):
+            assert directory == assets
+            return {"files": 89}
+
+        monkeypatch.setattr(booster_t2_assets, "verify_assets", verify_t2)
     write_json(receipts / "fixtures.json", {"files": []})
     (receipts / "fixtures.private.log").write_text("private")
     monkeypatch.setattr(simulator, "prepare_assets", lambda _: (assets, receipts))
@@ -399,6 +409,13 @@ def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch,
         assert "SIM_BASE=nvidia/cuda:12.8.1-devel-ubuntu24.04" in build
         assert "OMNI_KIT_ACCEPT_EULA=YES" in build
         assert "zstd" in (output / "context/Dockerfile").read_text()
+        if backend == "isaaclab":
+            assert build[build.index("--build-context") + 1] == f"t2-assets={assets}"
+            dockerfile = (output / "context/Dockerfile").read_text()
+            assert "COPY --from=t2-assets /checkpoints/" in dockerfile
+            assert "COPY --from=t2-assets /scenes/hssd/" in dockerfile
+            assert "COPY --from=t2-assets /scenes/graspnet/" in dockerfile
+            assert "COPY --from=t2-assets /scenes/articulated/" not in dockerfile
     assert not (output / "context/asset-receipts/fixtures.private.log").exists()
     assert not (output / "context/RoboEnv/third_party/robocasa").exists()
     spec = read_json(value["deployment"])
@@ -562,7 +579,8 @@ def test_wheel_build_excludes_deleted_modules_from_old_build_tree(tmp_path, monk
 def test_distributions_include_tasks_and_runtime_without_local_tools(tmp_path):
     root = Path(__file__).resolve().parents[1]
     source = tmp_path / "source"
-    names = ["pyproject.toml", "MANIFEST.in", "Makefile", "README.md", "src", "docs", "tests"]
+    names = ["pyproject.toml", "MANIFEST.in", "Makefile", "README.md", "src", "docs", "tests",
+             "tasks/task11/stepped.yaml"]
     for pattern in ("tasks/task*/README.md", "tasks/task*/__init__.py", "tasks/task*/build.py",
                     "tasks/task*/manifest.yaml", "tasks/task*/catalog/*/task.yaml"):
         names.extend(str(path.relative_to(root)) for path in root.glob(pattern))
@@ -587,7 +605,8 @@ def test_distributions_include_tasks_and_runtime_without_local_tools(tmp_path):
         "tasks/task*/catalog/*/task.yaml", "tasks/task*/manifest.yaml", "tasks/task*/build.py",
         "tasks/task*/__init__.py", "tasks/task*/README.md", "docs/*.md", "tests/*.py")
         for path in root.glob(pattern)}
-    assert required | {"Makefile", "MANIFEST.in", "README.md", "pyproject.toml"} <= members
+    assert required | {"Makefile", "MANIFEST.in", "README.md", "pyproject.toml",
+                       "tasks/task11/stepped.yaml"} <= members
     assert not set(local_files) & members
     with zipfile.ZipFile(next(output.glob("*.whl"))) as wheel:
         installed = set(wheel.namelist())

@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import shutil
 import signal
 import socketserver
 import threading
@@ -33,6 +34,20 @@ def export_documentation(*args, **kwargs):
     from roboenv.devices.documentation import export_documentation as export
 
     return export(*args, **kwargs)
+
+
+def export_device_resources(robot, devices, directory):
+    """Copy only provider-declared portable device resources, never owner state."""
+    from roboenv.devices.export import driver_resources
+
+    for device in devices:
+        source = Path(robot) / "devices" / device["name"]
+        if not (source / "driver-resources.json").exists():
+            continue
+        for relative in driver_resources(source):
+            target = Path(directory) / "device-resources" / device["name"] / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source / relative, target)
 
 
 class Coordinator:
@@ -102,6 +117,8 @@ class Coordinator:
             robot["safety"] = {"source": "user", "notes":
                                "Follow instruction.md for task-specific limits."}
             export_documentation(robot, devices, directory, connection)
+            export_device_resources(Path(running.record["directory"]) / "server/robot",
+                                    devices, directory)
             if "instruction_template" in spec:
                 instruction = resolve_instruction(spec, owner.request("environment.describe"))
                 write_json(directory / "instruction.json", instruction)

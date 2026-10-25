@@ -1,0 +1,73 @@
+id: isaaclab/t2-balance-scale
+robot: isaaclab/isaaclab-booster-t2
+instruction: Choose weights from the holder and place them in the empty pan until
+  the scale balances. You may add or remove weights as needed. Let go and leave the
+  beam level with the weights resting in the pan.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: true
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 5
+    scene: hssd_household
+    start:
+    - -0.05115
+    - 0.21587
+    - 1.5707963267948966
+    items:
+      weight_1:
+        model: weight_1
+        pos:
+        - -0.47115
+        - 1.20587
+        - 0.778082
+        yaw: 0.0
+        fixed: false
+      weight_2:
+        model: weight_2
+        pos:
+        - -0.35115
+        - 1.20587
+        - 0.778082
+        yaw: 0.0
+        fixed: false
+      weight_4:
+        model: weight_4
+        pos:
+        - -0.23115
+        - 1.20587
+        - 0.778082
+        yaw: 0.0
+        fixed: false
+      holder:
+        model: tray
+        pos:
+        - -0.35115
+        - 1.18587
+        - 0.762082
+        yaw: 0.0
+        fixed: true
+    boxes: []
+    articulated:
+      scale:
+        model: balance_scale
+        pos:
+        - -0.05115
+        - 1.52587
+        - 0.762082
+        yaw: 0.0
+        joints:
+          balance: 0.0
+          reference_pivot: 0.0
+          pan_pivot: 0.0
+    stages:
+    - - kind: balance
+        scale: scale
+        weights:
+        - weight_1
+        - weight_2
+        - weight_4
+    hold_s: 0.35

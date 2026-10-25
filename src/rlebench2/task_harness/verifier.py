@@ -228,7 +228,8 @@ def main():
     # Native scores survive an export error or an external verifier timeout.
     artifacts.update(recording={"enabled": recording}, evidence={"complete": False})
     write_json(args.out / "artifacts.json", artifacts)
-    artifacts.update(export_evidence(evidence, args.out, recording=recording))
+    artifacts.update(export_evidence(evidence, args.out, recording=recording,
+                                    required_views=settings.get("required_recording_views", [])))
     write_json(args.out / "artifacts.json", artifacts)
     # Invalid evidence must abort later steps; min_reward gates the valid metric.
     return 0 if report["valid"] and transition_valid else 1

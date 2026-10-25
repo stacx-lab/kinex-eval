@@ -1,0 +1,34 @@
+id: isaaclab/t2-open-trash-lid
+robot: isaaclab/isaaclab-booster-t2
+instruction: Lift the trash-can lid until the opening is clearly accessible, and briefly
+  keep it open.
+seed: 0
+budget_mode: practice
+execution_mode: realtime
+stop_on_success: true
+backend_kwargs:
+  task_name: t2-household
+  max_steps: null
+  task_spec:
+    version: 5
+    scene: hssd_household
+    start:
+    - -1.42
+    - -0.4
+    - -1.5707963267948966
+    items: {}
+    boxes: []
+    articulated:
+      bin:
+        model: trash_bin
+        pos:
+        - -1.42
+        - -1.3
+        - 0.0
+        yaw: 3.141592653589793
+        joints:
+          hinge: 0.0
+    stages:
+    - - kind: open_lid
+        bin: bin
+    hold_s: 0.35

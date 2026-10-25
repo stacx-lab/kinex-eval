@@ -1,6 +1,11 @@
 # Control budgets
 
-Each of the **164 RoboEnv tasks** has a control-step budget. A **control step** is one
+Six simulator families (164 tasks) use native control-step budgets. The 20 T2 tasks
+in task11 default to realtime execution with a one-hour wall deadline and no
+frame cap; their optional stepped protocol allows 18,000 frames at 50 Hz.
+T2's 100 standing initialization frames are outside that budget. Keep the
+two T2 protocol versions separate when reporting results.
+A **control step** is one
 counted advance of simulation at the family's control frequency. Model turns,
 tool calls and physics substeps are counted separately.
 
