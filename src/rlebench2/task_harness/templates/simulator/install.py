@@ -15,8 +15,8 @@ def prepare_selected(backend, root, prefix):
 
         sync(root, [backend])
         report = install(backend, prefix, project=root)
-        return {**report, **prepare_assets(root, scenes=True, articulated=False),
-                "selected_embodiment": "booster_t2", "household_specification_version": 4}
+        return {**report, **prepare_assets(root),
+                "selected_embodiment": "booster_t2"}
     if backend == "robodojo":
         # task04 selects ARX X5. YAM conversion requires a native Isaac launch and
         # belongs to YAM preparation, not to this image build.

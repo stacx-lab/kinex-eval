@@ -21,8 +21,9 @@ with native sensor and action interfaces.
 | SIMPLE G1 | 12 | [task06](tasks/task06/README.md) | — | 3,750 | 50 Hz |
 | Booster T2 | 20 | [task11](tasks/task11/README.md) | — | Realtime; optional 18,000 stepped | 50 Hz |
 
-Each task uses one fresh episode. Task11 has a one-hour wall limit and defaults
-to realtime execution; other families retain their eight-hour wall limit. All catalog
+Task11 uses three fresh episodes per task (seeds 0, 1 and 2), each with a one-hour
+wall limit and realtime execution by default. Other families use one episode per
+task with an eight-hour wall limit. All catalog
 tasks are selected by default. Manifests specify fixed seeds and initialization
 selectors; three RoboTwin tasks use different seeds by provider. LIBERO through
 RoboEnv adds five initialization steps to its 600-action budget. See

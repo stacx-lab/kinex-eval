@@ -43,16 +43,15 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
         from roboenv.provisioning.booster_t2_assets import asset_root, verify_assets
 
         assets = asset_root(project)
-        # Task 11 version 4 composes pinned SIMPLE furniture and scanned props.
-        verify_assets(assets, scenes=True, articulated=False)
+        verify_assets(assets)
+        copies = "".join(
+            f"COPY --from=t2-assets /{part}/ /opt/roboenv/assets/booster-t2/{assets.name}/{part}/\n"
+            for part in ("assets", "checkpoints", "scenes/hssd", "scenes/graspnet")
+        )
         dockerfile = context / "Dockerfile"
         dockerfile.write_text(dockerfile.read_text().replace(
             "COPY install.py /opt/rlebench-install.py",
-            "COPY --from=t2-assets /assets/ /opt/roboenv/assets/booster-t2/0bbcdc7016d9/assets/\n"
-            "COPY --from=t2-assets /checkpoints/ /opt/roboenv/assets/booster-t2/0bbcdc7016d9/checkpoints/\n"
-            "COPY --from=t2-assets /scenes/hssd/ /opt/roboenv/assets/booster-t2/0bbcdc7016d9/scenes/hssd/\n"
-            "COPY --from=t2-assets /scenes/graspnet/ /opt/roboenv/assets/booster-t2/0bbcdc7016d9/scenes/graspnet/\n"
-            "COPY install.py /opt/rlebench-install.py"))
+            copies + "COPY install.py /opt/rlebench-install.py"))
         options += ["--build-context", f"t2-assets={assets}"]
     if backend == "robocasa":
         assets, receipts = prepare_assets(project)

@@ -87,8 +87,13 @@ def test_task11_definitions_resolve_without_provider_task_copies(roboenv_project
         factory = get_task(kwargs["task_name"])
         assert factory.definition(kwargs["task_spec"]) == kwargs["task_spec"]
         assert len(resolved.bindings.devices) == 8
-        if resolved.task.id not in {"isaaclab/t2-reach-table", "isaaclab/t2-can-in-bowl"}:
-            assert not (roboenv_project / "catalog/tasks" / resolved.task.id).exists()
+        example = roboenv_project / "catalog/tasks" / resolved.task.id / "task.yaml"
+        if resolved.task.id in {"isaaclab/t2-can-in-bowl", "isaaclab/t2-ordered-reach"}:
+            native = yaml.safe_load(example.read_text())
+            assert native["instruction"] == resolved.task.instruction
+            assert native["backend_kwargs"]["task_spec"] == kwargs["task_spec"]
+        else:
+            assert not example.exists()
 
 
 @pytest.mark.parametrize("change", ["factory", "robot", "definition"])

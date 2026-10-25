@@ -27,31 +27,30 @@ custom benchmark tasks, not official LIBERO, RoboTwin or SIMPLE results.
 | 19 | Store the remote | Open the drawer, put the remote inside, and close it |
 | 20 | Deliver the parcel through the door | Open the door first and carry the parcel through with both hands |
 
-The exact instructions and complete layouts are in `catalog/`. They select the
-single `t2-household` factory with `backend_kwargs.task_spec.version: 5`.
-RoboEnv owns the physical assets, shared room geometry, input validation,
-contact measurements and verifier. This family owns task selection, language
-and evaluation protocol. Version 5 uses the complete pinned SIMPLE/HSSD house 102344022, including its
-original architecture, furniture, materials and lighting style. Task stations
-are remapped onto the actual dining table, kitchen island, sideboard and office
-desk. Instructions and semantic goals remain unchanged; coordinates and routes
-are versioned. The activity table is a task alias of the original dining table.
-The old office chair and closed office door leaf are removed for access; task 19
-replaces one static sideboard with the functional drawer cabinet and removes two
-decorations outside the new cabinet top. The door task excludes one source wall
-ornament that intersects its panel. Six original rugs are named floor supports.
-A purpose-built
-open bookcase, two unscaled HSSD consoles, cart docking rails and a doorway in the
-existing entrance corridor supply task-specific fixtures. These additions are
-explicit adaptations, not claims about the source house's original floor plan.
+The exact instructions and layouts are in [catalog/](catalog/). Tasks use the
+`t2-household` factory with `backend_kwargs.task_spec.version: 5`. RoboEnv owns
+simulation and native verification; this family owns instructions, selection
+and evaluation protocol.
 
-GraspNet supplies the tomato soup can, bowl, apple and cracker box at their
-calibrated physical dimensions. Native task mechanisms retain their named joints,
-contact regions and open cavities, with rounded manufactured edges, continuous
-vessel rims and a continuous mug handle. These mechanisms are authored, not
-scanned SIMPLE articulated models. Verifier surfaces bind to actual USD furniture
-nodes; desk, bay and doorway checks use the new scene geometry. Versions 3 and 4
-retain their historical scene definitions for frozen-source replay.
+## Prepare and run
+
+Prepare the robot/controller and scene assets using
+[RoboEnv's Booster T2 guide](https://github.com/stacx-lab/RoboEnv/blob/main/docs/booster-t2.md),
+and accept the Isaac Sim terms before building:
+
+```sh
+rlebench list task11
+rlebench prepare-sim task11 --roboenv ../RoboEnv
+rlebench prepare task11 --variant t2-realtime --roboenv ../RoboEnv --kinex ../kinex
+```
+
+Run the prepared directory printed by `prepare` using the
+[standard run command](../../README.md#run). For stepped evaluation, use a
+separate variant and pass `--config tasks/task11/stepped.yaml` to `prepare`.
+Rebuild the simulator image after changing native code or assets; editing a
+host checkout does not update an existing image.
+
+## Protocol
 
 The `0.5.0-realtime` protocol specifies seeds 0, 1 and 2: 20 tasks and 60 episodes.
 Each episode has a 3,600-second wall-clock deadline, native stop-on-success and
@@ -62,13 +61,21 @@ The 100 standing initialization frames are excluded. Seeds vary the robot's
 initial pose slightly; they do not constitute three independently randomized
 rooms or a robustness study. Report modes and versions separately.
 
-Placement refers to physical plates, trays, bowls or mats. Centering uses the
-receiver's local central region and support comes from native contacts. Brief
-touches and tool impacts are evaluated at 200 Hz. Pickup requires actual hand
-support without support from the scene; there is no hidden eight-centimeter
-lift. Final placements must be released and settled. The public instructions
-state additional process requirements such as order, sliding, carrying level,
-using both hands or a named tool. A final pose alone cannot satisfy those goals.
+## Scene and success conditions
+
+The scene uses the furnished SIMPLE/HSSD house 102344022 and calibrated GraspNet
+scans for the tomato soup can, bowl, apple and cracker box. Task fixtures and
+mechanisms are authored additions; selected source furniture is removed or
+replaced for access. Scanned visuals use calibrated collision approximations.
+The suite is an adapted house, and not all objects are scanned assets.
+
+Placement refers to physical plates, trays, bowls or mats. Centering is relative
+to the receiver, and support comes from native contacts. Pickup requires hand
+support without scene support. Final placements must be released and settled.
+Instructions also specify requirements such as order, sliding, level carrying,
+both hands or a named tool; a final pose alone cannot satisfy those goals.
+
+## Results and recording
 
 Required recording views are `third_person`, `head` and `hand`, with videos on a
 shared simulation timeline. Missing a required view makes the recording
@@ -76,23 +83,7 @@ incomplete even if the native task succeeded. Spectator images do not add agent
 observations. Native verdict, replay, media, usage and agent completion remain
 separate reported facts.
 
-```sh
-rlebench list task11
-rlebench prepare-sim task11 --roboenv ../RoboEnv
-rlebench prepare task11 --variant t2-realtime --roboenv ../RoboEnv --kinex ../kinex
-```
-
-Use the prepared directory printed by `prepare`. Pass
-`--config tasks/task11/stepped.yaml` for stepped evaluation. Preparation requires
-accepted Isaac Sim terms and the checksum-verified robot/controller depot in
-RoboEnv's Booster T2 guide. Assets and source must be present in the effective
-simulator image; changing a host checkout does not update an existing image.
-
-Release acceptance requires native checks of every selected initialization,
-physical positive and shortcut-negative examples for every verifier, public
-T2-control completion evidence, camera/scene inspection, and fresh-process
-replay. CPU tests, construction and no-action startup checks establish different
-parts of that contract; none alone certifies solvability or release quality.
-Retain the resolved task YAML, source identities and effective image with each
-receipt. Historical version-2 and version-3 recordings keep their original definitions and
-verdicts; this replacement does not relabel them.
+Retain each episode's resolved YAML under `environment/sim/`, source and asset
+identities, and simulator image with the results. Replay uses the original
+frozen source and task definition. Report task versions, execution modes and
+seed coverage explicitly; a single-seed run covers 20 of the default 60 episodes.

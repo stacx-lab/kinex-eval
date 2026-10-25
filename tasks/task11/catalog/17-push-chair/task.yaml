@@ -12,7 +12,7 @@ backend_kwargs:
     version: 5
     scene: hssd_household
     start:
-    - 5.1
+    - 5.7
     - -3.71457
     - 3.141592653589793
     items: {}

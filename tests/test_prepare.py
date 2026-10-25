@@ -390,9 +390,8 @@ def test_simulator_build_exports_from_image_and_cleans_up(tmp_path, monkeypatch,
 
         monkeypatch.setattr(booster_t2_assets, "asset_root", lambda _: assets)
 
-        def verify_t2(directory, *, scenes, articulated):
+        def verify_t2(directory):
             assert directory == assets
-            assert scenes is True and articulated is False
             return {"files": 89}
 
         monkeypatch.setattr(booster_t2_assets, "verify_assets", verify_t2)
