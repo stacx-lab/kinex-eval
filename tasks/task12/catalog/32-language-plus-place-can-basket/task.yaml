@@ -1,0 +1,13 @@
+id: robotwin-plus/place-can-basket-aloha-agilex-language-plus
+robot: robotwin/robotwin-aloha-agilex
+instruction: '{instruction}'
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: place_can_basket
+  embodiment: aloha_agilex
+  max_steps: 700
+  task_config: demo_language_plus
+  allow_seed_substitution: false

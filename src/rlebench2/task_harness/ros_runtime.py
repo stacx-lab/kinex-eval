@@ -32,6 +32,9 @@ def validate_catalog(source, benchmark, available, identifiers=None):
         if not native or native["robot"] != task["robot"]:
             raise ValueError(f"rosbridge does not provide the curated task/robot: {task['id']}")
         name = task["backend_kwargs"].get("task_name", task["id"].split("/", 1)[1])
+        if (task["backend_kwargs"].get("task_config") is not None
+                and native.get("task_config") != task["backend_kwargs"]["task_config"]):
+            raise ValueError(f"rosbridge task configuration mismatch: {task['id']}")
         if native["native_task"] != name:
             raise ValueError(f"rosbridge native task mismatch: {task['id']}")
     return entries
@@ -97,7 +100,7 @@ def start(coordinator):
     try:
         os.environ.update(security)
         options = launch_options(spec, recording=recording)
-        if extension:
+        if extension and hasattr(extension, "launch"):
             running = extension.launch(spec, project=project, options=options,
                                        private=coordinator.private / f"world_{number:02d}")
             record = running.record
@@ -157,7 +160,7 @@ def finish(coordinator, number):
         running.close()
         if running.record["state"] != "stopped" or running.record.get("exit_code") != 0:
             raise ValueError("rosbridge did not stop cleanly")
-        outcomes = extension.judge(running) if extension else judge(
+        outcomes = extension.judge(running) if extension and hasattr(extension, "judge") else judge(
             running.record["id"], project=running.project)
         report.update(valid=True, terminal=outcomes,
                       initialization=coordinator.initializations[number - 1])
@@ -168,7 +171,7 @@ def finish(coordinator, number):
         for name in ("episode-results.jsonl", "episode-initialization.json", "instruction.json", "graph.log"):
             if (source / name).is_file():
                 shutil.copy2(source / name, evidence / name)
-        if extension:
+        if extension and hasattr(extension, "collect_evidence"):
             extension.collect_evidence(running, evidence)
         recording = coordinator.private / f"recording_{number:02d}"
         if recording.exists():

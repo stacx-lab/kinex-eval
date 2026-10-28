@@ -93,12 +93,14 @@ class Benchmark:
         if provider not in {"roboenv", "robobridge", "rosbridge"}:
             raise ValueError("Unknown simulator provider")
         if data.get("extension") is not None:
-            if provider != "rosbridge" or data["backend"] != "libero":
-                raise ValueError("Runtime extensions currently require rosbridge LIBERO")
+            if provider != "rosbridge":
+                raise ValueError("Workspace extensions require the rosbridge provider")
             from rlebench2.extensions import load
             load(data["extension"])
-        if provider in {"robobridge", "rosbridge"} and data["backend"] not in {"libero", "robotwin", "robodojo"}:
+        if provider in {"robobridge", "rosbridge"} and data["backend"] not in {"libero", "robotwin", "robodojo", "robotwin-plus"}:
             raise ValueError(f"Unsupported {provider} backend")
+        if data["backend"] == "robotwin-plus" and provider != "rosbridge":
+            raise ValueError("RoboTwin Plus requires the rosbridge provider")
         backend = backend or data["backend"]
         if (not re.fullmatch(r"[a-z][a-z0-9-]*", data["name"])
                 or data["backend"] != backend or backend not in BACKENDS):
@@ -146,8 +148,8 @@ class Benchmark:
         if provider == self.provider and provider != "rosbridge":
             return self
         if (provider != "rosbridge" or self.provider not in {"roboenv", "rosbridge"}
-                or self.backend not in {"libero", "robotwin", "robodojo"}):
-            raise ValueError("Provider overrides support rosbridge for task02, task03 and task04")
+                or self.backend not in {"libero", "robotwin", "robodojo", "robotwin-plus"}):
+            raise ValueError("Selected backend does not support the requested provider")
         if self.environment["realtime"]:
             raise ValueError("rosbridge benchmarks require stepped execution")
         if self.backend == "libero" and any(self.protocol.initial_state_indices):

@@ -1,0 +1,13 @@
+id: robotwin-plus/scan-object-aloha-agilex-language-plus
+robot: robotwin/robotwin-aloha-agilex
+instruction: '{instruction}'
+seed: 5
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: scan_object
+  embodiment: aloha_agilex
+  max_steps: 500
+  task_config: demo_language_plus
+  allow_seed_substitution: false

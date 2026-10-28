@@ -23,6 +23,7 @@ BACKENDS = {
     "simple": Backend(("env_id", "sim_mode", "dr_level", "arm_gravity_compensation"), "simple"),
     "robocasa": Backend(("task_name",), "mujoco"),
     "libero": Backend(("suite_name", "task_id"), "mujoco", "initial_state_indices", "init_state_index"),
+    "robotwin-plus": Backend(("task_name", "embodiment", "task_config"), "native"),
     "robotwin": Backend(("task_name", "embodiment"), "native"),
     "robodojo": Backend(("task_name", "env_cfg_type"), "native"),
     # Complete scenes can exceed 15 minutes during concurrent cold starts.

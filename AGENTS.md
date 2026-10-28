@@ -15,7 +15,7 @@ configuration, generation, images, coordinator and verifier; declare necessary
 backend differences explicitly, without duplicating harnesses. Native control
 and success remain in the selected provider: RoboEnv for task01–06, RoboBridge
 for task08–10; rosbridge is an optional provider for task02–04. Task11 uses
-RoboEnv's Isaac Lab T2 devices. Native families expose unmodified policy payloads and no device
+RoboEnv's Isaac Lab T2 devices. Task12 uses rosbridge's pinned RoboTwin 2.0-Plus suites. Native families expose unmodified policy payloads and no device
 abstraction. Harbor agent adapters and their image support live
 in `src/rlebench2/agent_adapters/`; Kinex-specific modules belong in its `kinex/`
 subpackage. `family_loader.py` loads the family build hooks; shared CLI, I/O and

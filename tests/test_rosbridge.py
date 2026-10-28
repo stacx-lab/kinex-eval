@@ -114,7 +114,8 @@ def test_regeneration_retains_frozen_extension_and_rejects_replacement(tmp_path,
     assert len(seen) == 1
 
 
-@pytest.mark.parametrize(("name", "count"), [("task02", 40), ("task03", 50), ("task04", 42)])
+@pytest.mark.parametrize(("name", "count"), [
+    ("task02", 40), ("task03", 50), ("task04", 42), ("task12", 400)])
 def test_rosbridge_generates_curated_families_without_changing_protocol(tmp_path, name, count):
     family = family_loader.load(ROOT, name)
     original = family.configuration()
@@ -125,7 +126,8 @@ def test_rosbridge_generates_curated_families_without_changing_protocol(tmp_path
     assert len(tasks) == count
     available = tmp_path / "source"
     available.mkdir()
-    entries = [{"id": task["id"], "robot": task["robot"], "native_task":
+    entries = [{"id": task["id"], "robot": task["robot"],
+                "task_config": task["backend_kwargs"].get("task_config"), "native_task":
                 task["backend_kwargs"].get("task_name", task["id"].split("/", 1)[1])}
                for task, _ in tasks]
     write_json(available / "tasks.json", entries)
@@ -166,9 +168,9 @@ def test_rosbridge_rejects_unsupported_initial_state_and_provider():
     original = replace(original, protocol=replace(original.protocol, initial_state_indices=(1,)))
     with pytest.raises(ValueError, match="index 0"):
         original.with_provider("rosbridge")
-    with pytest.raises(ValueError, match="task02"):
+    with pytest.raises(ValueError, match="provider"):
         family_loader.load(ROOT, "task01").configuration().with_provider("rosbridge")
-    with pytest.raises(ValueError, match="task02"):
+    with pytest.raises(ValueError, match="provider"):
         family_loader.load(ROOT, "task08").configuration().with_provider("rosbridge")
 
 

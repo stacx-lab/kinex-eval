@@ -16,8 +16,10 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None, asse
     pixi = shutil.which("pixi")
     if not pixi:
         raise ValueError("Install Pixi before preparing rosbridge images")
+    manifest = tomllib.loads((project / f"simulators/{backend}/simulator.toml").read_text())
+    asset_namespace = manifest.get("asset_namespace", backend)
     assets = Path(os.environ.get("ROSBRIDGE_ASSET_ROOT",
-                                Path(asset_project or project) / ".runtime/assets")) / backend
+                                Path(asset_project or project) / ".runtime/assets")) / asset_namespace
     if not assets.is_dir():
         raise ValueError(f"Prepare rosbridge {backend} assets first; missing {assets}")
     # Isaac Sim, CUDA and Pixi need space beyond both copies of the asset context.
@@ -27,14 +29,13 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None, asse
     copy_inputs(project, context / "rosbridge", ROSBRIDGE_INPUTS, dereference=True)
     shutil.copy2(uv, context / "uv")
     shutil.copy2(pixi, context / "pixi")
-    manifest = tomllib.loads((project / f"simulators/{backend}/simulator.toml").read_text())
     base = "nvidia/cuda:12.8.1-devel-ubuntu24.04" if backend == "robodojo" else "ubuntu:24.04"
     recipe = f'''# syntax=docker/dockerfile:1
 FROM {base}
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv build-essential ca-certificates git openssl ffmpeg libgl1 libegl1 libglib2.0-0 libsm6 libxext6 libxrender1 libgomp1 libvulkan1 libx11-6 libxi6 libxrandr2 libxcursor1 libxinerama1 libasound2t64 libnss3 libdbus-1-3 libxt6t64 libglu1-mesa && rm -rf /var/lib/apt/lists/*
 COPY uv pixi /usr/local/bin/
 COPY rosbridge/ /opt/rosbridge/
-COPY --from=assets / /opt/rosbridge/.runtime/assets/{backend}/
+COPY --from=assets / /opt/rosbridge/.runtime/assets/{asset_namespace}/
 ENV UV_LINK_MODE=copy PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 OMNI_KIT_ACCEPT_EULA=YES ROSBRIDGE_PROJECT=/opt/rosbridge NVIDIA_DRIVER_CAPABILITIES=all MUJOCO_GL=egl
 WORKDIR /opt/rosbridge
 RUN uv venv --python /usr/bin/python3 /opt/bootstrap && uv pip install --python /opt/bootstrap/bin/python /opt/rosbridge

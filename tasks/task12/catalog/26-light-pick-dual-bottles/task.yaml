@@ -1,0 +1,13 @@
+id: robotwin-plus/pick-dual-bottles-aloha-agilex-light
+robot: robotwin/robotwin-aloha-agilex
+instruction: '{instruction}'
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: pick_dual_bottles
+  embodiment: aloha_agilex
+  max_steps: 400
+  task_config: demo_light
+  allow_seed_substitution: false
