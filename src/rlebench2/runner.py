@@ -1,5 +1,6 @@
 """Build an explicit Harbor job; Harbor owns scheduling, retries, and cleanup."""
 
+import importlib
 import json
 import os
 import subprocess
@@ -69,7 +70,16 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
             name_or_path = "rlebench2.agent_adapters.codex:CodexAgent"
         elif name_or_path not in {"rlebench2.agent_adapters.kinex.adapter:KinexAgent",
                                   "rlebench2.agent_adapters.claude_code:ClaudeCodeAgent"}:
-            raise ValueError("Episode instruction templates require Codex, Claude Code or Kinex")
+            supported = False
+            if ":" in name_or_path:
+                module, adapter_name = name_or_path.rsplit(":", 1)
+                try:
+                    adapter = getattr(importlib.import_module(module), adapter_name)
+                except (ModuleNotFoundError, AttributeError) as error:
+                    raise ValueError("Episode instruction templates require a compatible agent adapter") from error
+                supported = getattr(adapter, "SUPPORTS_EPISODE_INSTRUCTIONS", False) is True
+            if not supported:
+                raise ValueError("Episode instruction templates require a compatible agent adapter")
     custom = ":" in name_or_path and not is_acp_registry_shorthand(name_or_path)
     # Harbor supplies extra_env from AgentConfig.env. Leaving it in kwargs
     # passes the constructor argument twice, before the agent can start.

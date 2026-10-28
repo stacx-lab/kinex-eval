@@ -11,7 +11,8 @@ from pathlib import Path
 
 from rlebench2.io import read_json, write_json
 
-PUBLIC_INPUTS = ("instruction.md", "harness.md", ".kinex/workspace.yaml", ".kinex/devices")
+PUBLIC_INPUTS = ("instruction.md", "harness.md", ".kinex/workspace.yaml", ".kinex/devices",
+                 ".kinex/kinex.json")
 LEARNED = ("tools", "skills", "memos", ".kinex/tools", ".kinex/skills", ".kinex/memos")
 
 
@@ -49,6 +50,10 @@ def recording_status(evidence, *, required_views=()):
     directory = Path(evidence) / "recording"
     result = {"complete": False, "video_available": False}
     try:
+        if (directory / "recording.json").is_file():
+            from .task_harness.ros_recording import recording_status as ros_recording_status
+
+            return ros_recording_status(directory, required_views=required_views)
         episodes = sorted(path for path in directory.glob("*/manifest.json") if not path.is_symlink())
         if not (directory / "manifest.json").exists() and len(episodes) == 1:
             report = bridge_recording_status(episodes[0])

@@ -31,6 +31,10 @@ def owner_command(root, op, episode):
 
 
 def validate_episode(record, *, spec, journal, observation=None, initial_observation=None):
+    if spec.get("provider") == "rosbridge":
+        from .ros_runtime import validate_episode as validate_ros
+
+        return validate_ros(record, spec=spec, journal=journal)
     if spec.get("provider") == "robobridge":
         from .bridge_runtime import validate_episode as validate_bridge
 
@@ -166,11 +170,13 @@ def main():
         record = owner_command(args.root, "finish", args.episode)
         observation = initial_observation = None
         bridge = spec.get("provider") == "robobridge"
-        if not bridge and BACKENDS[spec["task"]["id"].split("/", 1)[0]].evidence != "mujoco":
+        ros = spec.get("provider") == "rosbridge"
+        if not (bridge or ros) and BACKENDS[spec["task"]["id"].split("/", 1)[0]].evidence != "mujoco":
             initial_observation = read_json(evidence / "evidence/native-initialization.json")
         report.update(validate_episode(
             record, spec=spec,
-            journal=evidence / ("evidence/journal.msgpack" if bridge else "evidence/journal/actions.jsonl"), observation=observation,
+            journal=evidence / ("evidence/episode-results.jsonl" if ros else
+                                "evidence/journal.msgpack" if bridge else "evidence/journal/actions.jsonl"), observation=observation,
             initial_observation=initial_observation,
         ), valid=True)
     except (OSError, ValueError, KeyError, RuntimeError) as exc:

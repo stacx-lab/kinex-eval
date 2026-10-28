@@ -1,7 +1,9 @@
 """Pass Kinex's Pi OpenAI Codex OAuth record through a private temporary file."""
 
 import json
+import math
 import tempfile
+import time
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -9,11 +11,14 @@ from pathlib import Path
 def oauth(data):
     record = data.get("openai-codex") if isinstance(data, dict) else None
     if (not isinstance(record, dict) or record.get("type") != "oauth"
-            or not all(isinstance(record.get(key), str) and record[key]
-                       for key in ("access", "refresh"))
-            or not isinstance(record.get("expires"), (int, float))):
+            or not isinstance(record.get("access"), str) or not record["access"]
+            or not isinstance(record.get("refresh"), str)
+            or type(record.get("expires")) not in (int, float)
+            or not math.isfinite(record["expires"])):
         raise ValueError("Kinex OpenAI subscription login missing; run "
                          "`kinex` and use `/login` to select OpenAI Codex")
+    if not record["refresh"] and record["expires"] <= time.time() * 1000:
+        raise ValueError("Kinex access-only subscription login expired; use `/login` again")
     return record
 
 

@@ -2,7 +2,7 @@
 
 import math
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 import yaml
@@ -76,19 +76,29 @@ class Benchmark:
     protocol: Protocol
     environment: dict
     provider: str = "roboenv"
+    extension: dict | None = None
 
     @classmethod
     def load(cls, path, backend=None):
-        data = yaml.safe_load(Path(path).read_text())
-        if not isinstance(data, dict) or set(data) - {"provider"} != {
+        return cls.from_dict(yaml.safe_load(Path(path).read_text()), backend)
+
+    @classmethod
+    def from_dict(cls, data, backend=None):
+        if not isinstance(data, dict) or set(data) - {"provider", "extension"} != {
             "name", "version", "backend", "selection", "protocol", "environment"
         }:
             raise ValueError("Invalid benchmark fields")
+        data = dict(data)
         provider = data.get("provider", "roboenv")
-        if provider not in {"roboenv", "robobridge"}:
+        if provider not in {"roboenv", "robobridge", "rosbridge"}:
             raise ValueError("Unknown simulator provider")
-        if provider == "robobridge" and data["backend"] not in {"libero", "robotwin", "robodojo"}:
-            raise ValueError("Unsupported RoboBridge backend")
+        if data.get("extension") is not None:
+            if provider != "rosbridge" or data["backend"] != "libero":
+                raise ValueError("Runtime extensions currently require rosbridge LIBERO")
+            from rlebench2.extensions import load
+            load(data["extension"])
+        if provider in {"robobridge", "rosbridge"} and data["backend"] not in {"libero", "robotwin", "robodojo"}:
+            raise ValueError(f"Unsupported {provider} backend")
         backend = backend or data["backend"]
         if (not re.fullmatch(r"[a-z][a-z0-9-]*", data["name"])
                 or data["backend"] != backend or backend not in BACKENDS):
@@ -129,10 +139,25 @@ class Benchmark:
         if selection != "all" and (not isinstance(selection, list)
                                    or any(not isinstance(v, str) for v in selection)):
             raise ValueError("selection must be all or a task ID list")
-        return cls(**data)
+        return cls(**data).with_provider()
+
+    def with_provider(self, provider=None):
+        provider = provider or self.provider
+        if provider == self.provider and provider != "rosbridge":
+            return self
+        if (provider != "rosbridge" or self.provider not in {"roboenv", "rosbridge"}
+                or self.backend not in {"libero", "robotwin", "robodojo"}):
+            raise ValueError("Provider overrides support rosbridge for task02, task03 and task04")
+        if self.environment["realtime"]:
+            raise ValueError("rosbridge benchmarks require stepped execution")
+        if self.backend == "libero" and any(self.protocol.initial_state_indices):
+            raise ValueError("rosbridge currently supports LIBERO initial-state index 0 only")
+        return replace(self, provider=provider)
 
     def as_dict(self):
         value = asdict(self)
+        if self.extension is None:
+            value.pop("extension")
         if self.provider == "roboenv":
             value.pop("provider")
         for key in ("seeds", "activity_instance_ids", "initial_state_indices", "instruction_overrides"):

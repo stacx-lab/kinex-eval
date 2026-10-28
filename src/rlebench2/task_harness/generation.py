@@ -48,19 +48,26 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
     resources = Path(__file__).parent / "templates"
     backend = BACKENDS[benchmark.backend]
     bridge = benchmark.provider == "robobridge"
+    ros = benchmark.provider == "rosbridge"
+    from rlebench2.extensions import load
+    extension = load(benchmark.extension)
     guidance = resources / f"{benchmark.backend}-control.md"
-    control_guidance = guidance.read_text() if guidance.is_file() and not bridge else ""
+    control_guidance = guidance.read_text() if guidance.is_file() and not (bridge or ros) else ""
     tasks = []
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".generate-", dir=out.parent) as temporary:
         root = Path(temporary)
         for task, source_path in selected:
-            if not bridge:
+            if not (bridge or ros):
                 from roboenv.tasks.resolve import resolve_task
 
                 resolved = resolve_task(source_path, catalog=catalog_root)
             slug = task_name(source_path)
-            if bridge:
+            if ros:
+                from .ros_runtime import ACCESS
+
+                description = ACCESS
+            elif bridge:
                 from .bridge_runtime import NATIVE_ACCESS
 
                 description = NATIVE_ACCESS
@@ -73,7 +80,7 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
             private = env / "sim"
             (directory / "tests").mkdir(parents=True)
             private.mkdir(parents=True)
-            if not bridge:
+            if not (bridge or ros):
                 robot = private / "catalog/robots" / task["robot"]
                 copy_public(resolved.robot, robot)
                 (robot / "bindings.yaml").write_text(yaml.safe_dump(resolved.bindings.as_dict()))
@@ -89,12 +96,13 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 yaml_path.write_text(yaml.safe_dump(config, sort_keys=False))
                 episodes.append({"yaml": f"/opt/benchmark/{episode}.yaml", "seed": seed,
                                  "max_steps": maximum, "task": config, "provider": benchmark.provider,
+                                 **({"extension": benchmark.extension} if extension else {}),
                                  **({"source_identities": spec["source_identities"]}
-                                    if bridge and "source_identities" in spec else {})})
+                                    if (bridge or ros) and "source_identities" in spec else {})})
                 step = directory / "steps" / episode
                 (step / "workdir").mkdir(parents=True)
                 (step / "tests").mkdir()
-                instruction = Template(resources.joinpath("native-episode-instruction.md" if bridge else "episode-instruction.md").read_text()).substitute(
+                instruction = Template(resources.joinpath("ros-episode-instruction.md" if ros else "native-episode-instruction.md" if bridge else "episode-instruction.md").read_text()).substitute(
                     task_id=task["id"], goal=task["instruction"],
                     max_steps="no limit on" if maximum is None else str(maximum),
                     step_unit=backend.step_unit, control_guidance=control_guidance,
@@ -121,6 +129,8 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                         "It describes the previous attempt, not the current scene. "
                         "Reconcile retained claims with that result; do not infer a physical "
                         "failure cause from a failed native verdict alone.\n")
+                if extension:
+                    instruction = extension.instruction(instruction, episodes[-1])
                 instruction = MARKER + instruction
                 episodes[-1]["instruction_template"] = {
                     "policy": policy, "bindings": benchmark.protocol.instruction_bindings.get(task["id"], {}),
@@ -139,8 +149,9 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 test.chmod(0o755)
             write_json(private / "coordinator.json", {
                 "provider": benchmark.provider, "port": benchmark.environment.get("port", 8123),
+                **({"extension": benchmark.extension} if extension else {}),
                 "catalog": "/opt/benchmark/catalog",
-                "runtime_root": "/opt/robobridge" if bridge else "/opt/roboenv/runtime",
+                "runtime_root": "/opt/rosbridge" if ros else "/opt/robobridge" if bridge else "/opt/roboenv/runtime",
                 "interpreter": "/opt/sim-env/bin/python", "episodes": episodes,
                 "python_path": [],
                 "recording": benchmark.environment.get("recording", False),
@@ -150,6 +161,7 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
             )
             protocol = {
                 "provider": benchmark.provider,
+                **({"extension": benchmark.extension} if extension else {}),
                 "episodes": benchmark.protocol.episodes, "seeds": list(seeds),
                 "max_steps": maximum, "episode_specs": episodes,
                 "version": benchmark.protocol.version,
@@ -220,6 +232,12 @@ build_timeout_sec = 1800
                             "device_ids": ["${RLEBENCH_GPU:?select GPU}"],
                         }]}}}},
             }, "volumes": {"state": {}}}
+            if ros:
+                from .ros_security import environment
+                compose["services"]["main"]["environment"] = environment(
+                    "/run/rlebench/public/security", "/agent")
+            if extension:
+                extension.configure_task(compose)
             if benchmark.protocol.memory_retention == "reset":
                 write_json(env / "workspace-ownership.json", {
                     "schema": "rlebench/generated-workspace/1", "path": "/workspace"})

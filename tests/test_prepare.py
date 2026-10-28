@@ -13,6 +13,24 @@ from rlebench2.cli import parser
 from rlebench2.io import read_json, write_json
 
 
+def test_companion_snapshot_materializes_internal_device_directories(tmp_path):
+    source = tmp_path / "source"
+    devices = source / "catalog/robots/libero/devices"
+    shared = source / "catalog/shared/world"
+    shared.mkdir(parents=True)
+    devices.mkdir(parents=True)
+    (shared / "profile.yaml").write_text("operations: {wait: {endpoint: /world/wait}}")
+    (devices / "world").symlink_to(shared, target_is_directory=True)
+    target = tmp_path / "snapshot"
+    vendor.copy_inputs(source, target, ("catalog",), dereference=True)
+    exported = target / "catalog/robots/libero/devices/world"
+    assert not exported.is_symlink()
+    assert (exported / "profile.yaml").read_bytes() == (shared / "profile.yaml").read_bytes()
+    (shared / "cycle").symlink_to(devices, target_is_directory=True)
+    with pytest.raises(ValueError, match="directory cycle"):
+        vendor.copy_inputs(source, tmp_path / "cycle", ("catalog",), dereference=True)
+
+
 def test_kinex_git_and_workspace_snapshots_keep_dirty_branch_untouched(tmp_path):
     source = tmp_path / "source"
     source.mkdir()

@@ -31,6 +31,8 @@ def parser():
     sim.add_argument("family")
     sim.add_argument("--roboenv", type=Path, default=Path("../RoboEnv"))
     sim.add_argument("--robobridge", type=Path, default=Path("../robobridge"))
+    sim.add_argument("--rosbridge", type=Path, default=Path("../rosbridge"))
+    sim.add_argument("--provider", choices=("rosbridge",))
     sim.add_argument("--out", type=Path, help="Default: .local/simulators/BACKEND")
     sim.add_argument("--config", type=Path)
     sim_clean = commands.add_parser("clean-sim", help="Remove the simulator base; preserve third_party")
@@ -41,6 +43,8 @@ def parser():
     prep.add_argument("--roboenv", type=Path, default=Path("../RoboEnv"),
                       help="Initial source for third_party/RoboEnv; populated staging is reused")
     prep.add_argument("--robobridge", type=Path, default=Path("../robobridge"))
+    prep.add_argument("--rosbridge", type=Path, default=Path("../rosbridge"))
+    prep.add_argument("--provider", choices=("rosbridge",))
     prep.add_argument("--kinex", type=Path, default=Path("../kinex"),
                       help="With --variant: source to freeze; otherwise initial companion source")
     prep.add_argument("--variant", help="Isolate prepared directory, generated tasks, images and source")
@@ -49,6 +53,8 @@ def parser():
     prep.add_argument("--config", type=Path)
     prep.add_argument("--ids", nargs="+")
     prep.add_argument("--simulator", type=Path, help="Explicit simulator.json receipt")
+    prep.add_argument("--extension-wheel", type=Path,
+                      help="Install this frozen runtime-extension wheel in owner and agent images")
     cleaning = commands.add_parser("clean", help="Remove task outputs/images; preserve simulator base and third_party")
     cleaning.add_argument("family")
     cleaning.add_argument("--variant")
@@ -122,9 +128,10 @@ def execute(args):
     if args.command == "prepare-sim":
         from .prepare import prepare_simulator
 
-        source = args.robobridge if family.configuration(args.config).provider == "robobridge" else args.roboenv
+        provider = family.configuration(args.config).with_provider(args.provider).provider
+        source = {"rosbridge": args.rosbridge, "robobridge": args.robobridge, "roboenv": args.roboenv}[provider]
         project = source if source.is_absolute() else root / source
-        return prepare_simulator(root, family, project, args.out, config=args.config)
+        return prepare_simulator(root, family, project, args.out, config=args.config, provider=args.provider)
     if args.command == "clean-sim":
         from .artifacts import clean
         from .prepare import simulator_owner
@@ -147,20 +154,28 @@ def execute(args):
     if args.command == "prepare":
         from .prepare import prepare
 
-        source = args.robobridge if family.configuration(args.config).provider == "robobridge" else args.roboenv
+        provider = family.configuration(args.config).with_provider(args.provider).provider
+        source = {"rosbridge": args.rosbridge, "robobridge": args.robobridge, "roboenv": args.roboenv}[provider]
         project = source if source.is_absolute() else root / source
         kinex = args.kinex if args.kinex.is_absolute() else root / args.kinex
         return prepare(root, family, project, kinex, args.out,
                        config=args.config, identifiers=args.ids, simulator=args.simulator,
-                       variant=args.variant, kinex_ref=args.kinex_ref)
+                       variant=args.variant, kinex_ref=args.kinex_ref, provider=args.provider,
+                       extension_wheel=args.extension_wheel)
     prepared = read_json(args.prepared)
     from .artifacts import operation_lock
     from .prepare import generate_tasks
+    from .task_harness.benchmark_config import Benchmark
     from .tasksets import discover
 
+    benchmark = (Benchmark.from_dict(prepared["benchmark_config"])
+                 if args.config is None else family.configuration(args.config))
+    if benchmark.extension != prepared["benchmark_config"].get("extension"):
+        raise ValueError("Runtime extension changed; prepare a new isolated variant")
     with operation_lock(root):
-        family.validate_tasks(prepared["source"])
-        result = generate_tasks(root, family, prepared, family.configuration(args.config),
+        if prepared.get("provider") != "rosbridge":
+            family.validate_tasks(prepared["source"])
+        result = generate_tasks(root, family, prepared, benchmark.with_provider(prepared.get("provider")),
                                 identifiers=args.ids)
         write_json(args.prepared, {**prepared, **result})
         return {**result, "tasks": discover(result["taskset"])}

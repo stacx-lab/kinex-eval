@@ -1,0 +1,4 @@
+# Append to the shared agent image when preparing Kinex's ROS environment.
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential && rm -rf /var/lib/apt/lists/*
+RUN mkdir -p /workspace/.kinex && printf '%s\n' '{"python":{"provider":"ros-jazzy"}}' > /workspace/.kinex/kinex.json
+RUN node --input-type=module -e 'import {createKinexRuntime} from "/opt/kinex/packages/core/dist/index.js"; const r = createKinexRuntime({directory:"/workspace"}); try { await r.python.prepare(); } finally { await r.dispose(); }' && chown -R agent:agent /workspace/.kinex

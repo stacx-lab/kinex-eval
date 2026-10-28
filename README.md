@@ -5,6 +5,8 @@ RLE-Bench evaluates coding agents on robotics tasks through
 prepares agent workspaces and reports results. [RoboEnv](https://github.com/stacx-lab/RoboEnv)
 and [RoboBridge](https://github.com/stacx-lab/robobridge) provide simulation,
 control interfaces and native task verdicts.
+The optional [rosbridge provider](docs/rosbridge.md) exposes task02–04 through
+Kinex's ROS interfaces, including bounded external executors such as programVLA.
 
 The benchmark contains **184 task definitions across seven simulators** through
 RoboEnv, including 20 Booster T2 tasks.
@@ -37,6 +39,11 @@ GPU simulators. Place the companion sources alongside this checkout as
 `../RoboEnv`, `../robobridge` and `../kinex`. Use RoboEnv v1.0.0, Kinex v1.0.0 and
 a RoboBridge runtime supporting recording v4. Existing populated `third_party/`
 copies or symlinks are reused.
+
+Kinex `dev/topic` uses ROS device profiles and is paired with the rosbridge
+provider. RoboEnv's driver-based profiles target the earlier Kinex interface;
+they are not interchangeable with the ROS profiles. Follow the
+[rosbridge setup](docs/rosbridge.md#prepare) for the current programmable VLA stack.
 
 ```sh
 git clone https://github.com/stacx-lab/RLE-Bench-inhouse.git
@@ -90,6 +97,8 @@ For a custom protocol, copy a manifest into `.local/` and pass `--config PATH` t
 `prepare` or `generate`. LIBERO requires matching initial-state indices.
 `--ids ID ...` selects tasks; `prepare --out PATH` selects an empty preparation
 directory. Regenerate tasks after configuration changes.
+Without `--config`, regeneration uses the benchmark configuration frozen in the
+preparation receipt. Changing a runtime extension requires a new prepared variant.
 
 Results distinguish native success, evidence validity, agent execution, usage and
 recording status. Owner evidence determines scores; a valid unsuccessful episode
@@ -118,6 +127,7 @@ Simulator cleanup is separate from task cleanup.
 - [Evaluation seeds](docs/task-seeds.md): fixed seeds and provider differences.
 - [Execution and evidence](docs/architecture.md): lifecycle, verification and recordings.
 - [RoboBridge families](docs/robobridge.md): native control setup and evidence.
+- [Kinex with rosbridge](docs/rosbridge.md): ROS device interfaces for task02–04.
 
 For development, run `make test` and `make lint`. These check CPU contracts;
 simulator boot and model-backed evaluations require separate runtime validation.
