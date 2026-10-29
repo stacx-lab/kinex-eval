@@ -6,7 +6,10 @@ prepares agent workspaces and reports results. [RoboEnv](https://github.com/stac
 and [RoboBridge](https://github.com/stacx-lab/robobridge) provide simulation,
 control interfaces and native task verdicts.
 The optional [rosbridge provider](docs/rosbridge.md) exposes task02–04 through
-Kinex's ROS interfaces, including bounded external executors such as programVLA.
+Kinex's ROS interfaces. It also supports [RoboTwin 2.0-Plus](tasks/task12/README.md)
+with 400 task/configuration entries. Optional workspace adapters such as
+[programVLA](https://github.com/stacx-lab/programVLA) expose policies through
+Kinex's native model devices.
 
 The benchmark contains **184 task definitions across seven simulators** through
 RoboEnv, including 20 Booster T2 tasks.
@@ -40,8 +43,8 @@ GPU simulators. Place the companion sources alongside this checkout as
 a RoboBridge runtime supporting recording v4. Existing populated `third_party/`
 copies or symlinks are reused.
 
-Kinex `dev/topic` uses ROS device profiles and is paired with the rosbridge
-provider. RoboEnv's driver-based profiles target the earlier Kinex interface;
+Kinex builds with ROS device profiles are paired with the rosbridge provider.
+RoboEnv's driver-based profiles target the earlier Kinex interface;
 they are not interchangeable with the ROS profiles. Follow the
 [rosbridge setup](docs/rosbridge.md#prepare) for the current programmable VLA stack.
 
@@ -127,7 +130,7 @@ Simulator cleanup is separate from task cleanup.
 - [Evaluation seeds](docs/task-seeds.md): fixed seeds and provider differences.
 - [Execution and evidence](docs/architecture.md): lifecycle, verification and recordings.
 - [RoboBridge families](docs/robobridge.md): native control setup and evidence.
-- [Kinex with rosbridge](docs/rosbridge.md): ROS device interfaces for task02–04.
+- [Kinex with rosbridge](docs/rosbridge.md): ROS device interfaces and optional policy adapters for task02–04 and task12.
 
 For development, run `make test` and `make lint`. These check CPU contracts;
 simulator boot and model-backed evaluations require separate runtime validation.

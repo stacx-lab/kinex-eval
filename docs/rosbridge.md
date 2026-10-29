@@ -1,12 +1,13 @@
 # Kinex with rosbridge
 
 The `rosbridge` provider runs task02 (40 LIBERO tasks), task03 (50 RoboTwin tasks)
-and task04 (42 RoboDojo tasks) with Kinex's ROS device interface. It uses the same
+and task04 (42 RoboDojo tasks) with Kinex's ROS device interface. Task12 adds
+RoboTwin 2.0-Plus with 400 task/configuration entries. It uses the same
 curated tasks, seeds, language assignments, native success criteria and control
 budgets as those families' manifests. Provider identity remains `rosbridge` in
 task metadata and results; these are distinct from RoboEnv and RoboBridge runs.
 
-Use the Kinex `dev/topic` ROS implementation and the companion `stacx-lab/rosbridge`
+Use the Kinex ROS implementation and the companion `stacx-lab/rosbridge`
 with bounded launch options (`max_steps`, `randomize`) and private initialization
 metadata. Preparation checks that Kinex and rosbridge use identical `Wait`
 interfaces and that all selected tasks and robots exist in the provider catalog.
@@ -93,37 +94,57 @@ sessions, explicit model/effort records, and provider usage auditing.
 
 ### Optional runtime extensions
 
-The optional `extension` benchmark field installs an external runtime adapter
-without changing rosbridge or Kinex. The programVLA adapter supplies B0 (frozen
-VLA), B1 (pure Kinex) and B2 (Kinex calling VLA). Prepare each in an isolated
-variant with `--extension-wheel`, and use the matching generated taskset and
-agent. B0 uses `programvla.integrations.baseline_agent:FrozenVLAAgent`; B1/B2 use
-the ordinary Kinex adapter. This preserves Harbor jobs, native step limits,
-initialization selectors, curated goals, ROS security and owner-side grading.
-There is no planner-decision cap. A bounded VLA call consumes the same episode
-budget rather than starting a new one.
+The optional `extension` field loads an installed adapter that augments the
+agent workspace and prepared images. The harness retains task selection, native
+step limits, initialization, ROS security and owner-side grading. Extensions are
+available to rosbridge families, including task03 and task12; each adapter declares
+its own model and embodiment requirements.
 
-programVLA owns its executor, action adapter and separate policy image. The
-policy receives RGB data over a private Compose network; the agent has no
-connection to that network or mount of model weights. Its ROS permissions are
-generated from the method's public profiles. Predicted chunks, executed actions,
-call inputs/returns and policy identity are retained as private native evidence.
-See the [programVLA guide](https://github.com/stacx-lab/programVLA) for preparation and job commands.
+programVLA adds a Kinex-managed model device. Kinex's native `run_policy` performs
+one inference and submits the selected action chunk through its controllers.
+The agent chooses the instruction, observations, chunk length and outer loop.
+Calls consume the current episode's control budget. Pure Kinex uses the ordinary
+manifest without an extension.
 
-An extension is explicitly selected in the benchmark configuration:
+The programVLA extension uses the following configuration structure. Replace the
+empty mappings with the device and execution settings described in the
+[programVLA setup guide](https://github.com/stacx-lab/programVLA/blob/main/doc/usage.md):
 
 ```yaml
 extension:
   adapter: programvla.integrations.rlebench:Integration
   options:
-    method: B2
+    device: {}        # Model profile, checkpoint and inference environment.
+    execution: {}     # Camera order, action mapping, rate and chunk limit.
+    model_image: sha256:...  # Prepared policy dependencies.
+    mounts: []        # Read-only model artifact mounts.
 ```
 
-The adapter package must be installed in the preparation environment. Pass its
-wheel with `--extension-wheel` and use an isolated `--variant`. Preparation freezes
-the wheel and derived images; changing its contents requires a new variant.
-Extensions are supported only for rosbridge LIBERO. Ordinary provider runs omit
-both fields and keep the existing runtime. Native grading remains in the verifier.
+Install the adapter package in the preparation environment, pass its wheel with
+`--extension-wheel`, and select an isolated `--variant`. Preparation freezes the
+wheel and derived images; changing its contents requires a new preparation.
+Policy dependencies and read-only weights are available in the agent container.
+The simulator retains its normal lifecycle and grading. Policy inputs and outputs
+are collected with agent logs; native verdicts remain separate owner evidence.
+
+Standalone programVLA evaluation uses the official RoboTwin evaluator with RLE
+catalog instructions. It is launched through programVLA's official-evaluation
+adapter, outside Harbor agent jobs. Its expert admission and variable-duration
+native trajectories differ from the agent conditions' rosbridge protocol.
+
+### RoboTwin 2.0-Plus
+
+[Task12](../tasks/task12/README.md) exposes 50 tasks across eight configurations
+as 400 explicit catalog entries. Prepare its pinned source and complete assets
+with `rosbridge prepare robotwin-plus`, followed by
+`rlebench prepare-sim task12 --provider rosbridge` and
+`rlebench prepare task12 --provider rosbridge`.
+
+Plus uses native perturbed RGB observations and episode language. Each condition
+retains its own task identity; task03 continues to select standard RoboTwin 2.0.
+The same Kinex model-device extension can be selected for task12 when its policy
+supports the observation and action contracts. Source support and CPU validation
+do not establish native evaluation results.
 
 ### Native accounting
 
