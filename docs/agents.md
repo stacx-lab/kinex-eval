@@ -148,8 +148,7 @@ models document: `{"providers": {"PROVIDER": {"api": "openai-responses",
 "baseUrl": "https://gateway.example/v1", "models": [{"id": "MODEL",
 "reasoning": true, "input": ["text", "image"]}]}}}`. It is written to
 `agent/models.json`.
-RoboEnv tasks give Kinex a `.kinex` device workspace. Other agents and RoboBridge
-tasks use the public SDK/CLI and Markdown references.
+Kinex receives rosbridge's ROS device profiles in a `.kinex` device workspace.
 
 ## Kinex runtime
 

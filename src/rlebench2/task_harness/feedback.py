@@ -12,7 +12,7 @@ def previous_result(report):
     episode, steps, limit = report.get("episode"), report.get("steps"), report.get("step_limit")
     success, reason = report.get("success"), report.get("reason")
     if (report.get("valid") is not True or type(episode) is not int or episode < 1
-            or type(success) is not bool or reason not in {"success", "step_limit", "stopped", "native_done"}
+            or type(success) is not bool or reason not in {"success", "step_limit", "stopped"}
             or (reason == "success") != success or type(steps) is not int or steps < 0
             or (limit is not None and (type(limit) is not int or limit < steps))
             or (reason == "step_limit" and (limit is None or steps != limit))):

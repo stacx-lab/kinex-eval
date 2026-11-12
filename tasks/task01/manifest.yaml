@@ -1,5 +1,5 @@
 name: robocasa-benchmark
-version: 0.10.3-native-steps
+version: 0.11.0-rosbridge
 backend: robocasa
 selection: all
 protocol:
@@ -49,7 +49,6 @@ protocol:
     robocasa/prepare-vegetable-roasting:
       vegetable: objects.vegetable
 environment:
-  realtime: false
   max_steps: 6000
   stop_on_success: true
   recording: true

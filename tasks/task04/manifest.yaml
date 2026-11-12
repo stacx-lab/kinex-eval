@@ -1,5 +1,5 @@
 name: robodojo-benchmark
-version: 0.10.3-native-steps
+version: 0.11.0-rosbridge
 backend: robodojo
 selection: all
 protocol:
@@ -108,7 +108,6 @@ protocol:
       color_1: color_1
       color_2: color_2
 environment:
-  realtime: false
   max_steps: 1875
   stop_on_success: true
   recording: true

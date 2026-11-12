@@ -24,7 +24,7 @@ The [manifest](manifest.yaml) uses one episode, default seed 0 with 15
 explicit task seed overrides, stepped execution and an eight-hour wall limit.
 See [fixed evaluation seeds](../../docs/task-seeds.md) for the complete seed policy.
 Tasks have **400–1,700 control steps at 25 Hz**, using the upstream per-task
-limits with RoboEnv's control-step accounting. Each control step has a fixed
+limits with rosbridge's ten-substep control steps. Each control step has a fixed
 duration; native policy actions can span a different duration. Seed substitution
 is disabled. The native expert prepass is initialization, outside the agent's
 control budget and measured result. See [control budgets](../../docs/task-budgets.md).
@@ -33,10 +33,10 @@ control budget and measured result. See [control budgets](../../docs/task-budget
 make sim-robotwin
 make task03
 rlebench list task03
-rlebench run task03 -a kinex -m openai/MODEL --device cuda:0 --dry-run
+rlebench run task03 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
-RLE verifies initialization identity, state hash, owner journal, terminal budget
-and native completion. Partial native reward remains separate from binary
-success. See [execution and evidence](../../docs/architecture.md) for recordings and
+Prepare assets first with `rosbridge prepare robotwin`. RLE verifies the requested
+seed, terminal budget, control period and native completion. Partial native reward
+remains separate from binary success. See [execution and evidence](../../docs/architecture.md) for recordings and
 verification details.

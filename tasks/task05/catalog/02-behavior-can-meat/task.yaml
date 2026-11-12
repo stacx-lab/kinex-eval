@@ -1,12 +1,3 @@
 id: behavior/can-meat
 robot: behavior/behavior-r1pro
 instruction: "Open the kitchen cabinet, take out the two hinged jars, open them, place exactly two cooked bratwursts from the chopping board on the countertop into each jar, then put both closed jars back inside the cabinet and leave the cabinet closed."
-seed: 0
-budget_mode: practice
-execution_mode: stepped
-stop_on_success: true
-backend_kwargs:
-  activity_name: can_meat
-  scene_model: house_single_floor
-  activity_instance_id: 0
-  max_steps: 17770

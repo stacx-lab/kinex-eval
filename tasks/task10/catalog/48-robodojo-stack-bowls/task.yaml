@@ -1,8 +1,0 @@
-id: robodojo/stack-bowls
-instruction: Stack the three bowls into one centered, nested stack with their openings
-  facing up. Return both arms to their starting poses.
-seed: 0
-backend_kwargs:
-  task_name: stack_bowls
-  env_cfg_type: arx_x5
-  max_steps: 1875

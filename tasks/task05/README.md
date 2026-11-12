@@ -1,6 +1,6 @@
 # Task 05: BEHAVIOR
 
-Ten activities use R1Pro with physical grasping. The catalog covers the native
+Ten activities use rosbridge's BEHAVIOR R1Pro, configured as the official evaluator does. The catalog covers the native
 definitions below; it does not rank activities by measured difficulty.
 
 | Order | Native activity |
@@ -16,29 +16,28 @@ definitions below; it does not rank activities by measured difficulty.
 | 09 | `spraying_for_bugs` |
 | 10 | `attach_a_camera_to_a_tripod` |
 
-The [manifest](manifest.yaml) uses one seed-0 episode and released training
-instance 0, stepped execution, native stop-on-success and an eight-hour agent wall
-limit. Task-specific budgets use the official evaluator's
-`int(1.5 * mean_human_episode_length)` formula: 5,867–39,090 control steps at
-30 Hz. The instance index is separate from the random seed. See
+The [manifest](manifest.yaml) uses one seed-0 episode, stepped execution, native
+stop-on-success and an eight-hour agent wall limit. The seed selects public test
+instance `301 + seed % 20`, as the evaluator's `load_batch` does. Task-specific
+budgets use the official evaluator's `int(1.5 * mean_human_episode_length)`
+formula: 5,867–39,090 control steps at 30 Hz. See
 [control budgets](../../docs/task-budgets.md) for the source statistics and limits.
 
 Catalog instructions clarify containment, distribution, final object states and
-attachment while preserving native BDDL predicates. Preparation validates task,
-scene and robot identity; the verifier checks the restored instance and state
-hash, physical grasping, owner journal and native verdict.
-Initialization requires the complete scene, including all support floors from
-the selected native template. Native startup has a 1,800-second deadline and the
-container health check allows 2,100 seconds. These limits are separate from the
+attachment while preserving native BDDL predicates. Preparation validates task
+and robot identity; the verifier checks the requested seed, loaded instance,
+terminal budget, control period and native verdict, and reports the evaluator's
+`q_score`. Native startup has a 1,800-second deadline and the container health
+check allows 2,100 seconds. These limits are separate from the
 agent wall limit and control-step budget.
 
 ```sh
 make sim-behavior
 make task05
 rlebench list task05
-rlebench run task05 -a kinex -m openai/MODEL --device cuda:0 --dry-run
+rlebench run task05 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
-Simulator preparation requires explicit license acceptance. RoboEnv owns
-spectator recording; recording availability and evidence validity are reported
-separately from task success.
+Asset and image preparation require `ROSBRIDGE_BEHAVIOR_ACCEPT_LICENSE=YES`
+(`rosbridge prepare behavior`). Recording availability and evidence validity are
+reported separately from task success.

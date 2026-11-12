@@ -1,5 +1,5 @@
 name: behavior-benchmark
-version: 0.10.3-native-steps
+version: 0.11.0-rosbridge
 backend: behavior
 selection: all
 protocol:
@@ -18,8 +18,6 @@ protocol:
     behavior/freeze-pies: 18682
     behavior/spraying-for-bugs: 9719
     behavior/attach-a-camera-to-a-tripod: 5867
-  activity_instance_ids:
-  - 0
   instruction_overrides:
   - behavior/assembling-gift-baskets
   - behavior/can-meat
@@ -32,7 +30,6 @@ protocol:
   - behavior/spraying-for-bugs
   - behavior/attach-a-camera-to-a-tripod
 environment:
-  realtime: false
   max_steps: 39090
   stop_on_success: true
   recording: true

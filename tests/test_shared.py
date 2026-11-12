@@ -1,19 +1,16 @@
 import asyncio
 import json
 import shlex
-import sys
-from importlib import import_module
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import yaml
 
-from rlebench2.agent_adapters.instructions import DEVICE_ACCESS, SAVED_RESOURCES
-from rlebench2.agent_adapters.kinex.workspace import prepare as prepare_kinex
+from rlebench2.agent_adapters.instructions import SAVED_RESOURCES
 from rlebench2.cli import main
-from rlebench2.io import read_json, write_json
+from rlebench2.io import write_json
 from rlebench2.report import summarize
+from rlebench2.task_harness.ros_runtime import ACCESS
 from rlebench2.workspace import prepare
 
 
@@ -65,13 +62,11 @@ def test_report_joins_episode_evidence_and_harbor_usage(tmp_path):
 def test_cli_discovers_task_family(capsys):
     assert main(["--repo", str(Path(__file__).resolve().parents[1]), "list"]) == 0
     assert json.loads(capsys.readouterr().out)["families"] == [
-        "task01", "task02", "task03", "task04", "task05", "task06", "task08", "task09", "task10",
-        "task11"]
+        "task01", "task02", "task03", "task04", "task05"]
 
 
 @pytest.mark.parametrize("models", [None, {"providers": {"openai": {"models": [{"id": "test", "contextWindow": 1000}]}}}])
 def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkeypatch, models):
-    from rlebench2.agent_adapters.instructions import DEVICE_ACCESS, SAVED_RESOURCES
     from rlebench2.agent_adapters.kinex import adapter as kinex
 
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
@@ -115,7 +110,7 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
     context = SimpleNamespace()
     asyncio.run(agent.setup(env))
     for _ in range(2):
-        asyncio.run(agent.run("Follow instruction.md\n" + SAVED_RESOURCES + "\n" + DEVICE_ACCESS,
+        asyncio.run(agent.run("Follow instruction.md\n" + SAVED_RESOURCES + "\n" + ACCESS,
                               env, context))
     commands = [command for command, _ in env.calls if command.startswith("node ")]
     runs = [options for command, options in env.calls if command.startswith("node ")]
@@ -148,7 +143,7 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
     from rlebench2.task_harness.instructions import MARKER
 
     env.instruction_record = {"prompt_template": MARKER + "Pick {object}",
-                              "prompt": "Pick the green bottle.\n" + DEVICE_ACCESS}
+                              "prompt": "Pick the green bottle.\n" + ACCESS}
     asyncio.run(agent.run(env.instruction_record["prompt_template"], env, context))
     assert env.instructions[-1].startswith("Pick the green bottle.\n")
     assert "{object}" not in env.instructions[-1] and MARKER not in env.instructions[-1]
@@ -182,118 +177,19 @@ def test_family_loading_is_scoped_to_repository(tmp_path):
 
 
 @pytest.mark.parametrize("extra", [
-    {"mounts": [{"source": "missing-host-depot", "target": "/opt/roboenv/runtime/assets",
-                 "read_only": True}]},
-    {"interpreter_mode": "external"},
+    {"mounts": [{"source": "missing-host-depot", "target": "/opt/rosbridge/.runtime/assets"}]},
+    {"legacy_tree_required": True},
 ])
 def test_deployment_requires_image_contained_runtime(tmp_path, extra):
-    from rlebench2.roboenv import deployment
+    from rlebench2.task_harness.catalog import deployment
 
     path = tmp_path / "deployment.json"
-    write_json(path, {"schema": "roboenv/deployment/1", "backend": "robocasa",
-                      "legacy_tree_required": False, "image": "sha256:" + "a" * 64, **extra})
-    with pytest.raises(ValueError, match="runtime and assets in the image"):
+    write_json(path, {"schema": "rosbridge/deployment/1", "backend": "robocasa", "mounts": [],
+                      "legacy_tree_required": False, "image": "sha256:" + "a" * 64})
+    assert deployment(path, "robocasa")["backend"] == "robocasa"
+    write_json(path, {**json.loads(path.read_text()), **extra})
+    with pytest.raises(ValueError, match="independent of its source checkout"):
         deployment(path, "robocasa")
-
-
-def test_real_service_episode_cycle_and_workspace_carryover(roboenv_project, tmp_path):
-    import roboenv
-
-    coordinator_module = import_module("rlebench2.task_harness.coordinator")
-    verifier = import_module("rlebench2.task_harness.verifier")
-    fixture = roboenv_project / "tests/fixtures/native-toy"
-    task = yaml.safe_load((fixture / "task.yaml").read_text())
-    task["backend_kwargs"] = {"max_steps": 100}
-    task["stop_on_success"] = True
-    task["execution_mode"] = "stepped"
-    episodes = []
-    for index, seed in enumerate((2, 7)):
-        path = tmp_path / f"task-{index}.yaml"
-        path.write_text(yaml.safe_dump({**task, "seed": seed}))
-        episodes.append({"yaml": str(path), "seed": seed, "max_steps": 100, "task": {"id": "robocasa/fixture"}})
-    owner = coordinator_module.Coordinator({
-        "episodes": episodes, "catalog": str(fixture / "catalog"),
-        "runtime_root": str(tmp_path), "interpreter": sys.executable,
-        "python_path": [str(roboenv_project / "src"), str(roboenv_project / "runtime/src")],
-        "advertise_host": "127.0.0.1", "port": 0,
-    }, tmp_path / "state")
-    try:
-        owner.start_next()
-        first_session = owner.running.record["session"]
-        workspace = tmp_path / "workspace"
-        prepare(owner.public, workspace)
-        assert (workspace / "harness.md").is_file()
-        assert not (workspace / "devices").exists()
-        assert not (workspace / ".environment.json").exists()
-        assert "controller" in (workspace / "harness.md").read_text()
-        assert not (workspace / "AGENTS.md").exists()
-        assert not (workspace / "CLAUDE.md").exists()
-        assert not (workspace / "TASK.md").exists()
-        assert not (workspace / "ENVIRONMENT.md").exists()
-        assert not (workspace / ".kinex").exists()
-        kinex_only = tmp_path / "kinex-only"
-        prepare(owner.public, kinex_only)
-        (kinex_only / "instruction.md").write_text(SAVED_RESOURCES + "\n\n" + DEVICE_ACCESS)
-        (kinex_only / "instruction.md").chmod(0o444)
-        (kinex_only / "tools/controller.py").write_text("# Learned controller\n")
-        prepare_kinex(owner.public, kinex_only)
-        assert (kinex_only / ".kinex/devices/controller/driver.py").is_file()
-        for name in ("harness.md", "devices", ".environment.json", "tools", "skills", "memos"):
-            assert not (kinex_only / name).exists()
-        prompt = (kinex_only / "instruction.md").read_text()
-        assert "harness.md" not in prompt
-        assert ".kinex/skills/" in prompt and ".kinex/tools/" in prompt
-        assert (kinex_only / ".kinex/tools/controller.py").read_text() == "# Learned controller\n"
-        assert (kinex_only / ".kinex/devices/_roboenv.py").is_file()
-        assert not list((kinex_only / ".kinex/devices").glob("*/_roboenv.py"))
-        with roboenv.connect(owner.running.endpoint) as env:
-            feedback = env.device("controller").write([0.3])["simulation"]
-            assert feedback["terminal"] and "success" not in feedback and "reason" not in feedback
-            assert "success" not in env.status()
-            assert env.stop()["success"]
-            assert "success" not in env.status()
-        assert not (workspace / "reflections").exists()
-        (workspace / "memos/controller.md").write_text("A single push worked. Reuse it.")
-        (kinex_only / ".kinex/skills/learned.md").write_text("agent-authored skill")
-        (kinex_only / ".kinex/memos/controller.md").write_text("Reuse the controller.")
-        report = owner.finish(1)
-        assert owner.finish(1) == report
-        result = verifier.validate_episode(report, spec={"seed": 2, "max_steps": 100, "task": {"id": "robocasa/fixture"}},
-            journal=owner.private / "episode_01/evidence/journal/actions.jsonl")
-        assert result["success"] and result["steps"] == 50
-        owner.start_next()
-        assert owner.running.record["session"] != first_session
-        prepare(owner.public, workspace)
-        assert (workspace / "harness.md").is_file()
-        assert not (workspace / "devices").exists()
-        assert not (workspace / ".environment.json").exists()
-        assert not (workspace / "AGENTS.md").exists()
-        assert not (workspace / "CLAUDE.md").exists()
-        assert not (workspace / "TASK.md").exists()
-        assert not (workspace / "ENVIRONMENT.md").exists()
-        # Shared task setup runs first; the Kinex adapter then selects its own layout.
-        prepare(owner.public, kinex_only)
-        assert (kinex_only / "harness.md").is_file()
-        assert (kinex_only / "tools").is_dir()
-        prepare_kinex(owner.public, kinex_only)
-        assert not (kinex_only / "harness.md").exists()
-        assert not (kinex_only / "tools").exists()
-        assert (kinex_only / "instruction.md").read_text() == prompt
-        assert "Reuse it" in (workspace / "memos/controller.md").read_text()
-        (workspace / "memos/controller.md").write_text("Updated controller notes.")
-        prepare(owner.public, workspace)
-        assert (workspace / "memos/controller.md").read_text() == "Updated controller notes."
-        assert (kinex_only / ".kinex/skills/learned.md").read_text() == "agent-authored skill"
-        assert (kinex_only / ".kinex/memos/controller.md").read_text() == "Reuse the controller."
-        assert (kinex_only / ".kinex/tools/controller.py").is_file()
-        connection = read_json(kinex_only / ".kinex/devices/controller/connection.json")
-        assert connection["session"] == owner.running.record["session"]
-        second = owner.finish(2)
-        result = verifier.validate_episode(second, spec={"seed": 7, "max_steps": 100, "task": {"id": "robocasa/fixture"}},
-            journal=owner.private / "episode_02/evidence/journal/actions.jsonl")
-        assert not result["success"] and result["steps"] == 0
-    finally:
-        owner.close()
 
 
 def test_kinex_resource_migration_does_not_replace_learned_files(tmp_path):

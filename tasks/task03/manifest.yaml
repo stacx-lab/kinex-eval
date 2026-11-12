@@ -1,5 +1,5 @@
 name: robotwin-benchmark
-version: 0.10.3-native-steps
+version: 0.11.0-rosbridge
 backend: robotwin
 selection: all
 protocol:
@@ -131,7 +131,6 @@ protocol:
   - robotwin/put-object-cabinet-aloha-agilex
   - robotwin/blocks-ranking-size-aloha-agilex
 environment:
-  realtime: false
   max_steps: 1700
   stop_on_success: true
   recording: true

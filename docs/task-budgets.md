@@ -1,13 +1,8 @@
 # Control budgets
 
-Six simulator families (164 tasks) use native control-step budgets. The 20 T2 tasks
-in task11 default to realtime execution with a one-hour wall deadline and no
-frame cap; their optional stepped protocol allows 18,000 frames at 50 Hz.
-T2's 100 standing initialization frames are outside that budget. Keep the
-two T2 protocol versions separate when reporting results.
-A **control step** is one
-counted advance of simulation at the family's control frequency. Model turns,
-tool calls and physics substeps are counted separately.
+Five simulator families (152 tasks) use native control-step budgets. A **control
+step** is one counted advance of simulation at the family's control frequency.
+Model turns, tool calls and physics substeps are counted separately.
 
 | Family | Tasks | Control budget (control steps) | Control frequency |
 |---|---:|---:|---:|
@@ -16,21 +11,18 @@ tool calls and physics substeps are counted separately.
 | RoboTwin | 50 | 400–1,700 | 25 Hz |
 | RoboDojo | 42 | 1,875 | 25 Hz |
 | BEHAVIOR | 10 | 5,867–39,090 | 30 Hz |
-| SIMPLE G1 | 12 | 3,750 | 50 Hz |
 
-LIBERO's budget excludes five initialization control steps; its total runtime
-limit is 605. All other rows show the runtime limit directly.
+Each row shows the native limit that rosbridge enforces. LIBERO's five
+initialization intervals are outside its budget.
 
 The protocol uses one episode per task, default seed **0** with per-task
 exceptions in the manifests, stepped execution, stop on native success,
 spectator recording and an **eight-hour** agent wall limit. LIBERO uses
-initial-state index **0**; BEHAVIOR uses training instance **0**.
-See [fixed evaluation seeds](task-seeds.md) for the LIBERO, RoboTwin and RoboDojo
-defaults, including the three RoboTwin tasks with different seeds by provider.
+initial-state index **0**; a BEHAVIOR seed selects a public test instance.
+See [fixed evaluation seeds](task-seeds.md).
 
-Limits are recorded in each manifest's `protocol.task_step_limits` and each
-catalog task's `backend_kwargs.max_steps`. `environment.max_steps` supplies the
-family fallback. Preparation includes the effective limits in the task package
+Limits are recorded in each manifest's `protocol.task_step_limits`;
+`environment.max_steps` supplies the family fallback. Preparation includes the effective limits in the task package
 and agent instructions. The sections below describe each budget's basis;
 matching a horizon alone does not reproduce an upstream evaluation's controller,
 observations, seeds, instances or trial count.
@@ -45,19 +37,11 @@ of simulation time. This is a uniform benchmark budget.
 Use the original [LIBERO evaluation configuration at `8f1084e`](https://github.com/Lifelong-Robot-Learning/LIBERO/blob/8f1084e3132a39270c3a13ebe37270a43ece2a01/libero/configs/eval/default.yaml),
 which specifies 600 action steps, as the horizon reference for all four suites.
 
-| Positions | Suite | Agent control steps | Initialization control steps | Runtime limit |
-|---|---|---:|---:|---:|
-| 01–10 | Long (`libero_10`) | 600 | 5 | 605 |
-| 11–20 | Spatial | 600 | 5 | 605 |
-| 21–30 | Object | 600 | 5 | 605 |
-| 31–40 | Goal | 600 | 5 | 605 |
-
-RoboEnv counts five initialization control steps at 20 Hz. The runtime limit
-of 605 leaves **600 control steps** for the agent. Displayed usage and limits
-exclude initialization: subtract five from the raw counters, flooring usage at
-zero and preserving unavailable values. Raw verifier evidence retains the full
-counts. Apply this convention consistently in task lists, episode views and
-exports, and retain raw counters alongside displayed values.
+Each task has **600 control steps at 20 Hz**. rosbridge starts from official
+initial state 0 and holds the initial pose for five native initialization
+intervals before the agent's budget begins; the verifier checks that record.
+Results under earlier RoboEnv protocols counted those five steps in a 605-step
+runtime limit and retain that convention.
 
 ## RoboTwin
 
@@ -67,7 +51,7 @@ Each task uses its upstream limit `H` as the benchmark control-step limit:
 **`max_steps = H`**.
 
 The native evaluator counts policy actions, each of which can execute a variable
-number of 250 Hz physics substeps through trajectory interpolation. RoboEnv
+number of 250 Hz physics substeps through trajectory interpolation. rosbridge
 counts one control step per ten physics substeps: 0.04 seconds at 25 Hz. The
 benchmark limits therefore allow **16–68 seconds** of simulation time. The same
 numeric limit does not imply the same duration as native policy actions.
@@ -93,8 +77,8 @@ Positions cover all 50 tasks; names are in the [manifest](../tasks/task03/manife
 
 Each task has **1,875 control steps at 25 Hz**, corresponding to **75 seconds**
 of simulation time. The ARX X5 configuration in `env_cfg/arx_x5.yml` sets
-`observation.collect_freq: 25`. This benchmark budget applies to both RoboEnv
-and the native evaluator; it differs from the upstream per-task limits.
+`observation.collect_freq: 25`. This benchmark budget differs from the upstream
+per-task limits.
 
 ## BEHAVIOR
 
@@ -119,15 +103,9 @@ Statistics provenance: [challenge task-instance archive at
 `9f0d57d`](https://huggingface.co/datasets/behavior-1k/zipped-datasets/blob/9f0d57d465726976ed98138d3f8b8ca3e2186775/2026-challenge-task-instances.zip),
 extracted `metadata/task.jsonl`, SHA-256
 `7dbb5f7f00a2e06c693dfbb3045e5c28e627b6179e775f1ad93ca4b61f08e6dc`.
-Tasks use released training instance 0 and physical grasping. This selection
-differs from the challenge's held-out evaluation split.
-
-## SIMPLE G1
-
-Each task has **3,750 control steps at 50 Hz**, corresponding to **75 seconds**
-of simulation time. Standing initialization is outside the control budget.
-This is a benchmark budget for RoboEnv's metric WBC control interface; it does
-not reproduce the full SIMPLE policy-evaluation protocol.
+rosbridge loads public test instance `301 + seed % 20`, as the evaluator's
+`load_batch` does; seed 0 selects instance 301. Results under earlier RoboEnv
+protocols used released training instance 0 and are a different setting.
 
 ## Episode completion
 
@@ -138,26 +116,15 @@ native outcomes, execution errors, evidence validity, usage and recording status
 
 ## Publication
 
-Results for this protocol are available in **Kinex Benchmark (Native Control Budget)**:
-
-- [Results and videos](https://huggingface.co/spaces/RLE-Bench/kinex-benchmark-native-control-budget)
-- [Dataset and evidence](https://huggingface.co/datasets/RLE-Bench/kinex-benchmark-native-control-budget)
+Version `0.11.0-rosbridge` results have no designated publication destination.
+Results under `0.10.3-native-steps` belong to **Kinex Benchmark (Native Control
+Budget)** ([results](https://huggingface.co/spaces/RLE-Bench/kinex-benchmark-native-control-budget),
+[dataset](https://huggingface.co/datasets/RLE-Bench/kinex-benchmark-native-control-budget));
+do not merge the two versions.
 
 Each result records its effective protocol, task selection, seeds and instances,
 source and image identities, and control budgets. Native verdicts, evidence,
 recordings, agent sessions and usage are reported separately. Missing evidence
-or incomplete recordings must remain visible.
-
-Compare results using their recorded protocols. Runs with different selections,
+or incomplete recordings must remain visible. Runs with different selections,
 controllers or budgets are separate evaluation settings; historical results
 retain their recorded limits.
-
-## RoboBridge counterparts
-
-Task08–10 use version `0.10.4-robobridge` with task02–04's selection, goals and
-one-episode protocol. Seeds are fixed per provider; three RoboTwin tasks differ,
-as listed in [evaluation seeds](task-seeds.md). Task08 allows 600 native actions
-with no five-step initialization offset; task09 retains the 400–1,700 per-task
-limits; task10 retains 1,875. RoboBridge RoboTwin actions are fixed 25 Hz
-joint-target intervals, as in task03. These provider results retain their own
-protocol identity. See [native integration](robobridge.md).

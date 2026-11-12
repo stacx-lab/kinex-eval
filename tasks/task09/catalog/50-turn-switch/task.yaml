@@ -1,9 +1,0 @@
-id: robotwin/turn-switch-aloha-agilex
-instruction: press the switch fully down
-seed: 0
-backend_kwargs:
-  task_name: turn_switch
-  embodiment: aloha-agilex
-  max_steps: 400
-  task_config: demo_clean
-  action_type: qpos

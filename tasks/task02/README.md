@@ -17,22 +17,21 @@ Native suite/task selectors and success predicates remain unchanged.
 
 The [manifest](manifest.yaml) specifies one episode, seed 0, official initial-state
 index 0, stepped execution, native stop-on-success, and an eight-hour agent wall
-limit. All four suites use 600 agent control steps plus RoboEnv's five
-initialization control steps, giving a total runtime limit of 605 at 20 Hz.
-Displayed control-step counts and limits exclude initialization; raw verifier
-evidence retains it. See [control budgets](../../docs/task-budgets.md).
+limit. All four suites use 600 control steps at 20 Hz; rosbridge's five native
+initialization intervals are outside the budget. See
+[control budgets](../../docs/task-budgets.md).
 
-The verifier checks suite/task/state selectors, seed, controller, asset and
-initial-state hashes, terminal budget, owner journal and native verdict. A valid
-unsuccessful episode scores zero; invalid evidence is reported separately.
+The verifier checks the task, seed, initial state and initialization frames,
+terminal budget, control period and native verdict. A valid unsuccessful episode
+scores zero; invalid evidence is reported separately.
 
 ```sh
 make sim-libero
 make task02
 rlebench list task02
-rlebench run task02 -a kinex -m openai/MODEL --device cuda:0 --dry-run
+rlebench run task02 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
-Preparation generates Harbor packages under `generated/task02/`. Original owner
-recordings and native evidence follow the shared
-[retention contract](../../docs/architecture.md#evidence-and-storage).
+Prepare assets first with `rosbridge prepare libero`. Preparation generates Harbor
+packages under `generated/task02/`. Owner recordings and native evidence follow the
+shared [retention contract](../../docs/architecture.md#evidence-and-storage).

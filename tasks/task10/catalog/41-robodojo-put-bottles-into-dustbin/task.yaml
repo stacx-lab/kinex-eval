@@ -1,8 +1,0 @@
-id: robodojo/put-bottles-into-dustbin
-instruction: Pick up the bottles and throw them into the dustbin, using handover when
-  needed. Return both arms to their starting poses.
-seed: 0
-backend_kwargs:
-  task_name: put_bottles_into_dustbin
-  env_cfg_type: arx_x5
-  max_steps: 1875

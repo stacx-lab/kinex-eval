@@ -2,6 +2,7 @@
 
 import copy
 import json
+import os
 import shutil
 import subprocess
 import tomllib
@@ -14,14 +15,23 @@ import yaml
 from rlebench2 import family_loader
 from rlebench2.agent_adapters.kinex.instructions import adapt_instruction
 from rlebench2.io import write_json
-from rlebench2.roboenv import catalog
 from rlebench2.task_harness import RUNTIME_SCHEMA
+from rlebench2.task_harness.catalog import catalog
 from rlebench2.task_harness.generation import generate
 from rlebench2.task_harness.ros_runtime import launch_options, validate_catalog, validate_episode
 from rlebench2.task_harness.ros_security import create, device_permissions
 
 ROOT = Path(__file__).resolve().parents[1]
-ROS = ROOT / "third_party/rosbridge"
+ROS = Path(os.environ.get("ROSBRIDGE_PROJECT", ROOT / "third_party/rosbridge"))
+FAMILIES = {"task01": 10, "task02": 40, "task03": 50, "task04": 42, "task05": 10}
+PERIODS = {"robocasa": .05, "libero": .05, "robotwin": .04, "robodojo": .04, "behavior": 1 / 30}
+
+
+def inventory(tasks, path):
+    entries = [{"id": task["id"], "robot": task["robot"], "native_task": task["id"].split("/", 1)[1]}
+               for task, _ in tasks]
+    write_json(path / "tasks.json", entries)
+    return {entry["id"]: entry for entry in entries}
 
 
 def test_regeneration_preserves_the_prepared_protocol(tmp_path, monkeypatch):
@@ -31,7 +41,7 @@ def test_regeneration_preserves_the_prepared_protocol(tmp_path, monkeypatch):
     from rlebench2 import artifacts, cli, prepare, tasksets
 
     family = family_loader.load(ROOT, "task02")
-    original = family.configuration().with_provider("rosbridge")
+    original = family.configuration()
     benchmark = replace(original, protocol=replace(original.protocol, seeds=(7,)))
     receipt = tmp_path / "prepared.json"
     write_json(receipt, {"provider": "rosbridge", "benchmark_config": benchmark.as_dict()})
@@ -48,78 +58,78 @@ def test_regeneration_preserves_the_prepared_protocol(tmp_path, monkeypatch):
                                     "--prepared", str(receipt)])
     cli.execute(args)
     assert seen[0].protocol.seeds == (7,)
-    assert seen[0].provider == "rosbridge"
 
 
-@pytest.mark.parametrize(("name", "count"), [("task02", 40), ("task03", 50), ("task04", 42)])
-def test_rosbridge_generates_curated_families_without_changing_protocol(tmp_path, name, count):
+@pytest.mark.parametrize(("name", "count"), FAMILIES.items())
+def test_rosbridge_generates_curated_families(tmp_path, name, count):
     family = family_loader.load(ROOT, name)
-    original = family.configuration()
-    benchmark = original.with_provider("rosbridge")
-    assert benchmark.protocol == original.protocol
-    assert benchmark.environment == original.environment
+    benchmark = family.configuration()
     tasks = catalog(family.task_source(), benchmark)
     assert len(tasks) == count
-    available = tmp_path / "source"
-    available.mkdir()
-    entries = [{"id": task["id"], "robot": task["robot"], "native_task":
-                task["backend_kwargs"].get("task_name", task["id"].split("/", 1)[1])}
-               for task, _ in tasks]
-    write_json(available / "tasks.json", entries)
-    validate_catalog(family.task_source(), benchmark, available)
+    natives = inventory(tasks, tmp_path)
     deployment = tmp_path / "deployment.json"
     write_json(deployment, {"schema": "rosbridge/deployment/1", "backend": benchmark.backend,
                            "image": "sha256:" + "1" * 64, "legacy_tree_required": False,
                            "mounts": [], "benchmark_runtime": RUNTIME_SCHEMA})
     output = tmp_path / "tasks"
-    generated = generate(benchmark, family.task_source(), tmp_path / "catalog", deployment,
+    generated = generate(benchmark, family.task_source(), tmp_path, deployment,
                          output, agent_image="sha256:" + "2" * 64)
     assert len(generated) == count
     for task, source in tasks:
         directory = output / source.parent.name
         protocol = json.loads((directory / "tests/protocol.json").read_text())
         spec = protocol["episode_specs"][0]
-        assert spec["seed"] == original.protocol.task_seeds.get(task["id"], original.protocol.seeds)[0]
+        assert spec["task"] == task and spec["native_task"] == natives[task["id"]]["native_task"]
+        assert spec["seed"] == benchmark.seeds(task["id"])[0]
+        assert spec["max_steps"] == benchmark.max_steps(task["id"])
         options = launch_options(spec, recording=tmp_path / "recording")
-        assert options["max_steps"] == spec["max_steps"] - (5 if name == "task02" else 0)
-        assert options["record_final_frame"] is True
-        assert options["record_sync"] is True
-        assert options["spectator_width"] == (720 if name == "task02" else 960)
+        assert options["max_steps"] == spec["max_steps"]
+        assert options["randomize"] is (name != "task02")
+        assert options["record_final_frame"] is True and options["record_sync"] is True
+        assert options["record_size"] == ("720x720" if name == "task02" else "960x720")
         compose = yaml.safe_load((directory / "environment/docker-compose.yaml").read_text())
         env = compose["services"]["main"]["environment"]
         assert env["ROS_SECURITY_STRATEGY"] == "Enforce"
         assert env["RMW_IMPLEMENTATION"] == "rmw_cyclonedds_cpp"
-        assert "ROBOENV_ENDPOINT" not in env
+        assert compose["services"]["sim"]["healthcheck"]["retries"] == (420 if name == "task05" else 180)
         prompt = adapt_instruction((directory / "steps/episode_01/instruction.md").read_text())
-        assert "roboenv stop" not in prompt and "roboenv describe" not in prompt
         assert "JointTrajectory" in prompt and "`.kinex/tools/`" in prompt
         assert tomllib.loads((directory / "task.toml").read_text())["metadata"]["provider"] == "rosbridge"
 
 
-def test_rosbridge_rejects_unsupported_initial_state_and_provider():
-    from dataclasses import replace
+def test_rosbridge_requires_the_curated_robot(tmp_path):
+    family = family_loader.load(ROOT, "task01")
+    benchmark = family.configuration()
+    tasks = catalog(family.task_source(), benchmark)
+    inventory(tasks, tmp_path)
+    entries = json.loads((tmp_path / "tasks.json").read_text())
+    entries[0]["robot"] = "robocasa/other"
+    write_json(tmp_path / "tasks.json", entries)
+    with pytest.raises(ValueError, match="curated task/robot"):
+        validate_catalog(family.task_source(), benchmark, tmp_path)
 
-    original = family_loader.load(ROOT, "task02").configuration()
-    original = replace(original, protocol=replace(original.protocol, initial_state_indices=(1,)))
-    with pytest.raises(ValueError, match="index 0"):
-        original.with_provider("rosbridge")
-    with pytest.raises(ValueError, match="task02"):
-        family_loader.load(ROOT, "task01").configuration().with_provider("rosbridge")
-    with pytest.raises(ValueError, match="task02"):
-        family_loader.load(ROOT, "task08").configuration().with_provider("rosbridge")
+
+INITIALIZATION = {
+    "robocasa": {},
+    "libero": {"init_state_index": 0, "initialization_frames": 5},
+    "robotwin": {"requested_seed": 0, "expert_plan_success": True},
+    "robodojo": {"requested_seed": 0, "effective_layout": 7, "layout_ids": [7, 8]},
+    "behavior": {"requested_seed": 0, "instance": 3},
+}
 
 
-def native_record(tmp_path):
-    family = family_loader.load(ROOT, "task02")
-    benchmark = family.configuration().with_provider("rosbridge")
+def native_record(tmp_path, name="task02"):
+    family = family_loader.load(ROOT, name)
+    benchmark = family.configuration()
     task = catalog(family.task_source(), benchmark)[0][0]
-    spec = {"task": benchmark.episode(task, 0), "seed": 0, "max_steps": 605, "provider": "rosbridge"}
-    outcome = {"episode": 0, "task": "libero-10-01", "seed": 0, "step": 600,
-               "max_steps": 600, "time_s": 30., "success": False, "reward": 0.,
+    native = task["id"].split("/", 1)[1]
+    maximum, period = benchmark.max_steps(task["id"]), PERIODS[benchmark.backend]
+    spec = {"task": task, "native_task": native, "seed": 0, "max_steps": maximum, "provider": "rosbridge"}
+    outcome = {"task": native, "seed": 0, "step": maximum, "max_steps": maximum,
+               "time_s": maximum * period, "success": False, "reward": 0.,
                "done": True, "reason": "max_steps"}
-    initial = {"episode": 0, "task": "libero-10-01", "seed": 0, "max_steps": 600,
-               "period_s": .05, "metadata": {"initialization": {
-                   "init_state_index": 0, "initialization_frames": 5}}}
+    initial = {"task": native, "seed": 0, "max_steps": maximum, "period_s": period,
+               "metadata": {"initialization": copy.deepcopy(INITIALIZATION[benchmark.backend])}}
     record = {"valid": True, "seed": 0, "session": "native", "initialization": initial,
               "terminal": {"id": "native", "episodes": [outcome]}}
     journal = tmp_path / "episode-results.jsonl"
@@ -127,17 +137,27 @@ def native_record(tmp_path):
     return record, spec, journal
 
 
-def test_rosbridge_native_failure_is_valid_and_counts_initialization(tmp_path):
-    record, spec, journal = native_record(tmp_path)
+@pytest.mark.parametrize("name", FAMILIES)
+def test_rosbridge_native_failure_is_a_valid_result(tmp_path, name):
+    record, spec, journal = native_record(tmp_path, name)
     result = validate_episode(record, spec=spec, journal=journal)
     assert result["success"] is False
-    assert result["steps"] == result["step_limit"] == 605
+    assert result["steps"] == result["step_limit"] == spec["max_steps"]
     assert result["reason"] == "step_limit"
+
+
+def test_rosbridge_reports_behavior_partial_credit(tmp_path):
+    record, spec, journal = native_record(tmp_path, "task05")
+    outcome = record["terminal"]["episodes"][0]
+    outcome["q_score"] = .25
+    journal.write_text(json.dumps(outcome) + "\n")
+    assert validate_episode(record, spec=spec, journal=journal)["q_score"] == .25
 
 
 @pytest.mark.parametrize("field,value", [("seed", 1), ("max_steps", 601),
                                          ("step", 599), ("time_s", 31.),
-                                         ("task", "other"), ("reason", "reset")])
+                                         ("task", "other"), ("reason", "reset"),
+                                         ("reason", "error"), ("error", "measures failed")])
 def test_rosbridge_rejects_inconsistent_native_outcomes(tmp_path, field, value):
     record, spec, journal = native_record(tmp_path)
     outcome = record["terminal"]["episodes"][0]
@@ -147,13 +167,23 @@ def test_rosbridge_rejects_inconsistent_native_outcomes(tmp_path, field, value):
         validate_episode(record, spec=spec, journal=journal)
 
 
-def test_rosbridge_reset_is_not_another_benchmark_attempt(tmp_path):
+@pytest.mark.parametrize(("name", "change"), [
+    ("task02", {"init_state_index": 1}), ("task04", {"effective_layout": 8}),
+    ("task03", {"requested_seed": 1}), ("task05", {"instance": None}), ("task01", {"extra": 1}),
+])
+def test_rosbridge_rejects_a_different_initialization(tmp_path, name, change):
+    record, spec, journal = native_record(tmp_path, name)
+    record["initialization"]["metadata"]["initialization"].update(change)
+    with pytest.raises(ValueError, match="initialization mismatch"):
+        validate_episode(record, spec=spec, journal=journal)
+
+
+def test_rosbridge_records_one_episode_per_run(tmp_path):
     record, spec, journal = native_record(tmp_path)
     duplicate = copy.deepcopy(record["terminal"]["episodes"][0])
-    duplicate["episode"] = 1
     record["terminal"]["episodes"].append(duplicate)
     journal.write_text("".join(json.dumps(v) + "\n" for v in record["terminal"]["episodes"]))
-    with pytest.raises(ValueError, match="reset"):
+    with pytest.raises(ValueError, match="more than one episode"):
         validate_episode(record, spec=spec, journal=journal)
 
 
@@ -192,17 +222,21 @@ def test_rosbridge_security_signs_only_public_device_permissions(tmp_path):
 def test_rosbridge_companion_catalog_covers_all_selected_tasks(tmp_path):
     if not (ROS / "pixi.lock").exists():
         pytest.skip("requires the rosbridge companion")
-    for name in ("task02", "task03", "task04"):
+    for name in FAMILIES:
         family = family_loader.load(ROOT, name)
-        benchmark = family.configuration().with_provider("rosbridge")
+        benchmark = family.configuration()
         data = tomllib.loads((ROS / f"simulators/{benchmark.backend}/tasks.toml").read_text())
         write_json(tmp_path / "tasks.json", data["tasks"])
-        validate_catalog(family.task_source(), benchmark, tmp_path)
+        selected, _ = validate_catalog(family.task_source(), benchmark, tmp_path)
+        assert len(selected) == FAMILIES[name]
 
 
 def test_rosbridge_coordinator_projects_public_devices_and_preserves_native_evidence(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
+    pytest.importorskip("rosbridge")
+    if not (ROS / "pixi.lock").exists():
+        pytest.skip("requires the rosbridge companion")
     from rosbridge.runs import api
 
     from rlebench2.agent_adapters.kinex.workspace import prepare
@@ -219,8 +253,6 @@ def test_rosbridge_coordinator_projects_public_devices_and_preserves_native_evid
     calls = []
 
     def launch(task, **kwargs):
-        import os
-
         assert os.environ["ROS_SECURITY_ENCLAVE_OVERRIDE"] == "/owner"
         calls.append((task, kwargs["options"]))
         return managed, SimpleNamespace(wait=lambda **_: 0)

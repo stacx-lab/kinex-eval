@@ -1,8 +1,0 @@
-id: robodojo/make-toast
-instruction: Pick up two slices of bread, place them into the toaster, and press the
-  lever down. Return both arms to their starting poses.
-seed: 0
-backend_kwargs:
-  task_name: make_toast
-  env_cfg_type: arx_x5
-  max_steps: 1875

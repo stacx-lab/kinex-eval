@@ -1,9 +1,0 @@
-id: robodojo/store-tools-in-toolbox
-instruction: Place each tool flat in its matching shaped recess, aligned with the
-  outline and fully below the toolbox rim. Release all tools and return both arms
-  to their starting poses.
-seed: 0
-backend_kwargs:
-  task_name: store_tools_in_toolbox
-  env_cfg_type: arx_x5
-  max_steps: 1875

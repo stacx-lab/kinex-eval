@@ -1,6 +1,6 @@
 # Task 01: RoboCasa
 
-Ten composite kitchen tasks use the Panda–Omron embodiment. The [catalog](catalog/)
+Ten composite kitchen tasks use rosbridge's Panda–Omron rig. The [catalog](catalog/)
 and [manifest](manifest.yaml) define membership and the protocol: one seed-0
 episode, 6,000 control steps at 20 Hz, stepped execution, stop on native success
 and an eight-hour agent wall limit. See [control budgets](../../docs/task-budgets.md).
@@ -14,11 +14,11 @@ The manifest records instruction clarifications and dynamic fields.
 make sim-robocasa
 make task01
 rlebench list task01
-rlebench run task01 -a kinex -m openai/MODEL --device cuda:0 --dry-run
+rlebench run task01 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
-Generated packages live under `generated/task01/`. Keep the preparation receipt
-with evaluation snapshots, and ensure Docker can access generated directories
-and any declared mounts. See [execution and evidence](../../docs/architecture.md) for
-native evidence, recording and resource retention, and
-[agents and endpoints](../../docs/agents.md) for credentials.
+Prepare assets first with `rosbridge prepare robocasa`. `scrub-cutting-board` uses
+upstream's target split. The verifier checks the task, seed, budget, control period
+and native verdict. See [Kinex with rosbridge](../../docs/rosbridge.md) for
+preparation and evidence, and [agents and endpoints](../../docs/agents.md) for
+credentials.

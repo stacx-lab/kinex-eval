@@ -1,9 +1,8 @@
 # RLE-Bench
 
 `rlebench2` owns benchmark protocols, Harbor generation, agent workspaces,
-verification, and reporting. The selected environment provider owns simulation,
-public interface facts, and native verdicts. Never import `roboenv.harbor` or its
-Kinex integration.
+verification, and reporting. rosbridge owns simulation, public interface facts,
+and native verdicts. Do not reintroduce RoboEnv or RoboBridge dependencies.
 
 The Kinex companion is `stacx-lab/kinex`: Pi-powered standalone plus `@kinex/core`
 and the native host adapters. Target its current build, CLI and Pi session/auth
@@ -13,10 +12,8 @@ Keep each task's manifest, curated catalog, build entry point and README under
 `tasks/taskNN/`. All families use `src/rlebench2/task_harness/` for shared
 configuration, generation, images, coordinator and verifier; declare necessary
 backend differences explicitly, without duplicating harnesses. Native control
-and success remain in the selected provider: RoboEnv for task01–06, RoboBridge
-for task08–10; rosbridge is an optional provider for task02–04. Task11 uses
-RoboEnv's Isaac Lab T2 devices. Native families expose unmodified policy payloads and no device
-abstraction. Harbor agent adapters and their image support live
+and success remain in rosbridge for task01–05; a simulator without a rosbridge
+integration has no family here. Harbor agent adapters and their image support live
 in `src/rlebench2/agent_adapters/`; Kinex-specific modules belong in its `kinex/`
 subpackage. `family_loader.py` loads the family build hooks; shared CLI, I/O and
 workspace setup live directly under `src/rlebench2/`. Generated Harbor tasks,
@@ -32,19 +29,17 @@ Tracked tests must not import ignored helpers. Preserve local tools and evidence
 Read each live manifest: episode counts, native limits and instance selection are
 backend-specific; historical run settings are not current defaults.
 
-Results using manifest version `0.10.3-native-steps` target the separate Hugging
+Version `0.11.0-rosbridge` results have no designated publication destination.
+Historical results using manifest version `0.10.3-native-steps` target the separate Hugging
 Face Space **Kinex Benchmark (Native Control Budget)** and its dedicated paired
 Dataset, both at `RLE-Bench/kinex-benchmark-native-control-budget`. Publish only
 when requested and record the exact destination revisions. Follow
 [the destination policy](docs/task-budgets.md#publication); keep these results
 separate from existing benchmark publications and preserve historical budgets.
 
-Within each provider, harnesses receive the same public environment facts.
-RoboEnv supplies a `.kinex` device projection for Kinex and Markdown references
-with its SDK/CLI for other agents. RoboBridge supplies native interface references
-and its SDK/CLI without device profiles.
-rosbridge exports ROS device profiles and retains native grading in the provider.
-Its benchmark runtime requires the frozen companions documented in docs/rosbridge.md.
+All harnesses receive the same public environment facts. rosbridge exports ROS
+device profiles and retains native grading. Its runtime must provide the embedding
+API documented in docs/rosbridge.md.
 Never include owner observations, hidden seeds, or verifier code in agent inputs.
 Only owner evidence determines simulation scores; agent files are untrusted.
 

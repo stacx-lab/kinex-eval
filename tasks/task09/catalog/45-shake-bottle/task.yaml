@@ -1,9 +1,0 @@
-id: robotwin/shake-bottle-aloha-agilex
-instruction: Shake the bottle with proper arm while holding it well clear of the table
-seed: 4
-backend_kwargs:
-  task_name: shake_bottle
-  embodiment: aloha-agilex
-  max_steps: 700
-  task_config: demo_clean
-  action_type: qpos
