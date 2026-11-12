@@ -107,7 +107,9 @@ def prepare_task_image(directory, *, deployment, sdk_wheel, bench_wheel, runtime
     for wheel in (sdk_wheel, bench_wheel, runtime_wheel):
         if wheel is not None:
             shutil.copy2(wheel, wheels / Path(wheel).name)
-    template = "bridge-task-owner.Dockerfile" if base.get("schema") == "robobridge/deployment/1" else "task-owner.Dockerfile"
+    template = {"robobridge/deployment/1": "bridge-task-owner.Dockerfile",
+                "rosbridge/deployment/1": "ros-task-owner.Dockerfile"}.get(
+                    base.get("schema"), "task-owner.Dockerfile")
     shutil.copy2(Path(__file__).parent / "templates" / template, directory / "Dockerfile")
     options = [item for key, value in (labels or {}).items() for item in ("--label", f"{key}={value}")]
     if tag:

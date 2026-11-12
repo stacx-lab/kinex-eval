@@ -16,7 +16,7 @@ SIMULATOR_INPUTS = ('src/rlebench2/task_harness/bridge_images.py',
                     'src/rlebench2/task_harness/templates/bridge')
 
 
-def require_build_space(asset_paths):
+def require_build_space(asset_paths, *, overhead_bytes=8 * 1024**3):
     """Fail before filling a local Docker filesystem with duplicate asset layers."""
     if not os.environ.get("DOCKER_HOST", "unix://").startswith("unix://"):
         return  # A remote daemon's storage cannot be measured from this host.
@@ -28,7 +28,7 @@ def require_build_space(asset_paths):
         return
     asset_bytes = sum(path.stat().st_size for root in asset_paths
                       for path in root.rglob("*") if path.is_file())
-    required = 2 * asset_bytes + 8 * 1024**3
+    required = 2 * asset_bytes + overhead_bytes
     if free < required:
         raise ValueError(f"Insufficient Docker storage: {free / 1024**3:.1f} GiB free; "
                          f"allow {required / 1024**3:.1f} GiB for assets, layers and dependencies. "

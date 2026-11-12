@@ -238,6 +238,12 @@ def test_image_build_rejects_insufficient_local_storage(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match='Insufficient Docker storage'):
         bridge_images.require_build_space([tmp_path])
 
+    monkeypatch.setattr(bridge_images.shutil, 'disk_usage',
+                        lambda p: SimpleNamespace(free=20 * 1024**3))
+    bridge_images.require_build_space([tmp_path])
+    with pytest.raises(ValueError, match='Insufficient Docker storage'):
+        bridge_images.require_build_space([tmp_path], overhead_bytes=40 * 1024**3)
+
 
 def test_native_instruction_uses_provider_bound_text_without_context():
     from rlebench2.agent_adapters.instructions import MARKER

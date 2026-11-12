@@ -69,6 +69,10 @@ class Coordinator:
             return
         if self.running is not None:
             raise RuntimeError("Previous environment is still owned")
+        if self.config.get("provider") == "rosbridge":
+            from .ros_runtime import start
+
+            return start(self)
         if self.config.get("provider") == "robobridge":
             from .bridge_runtime import start
 
@@ -141,6 +145,10 @@ class Coordinator:
             return self.records[number - 1]
         if number != self.index or self.running is None:
             raise ValueError("Episode is not active")
+        if self.config.get("provider") == "rosbridge":
+            from .ros_runtime import finish
+
+            return finish(self, number)
         if self.config.get("provider") == "robobridge":
             from .bridge_runtime import finish
 

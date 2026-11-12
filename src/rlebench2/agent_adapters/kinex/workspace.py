@@ -42,6 +42,21 @@ def prepare(public="/run/rlebench/public", workspace="/workspace"):
     for name in ("tools", "skills", "memos"):
         move_resources(workspace / name, root / name)
         (root / name).mkdir(exist_ok=True)
+    if info.get("provider") == "rosbridge":
+        for name in ("devices", "workspace.yaml", "kinex.json"):
+            remove_generated(root / name)
+            origin = source / ".kinex" / name
+            if origin.is_dir():
+                shutil.copytree(origin, root / name)
+            else:
+                shutil.copy2(origin, root / name)
+        shutil.copy2(source / "harness.md", workspace / "harness.md")
+        instruction = workspace / "instruction.md"
+        if instruction.is_file():
+            replacement = workspace / ".ros-instruction.md"
+            replacement.write_text(adapt_instruction(instruction.read_text()))
+            replacement.replace(instruction)
+        return info
     if info.get("provider") == "robobridge":
         remove_generated(root / "devices")
         remove_generated(root / "workspace.yaml")

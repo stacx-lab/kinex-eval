@@ -21,6 +21,11 @@ ROBOBRIDGE_INPUTS = (
     "upstreams.lock.json", "third_party/patches",
 )
 
+ROSBRIDGE_INPUTS = (
+    "pyproject.toml", "README.md", "pixi.toml", "pixi.lock", "src", "ros2",
+    "simulators", "catalog", "patches",
+)
+
 KINEX_METADATA = ("LICENSE", "THIRD_PARTY_NOTICES.txt")
 KINEX_INPUTS = (
     "package.json", "package-lock.json", ".nvmrc", "tsconfig.json", "VERSION",
@@ -29,31 +34,37 @@ KINEX_INPUTS = (
 )
 
 
-def copy_inputs(source, destination, names):
+def copy_inputs(source, destination, names, *, dereference=False):
     """Copy explicit source inputs, including local edits, excluding generated state."""
     source, destination = Path(source).resolve(), Path(destination)
+
+    def copy(entry, ancestors=()):
+        relative = entry.relative_to(source)
+        if any(p in {"__pycache__", "build", "dist", "node_modules", ".venv", ".git"}
+               or p.endswith(".egg-info") for p in relative.parts) or entry.suffix == ".pyc":
+            return
+        resolved = entry.resolve()
+        if entry.is_symlink() and not (dereference and resolved.is_relative_to(source)):
+            raise ValueError(f"Companion source must not contain links: {entry}")
+        output = destination / relative
+        if entry.is_dir():
+            if resolved in ancestors:
+                raise ValueError(f"Companion source contains a directory cycle: {entry}")
+            output.mkdir(parents=True, exist_ok=True)
+            for child in sorted(entry.iterdir()):
+                copy(child, (*ancestors, resolved))
+        elif entry.is_file():
+            output.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(entry, output)
+
     for name in names:
-        origin, target = source / name, destination / name
+        origin = source / name
         if not origin.exists():
             continue
-        entries = sorted(origin.rglob("*")) if origin.is_dir() else [origin]
-        for entry in entries:
-            relative = entry.relative_to(source)
-            if any(p in {"__pycache__", "build", "dist", "node_modules", ".venv", ".git"}
-                   or p.endswith(".egg-info")
-                   for p in relative.parts) or entry.suffix == ".pyc":
-                continue
-            if entry.is_symlink():
-                raise ValueError(f"Companion source must not contain links: {entry}")
-            if entry.is_file():
-                output = destination / relative
-                output.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(entry, output)
-        if origin.is_dir():
-            target.mkdir(parents=True, exist_ok=True)
+        copy(origin)
 
 
-def stage_source(source, destination, names, required):
+def stage_source(source, destination, names, required, *, dereference=False):
     """Reuse populated directories or links; publish new snapshots atomically."""
     destination = Path(destination)
     if destination.exists() and any(destination.iterdir()):
@@ -67,7 +78,7 @@ def stage_source(source, destination, names, required):
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".source-", dir=destination.parent) as temporary:
         snapshot = Path(temporary) / "snapshot"
-        copy_inputs(source, snapshot, names)
+        copy_inputs(source, snapshot, names, dereference=dereference)
         write_json(snapshot / ".rlebench-source.json", {"source": str(source), "revision": revision(source)})
         if destination.exists():
             destination.rmdir()  # Only an empty directory may be replaced.

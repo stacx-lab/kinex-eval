@@ -114,3 +114,21 @@ def test_missing_or_non_subscription_auth_has_actionable_error(tmp_path, record)
         with subscription_auth({"KINEX_AUTH_JSON_PATH": str(source)}.get, {}):
             pytest.fail("invalid login accepted")
     assert not list(tmp_path.glob("rlebench-kinex-auth-*"))
+
+
+@pytest.mark.parametrize("expires,accepted", [(1001, True), (1000, False), (999, False)])
+def test_access_only_native_login_requires_unexpired_token(tmp_path, monkeypatch, expires, accepted):
+    monkeypatch.setattr("rlebench2.agent_adapters.kinex.auth.time.time", lambda: 1)
+    source = tmp_path / "auth.json"
+    record = {**ORIGINAL, "refresh": "", "expires": expires}
+    write_json(source, {"openai-codex": record})
+    before = source.read_bytes()
+    if accepted:
+        with subscription_auth({"KINEX_AUTH_JSON_PATH": str(source)}.get, {}) as local:
+            assert json.loads(local.read_text())["openai-codex"] == record
+        assert not local.exists()
+    else:
+        with pytest.raises(ValueError, match="expired.*login"):
+            with subscription_auth({"KINEX_AUTH_JSON_PATH": str(source)}.get, {}):
+                pytest.fail("expired access-only login accepted")
+    assert source.read_bytes() == before

@@ -230,8 +230,13 @@ def responses_session(tmp_path, request):
         "RLEBENCH_PROVIDER_AUDIT": str(tmp_path / "provider-requests.jsonl"),
     }
 
-    def run(sequence, provider_retries=0, api="openai-responses"):
+    def run(sequence, provider_retries=0, api="openai-responses", *, model=None, effort=None):
         steps.extend(sequence)
+        if model is not None or effort is not None:
+            settings = json.loads(config.read_text())
+            settings.update({key: value for key, value in (("model", model), ("effort", effort))
+                             if value is not None})
+            config.write_text(json.dumps(settings))
         if api == "openai-codex-responses":
             models = json.loads((config_dir / "models.json").read_text())
             provider = models["providers"]["openai"]
@@ -273,6 +278,14 @@ def responses_session(tmp_path, request):
         return result, calls
 
     return run
+
+
+def test_astra_high_uses_native_model_catalog_with_offline_endpoint(responses_session):
+    result, calls = responses_session([{}], model="openai/gpt-6-astra", effort="high")
+    assert result.returncode == 0, result.stderr
+    assert len(calls) == 1
+    assert calls[0]["model"] == "gpt-6-astra"
+    assert calls[0]["reasoning"]["effort"] == "high"
 
 
 @pytest.mark.parametrize(
