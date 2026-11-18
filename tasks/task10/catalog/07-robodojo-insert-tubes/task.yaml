@@ -1,8 +1,0 @@
-id: robodojo/insert-tubes
-instruction: Insert the three tubes fully into the rack one by one, pointed ends down.
-  Return both arms to their starting poses.
-seed: 0
-backend_kwargs:
-  task_name: insert_tubes
-  env_cfg_type: arx_x5
-  max_steps: 1875

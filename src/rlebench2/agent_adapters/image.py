@@ -35,21 +35,19 @@ def stage_kinex(source, directory, *, uv):
                                               "version": read_json(source / "package.json").get("version")})
 
 
-def prepare_agent(directory, *, sdk_wheel, bench_wheel, kinex, uv, tag=None, labels=None, ros=False):
-    """Build the shared development image from the staged companion sources."""
+def prepare_agent(directory, *, sdk_wheel, bench_wheel, kinex, uv, tag=None, labels=None):
+    """Build the shared agent image, with Kinex's ROS environment, from staged sources."""
     directory = Path(directory)
     (directory / "wheels").mkdir(parents=True)
     for wheel in (sdk_wheel, bench_wheel):
         shutil.copy2(wheel, directory / "wheels" / Path(wheel).name)
     stage_kinex(kinex, directory, uv=uv)
     resources = Path(__file__).with_name("Dockerfile")
-    recipe = resources.read_text()
-    if ros:
-        pixi = shutil.which("pixi")
-        if not pixi:
-            raise ValueError("Install Pixi before building the Kinex ROS environment")
-        shutil.copy2(pixi, directory / "bin/pixi")
-        recipe += "\n" + resources.with_name("Dockerfile.ros").read_text()
+    pixi = shutil.which("pixi")
+    if not pixi:
+        raise ValueError("Install Pixi before building the Kinex ROS environment")
+    shutil.copy2(pixi, directory / "bin/pixi")
+    recipe = resources.read_text() + "\n" + resources.with_name("Dockerfile.ros").read_text()
     (directory / "Dockerfile").write_text(recipe)
     image_file = directory / "image.id"
     options = [item for key, value in (labels or {}).items() for item in ("--label", f"{key}={value}")]

@@ -1,0 +1,14 @@
+id: robotwin/blocks-ranking-size-aloha-agilex-hard
+robot: robotwin/robotwin-aloha-agilex
+instruction: move the three randomly colored blocks to the center of the table and arrange them in a close,
+  straight row from largest to smallest, from left to right. Release them with both grippers open
+seed: 1
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: blocks_ranking_size
+  embodiment: aloha_agilex
+  max_steps: 1200
+  task_config: demo_randomized
+  allow_seed_substitution: false

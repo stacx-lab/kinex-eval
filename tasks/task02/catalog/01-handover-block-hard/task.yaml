@@ -1,0 +1,14 @@
+id: robotwin/handover-block-aloha-agilex-hard
+robot: robotwin/robotwin-aloha-agilex
+instruction: use the left arm to grasp the red block on the table, hand it over to the right arm, and
+  set it down in the center of the blue pad. Release it with the right gripper open
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: handover_block
+  embodiment: aloha_agilex
+  max_steps: 800
+  task_config: demo_randomized
+  allow_seed_substitution: false

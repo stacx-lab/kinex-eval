@@ -2,13 +2,31 @@
 
 import os
 import shutil
+import subprocess
 import tomllib
 from pathlib import Path
 
 from rlebench2.io import command, digest, write_json
 from rlebench2.vendor import ROSBRIDGE_INPUTS, copy_inputs
 
-from .bridge_images import require_build_space
+
+def require_build_space(asset_paths, *, overhead_bytes=8 * 1024**3):
+    """Fail before filling a local Docker filesystem with duplicate asset layers."""
+    if not os.environ.get("DOCKER_HOST", "unix://").startswith("unix://"):
+        return  # A remote daemon's storage cannot be measured from this host.
+    docker_root = subprocess.check_output(
+        ["docker", "info", "--format", "{{.DockerRootDir}}"], text=True).strip()
+    try:
+        free = shutil.disk_usage(docker_root).free
+    except OSError:
+        return
+    asset_bytes = sum(path.stat().st_size for root in asset_paths
+                      for path in root.rglob("*") if path.is_file())
+    required = 2 * asset_bytes + overhead_bytes
+    if free < required:
+        raise ValueError(f"Insufficient Docker storage: {free / 1024**3:.1f} GiB free; "
+                         f"allow {required / 1024**3:.1f} GiB for assets, layers and dependencies. "
+                         "Use a Docker daemon with more free storage; existing images were preserved.")
 
 
 def prepare_simulator(directory, *, backend, project, uv, tag, labels=None, asset_project=None):
@@ -22,14 +40,14 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None, asse
                                 Path(asset_project or project) / ".runtime/assets")) / asset_namespace
     if not assets.is_dir():
         raise ValueError(f"Prepare rosbridge {backend} assets first; missing {assets}")
-    # Isaac Sim, CUDA and Pixi need space beyond both copies of the asset context.
-    require_build_space([assets], overhead_bytes=(40 if backend == "robodojo" else 8) * 1024**3)
+    # Pixi environments need space beyond both copies of the asset context.
+    require_build_space([assets])
     context = directory / "context"
     context.mkdir(parents=True)
     copy_inputs(project, context / "rosbridge", ROSBRIDGE_INPUTS, dereference=True)
     shutil.copy2(uv, context / "uv")
     shutil.copy2(pixi, context / "pixi")
-    base = "nvidia/cuda:12.8.1-devel-ubuntu24.04" if backend == "robodojo" else "ubuntu:24.04"
+    base = "ubuntu:24.04"
     recipe = f'''# syntax=docker/dockerfile:1
 FROM {base}
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv build-essential ca-certificates git openssl ffmpeg libgl1 libegl1 libglib2.0-0 libsm6 libxext6 libxrender1 libgomp1 libvulkan1 libx11-6 libxi6 libxrandr2 libxcursor1 libxinerama1 libasound2t64 libnss3 libdbus-1-3 libxt6t64 libglu1-mesa && rm -rf /var/lib/apt/lists/*

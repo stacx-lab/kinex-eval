@@ -1,8 +1,0 @@
-id: robodojo/classify-objects
-instruction: Sort the objects by category into the three baskets, with one category
-  per basket. Return both arms to their starting poses.
-seed: 0
-backend_kwargs:
-  task_name: classify_objects
-  env_cfg_type: arx_x5
-  max_steps: 1875

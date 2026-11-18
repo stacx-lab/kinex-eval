@@ -1,4 +1,4 @@
-"""Generate standard Harbor tasks without RoboEnv's Harbor exporter."""
+"""Generate standard Harbor tasks for rosbridge-owned RoboTwin episodes."""
 
 import json
 import re
@@ -9,13 +9,15 @@ from string import Template
 
 import yaml
 
-from rlebench2.agent_adapters.instructions import SAVED_RESOURCES, environment_description
-from rlebench2.io import copy_public, write_json
-from rlebench2.roboenv import catalog, deployment
+from rlebench2.agent_adapters.instructions import SAVED_RESOURCES
+from rlebench2.io import write_json
 
 from . import RUNTIME_SCHEMA
 from .backends import BACKENDS
+from .catalog import catalog, deployment
 from .instructions import MARKER
+from .ros_runtime import ACCESS
+from .ros_security import environment as ros_environment
 
 
 def task_name(source_path):
@@ -40,50 +42,26 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
     selected = catalog(source, benchmark, identifiers)
     if not selected:
         raise ValueError("No tasks matched")
-    spec = deployment(deployment_path, benchmark.backend, benchmark.provider)
+    spec = deployment(deployment_path, benchmark.backend)
     if spec.get("benchmark_runtime") != RUNTIME_SCHEMA:
         raise ValueError("Prepared images predate the shared task runtime; rerun rlebench prepare for this family")
     if not agent_image:
         raise ValueError("Provide a prepared agent image")
     resources = Path(__file__).parent / "templates"
     backend = BACKENDS[benchmark.backend]
-    bridge = benchmark.provider == "robobridge"
-    ros = benchmark.provider == "rosbridge"
     from rlebench2.extensions import load
     extension = load(benchmark.extension)
-    guidance = resources / f"{benchmark.backend}-control.md"
-    control_guidance = guidance.read_text() if guidance.is_file() and not (bridge or ros) else ""
     tasks = []
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".generate-", dir=out.parent) as temporary:
         root = Path(temporary)
         for task, source_path in selected:
-            if not (bridge or ros):
-                from roboenv.tasks.resolve import resolve_task
-
-                resolved = resolve_task(source_path, catalog=catalog_root)
             slug = task_name(source_path)
-            if ros:
-                from .ros_runtime import ACCESS
-
-                description = ACCESS
-            elif bridge:
-                from .bridge_runtime import NATIVE_ACCESS
-
-                description = NATIVE_ACCESS
-            else:
-                robot_facts = yaml.safe_load((resolved.robot / "workspace.yaml").read_text())
-                profiles = [device.resolved_profile(resolved.robot) for device in resolved.bindings.devices]
-                description = environment_description(robot_facts, profiles)
             directory = root / slug
             env = directory / "environment"
             private = env / "sim"
             (directory / "tests").mkdir(parents=True)
             private.mkdir(parents=True)
-            if not (bridge or ros):
-                robot = private / "catalog/robots" / task["robot"]
-                copy_public(resolved.robot, robot)
-                (robot / "bindings.yaml").write_text(yaml.safe_dump(resolved.bindings.as_dict()))
             episodes = []
             policy = ("modified" if task["id"] in benchmark.protocol.instruction_overrides
                       else "original_native")
@@ -98,25 +76,16 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                                  "max_steps": maximum, "task": config, "provider": benchmark.provider,
                                  **({"extension": benchmark.extension} if extension else {}),
                                  **({"source_identities": spec["source_identities"]}
-                                    if (bridge or ros) and "source_identities" in spec else {})})
+                                    if "source_identities" in spec else {})})
                 step = directory / "steps" / episode
                 (step / "workdir").mkdir(parents=True)
                 (step / "tests").mkdir()
-                instruction = Template(resources.joinpath("ros-episode-instruction.md" if ros else "native-episode-instruction.md" if bridge else "episode-instruction.md").read_text()).substitute(
-                    task_id=task["id"], goal=task["instruction"],
-                    max_steps="no limit on" if maximum is None else str(maximum),
-                    step_unit=backend.step_unit, control_guidance=control_guidance,
-                    execution_guidance=(
-                        "Execution mode is `realtime`: physics continues during reasoning and tool calls. "
-                        "The world's `wait` action waits for the already-running simulation; it does not "
-                        "grant additional time or pause physics. Buffered motion stops at its declared duration."
-                        if benchmark.environment["realtime"] else
-                        "Execution mode is `stepped`: idle simulation is frozen. Call the world's "
-                        "`wait` action with `duration_s` to advance simulation time and execute pending buffers."
-                    ),
+                instruction = Template(resources.joinpath("ros-episode-instruction.md").read_text()).substitute(
+                    task_id=task["id"], goal=task["instruction"], max_steps=str(maximum),
+                    step_unit=backend.step_unit,
                     timeout_seconds=benchmark.protocol.safety_timeout_sec,
                     saved_resources=SAVED_RESOURCES,
-                    environment_description=description,
+                    environment_description=ACCESS,
                 )
                 if benchmark.protocol.memory_retention == "reset":
                     instruction = instruction.replace(SAVED_RESOURCES,
@@ -134,6 +103,7 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 instruction = MARKER + instruction
                 episodes[-1]["instruction_template"] = {
                     "policy": policy, "bindings": benchmark.protocol.instruction_bindings.get(task["id"], {}),
+                    **({"source": "native"} if benchmark.protocol.instruction_source == "native" else {}),
                     "prompt": instruction,
                 }
                 (step / "instruction.md").write_text(instruction)
@@ -151,7 +121,7 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
                 "provider": benchmark.provider, "port": benchmark.environment.get("port", 8123),
                 **({"extension": benchmark.extension} if extension else {}),
                 "catalog": "/opt/benchmark/catalog",
-                "runtime_root": "/opt/rosbridge" if ros else "/opt/robobridge" if bridge else "/opt/roboenv/runtime",
+                "runtime_root": "/opt/rosbridge",
                 "interpreter": "/opt/sim-env/bin/python", "episodes": episodes,
                 "python_path": [],
                 "recording": benchmark.environment.get("recording", False),
@@ -178,7 +148,7 @@ def generate(benchmark, source, catalog_root, deployment_path, out, *, agent_ima
             toml = f'''schema_version = "1.4"
 multi_step_reward_strategy = "final"
 [task]
-name = "rlebench/{benchmark.name + "-" if bridge else ""}{slug}"
+name = "rlebench/{slug}"
 version = {json.dumps(benchmark.version)}
 description = {json.dumps(task['instruction'])}
 keywords = ["robotics", {json.dumps(benchmark.backend)}, "harbor", "interactive-control"]
@@ -209,8 +179,6 @@ build_timeout_sec = 1800
             sim_env = {**spec.get("environment", {}),
                        "PYTHONPATH": "/opt/benchmark",
                        "PYTHONDONTWRITEBYTECODE": "1"}
-            if backend.evidence == "mujoco":
-                sim_env["MUJOCO_GL"] = "egl"
             command = ["/opt/bootstrap/bin/python", "-m", "rlebench2.task_harness.coordinator",
                        "/opt/benchmark/coordinator.json"]
             volumes = ["./sim:/opt/benchmark:ro", "state:/run/rlebench"]
@@ -218,8 +186,7 @@ build_timeout_sec = 1800
                 "main": {"image": agent_image, "pull_policy": "never", "command": ["sleep", "infinity"],
                          "depends_on": {"sim": {"condition": "service_healthy"}},
                          "volumes": ["state:/run/rlebench"],
-                         "environment": ({"ROBOBRIDGE_CONNECTION_FILE": "/run/rlebench/public/connection.json"}
-                                         if bridge else {"ROBOENV_ENDPOINT": f"http://sim:{benchmark.environment.get('port', 8123)}"}),
+                         "environment": ros_environment("/run/rlebench/public/security", "/agent"),
                          "security_opt": ["no-new-privileges:true"]},
                 "sim": {"image": spec["image"], "user": "0:0", "pull_policy": "never",
                         "command": command,
@@ -232,10 +199,6 @@ build_timeout_sec = 1800
                             "device_ids": ["${RLEBENCH_GPU:?select GPU}"],
                         }]}}}},
             }, "volumes": {"state": {}}}
-            if ros:
-                from .ros_security import environment
-                compose["services"]["main"]["environment"] = environment(
-                    "/run/rlebench/public/security", "/agent")
             if extension:
                 extension.configure_task(compose)
             if benchmark.protocol.memory_retention == "reset":

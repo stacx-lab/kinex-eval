@@ -1,0 +1,1930 @@
+# Revised task goals for all eight configurations, including demo_language_plus.
+name: robotwin-plus-rle
+version: plus-rle-instructions-v2
+backend: robotwin-plus
+provider: rosbridge
+selection: all
+protocol:
+  episodes: 1
+  seeds:
+  - 0
+  safety_timeout_sec: 28800
+  task_step_limits:
+    robotwin-plus/handover-block-aloha-agilex-clean: 800
+    robotwin-plus/place-dual-shoes-aloha-agilex-clean: 600
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-clean: 1700
+    robotwin-plus/scan-object-aloha-agilex-clean: 500
+    robotwin-plus/stack-bowls-three-aloha-agilex-clean: 1200
+    robotwin-plus/stack-blocks-three-aloha-agilex-clean: 1200
+    robotwin-plus/hanging-mug-aloha-agilex-clean: 900
+    robotwin-plus/put-object-cabinet-aloha-agilex-clean: 700
+    robotwin-plus/blocks-ranking-size-aloha-agilex-clean: 1200
+    robotwin-plus/lift-pot-aloha-agilex-clean: 400
+    robotwin-plus/adjust-bottle-aloha-agilex-clean: 400
+    robotwin-plus/beat-block-hammer-aloha-agilex-clean: 400
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-clean: 1200
+    robotwin-plus/click-alarmclock-aloha-agilex-clean: 400
+    robotwin-plus/click-bell-aloha-agilex-clean: 400
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-clean: 600
+    robotwin-plus/grab-roller-aloha-agilex-clean: 400
+    robotwin-plus/handover-mic-aloha-agilex-clean: 600
+    robotwin-plus/move-can-pot-aloha-agilex-clean: 400
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-clean: 400
+    robotwin-plus/move-playingcard-away-aloha-agilex-clean: 400
+    robotwin-plus/move-stapler-pad-aloha-agilex-clean: 400
+    robotwin-plus/open-laptop-aloha-agilex-clean: 700
+    robotwin-plus/open-microwave-aloha-agilex-clean: 1500
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-clean: 400
+    robotwin-plus/pick-dual-bottles-aloha-agilex-clean: 400
+    robotwin-plus/place-a2b-left-aloha-agilex-clean: 400
+    robotwin-plus/place-a2b-right-aloha-agilex-clean: 400
+    robotwin-plus/place-bread-basket-aloha-agilex-clean: 700
+    robotwin-plus/place-bread-skillet-aloha-agilex-clean: 500
+    robotwin-plus/place-burger-fries-aloha-agilex-clean: 500
+    robotwin-plus/place-can-basket-aloha-agilex-clean: 700
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-clean: 800
+    robotwin-plus/place-container-plate-aloha-agilex-clean: 400
+    robotwin-plus/place-empty-cup-aloha-agilex-clean: 500
+    robotwin-plus/place-fan-aloha-agilex-clean: 400
+    robotwin-plus/place-mouse-pad-aloha-agilex-clean: 400
+    robotwin-plus/place-object-basket-aloha-agilex-clean: 700
+    robotwin-plus/place-object-scale-aloha-agilex-clean: 400
+    robotwin-plus/place-object-stand-aloha-agilex-clean: 400
+    robotwin-plus/place-phone-stand-aloha-agilex-clean: 400
+    robotwin-plus/place-shoe-aloha-agilex-clean: 500
+    robotwin-plus/press-stapler-aloha-agilex-clean: 400
+    robotwin-plus/rotate-qrcode-aloha-agilex-clean: 400
+    robotwin-plus/shake-bottle-aloha-agilex-clean: 700
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-clean: 700
+    robotwin-plus/stack-blocks-two-aloha-agilex-clean: 800
+    robotwin-plus/stack-bowls-two-aloha-agilex-clean: 900
+    robotwin-plus/stamp-seal-aloha-agilex-clean: 400
+    robotwin-plus/turn-switch-aloha-agilex-clean: 400
+    robotwin-plus/handover-block-aloha-agilex-vision-noise: 800
+    robotwin-plus/place-dual-shoes-aloha-agilex-vision-noise: 600
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-vision-noise: 1700
+    robotwin-plus/scan-object-aloha-agilex-vision-noise: 500
+    robotwin-plus/stack-bowls-three-aloha-agilex-vision-noise: 1200
+    robotwin-plus/stack-blocks-three-aloha-agilex-vision-noise: 1200
+    robotwin-plus/hanging-mug-aloha-agilex-vision-noise: 900
+    robotwin-plus/put-object-cabinet-aloha-agilex-vision-noise: 700
+    robotwin-plus/blocks-ranking-size-aloha-agilex-vision-noise: 1200
+    robotwin-plus/lift-pot-aloha-agilex-vision-noise: 400
+    robotwin-plus/adjust-bottle-aloha-agilex-vision-noise: 400
+    robotwin-plus/beat-block-hammer-aloha-agilex-vision-noise: 400
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-vision-noise: 1200
+    robotwin-plus/click-alarmclock-aloha-agilex-vision-noise: 400
+    robotwin-plus/click-bell-aloha-agilex-vision-noise: 400
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-vision-noise: 600
+    robotwin-plus/grab-roller-aloha-agilex-vision-noise: 400
+    robotwin-plus/handover-mic-aloha-agilex-vision-noise: 600
+    robotwin-plus/move-can-pot-aloha-agilex-vision-noise: 400
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-vision-noise: 400
+    robotwin-plus/move-playingcard-away-aloha-agilex-vision-noise: 400
+    robotwin-plus/move-stapler-pad-aloha-agilex-vision-noise: 400
+    robotwin-plus/open-laptop-aloha-agilex-vision-noise: 700
+    robotwin-plus/open-microwave-aloha-agilex-vision-noise: 1500
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-vision-noise: 400
+    robotwin-plus/pick-dual-bottles-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-a2b-left-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-a2b-right-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-bread-basket-aloha-agilex-vision-noise: 700
+    robotwin-plus/place-bread-skillet-aloha-agilex-vision-noise: 500
+    robotwin-plus/place-burger-fries-aloha-agilex-vision-noise: 500
+    robotwin-plus/place-can-basket-aloha-agilex-vision-noise: 700
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-vision-noise: 800
+    robotwin-plus/place-container-plate-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-empty-cup-aloha-agilex-vision-noise: 500
+    robotwin-plus/place-fan-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-mouse-pad-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-object-basket-aloha-agilex-vision-noise: 700
+    robotwin-plus/place-object-scale-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-object-stand-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-phone-stand-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-shoe-aloha-agilex-vision-noise: 500
+    robotwin-plus/press-stapler-aloha-agilex-vision-noise: 400
+    robotwin-plus/rotate-qrcode-aloha-agilex-vision-noise: 400
+    robotwin-plus/shake-bottle-aloha-agilex-vision-noise: 700
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-vision-noise: 700
+    robotwin-plus/stack-blocks-two-aloha-agilex-vision-noise: 800
+    robotwin-plus/stack-bowls-two-aloha-agilex-vision-noise: 900
+    robotwin-plus/stamp-seal-aloha-agilex-vision-noise: 400
+    robotwin-plus/turn-switch-aloha-agilex-vision-noise: 400
+    robotwin-plus/handover-block-aloha-agilex-light: 800
+    robotwin-plus/place-dual-shoes-aloha-agilex-light: 600
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-light: 1700
+    robotwin-plus/scan-object-aloha-agilex-light: 500
+    robotwin-plus/stack-bowls-three-aloha-agilex-light: 1200
+    robotwin-plus/stack-blocks-three-aloha-agilex-light: 1200
+    robotwin-plus/hanging-mug-aloha-agilex-light: 900
+    robotwin-plus/put-object-cabinet-aloha-agilex-light: 700
+    robotwin-plus/blocks-ranking-size-aloha-agilex-light: 1200
+    robotwin-plus/lift-pot-aloha-agilex-light: 400
+    robotwin-plus/adjust-bottle-aloha-agilex-light: 400
+    robotwin-plus/beat-block-hammer-aloha-agilex-light: 400
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-light: 1200
+    robotwin-plus/click-alarmclock-aloha-agilex-light: 400
+    robotwin-plus/click-bell-aloha-agilex-light: 400
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-light: 600
+    robotwin-plus/grab-roller-aloha-agilex-light: 400
+    robotwin-plus/handover-mic-aloha-agilex-light: 600
+    robotwin-plus/move-can-pot-aloha-agilex-light: 400
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-light: 400
+    robotwin-plus/move-playingcard-away-aloha-agilex-light: 400
+    robotwin-plus/move-stapler-pad-aloha-agilex-light: 400
+    robotwin-plus/open-laptop-aloha-agilex-light: 700
+    robotwin-plus/open-microwave-aloha-agilex-light: 1500
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-light: 400
+    robotwin-plus/pick-dual-bottles-aloha-agilex-light: 400
+    robotwin-plus/place-a2b-left-aloha-agilex-light: 400
+    robotwin-plus/place-a2b-right-aloha-agilex-light: 400
+    robotwin-plus/place-bread-basket-aloha-agilex-light: 700
+    robotwin-plus/place-bread-skillet-aloha-agilex-light: 500
+    robotwin-plus/place-burger-fries-aloha-agilex-light: 500
+    robotwin-plus/place-can-basket-aloha-agilex-light: 700
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-light: 800
+    robotwin-plus/place-container-plate-aloha-agilex-light: 400
+    robotwin-plus/place-empty-cup-aloha-agilex-light: 500
+    robotwin-plus/place-fan-aloha-agilex-light: 400
+    robotwin-plus/place-mouse-pad-aloha-agilex-light: 400
+    robotwin-plus/place-object-basket-aloha-agilex-light: 700
+    robotwin-plus/place-object-scale-aloha-agilex-light: 400
+    robotwin-plus/place-object-stand-aloha-agilex-light: 400
+    robotwin-plus/place-phone-stand-aloha-agilex-light: 400
+    robotwin-plus/place-shoe-aloha-agilex-light: 500
+    robotwin-plus/press-stapler-aloha-agilex-light: 400
+    robotwin-plus/rotate-qrcode-aloha-agilex-light: 400
+    robotwin-plus/shake-bottle-aloha-agilex-light: 700
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-light: 700
+    robotwin-plus/stack-blocks-two-aloha-agilex-light: 800
+    robotwin-plus/stack-bowls-two-aloha-agilex-light: 900
+    robotwin-plus/stamp-seal-aloha-agilex-light: 400
+    robotwin-plus/turn-switch-aloha-agilex-light: 400
+    robotwin-plus/handover-block-aloha-agilex-camera: 800
+    robotwin-plus/place-dual-shoes-aloha-agilex-camera: 600
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-camera: 1700
+    robotwin-plus/scan-object-aloha-agilex-camera: 500
+    robotwin-plus/stack-bowls-three-aloha-agilex-camera: 1200
+    robotwin-plus/stack-blocks-three-aloha-agilex-camera: 1200
+    robotwin-plus/hanging-mug-aloha-agilex-camera: 900
+    robotwin-plus/put-object-cabinet-aloha-agilex-camera: 700
+    robotwin-plus/blocks-ranking-size-aloha-agilex-camera: 1200
+    robotwin-plus/lift-pot-aloha-agilex-camera: 400
+    robotwin-plus/adjust-bottle-aloha-agilex-camera: 400
+    robotwin-plus/beat-block-hammer-aloha-agilex-camera: 400
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-camera: 1200
+    robotwin-plus/click-alarmclock-aloha-agilex-camera: 400
+    robotwin-plus/click-bell-aloha-agilex-camera: 400
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-camera: 600
+    robotwin-plus/grab-roller-aloha-agilex-camera: 400
+    robotwin-plus/handover-mic-aloha-agilex-camera: 600
+    robotwin-plus/move-can-pot-aloha-agilex-camera: 400
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-camera: 400
+    robotwin-plus/move-playingcard-away-aloha-agilex-camera: 400
+    robotwin-plus/move-stapler-pad-aloha-agilex-camera: 400
+    robotwin-plus/open-laptop-aloha-agilex-camera: 700
+    robotwin-plus/open-microwave-aloha-agilex-camera: 1500
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-camera: 400
+    robotwin-plus/pick-dual-bottles-aloha-agilex-camera: 400
+    robotwin-plus/place-a2b-left-aloha-agilex-camera: 400
+    robotwin-plus/place-a2b-right-aloha-agilex-camera: 400
+    robotwin-plus/place-bread-basket-aloha-agilex-camera: 700
+    robotwin-plus/place-bread-skillet-aloha-agilex-camera: 500
+    robotwin-plus/place-burger-fries-aloha-agilex-camera: 500
+    robotwin-plus/place-can-basket-aloha-agilex-camera: 700
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-camera: 800
+    robotwin-plus/place-container-plate-aloha-agilex-camera: 400
+    robotwin-plus/place-empty-cup-aloha-agilex-camera: 500
+    robotwin-plus/place-fan-aloha-agilex-camera: 400
+    robotwin-plus/place-mouse-pad-aloha-agilex-camera: 400
+    robotwin-plus/place-object-basket-aloha-agilex-camera: 700
+    robotwin-plus/place-object-scale-aloha-agilex-camera: 400
+    robotwin-plus/place-object-stand-aloha-agilex-camera: 400
+    robotwin-plus/place-phone-stand-aloha-agilex-camera: 400
+    robotwin-plus/place-shoe-aloha-agilex-camera: 500
+    robotwin-plus/press-stapler-aloha-agilex-camera: 400
+    robotwin-plus/rotate-qrcode-aloha-agilex-camera: 400
+    robotwin-plus/shake-bottle-aloha-agilex-camera: 700
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-camera: 700
+    robotwin-plus/stack-blocks-two-aloha-agilex-camera: 800
+    robotwin-plus/stack-bowls-two-aloha-agilex-camera: 900
+    robotwin-plus/stamp-seal-aloha-agilex-camera: 400
+    robotwin-plus/turn-switch-aloha-agilex-camera: 400
+    robotwin-plus/handover-block-aloha-agilex-robot-state: 800
+    robotwin-plus/place-dual-shoes-aloha-agilex-robot-state: 600
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-robot-state: 1700
+    robotwin-plus/scan-object-aloha-agilex-robot-state: 500
+    robotwin-plus/stack-bowls-three-aloha-agilex-robot-state: 1200
+    robotwin-plus/stack-blocks-three-aloha-agilex-robot-state: 1200
+    robotwin-plus/hanging-mug-aloha-agilex-robot-state: 900
+    robotwin-plus/put-object-cabinet-aloha-agilex-robot-state: 700
+    robotwin-plus/blocks-ranking-size-aloha-agilex-robot-state: 1200
+    robotwin-plus/lift-pot-aloha-agilex-robot-state: 400
+    robotwin-plus/adjust-bottle-aloha-agilex-robot-state: 400
+    robotwin-plus/beat-block-hammer-aloha-agilex-robot-state: 400
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-robot-state: 1200
+    robotwin-plus/click-alarmclock-aloha-agilex-robot-state: 400
+    robotwin-plus/click-bell-aloha-agilex-robot-state: 400
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-robot-state: 600
+    robotwin-plus/grab-roller-aloha-agilex-robot-state: 400
+    robotwin-plus/handover-mic-aloha-agilex-robot-state: 600
+    robotwin-plus/move-can-pot-aloha-agilex-robot-state: 400
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-robot-state: 400
+    robotwin-plus/move-playingcard-away-aloha-agilex-robot-state: 400
+    robotwin-plus/move-stapler-pad-aloha-agilex-robot-state: 400
+    robotwin-plus/open-laptop-aloha-agilex-robot-state: 700
+    robotwin-plus/open-microwave-aloha-agilex-robot-state: 1500
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-robot-state: 400
+    robotwin-plus/pick-dual-bottles-aloha-agilex-robot-state: 400
+    robotwin-plus/place-a2b-left-aloha-agilex-robot-state: 400
+    robotwin-plus/place-a2b-right-aloha-agilex-robot-state: 400
+    robotwin-plus/place-bread-basket-aloha-agilex-robot-state: 700
+    robotwin-plus/place-bread-skillet-aloha-agilex-robot-state: 500
+    robotwin-plus/place-burger-fries-aloha-agilex-robot-state: 500
+    robotwin-plus/place-can-basket-aloha-agilex-robot-state: 700
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-robot-state: 800
+    robotwin-plus/place-container-plate-aloha-agilex-robot-state: 400
+    robotwin-plus/place-empty-cup-aloha-agilex-robot-state: 500
+    robotwin-plus/place-fan-aloha-agilex-robot-state: 400
+    robotwin-plus/place-mouse-pad-aloha-agilex-robot-state: 400
+    robotwin-plus/place-object-basket-aloha-agilex-robot-state: 700
+    robotwin-plus/place-object-scale-aloha-agilex-robot-state: 400
+    robotwin-plus/place-object-stand-aloha-agilex-robot-state: 400
+    robotwin-plus/place-phone-stand-aloha-agilex-robot-state: 400
+    robotwin-plus/place-shoe-aloha-agilex-robot-state: 500
+    robotwin-plus/press-stapler-aloha-agilex-robot-state: 400
+    robotwin-plus/rotate-qrcode-aloha-agilex-robot-state: 400
+    robotwin-plus/shake-bottle-aloha-agilex-robot-state: 700
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-robot-state: 700
+    robotwin-plus/stack-blocks-two-aloha-agilex-robot-state: 800
+    robotwin-plus/stack-bowls-two-aloha-agilex-robot-state: 900
+    robotwin-plus/stamp-seal-aloha-agilex-robot-state: 400
+    robotwin-plus/turn-switch-aloha-agilex-robot-state: 400
+    robotwin-plus/handover-block-aloha-agilex-background-plus: 800
+    robotwin-plus/place-dual-shoes-aloha-agilex-background-plus: 600
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-background-plus: 1700
+    robotwin-plus/scan-object-aloha-agilex-background-plus: 500
+    robotwin-plus/stack-bowls-three-aloha-agilex-background-plus: 1200
+    robotwin-plus/stack-blocks-three-aloha-agilex-background-plus: 1200
+    robotwin-plus/hanging-mug-aloha-agilex-background-plus: 900
+    robotwin-plus/put-object-cabinet-aloha-agilex-background-plus: 700
+    robotwin-plus/blocks-ranking-size-aloha-agilex-background-plus: 1200
+    robotwin-plus/lift-pot-aloha-agilex-background-plus: 400
+    robotwin-plus/adjust-bottle-aloha-agilex-background-plus: 400
+    robotwin-plus/beat-block-hammer-aloha-agilex-background-plus: 400
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-background-plus: 1200
+    robotwin-plus/click-alarmclock-aloha-agilex-background-plus: 400
+    robotwin-plus/click-bell-aloha-agilex-background-plus: 400
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-background-plus: 600
+    robotwin-plus/grab-roller-aloha-agilex-background-plus: 400
+    robotwin-plus/handover-mic-aloha-agilex-background-plus: 600
+    robotwin-plus/move-can-pot-aloha-agilex-background-plus: 400
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-background-plus: 400
+    robotwin-plus/move-playingcard-away-aloha-agilex-background-plus: 400
+    robotwin-plus/move-stapler-pad-aloha-agilex-background-plus: 400
+    robotwin-plus/open-laptop-aloha-agilex-background-plus: 700
+    robotwin-plus/open-microwave-aloha-agilex-background-plus: 1500
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-background-plus: 400
+    robotwin-plus/pick-dual-bottles-aloha-agilex-background-plus: 400
+    robotwin-plus/place-a2b-left-aloha-agilex-background-plus: 400
+    robotwin-plus/place-a2b-right-aloha-agilex-background-plus: 400
+    robotwin-plus/place-bread-basket-aloha-agilex-background-plus: 700
+    robotwin-plus/place-bread-skillet-aloha-agilex-background-plus: 500
+    robotwin-plus/place-burger-fries-aloha-agilex-background-plus: 500
+    robotwin-plus/place-can-basket-aloha-agilex-background-plus: 700
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-background-plus: 800
+    robotwin-plus/place-container-plate-aloha-agilex-background-plus: 400
+    robotwin-plus/place-empty-cup-aloha-agilex-background-plus: 500
+    robotwin-plus/place-fan-aloha-agilex-background-plus: 400
+    robotwin-plus/place-mouse-pad-aloha-agilex-background-plus: 400
+    robotwin-plus/place-object-basket-aloha-agilex-background-plus: 700
+    robotwin-plus/place-object-scale-aloha-agilex-background-plus: 400
+    robotwin-plus/place-object-stand-aloha-agilex-background-plus: 400
+    robotwin-plus/place-phone-stand-aloha-agilex-background-plus: 400
+    robotwin-plus/place-shoe-aloha-agilex-background-plus: 500
+    robotwin-plus/press-stapler-aloha-agilex-background-plus: 400
+    robotwin-plus/rotate-qrcode-aloha-agilex-background-plus: 400
+    robotwin-plus/shake-bottle-aloha-agilex-background-plus: 700
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-background-plus: 700
+    robotwin-plus/stack-blocks-two-aloha-agilex-background-plus: 800
+    robotwin-plus/stack-bowls-two-aloha-agilex-background-plus: 900
+    robotwin-plus/stamp-seal-aloha-agilex-background-plus: 400
+    robotwin-plus/turn-switch-aloha-agilex-background-plus: 400
+    robotwin-plus/handover-block-aloha-agilex-objects-plus: 800
+    robotwin-plus/place-dual-shoes-aloha-agilex-objects-plus: 600
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-objects-plus: 1700
+    robotwin-plus/scan-object-aloha-agilex-objects-plus: 500
+    robotwin-plus/stack-bowls-three-aloha-agilex-objects-plus: 1200
+    robotwin-plus/stack-blocks-three-aloha-agilex-objects-plus: 1200
+    robotwin-plus/hanging-mug-aloha-agilex-objects-plus: 900
+    robotwin-plus/put-object-cabinet-aloha-agilex-objects-plus: 700
+    robotwin-plus/blocks-ranking-size-aloha-agilex-objects-plus: 1200
+    robotwin-plus/lift-pot-aloha-agilex-objects-plus: 400
+    robotwin-plus/adjust-bottle-aloha-agilex-objects-plus: 400
+    robotwin-plus/beat-block-hammer-aloha-agilex-objects-plus: 400
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-objects-plus: 1200
+    robotwin-plus/click-alarmclock-aloha-agilex-objects-plus: 400
+    robotwin-plus/click-bell-aloha-agilex-objects-plus: 400
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-objects-plus: 600
+    robotwin-plus/grab-roller-aloha-agilex-objects-plus: 400
+    robotwin-plus/handover-mic-aloha-agilex-objects-plus: 600
+    robotwin-plus/move-can-pot-aloha-agilex-objects-plus: 400
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-objects-plus: 400
+    robotwin-plus/move-playingcard-away-aloha-agilex-objects-plus: 400
+    robotwin-plus/move-stapler-pad-aloha-agilex-objects-plus: 400
+    robotwin-plus/open-laptop-aloha-agilex-objects-plus: 700
+    robotwin-plus/open-microwave-aloha-agilex-objects-plus: 1500
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-objects-plus: 400
+    robotwin-plus/pick-dual-bottles-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-a2b-left-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-a2b-right-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-bread-basket-aloha-agilex-objects-plus: 700
+    robotwin-plus/place-bread-skillet-aloha-agilex-objects-plus: 500
+    robotwin-plus/place-burger-fries-aloha-agilex-objects-plus: 500
+    robotwin-plus/place-can-basket-aloha-agilex-objects-plus: 700
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-objects-plus: 800
+    robotwin-plus/place-container-plate-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-empty-cup-aloha-agilex-objects-plus: 500
+    robotwin-plus/place-fan-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-mouse-pad-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-object-basket-aloha-agilex-objects-plus: 700
+    robotwin-plus/place-object-scale-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-object-stand-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-phone-stand-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-shoe-aloha-agilex-objects-plus: 500
+    robotwin-plus/press-stapler-aloha-agilex-objects-plus: 400
+    robotwin-plus/rotate-qrcode-aloha-agilex-objects-plus: 400
+    robotwin-plus/shake-bottle-aloha-agilex-objects-plus: 700
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-objects-plus: 700
+    robotwin-plus/stack-blocks-two-aloha-agilex-objects-plus: 800
+    robotwin-plus/stack-bowls-two-aloha-agilex-objects-plus: 900
+    robotwin-plus/stamp-seal-aloha-agilex-objects-plus: 400
+    robotwin-plus/turn-switch-aloha-agilex-objects-plus: 400
+    robotwin-plus/handover-block-aloha-agilex-language-plus: 800
+    robotwin-plus/place-dual-shoes-aloha-agilex-language-plus: 600
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-language-plus: 1700
+    robotwin-plus/scan-object-aloha-agilex-language-plus: 500
+    robotwin-plus/stack-bowls-three-aloha-agilex-language-plus: 1200
+    robotwin-plus/stack-blocks-three-aloha-agilex-language-plus: 1200
+    robotwin-plus/hanging-mug-aloha-agilex-language-plus: 900
+    robotwin-plus/put-object-cabinet-aloha-agilex-language-plus: 700
+    robotwin-plus/blocks-ranking-size-aloha-agilex-language-plus: 1200
+    robotwin-plus/lift-pot-aloha-agilex-language-plus: 400
+    robotwin-plus/adjust-bottle-aloha-agilex-language-plus: 400
+    robotwin-plus/beat-block-hammer-aloha-agilex-language-plus: 400
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-language-plus: 1200
+    robotwin-plus/click-alarmclock-aloha-agilex-language-plus: 400
+    robotwin-plus/click-bell-aloha-agilex-language-plus: 400
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-language-plus: 600
+    robotwin-plus/grab-roller-aloha-agilex-language-plus: 400
+    robotwin-plus/handover-mic-aloha-agilex-language-plus: 600
+    robotwin-plus/move-can-pot-aloha-agilex-language-plus: 400
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-language-plus: 400
+    robotwin-plus/move-playingcard-away-aloha-agilex-language-plus: 400
+    robotwin-plus/move-stapler-pad-aloha-agilex-language-plus: 400
+    robotwin-plus/open-laptop-aloha-agilex-language-plus: 700
+    robotwin-plus/open-microwave-aloha-agilex-language-plus: 1500
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-language-plus: 400
+    robotwin-plus/pick-dual-bottles-aloha-agilex-language-plus: 400
+    robotwin-plus/place-a2b-left-aloha-agilex-language-plus: 400
+    robotwin-plus/place-a2b-right-aloha-agilex-language-plus: 400
+    robotwin-plus/place-bread-basket-aloha-agilex-language-plus: 700
+    robotwin-plus/place-bread-skillet-aloha-agilex-language-plus: 500
+    robotwin-plus/place-burger-fries-aloha-agilex-language-plus: 500
+    robotwin-plus/place-can-basket-aloha-agilex-language-plus: 700
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-language-plus: 800
+    robotwin-plus/place-container-plate-aloha-agilex-language-plus: 400
+    robotwin-plus/place-empty-cup-aloha-agilex-language-plus: 500
+    robotwin-plus/place-fan-aloha-agilex-language-plus: 400
+    robotwin-plus/place-mouse-pad-aloha-agilex-language-plus: 400
+    robotwin-plus/place-object-basket-aloha-agilex-language-plus: 700
+    robotwin-plus/place-object-scale-aloha-agilex-language-plus: 400
+    robotwin-plus/place-object-stand-aloha-agilex-language-plus: 400
+    robotwin-plus/place-phone-stand-aloha-agilex-language-plus: 400
+    robotwin-plus/place-shoe-aloha-agilex-language-plus: 500
+    robotwin-plus/press-stapler-aloha-agilex-language-plus: 400
+    robotwin-plus/rotate-qrcode-aloha-agilex-language-plus: 400
+    robotwin-plus/shake-bottle-aloha-agilex-language-plus: 700
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-language-plus: 700
+    robotwin-plus/stack-blocks-two-aloha-agilex-language-plus: 800
+    robotwin-plus/stack-bowls-two-aloha-agilex-language-plus: 900
+    robotwin-plus/stamp-seal-aloha-agilex-language-plus: 400
+    robotwin-plus/turn-switch-aloha-agilex-language-plus: 400
+  task_seeds:
+    robotwin-plus/scan-object-aloha-agilex-clean: &id001
+    - 5
+    robotwin-plus/stack-bowls-three-aloha-agilex-clean: &id002
+    - 12
+    robotwin-plus/lift-pot-aloha-agilex-clean: &id003
+    - 1
+    robotwin-plus/beat-block-hammer-aloha-agilex-clean: &id004
+    - 1
+    robotwin-plus/click-alarmclock-aloha-agilex-clean: &id005
+    - 1
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-clean: &id006
+    - 5
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-clean: &id007
+    - 1
+    robotwin-plus/place-a2b-left-aloha-agilex-clean: &id008
+    - 16
+    robotwin-plus/place-a2b-right-aloha-agilex-clean: &id009
+    - 8
+    robotwin-plus/place-fan-aloha-agilex-clean: &id010
+    - 1
+    robotwin-plus/place-object-scale-aloha-agilex-clean: &id011
+    - 2
+    robotwin-plus/press-stapler-aloha-agilex-clean: &id012
+    - 1
+    robotwin-plus/shake-bottle-aloha-agilex-clean: &id013
+    - 4
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-clean: &id014
+    - 2
+    robotwin-plus/stack-bowls-two-aloha-agilex-clean: &id015
+    - 6
+    robotwin-plus/scan-object-aloha-agilex-vision-noise: *id001
+    robotwin-plus/stack-bowls-three-aloha-agilex-vision-noise: *id002
+    robotwin-plus/lift-pot-aloha-agilex-vision-noise: *id003
+    robotwin-plus/beat-block-hammer-aloha-agilex-vision-noise: *id004
+    robotwin-plus/click-alarmclock-aloha-agilex-vision-noise: *id005
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-vision-noise: *id006
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-vision-noise: *id007
+    robotwin-plus/place-a2b-left-aloha-agilex-vision-noise: *id008
+    robotwin-plus/place-a2b-right-aloha-agilex-vision-noise: *id009
+    robotwin-plus/place-fan-aloha-agilex-vision-noise: *id010
+    robotwin-plus/place-object-scale-aloha-agilex-vision-noise: *id011
+    robotwin-plus/press-stapler-aloha-agilex-vision-noise: *id012
+    robotwin-plus/shake-bottle-aloha-agilex-vision-noise: *id013
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-vision-noise: *id014
+    robotwin-plus/stack-bowls-two-aloha-agilex-vision-noise: *id015
+    robotwin-plus/scan-object-aloha-agilex-light: *id001
+    robotwin-plus/stack-bowls-three-aloha-agilex-light: *id002
+    robotwin-plus/lift-pot-aloha-agilex-light: *id003
+    robotwin-plus/beat-block-hammer-aloha-agilex-light: *id004
+    robotwin-plus/click-alarmclock-aloha-agilex-light: *id005
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-light: *id006
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-light: *id007
+    robotwin-plus/place-a2b-left-aloha-agilex-light: *id008
+    robotwin-plus/place-a2b-right-aloha-agilex-light: *id009
+    robotwin-plus/place-fan-aloha-agilex-light: *id010
+    robotwin-plus/place-object-scale-aloha-agilex-light: *id011
+    robotwin-plus/press-stapler-aloha-agilex-light: *id012
+    robotwin-plus/shake-bottle-aloha-agilex-light: *id013
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-light: *id014
+    robotwin-plus/stack-bowls-two-aloha-agilex-light: *id015
+    robotwin-plus/scan-object-aloha-agilex-camera: *id001
+    robotwin-plus/stack-bowls-three-aloha-agilex-camera: *id002
+    robotwin-plus/lift-pot-aloha-agilex-camera: *id003
+    robotwin-plus/beat-block-hammer-aloha-agilex-camera: *id004
+    robotwin-plus/click-alarmclock-aloha-agilex-camera: *id005
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-camera: *id006
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-camera: *id007
+    robotwin-plus/place-a2b-left-aloha-agilex-camera: *id008
+    robotwin-plus/place-a2b-right-aloha-agilex-camera: *id009
+    robotwin-plus/place-fan-aloha-agilex-camera: *id010
+    robotwin-plus/place-object-scale-aloha-agilex-camera: *id011
+    robotwin-plus/press-stapler-aloha-agilex-camera: *id012
+    robotwin-plus/shake-bottle-aloha-agilex-camera: *id013
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-camera: *id014
+    robotwin-plus/stack-bowls-two-aloha-agilex-camera: *id015
+    robotwin-plus/scan-object-aloha-agilex-robot-state: *id001
+    robotwin-plus/stack-bowls-three-aloha-agilex-robot-state: *id002
+    robotwin-plus/lift-pot-aloha-agilex-robot-state: *id003
+    robotwin-plus/beat-block-hammer-aloha-agilex-robot-state: *id004
+    robotwin-plus/click-alarmclock-aloha-agilex-robot-state: *id005
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-robot-state: *id006
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-robot-state: *id007
+    robotwin-plus/place-a2b-left-aloha-agilex-robot-state: *id008
+    robotwin-plus/place-a2b-right-aloha-agilex-robot-state: *id009
+    robotwin-plus/place-fan-aloha-agilex-robot-state: *id010
+    robotwin-plus/place-object-scale-aloha-agilex-robot-state: *id011
+    robotwin-plus/press-stapler-aloha-agilex-robot-state: *id012
+    robotwin-plus/shake-bottle-aloha-agilex-robot-state: *id013
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-robot-state: *id014
+    robotwin-plus/stack-bowls-two-aloha-agilex-robot-state: *id015
+    robotwin-plus/scan-object-aloha-agilex-background-plus: *id001
+    robotwin-plus/stack-bowls-three-aloha-agilex-background-plus: *id002
+    robotwin-plus/lift-pot-aloha-agilex-background-plus: *id003
+    robotwin-plus/beat-block-hammer-aloha-agilex-background-plus: *id004
+    robotwin-plus/click-alarmclock-aloha-agilex-background-plus: *id005
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-background-plus: *id006
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-background-plus: *id007
+    robotwin-plus/place-a2b-left-aloha-agilex-background-plus: *id008
+    robotwin-plus/place-a2b-right-aloha-agilex-background-plus: *id009
+    robotwin-plus/place-fan-aloha-agilex-background-plus: *id010
+    robotwin-plus/place-object-scale-aloha-agilex-background-plus: *id011
+    robotwin-plus/press-stapler-aloha-agilex-background-plus: *id012
+    robotwin-plus/shake-bottle-aloha-agilex-background-plus: *id013
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-background-plus: *id014
+    robotwin-plus/stack-bowls-two-aloha-agilex-background-plus: *id015
+    robotwin-plus/scan-object-aloha-agilex-objects-plus: *id001
+    robotwin-plus/stack-bowls-three-aloha-agilex-objects-plus: *id002
+    robotwin-plus/lift-pot-aloha-agilex-objects-plus: *id003
+    robotwin-plus/beat-block-hammer-aloha-agilex-objects-plus: *id004
+    robotwin-plus/click-alarmclock-aloha-agilex-objects-plus: *id005
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-objects-plus: *id006
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-objects-plus: *id007
+    robotwin-plus/place-a2b-left-aloha-agilex-objects-plus: *id008
+    robotwin-plus/place-a2b-right-aloha-agilex-objects-plus: *id009
+    robotwin-plus/place-fan-aloha-agilex-objects-plus: *id010
+    robotwin-plus/place-object-scale-aloha-agilex-objects-plus: *id011
+    robotwin-plus/press-stapler-aloha-agilex-objects-plus: *id012
+    robotwin-plus/shake-bottle-aloha-agilex-objects-plus: *id013
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-objects-plus: *id014
+    robotwin-plus/stack-bowls-two-aloha-agilex-objects-plus: *id015
+    robotwin-plus/scan-object-aloha-agilex-language-plus: *id001
+    robotwin-plus/stack-bowls-three-aloha-agilex-language-plus: *id002
+    robotwin-plus/lift-pot-aloha-agilex-language-plus: *id003
+    robotwin-plus/beat-block-hammer-aloha-agilex-language-plus: *id004
+    robotwin-plus/click-alarmclock-aloha-agilex-language-plus: *id005
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-language-plus: *id006
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-language-plus: *id007
+    robotwin-plus/place-a2b-left-aloha-agilex-language-plus: *id008
+    robotwin-plus/place-a2b-right-aloha-agilex-language-plus: *id009
+    robotwin-plus/place-fan-aloha-agilex-language-plus: *id010
+    robotwin-plus/place-object-scale-aloha-agilex-language-plus: *id011
+    robotwin-plus/press-stapler-aloha-agilex-language-plus: *id012
+    robotwin-plus/shake-bottle-aloha-agilex-language-plus: *id013
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-language-plus: *id014
+    robotwin-plus/stack-bowls-two-aloha-agilex-language-plus: *id015
+  instruction_bindings:
+    robotwin-plus/scan-object-aloha-agilex-background-plus: &id016
+      scanner_description: scanner.description
+      object_description: object.description
+    robotwin-plus/scan-object-aloha-agilex-camera: *id016
+    robotwin-plus/scan-object-aloha-agilex-clean: *id016
+    robotwin-plus/scan-object-aloha-agilex-language-plus: *id016
+    robotwin-plus/scan-object-aloha-agilex-light: *id016
+    robotwin-plus/scan-object-aloha-agilex-objects-plus: *id016
+    robotwin-plus/scan-object-aloha-agilex-robot-state: *id016
+    robotwin-plus/scan-object-aloha-agilex-vision-noise: *id016
+    robotwin-plus/put-object-cabinet-aloha-agilex-background-plus: &id017
+      object_description: object.description
+    robotwin-plus/put-object-cabinet-aloha-agilex-camera: *id017
+    robotwin-plus/put-object-cabinet-aloha-agilex-clean: *id017
+    robotwin-plus/put-object-cabinet-aloha-agilex-language-plus: *id017
+    robotwin-plus/put-object-cabinet-aloha-agilex-light: *id017
+    robotwin-plus/put-object-cabinet-aloha-agilex-objects-plus: *id017
+    robotwin-plus/put-object-cabinet-aloha-agilex-robot-state: *id017
+    robotwin-plus/put-object-cabinet-aloha-agilex-vision-noise: *id017
+    robotwin-plus/adjust-bottle-aloha-agilex-background-plus: &id018
+      bottle_description: bottle.description
+      side: target_side
+    robotwin-plus/adjust-bottle-aloha-agilex-camera: *id018
+    robotwin-plus/adjust-bottle-aloha-agilex-clean: *id018
+    robotwin-plus/adjust-bottle-aloha-agilex-language-plus: *id018
+    robotwin-plus/adjust-bottle-aloha-agilex-light: *id018
+    robotwin-plus/adjust-bottle-aloha-agilex-objects-plus: *id018
+    robotwin-plus/adjust-bottle-aloha-agilex-robot-state: *id018
+    robotwin-plus/adjust-bottle-aloha-agilex-vision-noise: *id018
+    robotwin-plus/place-a2b-left-aloha-agilex-background-plus: &id019
+      movable_object_description: objects.A.description
+      reference_object_description: objects.B.description
+    robotwin-plus/place-a2b-left-aloha-agilex-camera: *id019
+    robotwin-plus/place-a2b-left-aloha-agilex-clean: *id019
+    robotwin-plus/place-a2b-left-aloha-agilex-language-plus: *id019
+    robotwin-plus/place-a2b-left-aloha-agilex-light: *id019
+    robotwin-plus/place-a2b-left-aloha-agilex-objects-plus: *id019
+    robotwin-plus/place-a2b-left-aloha-agilex-robot-state: *id019
+    robotwin-plus/place-a2b-left-aloha-agilex-vision-noise: *id019
+    robotwin-plus/place-a2b-right-aloha-agilex-background-plus: &id020
+      movable_object_description: objects.A.description
+      reference_object_description: objects.B.description
+    robotwin-plus/place-a2b-right-aloha-agilex-camera: *id020
+    robotwin-plus/place-a2b-right-aloha-agilex-clean: *id020
+    robotwin-plus/place-a2b-right-aloha-agilex-language-plus: *id020
+    robotwin-plus/place-a2b-right-aloha-agilex-light: *id020
+    robotwin-plus/place-a2b-right-aloha-agilex-objects-plus: *id020
+    robotwin-plus/place-a2b-right-aloha-agilex-robot-state: *id020
+    robotwin-plus/place-a2b-right-aloha-agilex-vision-noise: *id020
+    robotwin-plus/place-object-basket-aloha-agilex-background-plus: &id021
+      object_description: object.description
+    robotwin-plus/place-object-basket-aloha-agilex-camera: *id021
+    robotwin-plus/place-object-basket-aloha-agilex-clean: *id021
+    robotwin-plus/place-object-basket-aloha-agilex-language-plus: *id021
+    robotwin-plus/place-object-basket-aloha-agilex-light: *id021
+    robotwin-plus/place-object-basket-aloha-agilex-objects-plus: *id021
+    robotwin-plus/place-object-basket-aloha-agilex-robot-state: *id021
+    robotwin-plus/place-object-basket-aloha-agilex-vision-noise: *id021
+    robotwin-plus/place-object-scale-aloha-agilex-background-plus: &id022
+      object_description: object.description
+    robotwin-plus/place-object-scale-aloha-agilex-camera: *id022
+    robotwin-plus/place-object-scale-aloha-agilex-clean: *id022
+    robotwin-plus/place-object-scale-aloha-agilex-language-plus: *id022
+    robotwin-plus/place-object-scale-aloha-agilex-light: *id022
+    robotwin-plus/place-object-scale-aloha-agilex-objects-plus: *id022
+    robotwin-plus/place-object-scale-aloha-agilex-robot-state: *id022
+    robotwin-plus/place-object-scale-aloha-agilex-vision-noise: *id022
+    robotwin-plus/place-object-stand-aloha-agilex-background-plus: &id023
+      object_description: object.description
+    robotwin-plus/place-object-stand-aloha-agilex-camera: *id023
+    robotwin-plus/place-object-stand-aloha-agilex-clean: *id023
+    robotwin-plus/place-object-stand-aloha-agilex-language-plus: *id023
+    robotwin-plus/place-object-stand-aloha-agilex-light: *id023
+    robotwin-plus/place-object-stand-aloha-agilex-objects-plus: *id023
+    robotwin-plus/place-object-stand-aloha-agilex-robot-state: *id023
+    robotwin-plus/place-object-stand-aloha-agilex-vision-noise: *id023
+  instruction_templates:
+    robotwin-plus/handover-block-aloha-agilex-background-plus: use the left arm to grasp the red block
+      on the table, hand it over to the right arm, and set it down in the center of the blue pad. Release
+      it with the right gripper open
+    robotwin-plus/handover-block-aloha-agilex-camera: use the left arm to grasp the red block on the table,
+      hand it over to the right arm, and set it down in the center of the blue pad. Release it with the
+      right gripper open
+    robotwin-plus/handover-block-aloha-agilex-clean: use the left arm to grasp the red block on the table,
+      hand it over to the right arm, and set it down in the center of the blue pad. Release it with the
+      right gripper open
+    robotwin-plus/handover-block-aloha-agilex-language-plus: use the left arm to grasp the red block on
+      the table, hand it over to the right arm, and set it down in the center of the blue pad. Release
+      it with the right gripper open
+    robotwin-plus/handover-block-aloha-agilex-light: use the left arm to grasp the red block on the table,
+      hand it over to the right arm, and set it down in the center of the blue pad. Release it with the
+      right gripper open
+    robotwin-plus/handover-block-aloha-agilex-objects-plus: use the left arm to grasp the red block on
+      the table, hand it over to the right arm, and set it down in the center of the blue pad. Release
+      it with the right gripper open
+    robotwin-plus/handover-block-aloha-agilex-robot-state: use the left arm to grasp the red block on
+      the table, hand it over to the right arm, and set it down in the center of the blue pad. Release
+      it with the right gripper open
+    robotwin-plus/handover-block-aloha-agilex-vision-noise: use the left arm to grasp the red block on
+      the table, hand it over to the right arm, and set it down in the center of the blue pad. Release
+      it with the right gripper open
+    robotwin-plus/place-dual-shoes-aloha-agilex-background-plus: use both arms to pick up the two shoes
+      on the table and put them flat in the shoebox, with the shoe tips pointing to the left and the shoe
+      initially on the left nearer the robot. Leave both grippers open
+    robotwin-plus/place-dual-shoes-aloha-agilex-camera: use both arms to pick up the two shoes on the
+      table and put them flat in the shoebox, with the shoe tips pointing to the left and the shoe initially
+      on the left nearer the robot. Leave both grippers open
+    robotwin-plus/place-dual-shoes-aloha-agilex-clean: use both arms to pick up the two shoes on the table
+      and put them flat in the shoebox, with the shoe tips pointing to the left and the shoe initially
+      on the left nearer the robot. Leave both grippers open
+    robotwin-plus/place-dual-shoes-aloha-agilex-language-plus: use both arms to pick up the two shoes
+      on the table and put them flat in the shoebox, with the shoe tips pointing to the left and the shoe
+      initially on the left nearer the robot. Leave both grippers open
+    robotwin-plus/place-dual-shoes-aloha-agilex-light: use both arms to pick up the two shoes on the table
+      and put them flat in the shoebox, with the shoe tips pointing to the left and the shoe initially
+      on the left nearer the robot. Leave both grippers open
+    robotwin-plus/place-dual-shoes-aloha-agilex-objects-plus: use both arms to pick up the two shoes on
+      the table and put them flat in the shoebox, with the shoe tips pointing to the left and the shoe
+      initially on the left nearer the robot. Leave both grippers open
+    robotwin-plus/place-dual-shoes-aloha-agilex-robot-state: use both arms to pick up the two shoes on
+      the table and put them flat in the shoebox, with the shoe tips pointing to the left and the shoe
+      initially on the left nearer the robot. Leave both grippers open
+    robotwin-plus/place-dual-shoes-aloha-agilex-vision-noise: use both arms to pick up the two shoes on
+      the table and put them flat in the shoebox, with the shoe tips pointing to the left and the shoe
+      initially on the left nearer the robot. Leave both grippers open
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-background-plus: Use the arms to pick up all the task
+      bottles and put them inside the dustbin to the left of the table.
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-camera: Use the arms to pick up all the task bottles
+      and put them inside the dustbin to the left of the table.
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-clean: Use the arms to pick up all the task bottles
+      and put them inside the dustbin to the left of the table.
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-language-plus: Use the arms to pick up all the task
+      bottles and put them inside the dustbin to the left of the table.
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-light: Use the arms to pick up all the task bottles
+      and put them inside the dustbin to the left of the table.
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-objects-plus: Use the arms to pick up all the task
+      bottles and put them inside the dustbin to the left of the table.
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-robot-state: Use the arms to pick up all the task bottles
+      and put them inside the dustbin to the left of the table.
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-vision-noise: Use the arms to pick up all the task
+      bottles and put them inside the dustbin to the left of the table.
+    robotwin-plus/scan-object-aloha-agilex-background-plus: Pick up the {scanner_description} and the
+      {object_description} with separate arms. Hold the scanner's scanning face close to and directly
+      facing the object's center, keeping both grippers closed around the items.
+    robotwin-plus/scan-object-aloha-agilex-camera: Pick up the {scanner_description} and the {object_description}
+      with separate arms. Hold the scanner's scanning face close to and directly facing the object's center,
+      keeping both grippers closed around the items.
+    robotwin-plus/scan-object-aloha-agilex-clean: Pick up the {scanner_description} and the {object_description}
+      with separate arms. Hold the scanner's scanning face close to and directly facing the object's center,
+      keeping both grippers closed around the items.
+    robotwin-plus/scan-object-aloha-agilex-language-plus: Pick up the {scanner_description} and the {object_description}
+      with separate arms. Hold the scanner's scanning face close to and directly facing the object's center,
+      keeping both grippers closed around the items.
+    robotwin-plus/scan-object-aloha-agilex-light: Pick up the {scanner_description} and the {object_description}
+      with separate arms. Hold the scanner's scanning face close to and directly facing the object's center,
+      keeping both grippers closed around the items.
+    robotwin-plus/scan-object-aloha-agilex-objects-plus: Pick up the {scanner_description} and the {object_description}
+      with separate arms. Hold the scanner's scanning face close to and directly facing the object's center,
+      keeping both grippers closed around the items.
+    robotwin-plus/scan-object-aloha-agilex-robot-state: Pick up the {scanner_description} and the {object_description}
+      with separate arms. Hold the scanner's scanning face close to and directly facing the object's center,
+      keeping both grippers closed around the items.
+    robotwin-plus/scan-object-aloha-agilex-vision-noise: Pick up the {scanner_description} and the {object_description}
+      with separate arms. Hold the scanner's scanning face close to and directly facing the object's center,
+      keeping both grippers closed around the items.
+    robotwin-plus/stack-bowls-three-aloha-agilex-background-plus: nest the three bowls on the table, leaving
+      both grippers open
+    robotwin-plus/stack-bowls-three-aloha-agilex-camera: nest the three bowls on the table, leaving both
+      grippers open
+    robotwin-plus/stack-bowls-three-aloha-agilex-clean: nest the three bowls on the table, leaving both
+      grippers open
+    robotwin-plus/stack-bowls-three-aloha-agilex-language-plus: nest the three bowls on the table, leaving
+      both grippers open
+    robotwin-plus/stack-bowls-three-aloha-agilex-light: nest the three bowls on the table, leaving both
+      grippers open
+    robotwin-plus/stack-bowls-three-aloha-agilex-objects-plus: nest the three bowls on the table, leaving
+      both grippers open
+    robotwin-plus/stack-bowls-three-aloha-agilex-robot-state: nest the three bowls on the table, leaving
+      both grippers open
+    robotwin-plus/stack-bowls-three-aloha-agilex-vision-noise: nest the three bowls on the table, leaving
+      both grippers open
+    robotwin-plus/stack-blocks-three-aloha-agilex-background-plus: Build a three-block stack by placing
+      the green block centrally on the red block and the blue block centrally on the green block. Leave
+      both grippers open.
+    robotwin-plus/stack-blocks-three-aloha-agilex-camera: Build a three-block stack by placing the green
+      block centrally on the red block and the blue block centrally on the green block. Leave both grippers
+      open.
+    robotwin-plus/stack-blocks-three-aloha-agilex-clean: Build a three-block stack by placing the green
+      block centrally on the red block and the blue block centrally on the green block. Leave both grippers
+      open.
+    robotwin-plus/stack-blocks-three-aloha-agilex-language-plus: Build a three-block stack by placing
+      the green block centrally on the red block and the blue block centrally on the green block. Leave
+      both grippers open.
+    robotwin-plus/stack-blocks-three-aloha-agilex-light: Build a three-block stack by placing the green
+      block centrally on the red block and the blue block centrally on the green block. Leave both grippers
+      open.
+    robotwin-plus/stack-blocks-three-aloha-agilex-objects-plus: Build a three-block stack by placing the
+      green block centrally on the red block and the blue block centrally on the green block. Leave both
+      grippers open.
+    robotwin-plus/stack-blocks-three-aloha-agilex-robot-state: Build a three-block stack by placing the
+      green block centrally on the red block and the blue block centrally on the green block. Leave both
+      grippers open.
+    robotwin-plus/stack-blocks-three-aloha-agilex-vision-noise: Build a three-block stack by placing the
+      green block centrally on the red block and the blue block centrally on the green block. Leave both
+      grippers open.
+    robotwin-plus/hanging-mug-aloha-agilex-background-plus: Use the left arm to pick up and rotate the
+      mug, set it down in the middle of the table, then use the right arm to hang it on the rack. Release
+      the mug with the right gripper open.
+    robotwin-plus/hanging-mug-aloha-agilex-camera: Use the left arm to pick up and rotate the mug, set
+      it down in the middle of the table, then use the right arm to hang it on the rack. Release the mug
+      with the right gripper open.
+    robotwin-plus/hanging-mug-aloha-agilex-clean: Use the left arm to pick up and rotate the mug, set
+      it down in the middle of the table, then use the right arm to hang it on the rack. Release the mug
+      with the right gripper open.
+    robotwin-plus/hanging-mug-aloha-agilex-language-plus: Use the left arm to pick up and rotate the mug,
+      set it down in the middle of the table, then use the right arm to hang it on the rack. Release the
+      mug with the right gripper open.
+    robotwin-plus/hanging-mug-aloha-agilex-light: Use the left arm to pick up and rotate the mug, set
+      it down in the middle of the table, then use the right arm to hang it on the rack. Release the mug
+      with the right gripper open.
+    robotwin-plus/hanging-mug-aloha-agilex-objects-plus: Use the left arm to pick up and rotate the mug,
+      set it down in the middle of the table, then use the right arm to hang it on the rack. Release the
+      mug with the right gripper open.
+    robotwin-plus/hanging-mug-aloha-agilex-robot-state: Use the left arm to pick up and rotate the mug,
+      set it down in the middle of the table, then use the right arm to hang it on the rack. Release the
+      mug with the right gripper open.
+    robotwin-plus/hanging-mug-aloha-agilex-vision-noise: Use the left arm to pick up and rotate the mug,
+      set it down in the middle of the table, then use the right arm to hang it on the rack. Release the
+      mug with the right gripper open.
+    robotwin-plus/put-object-cabinet-aloha-agilex-background-plus: Use one arm to hold the {object_description}
+      and the other to open the bottom cabinet drawer. Set the object down near the center of the drawer
+      interior and release it.
+    robotwin-plus/put-object-cabinet-aloha-agilex-camera: Use one arm to hold the {object_description}
+      and the other to open the bottom cabinet drawer. Set the object down near the center of the drawer
+      interior and release it.
+    robotwin-plus/put-object-cabinet-aloha-agilex-clean: Use one arm to hold the {object_description}
+      and the other to open the bottom cabinet drawer. Set the object down near the center of the drawer
+      interior and release it.
+    robotwin-plus/put-object-cabinet-aloha-agilex-language-plus: Use one arm to hold the {object_description}
+      and the other to open the bottom cabinet drawer. Set the object down near the center of the drawer
+      interior and release it.
+    robotwin-plus/put-object-cabinet-aloha-agilex-light: Use one arm to hold the {object_description}
+      and the other to open the bottom cabinet drawer. Set the object down near the center of the drawer
+      interior and release it.
+    robotwin-plus/put-object-cabinet-aloha-agilex-objects-plus: Use one arm to hold the {object_description}
+      and the other to open the bottom cabinet drawer. Set the object down near the center of the drawer
+      interior and release it.
+    robotwin-plus/put-object-cabinet-aloha-agilex-robot-state: Use one arm to hold the {object_description}
+      and the other to open the bottom cabinet drawer. Set the object down near the center of the drawer
+      interior and release it.
+    robotwin-plus/put-object-cabinet-aloha-agilex-vision-noise: Use one arm to hold the {object_description}
+      and the other to open the bottom cabinet drawer. Set the object down near the center of the drawer
+      interior and release it.
+    robotwin-plus/blocks-ranking-size-aloha-agilex-background-plus: move the three randomly colored blocks
+      to the center of the table and arrange them in a close, straight row from largest to smallest, from
+      left to right. Release them with both grippers open
+    robotwin-plus/blocks-ranking-size-aloha-agilex-camera: move the three randomly colored blocks to the
+      center of the table and arrange them in a close, straight row from largest to smallest, from left
+      to right. Release them with both grippers open
+    robotwin-plus/blocks-ranking-size-aloha-agilex-clean: move the three randomly colored blocks to the
+      center of the table and arrange them in a close, straight row from largest to smallest, from left
+      to right. Release them with both grippers open
+    robotwin-plus/blocks-ranking-size-aloha-agilex-language-plus: move the three randomly colored blocks
+      to the center of the table and arrange them in a close, straight row from largest to smallest, from
+      left to right. Release them with both grippers open
+    robotwin-plus/blocks-ranking-size-aloha-agilex-light: move the three randomly colored blocks to the
+      center of the table and arrange them in a close, straight row from largest to smallest, from left
+      to right. Release them with both grippers open
+    robotwin-plus/blocks-ranking-size-aloha-agilex-objects-plus: move the three randomly colored blocks
+      to the center of the table and arrange them in a close, straight row from largest to smallest, from
+      left to right. Release them with both grippers open
+    robotwin-plus/blocks-ranking-size-aloha-agilex-robot-state: move the three randomly colored blocks
+      to the center of the table and arrange them in a close, straight row from largest to smallest, from
+      left to right. Release them with both grippers open
+    robotwin-plus/blocks-ranking-size-aloha-agilex-vision-noise: move the three randomly colored blocks
+      to the center of the table and arrange them in a close, straight row from largest to smallest, from
+      left to right. Release them with both grippers open
+    robotwin-plus/lift-pot-aloha-agilex-background-plus: Use both arms to grasp the pot by its two handles
+      and lift it well clear of the tabletop, keeping it upright. Keep each gripper centered on its handle
+      while holding the pot up.
+    robotwin-plus/lift-pot-aloha-agilex-camera: Use both arms to grasp the pot by its two handles and
+      lift it well clear of the tabletop, keeping it upright. Keep each gripper centered on its handle
+      while holding the pot up.
+    robotwin-plus/lift-pot-aloha-agilex-clean: Use both arms to grasp the pot by its two handles and lift
+      it well clear of the tabletop, keeping it upright. Keep each gripper centered on its handle while
+      holding the pot up.
+    robotwin-plus/lift-pot-aloha-agilex-language-plus: Use both arms to grasp the pot by its two handles
+      and lift it well clear of the tabletop, keeping it upright. Keep each gripper centered on its handle
+      while holding the pot up.
+    robotwin-plus/lift-pot-aloha-agilex-light: Use both arms to grasp the pot by its two handles and lift
+      it well clear of the tabletop, keeping it upright. Keep each gripper centered on its handle while
+      holding the pot up.
+    robotwin-plus/lift-pot-aloha-agilex-objects-plus: Use both arms to grasp the pot by its two handles
+      and lift it well clear of the tabletop, keeping it upright. Keep each gripper centered on its handle
+      while holding the pot up.
+    robotwin-plus/lift-pot-aloha-agilex-robot-state: Use both arms to grasp the pot by its two handles
+      and lift it well clear of the tabletop, keeping it upright. Keep each gripper centered on its handle
+      while holding the pot up.
+    robotwin-plus/lift-pot-aloha-agilex-vision-noise: Use both arms to grasp the pot by its two handles
+      and lift it well clear of the tabletop, keeping it upright. Keep each gripper centered on its handle
+      while holding the pot up.
+    robotwin-plus/adjust-bottle-aloha-agilex-background-plus: Pick up the {bottle_description} head-up
+      and hold it high toward the {side} edge of the table
+    robotwin-plus/adjust-bottle-aloha-agilex-camera: Pick up the {bottle_description} head-up and hold
+      it high toward the {side} edge of the table
+    robotwin-plus/adjust-bottle-aloha-agilex-clean: Pick up the {bottle_description} head-up and hold
+      it high toward the {side} edge of the table
+    robotwin-plus/adjust-bottle-aloha-agilex-language-plus: Pick up the {bottle_description} head-up and
+      hold it high toward the {side} edge of the table
+    robotwin-plus/adjust-bottle-aloha-agilex-light: Pick up the {bottle_description} head-up and hold
+      it high toward the {side} edge of the table
+    robotwin-plus/adjust-bottle-aloha-agilex-objects-plus: Pick up the {bottle_description} head-up and
+      hold it high toward the {side} edge of the table
+    robotwin-plus/adjust-bottle-aloha-agilex-robot-state: Pick up the {bottle_description} head-up and
+      hold it high toward the {side} edge of the table
+    robotwin-plus/adjust-bottle-aloha-agilex-vision-noise: Pick up the {bottle_description} head-up and
+      hold it high toward the {side} edge of the table
+    robotwin-plus/beat-block-hammer-aloha-agilex-background-plus: pick up the hammer and hit the center
+      of the block
+    robotwin-plus/beat-block-hammer-aloha-agilex-camera: pick up the hammer and hit the center of the
+      block
+    robotwin-plus/beat-block-hammer-aloha-agilex-clean: pick up the hammer and hit the center of the block
+    robotwin-plus/beat-block-hammer-aloha-agilex-language-plus: pick up the hammer and hit the center
+      of the block
+    robotwin-plus/beat-block-hammer-aloha-agilex-light: pick up the hammer and hit the center of the block
+    robotwin-plus/beat-block-hammer-aloha-agilex-objects-plus: pick up the hammer and hit the center of
+      the block
+    robotwin-plus/beat-block-hammer-aloha-agilex-robot-state: pick up the hammer and hit the center of
+      the block
+    robotwin-plus/beat-block-hammer-aloha-agilex-vision-noise: pick up the hammer and hit the center of
+      the block
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-background-plus: Place the red, green, and blue blocks
+      in a close horizontal row from left to right, then release them with both grippers open.
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-camera: Place the red, green, and blue blocks in a close
+      horizontal row from left to right, then release them with both grippers open.
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-clean: Place the red, green, and blue blocks in a close
+      horizontal row from left to right, then release them with both grippers open.
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-language-plus: Place the red, green, and blue blocks
+      in a close horizontal row from left to right, then release them with both grippers open.
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-light: Place the red, green, and blue blocks in a close
+      horizontal row from left to right, then release them with both grippers open.
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-objects-plus: Place the red, green, and blue blocks
+      in a close horizontal row from left to right, then release them with both grippers open.
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-robot-state: Place the red, green, and blue blocks in
+      a close horizontal row from left to right, then release them with both grippers open.
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-vision-noise: Place the red, green, and blue blocks
+      in a close horizontal row from left to right, then release them with both grippers open.
+    robotwin-plus/click-alarmclock-aloha-agilex-background-plus: click the center of the alarm clock's
+      top button, keeping the gripper on the clock's side closed
+    robotwin-plus/click-alarmclock-aloha-agilex-camera: click the center of the alarm clock's top button,
+      keeping the gripper on the clock's side closed
+    robotwin-plus/click-alarmclock-aloha-agilex-clean: click the center of the alarm clock's top button,
+      keeping the gripper on the clock's side closed
+    robotwin-plus/click-alarmclock-aloha-agilex-language-plus: click the center of the alarm clock's top
+      button, keeping the gripper on the clock's side closed
+    robotwin-plus/click-alarmclock-aloha-agilex-light: click the center of the alarm clock's top button,
+      keeping the gripper on the clock's side closed
+    robotwin-plus/click-alarmclock-aloha-agilex-objects-plus: click the center of the alarm clock's top
+      button, keeping the gripper on the clock's side closed
+    robotwin-plus/click-alarmclock-aloha-agilex-robot-state: click the center of the alarm clock's top
+      button, keeping the gripper on the clock's side closed
+    robotwin-plus/click-alarmclock-aloha-agilex-vision-noise: click the center of the alarm clock's top
+      button, keeping the gripper on the clock's side closed
+    robotwin-plus/click-bell-aloha-agilex-background-plus: click the bell's top center, keeping the gripper
+      on the bell's side closed
+    robotwin-plus/click-bell-aloha-agilex-camera: click the bell's top center, keeping the gripper on
+      the bell's side closed
+    robotwin-plus/click-bell-aloha-agilex-clean: click the bell's top center, keeping the gripper on the
+      bell's side closed
+    robotwin-plus/click-bell-aloha-agilex-language-plus: click the bell's top center, keeping the gripper
+      on the bell's side closed
+    robotwin-plus/click-bell-aloha-agilex-light: click the bell's top center, keeping the gripper on the
+      bell's side closed
+    robotwin-plus/click-bell-aloha-agilex-objects-plus: click the bell's top center, keeping the gripper
+      on the bell's side closed
+    robotwin-plus/click-bell-aloha-agilex-robot-state: click the bell's top center, keeping the gripper
+      on the bell's side closed
+    robotwin-plus/click-bell-aloha-agilex-vision-noise: click the bell's top center, keeping the gripper
+      on the bell's side closed
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-background-plus: Grab the small bin and pour the balls
+      into the big bin, keeping the empty small bin held high
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-camera: Grab the small bin and pour the balls into the
+      big bin, keeping the empty small bin held high
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-clean: Grab the small bin and pour the balls into the big
+      bin, keeping the empty small bin held high
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-language-plus: Grab the small bin and pour the balls into
+      the big bin, keeping the empty small bin held high
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-light: Grab the small bin and pour the balls into the big
+      bin, keeping the empty small bin held high
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-objects-plus: Grab the small bin and pour the balls into
+      the big bin, keeping the empty small bin held high
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-robot-state: Grab the small bin and pour the balls into
+      the big bin, keeping the empty small bin held high
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-vision-noise: Grab the small bin and pour the balls into
+      the big bin, keeping the empty small bin held high
+    robotwin-plus/grab-roller-aloha-agilex-background-plus: use both grippers to grasp the roller and
+      lift it well clear of the table. Keep both grippers closed while holding it up
+    robotwin-plus/grab-roller-aloha-agilex-camera: use both grippers to grasp the roller and lift it well
+      clear of the table. Keep both grippers closed while holding it up
+    robotwin-plus/grab-roller-aloha-agilex-clean: use both grippers to grasp the roller and lift it well
+      clear of the table. Keep both grippers closed while holding it up
+    robotwin-plus/grab-roller-aloha-agilex-language-plus: use both grippers to grasp the roller and lift
+      it well clear of the table. Keep both grippers closed while holding it up
+    robotwin-plus/grab-roller-aloha-agilex-light: use both grippers to grasp the roller and lift it well
+      clear of the table. Keep both grippers closed while holding it up
+    robotwin-plus/grab-roller-aloha-agilex-objects-plus: use both grippers to grasp the roller and lift
+      it well clear of the table. Keep both grippers closed while holding it up
+    robotwin-plus/grab-roller-aloha-agilex-robot-state: use both grippers to grasp the roller and lift
+      it well clear of the table. Keep both grippers closed while holding it up
+    robotwin-plus/grab-roller-aloha-agilex-vision-noise: use both grippers to grasp the roller and lift
+      it well clear of the table. Keep both grippers closed while holding it up
+    robotwin-plus/handover-mic-aloha-agilex-background-plus: Hand the microphone to the arm opposite its
+      starting side and hold it high on that side. Keep the receiving gripper closed around the microphone
+      and the other gripper open.
+    robotwin-plus/handover-mic-aloha-agilex-camera: Hand the microphone to the arm opposite its starting
+      side and hold it high on that side. Keep the receiving gripper closed around the microphone and
+      the other gripper open.
+    robotwin-plus/handover-mic-aloha-agilex-clean: Hand the microphone to the arm opposite its starting
+      side and hold it high on that side. Keep the receiving gripper closed around the microphone and
+      the other gripper open.
+    robotwin-plus/handover-mic-aloha-agilex-language-plus: Hand the microphone to the arm opposite its
+      starting side and hold it high on that side. Keep the receiving gripper closed around the microphone
+      and the other gripper open.
+    robotwin-plus/handover-mic-aloha-agilex-light: Hand the microphone to the arm opposite its starting
+      side and hold it high on that side. Keep the receiving gripper closed around the microphone and
+      the other gripper open.
+    robotwin-plus/handover-mic-aloha-agilex-objects-plus: Hand the microphone to the arm opposite its
+      starting side and hold it high on that side. Keep the receiving gripper closed around the microphone
+      and the other gripper open.
+    robotwin-plus/handover-mic-aloha-agilex-robot-state: Hand the microphone to the arm opposite its starting
+      side and hold it high on that side. Keep the receiving gripper closed around the microphone and
+      the other gripper open.
+    robotwin-plus/handover-mic-aloha-agilex-vision-noise: Hand the microphone to the arm opposite its
+      starting side and hold it high on that side. Keep the receiving gripper closed around the microphone
+      and the other gripper open.
+    robotwin-plus/move-can-pot-aloha-agilex-background-plus: place the can upright directly beside the
+      pot on the can's starting side. Leave both grippers open
+    robotwin-plus/move-can-pot-aloha-agilex-camera: place the can upright directly beside the pot on the
+      can's starting side. Leave both grippers open
+    robotwin-plus/move-can-pot-aloha-agilex-clean: place the can upright directly beside the pot on the
+      can's starting side. Leave both grippers open
+    robotwin-plus/move-can-pot-aloha-agilex-language-plus: place the can upright directly beside the pot
+      on the can's starting side. Leave both grippers open
+    robotwin-plus/move-can-pot-aloha-agilex-light: place the can upright directly beside the pot on the
+      can's starting side. Leave both grippers open
+    robotwin-plus/move-can-pot-aloha-agilex-objects-plus: place the can upright directly beside the pot
+      on the can's starting side. Leave both grippers open
+    robotwin-plus/move-can-pot-aloha-agilex-robot-state: place the can upright directly beside the pot
+      on the can's starting side. Leave both grippers open
+    robotwin-plus/move-can-pot-aloha-agilex-vision-noise: place the can upright directly beside the pot
+      on the can's starting side. Leave both grippers open
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-background-plus: Pick up the pill bottle and set it
+      down in the center of the pad. Release it with both grippers open.
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-camera: Pick up the pill bottle and set it down in
+      the center of the pad. Release it with both grippers open.
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-clean: Pick up the pill bottle and set it down in the
+      center of the pad. Release it with both grippers open.
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-language-plus: Pick up the pill bottle and set it down
+      in the center of the pad. Release it with both grippers open.
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-light: Pick up the pill bottle and set it down in the
+      center of the pad. Release it with both grippers open.
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-objects-plus: Pick up the pill bottle and set it down
+      in the center of the pad. Release it with both grippers open.
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-robot-state: Pick up the pill bottle and set it down
+      in the center of the pad. Release it with both grippers open.
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-vision-noise: Pick up the pill bottle and set it down
+      in the center of the pad. Release it with both grippers open.
+    robotwin-plus/move-playingcard-away-aloha-agilex-background-plus: pick up the playing-card box and
+      move it farther outward on its starting side, leaving both grippers open.
+    robotwin-plus/move-playingcard-away-aloha-agilex-camera: pick up the playing-card box and move it
+      farther outward on its starting side, leaving both grippers open.
+    robotwin-plus/move-playingcard-away-aloha-agilex-clean: pick up the playing-card box and move it farther
+      outward on its starting side, leaving both grippers open.
+    robotwin-plus/move-playingcard-away-aloha-agilex-language-plus: pick up the playing-card box and move
+      it farther outward on its starting side, leaving both grippers open.
+    robotwin-plus/move-playingcard-away-aloha-agilex-light: pick up the playing-card box and move it farther
+      outward on its starting side, leaving both grippers open.
+    robotwin-plus/move-playingcard-away-aloha-agilex-objects-plus: pick up the playing-card box and move
+      it farther outward on its starting side, leaving both grippers open.
+    robotwin-plus/move-playingcard-away-aloha-agilex-robot-state: pick up the playing-card box and move
+      it farther outward on its starting side, leaving both grippers open.
+    robotwin-plus/move-playingcard-away-aloha-agilex-vision-noise: pick up the playing-card box and move
+      it farther outward on its starting side, leaving both grippers open.
+    robotwin-plus/move-stapler-pad-aloha-agilex-background-plus: place the stapler straight in the center
+      of the colored mat, leaving both grippers open
+    robotwin-plus/move-stapler-pad-aloha-agilex-camera: place the stapler straight in the center of the
+      colored mat, leaving both grippers open
+    robotwin-plus/move-stapler-pad-aloha-agilex-clean: place the stapler straight in the center of the
+      colored mat, leaving both grippers open
+    robotwin-plus/move-stapler-pad-aloha-agilex-language-plus: place the stapler straight in the center
+      of the colored mat, leaving both grippers open
+    robotwin-plus/move-stapler-pad-aloha-agilex-light: place the stapler straight in the center of the
+      colored mat, leaving both grippers open
+    robotwin-plus/move-stapler-pad-aloha-agilex-objects-plus: place the stapler straight in the center
+      of the colored mat, leaving both grippers open
+    robotwin-plus/move-stapler-pad-aloha-agilex-robot-state: place the stapler straight in the center
+      of the colored mat, leaving both grippers open
+    robotwin-plus/move-stapler-pad-aloha-agilex-vision-noise: place the stapler straight in the center
+      of the colored mat, leaving both grippers open
+    robotwin-plus/open-laptop-aloha-agilex-background-plus: open the laptop, keeping the gripper on its
+      opening side near the lid
+    robotwin-plus/open-laptop-aloha-agilex-camera: open the laptop, keeping the gripper on its opening
+      side near the lid
+    robotwin-plus/open-laptop-aloha-agilex-clean: open the laptop, keeping the gripper on its opening
+      side near the lid
+    robotwin-plus/open-laptop-aloha-agilex-language-plus: open the laptop, keeping the gripper on its
+      opening side near the lid
+    robotwin-plus/open-laptop-aloha-agilex-light: open the laptop, keeping the gripper on its opening
+      side near the lid
+    robotwin-plus/open-laptop-aloha-agilex-objects-plus: open the laptop, keeping the gripper on its opening
+      side near the lid
+    robotwin-plus/open-laptop-aloha-agilex-robot-state: open the laptop, keeping the gripper on its opening
+      side near the lid
+    robotwin-plus/open-laptop-aloha-agilex-vision-noise: open the laptop, keeping the gripper on its opening
+      side near the lid
+    robotwin-plus/open-microwave-aloha-agilex-background-plus: Open the microwave door widely.
+    robotwin-plus/open-microwave-aloha-agilex-camera: Open the microwave door widely.
+    robotwin-plus/open-microwave-aloha-agilex-clean: Open the microwave door widely.
+    robotwin-plus/open-microwave-aloha-agilex-language-plus: Open the microwave door widely.
+    robotwin-plus/open-microwave-aloha-agilex-light: Open the microwave door widely.
+    robotwin-plus/open-microwave-aloha-agilex-objects-plus: Open the microwave door widely.
+    robotwin-plus/open-microwave-aloha-agilex-robot-state: Open the microwave door widely.
+    robotwin-plus/open-microwave-aloha-agilex-vision-noise: Open the microwave door widely.
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-background-plus: simultaneously pick up the two different
+      bottles, one with each arm, and hold them high near the front center of the table, each on its original
+      side
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-camera: simultaneously pick up the two different bottles,
+      one with each arm, and hold them high near the front center of the table, each on its original side
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-clean: simultaneously pick up the two different bottles,
+      one with each arm, and hold them high near the front center of the table, each on its original side
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-language-plus: simultaneously pick up the two different
+      bottles, one with each arm, and hold them high near the front center of the table, each on its original
+      side
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-light: simultaneously pick up the two different bottles,
+      one with each arm, and hold them high near the front center of the table, each on its original side
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-objects-plus: simultaneously pick up the two different
+      bottles, one with each arm, and hold them high near the front center of the table, each on its original
+      side
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-robot-state: simultaneously pick up the two different
+      bottles, one with each arm, and hold them high near the front center of the table, each on its original
+      side
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-vision-noise: simultaneously pick up the two different
+      bottles, one with each arm, and hold them high near the front center of the table, each on its original
+      side
+    robotwin-plus/pick-dual-bottles-aloha-agilex-background-plus: simultaneously pick up one bottle with
+      each arm, and hold them high near the front center of the table, each on its original side
+    robotwin-plus/pick-dual-bottles-aloha-agilex-camera: simultaneously pick up one bottle with each arm,
+      and hold them high near the front center of the table, each on its original side
+    robotwin-plus/pick-dual-bottles-aloha-agilex-clean: simultaneously pick up one bottle with each arm,
+      and hold them high near the front center of the table, each on its original side
+    robotwin-plus/pick-dual-bottles-aloha-agilex-language-plus: simultaneously pick up one bottle with
+      each arm, and hold them high near the front center of the table, each on its original side
+    robotwin-plus/pick-dual-bottles-aloha-agilex-light: simultaneously pick up one bottle with each arm,
+      and hold them high near the front center of the table, each on its original side
+    robotwin-plus/pick-dual-bottles-aloha-agilex-objects-plus: simultaneously pick up one bottle with
+      each arm, and hold them high near the front center of the table, each on its original side
+    robotwin-plus/pick-dual-bottles-aloha-agilex-robot-state: simultaneously pick up one bottle with each
+      arm, and hold them high near the front center of the table, each on its original side
+    robotwin-plus/pick-dual-bottles-aloha-agilex-vision-noise: simultaneously pick up one bottle with
+      each arm, and hold them high near the front center of the table, each on its original side
+    robotwin-plus/place-a2b-left-aloha-agilex-background-plus: place the {movable_object_description}
+      directly to the left of the {reference_object_description}, with a small gap between them and both
+      grippers open
+    robotwin-plus/place-a2b-left-aloha-agilex-camera: place the {movable_object_description} directly
+      to the left of the {reference_object_description}, with a small gap between them and both grippers
+      open
+    robotwin-plus/place-a2b-left-aloha-agilex-clean: place the {movable_object_description} directly to
+      the left of the {reference_object_description}, with a small gap between them and both grippers
+      open
+    robotwin-plus/place-a2b-left-aloha-agilex-language-plus: place the {movable_object_description} directly
+      to the left of the {reference_object_description}, with a small gap between them and both grippers
+      open
+    robotwin-plus/place-a2b-left-aloha-agilex-light: place the {movable_object_description} directly to
+      the left of the {reference_object_description}, with a small gap between them and both grippers
+      open
+    robotwin-plus/place-a2b-left-aloha-agilex-objects-plus: place the {movable_object_description} directly
+      to the left of the {reference_object_description}, with a small gap between them and both grippers
+      open
+    robotwin-plus/place-a2b-left-aloha-agilex-robot-state: place the {movable_object_description} directly
+      to the left of the {reference_object_description}, with a small gap between them and both grippers
+      open
+    robotwin-plus/place-a2b-left-aloha-agilex-vision-noise: place the {movable_object_description} directly
+      to the left of the {reference_object_description}, with a small gap between them and both grippers
+      open
+    robotwin-plus/place-a2b-right-aloha-agilex-background-plus: place the {movable_object_description}
+      directly to the right of the {reference_object_description}, with a small gap between them and both
+      grippers open
+    robotwin-plus/place-a2b-right-aloha-agilex-camera: place the {movable_object_description} directly
+      to the right of the {reference_object_description}, with a small gap between them and both grippers
+      open
+    robotwin-plus/place-a2b-right-aloha-agilex-clean: place the {movable_object_description} directly
+      to the right of the {reference_object_description}, with a small gap between them and both grippers
+      open
+    robotwin-plus/place-a2b-right-aloha-agilex-language-plus: place the {movable_object_description} directly
+      to the right of the {reference_object_description}, with a small gap between them and both grippers
+      open
+    robotwin-plus/place-a2b-right-aloha-agilex-light: place the {movable_object_description} directly
+      to the right of the {reference_object_description}, with a small gap between them and both grippers
+      open
+    robotwin-plus/place-a2b-right-aloha-agilex-objects-plus: place the {movable_object_description} directly
+      to the right of the {reference_object_description}, with a small gap between them and both grippers
+      open
+    robotwin-plus/place-a2b-right-aloha-agilex-robot-state: place the {movable_object_description} directly
+      to the right of the {reference_object_description}, with a small gap between them and both grippers
+      open
+    robotwin-plus/place-a2b-right-aloha-agilex-vision-noise: place the {movable_object_description} directly
+      to the right of the {reference_object_description}, with a small gap between them and both grippers
+      open
+    robotwin-plus/place-bread-basket-aloha-agilex-background-plus: place all the bread in the basket near
+      its center, leaving both grippers open
+    robotwin-plus/place-bread-basket-aloha-agilex-camera: place all the bread in the basket near its center,
+      leaving both grippers open
+    robotwin-plus/place-bread-basket-aloha-agilex-clean: place all the bread in the basket near its center,
+      leaving both grippers open
+    robotwin-plus/place-bread-basket-aloha-agilex-language-plus: place all the bread in the basket near
+      its center, leaving both grippers open
+    robotwin-plus/place-bread-basket-aloha-agilex-light: place all the bread in the basket near its center,
+      leaving both grippers open
+    robotwin-plus/place-bread-basket-aloha-agilex-objects-plus: place all the bread in the basket near
+      its center, leaving both grippers open
+    robotwin-plus/place-bread-basket-aloha-agilex-robot-state: place all the bread in the basket near
+      its center, leaving both grippers open
+    robotwin-plus/place-bread-basket-aloha-agilex-vision-noise: place all the bread in the basket near
+      its center, leaving both grippers open
+    robotwin-plus/place-bread-skillet-aloha-agilex-background-plus: use one arm to keep the skillet lifted
+      clear of the table while the other places the bread in its center
+    robotwin-plus/place-bread-skillet-aloha-agilex-camera: use one arm to keep the skillet lifted clear
+      of the table while the other places the bread in its center
+    robotwin-plus/place-bread-skillet-aloha-agilex-clean: use one arm to keep the skillet lifted clear
+      of the table while the other places the bread in its center
+    robotwin-plus/place-bread-skillet-aloha-agilex-language-plus: use one arm to keep the skillet lifted
+      clear of the table while the other places the bread in its center
+    robotwin-plus/place-bread-skillet-aloha-agilex-light: use one arm to keep the skillet lifted clear
+      of the table while the other places the bread in its center
+    robotwin-plus/place-bread-skillet-aloha-agilex-objects-plus: use one arm to keep the skillet lifted
+      clear of the table while the other places the bread in its center
+    robotwin-plus/place-bread-skillet-aloha-agilex-robot-state: use one arm to keep the skillet lifted
+      clear of the table while the other places the bread in its center
+    robotwin-plus/place-bread-skillet-aloha-agilex-vision-noise: use one arm to keep the skillet lifted
+      clear of the table while the other places the bread in its center
+    robotwin-plus/place-burger-fries-aloha-agilex-background-plus: simultaneously pick up the hamburger
+      and fries with both arms, then place the hamburger in the left section of the tray and the fries
+      in the right section, leaving both grippers open
+    robotwin-plus/place-burger-fries-aloha-agilex-camera: simultaneously pick up the hamburger and fries
+      with both arms, then place the hamburger in the left section of the tray and the fries in the right
+      section, leaving both grippers open
+    robotwin-plus/place-burger-fries-aloha-agilex-clean: simultaneously pick up the hamburger and fries
+      with both arms, then place the hamburger in the left section of the tray and the fries in the right
+      section, leaving both grippers open
+    robotwin-plus/place-burger-fries-aloha-agilex-language-plus: simultaneously pick up the hamburger
+      and fries with both arms, then place the hamburger in the left section of the tray and the fries
+      in the right section, leaving both grippers open
+    robotwin-plus/place-burger-fries-aloha-agilex-light: simultaneously pick up the hamburger and fries
+      with both arms, then place the hamburger in the left section of the tray and the fries in the right
+      section, leaving both grippers open
+    robotwin-plus/place-burger-fries-aloha-agilex-objects-plus: simultaneously pick up the hamburger and
+      fries with both arms, then place the hamburger in the left section of the tray and the fries in
+      the right section, leaving both grippers open
+    robotwin-plus/place-burger-fries-aloha-agilex-robot-state: simultaneously pick up the hamburger and
+      fries with both arms, then place the hamburger in the left section of the tray and the fries in
+      the right section, leaving both grippers open
+    robotwin-plus/place-burger-fries-aloha-agilex-vision-noise: simultaneously pick up the hamburger and
+      fries with both arms, then place the hamburger in the left section of the tray and the fries in
+      the right section, leaving both grippers open
+    robotwin-plus/place-can-basket-aloha-agilex-background-plus: use one arm to put the can inside the
+      basket, then use the other arm to lift the basket with the can inside. Keep the basket upright and
+      both the can and basket clear of the table
+    robotwin-plus/place-can-basket-aloha-agilex-camera: use one arm to put the can inside the basket,
+      then use the other arm to lift the basket with the can inside. Keep the basket upright and both
+      the can and basket clear of the table
+    robotwin-plus/place-can-basket-aloha-agilex-clean: use one arm to put the can inside the basket, then
+      use the other arm to lift the basket with the can inside. Keep the basket upright and both the can
+      and basket clear of the table
+    robotwin-plus/place-can-basket-aloha-agilex-language-plus: use one arm to put the can inside the basket,
+      then use the other arm to lift the basket with the can inside. Keep the basket upright and both
+      the can and basket clear of the table
+    robotwin-plus/place-can-basket-aloha-agilex-light: use one arm to put the can inside the basket, then
+      use the other arm to lift the basket with the can inside. Keep the basket upright and both the can
+      and basket clear of the table
+    robotwin-plus/place-can-basket-aloha-agilex-objects-plus: use one arm to put the can inside the basket,
+      then use the other arm to lift the basket with the can inside. Keep the basket upright and both
+      the can and basket clear of the table
+    robotwin-plus/place-can-basket-aloha-agilex-robot-state: use one arm to put the can inside the basket,
+      then use the other arm to lift the basket with the can inside. Keep the basket upright and both
+      the can and basket clear of the table
+    robotwin-plus/place-can-basket-aloha-agilex-vision-noise: use one arm to put the can inside the basket,
+      then use the other arm to lift the basket with the can inside. Keep the basket upright and both
+      the can and basket clear of the table
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-background-plus: simultaneously pick up both cans
+      with separate arms, then place them side by side in the plastic box, leaving both grippers open
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-camera: simultaneously pick up both cans with separate
+      arms, then place them side by side in the plastic box, leaving both grippers open
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-clean: simultaneously pick up both cans with separate
+      arms, then place them side by side in the plastic box, leaving both grippers open
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-language-plus: simultaneously pick up both cans with
+      separate arms, then place them side by side in the plastic box, leaving both grippers open
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-light: simultaneously pick up both cans with separate
+      arms, then place them side by side in the plastic box, leaving both grippers open
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-objects-plus: simultaneously pick up both cans with
+      separate arms, then place them side by side in the plastic box, leaving both grippers open
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-robot-state: simultaneously pick up both cans with
+      separate arms, then place them side by side in the plastic box, leaving both grippers open
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-vision-noise: simultaneously pick up both cans with
+      separate arms, then place them side by side in the plastic box, leaving both grippers open
+    robotwin-plus/place-container-plate-aloha-agilex-background-plus: place the container in the center
+      of the plate, leaving both grippers open
+    robotwin-plus/place-container-plate-aloha-agilex-camera: place the container in the center of the
+      plate, leaving both grippers open
+    robotwin-plus/place-container-plate-aloha-agilex-clean: place the container in the center of the plate,
+      leaving both grippers open
+    robotwin-plus/place-container-plate-aloha-agilex-language-plus: place the container in the center
+      of the plate, leaving both grippers open
+    robotwin-plus/place-container-plate-aloha-agilex-light: place the container in the center of the plate,
+      leaving both grippers open
+    robotwin-plus/place-container-plate-aloha-agilex-objects-plus: place the container in the center of
+      the plate, leaving both grippers open
+    robotwin-plus/place-container-plate-aloha-agilex-robot-state: place the container in the center of
+      the plate, leaving both grippers open
+    robotwin-plus/place-container-plate-aloha-agilex-vision-noise: place the container in the center of
+      the plate, leaving both grippers open
+    robotwin-plus/place-empty-cup-aloha-agilex-background-plus: place the empty cup in the center of the
+      coaster, leaving both grippers open
+    robotwin-plus/place-empty-cup-aloha-agilex-camera: place the empty cup in the center of the coaster,
+      leaving both grippers open
+    robotwin-plus/place-empty-cup-aloha-agilex-clean: place the empty cup in the center of the coaster,
+      leaving both grippers open
+    robotwin-plus/place-empty-cup-aloha-agilex-language-plus: place the empty cup in the center of the
+      coaster, leaving both grippers open
+    robotwin-plus/place-empty-cup-aloha-agilex-light: place the empty cup in the center of the coaster,
+      leaving both grippers open
+    robotwin-plus/place-empty-cup-aloha-agilex-objects-plus: place the empty cup in the center of the
+      coaster, leaving both grippers open
+    robotwin-plus/place-empty-cup-aloha-agilex-robot-state: place the empty cup in the center of the coaster,
+      leaving both grippers open
+    robotwin-plus/place-empty-cup-aloha-agilex-vision-noise: place the empty cup in the center of the
+      coaster, leaving both grippers open
+    robotwin-plus/place-fan-aloha-agilex-background-plus: place the fan in the center of the colored mat,
+      facing the robot, leaving both grippers open
+    robotwin-plus/place-fan-aloha-agilex-camera: place the fan in the center of the colored mat, facing
+      the robot, leaving both grippers open
+    robotwin-plus/place-fan-aloha-agilex-clean: place the fan in the center of the colored mat, facing
+      the robot, leaving both grippers open
+    robotwin-plus/place-fan-aloha-agilex-language-plus: place the fan in the center of the colored mat,
+      facing the robot, leaving both grippers open
+    robotwin-plus/place-fan-aloha-agilex-light: place the fan in the center of the colored mat, facing
+      the robot, leaving both grippers open
+    robotwin-plus/place-fan-aloha-agilex-objects-plus: place the fan in the center of the colored mat,
+      facing the robot, leaving both grippers open
+    robotwin-plus/place-fan-aloha-agilex-robot-state: place the fan in the center of the colored mat,
+      facing the robot, leaving both grippers open
+    robotwin-plus/place-fan-aloha-agilex-vision-noise: place the fan in the center of the colored mat,
+      facing the robot, leaving both grippers open
+    robotwin-plus/place-mouse-pad-aloha-agilex-background-plus: place the mouse in the center of the colored
+      mat, facing straight, leaving both grippers open
+    robotwin-plus/place-mouse-pad-aloha-agilex-camera: place the mouse in the center of the colored mat,
+      facing straight, leaving both grippers open
+    robotwin-plus/place-mouse-pad-aloha-agilex-clean: place the mouse in the center of the colored mat,
+      facing straight, leaving both grippers open
+    robotwin-plus/place-mouse-pad-aloha-agilex-language-plus: place the mouse in the center of the colored
+      mat, facing straight, leaving both grippers open
+    robotwin-plus/place-mouse-pad-aloha-agilex-light: place the mouse in the center of the colored mat,
+      facing straight, leaving both grippers open
+    robotwin-plus/place-mouse-pad-aloha-agilex-objects-plus: place the mouse in the center of the colored
+      mat, facing straight, leaving both grippers open
+    robotwin-plus/place-mouse-pad-aloha-agilex-robot-state: place the mouse in the center of the colored
+      mat, facing straight, leaving both grippers open
+    robotwin-plus/place-mouse-pad-aloha-agilex-vision-noise: place the mouse in the center of the colored
+      mat, facing straight, leaving both grippers open
+    robotwin-plus/place-object-basket-aloha-agilex-background-plus: Use one arm to place the {object_description}
+      inside the basket, then use the other arm to lift the basket with the object inside. Keep the basket
+      upright and both the object and basket clear of the table.
+    robotwin-plus/place-object-basket-aloha-agilex-camera: Use one arm to place the {object_description}
+      inside the basket, then use the other arm to lift the basket with the object inside. Keep the basket
+      upright and both the object and basket clear of the table.
+    robotwin-plus/place-object-basket-aloha-agilex-clean: Use one arm to place the {object_description}
+      inside the basket, then use the other arm to lift the basket with the object inside. Keep the basket
+      upright and both the object and basket clear of the table.
+    robotwin-plus/place-object-basket-aloha-agilex-language-plus: Use one arm to place the {object_description}
+      inside the basket, then use the other arm to lift the basket with the object inside. Keep the basket
+      upright and both the object and basket clear of the table.
+    robotwin-plus/place-object-basket-aloha-agilex-light: Use one arm to place the {object_description}
+      inside the basket, then use the other arm to lift the basket with the object inside. Keep the basket
+      upright and both the object and basket clear of the table.
+    robotwin-plus/place-object-basket-aloha-agilex-objects-plus: Use one arm to place the {object_description}
+      inside the basket, then use the other arm to lift the basket with the object inside. Keep the basket
+      upright and both the object and basket clear of the table.
+    robotwin-plus/place-object-basket-aloha-agilex-robot-state: Use one arm to place the {object_description}
+      inside the basket, then use the other arm to lift the basket with the object inside. Keep the basket
+      upright and both the object and basket clear of the table.
+    robotwin-plus/place-object-basket-aloha-agilex-vision-noise: Use one arm to place the {object_description}
+      inside the basket, then use the other arm to lift the basket with the object inside. Keep the basket
+      upright and both the object and basket clear of the table.
+    robotwin-plus/place-object-scale-aloha-agilex-background-plus: Place the {object_description} in the
+      center of the scale's weighing platform. Leave the gripper on the object's starting side open.
+    robotwin-plus/place-object-scale-aloha-agilex-camera: Place the {object_description} in the center
+      of the scale's weighing platform. Leave the gripper on the object's starting side open.
+    robotwin-plus/place-object-scale-aloha-agilex-clean: Place the {object_description} in the center
+      of the scale's weighing platform. Leave the gripper on the object's starting side open.
+    robotwin-plus/place-object-scale-aloha-agilex-language-plus: Place the {object_description} in the
+      center of the scale's weighing platform. Leave the gripper on the object's starting side open.
+    robotwin-plus/place-object-scale-aloha-agilex-light: Place the {object_description} in the center
+      of the scale's weighing platform. Leave the gripper on the object's starting side open.
+    robotwin-plus/place-object-scale-aloha-agilex-objects-plus: Place the {object_description} in the
+      center of the scale's weighing platform. Leave the gripper on the object's starting side open.
+    robotwin-plus/place-object-scale-aloha-agilex-robot-state: Place the {object_description} in the center
+      of the scale's weighing platform. Leave the gripper on the object's starting side open.
+    robotwin-plus/place-object-scale-aloha-agilex-vision-noise: Place the {object_description} in the
+      center of the scale's weighing platform. Leave the gripper on the object's starting side open.
+    robotwin-plus/place-object-stand-aloha-agilex-background-plus: Set the {object_description} on the
+      center of the display stand, leaving both grippers open.
+    robotwin-plus/place-object-stand-aloha-agilex-camera: Set the {object_description} on the center of
+      the display stand, leaving both grippers open.
+    robotwin-plus/place-object-stand-aloha-agilex-clean: Set the {object_description} on the center of
+      the display stand, leaving both grippers open.
+    robotwin-plus/place-object-stand-aloha-agilex-language-plus: Set the {object_description} on the center
+      of the display stand, leaving both grippers open.
+    robotwin-plus/place-object-stand-aloha-agilex-light: Set the {object_description} on the center of
+      the display stand, leaving both grippers open.
+    robotwin-plus/place-object-stand-aloha-agilex-objects-plus: Set the {object_description} on the center
+      of the display stand, leaving both grippers open.
+    robotwin-plus/place-object-stand-aloha-agilex-robot-state: Set the {object_description} on the center
+      of the display stand, leaving both grippers open.
+    robotwin-plus/place-object-stand-aloha-agilex-vision-noise: Set the {object_description} on the center
+      of the display stand, leaving both grippers open.
+    robotwin-plus/place-phone-stand-aloha-agilex-background-plus: place the phone on the phone stand,
+      centered against its support, leaving both grippers open
+    robotwin-plus/place-phone-stand-aloha-agilex-camera: place the phone on the phone stand, centered
+      against its support, leaving both grippers open
+    robotwin-plus/place-phone-stand-aloha-agilex-clean: place the phone on the phone stand, centered against
+      its support, leaving both grippers open
+    robotwin-plus/place-phone-stand-aloha-agilex-language-plus: place the phone on the phone stand, centered
+      against its support, leaving both grippers open
+    robotwin-plus/place-phone-stand-aloha-agilex-light: place the phone on the phone stand, centered against
+      its support, leaving both grippers open
+    robotwin-plus/place-phone-stand-aloha-agilex-objects-plus: place the phone on the phone stand, centered
+      against its support, leaving both grippers open
+    robotwin-plus/place-phone-stand-aloha-agilex-robot-state: place the phone on the phone stand, centered
+      against its support, leaving both grippers open
+    robotwin-plus/place-phone-stand-aloha-agilex-vision-noise: place the phone on the phone stand, centered
+      against its support, leaving both grippers open
+    robotwin-plus/place-shoe-aloha-agilex-background-plus: place the shoe straight in the center of the
+      mat with its toe pointing left, leaving both grippers open
+    robotwin-plus/place-shoe-aloha-agilex-camera: place the shoe straight in the center of the mat with
+      its toe pointing left, leaving both grippers open
+    robotwin-plus/place-shoe-aloha-agilex-clean: place the shoe straight in the center of the mat with
+      its toe pointing left, leaving both grippers open
+    robotwin-plus/place-shoe-aloha-agilex-language-plus: place the shoe straight in the center of the
+      mat with its toe pointing left, leaving both grippers open
+    robotwin-plus/place-shoe-aloha-agilex-light: place the shoe straight in the center of the mat with
+      its toe pointing left, leaving both grippers open
+    robotwin-plus/place-shoe-aloha-agilex-objects-plus: place the shoe straight in the center of the mat
+      with its toe pointing left, leaving both grippers open
+    robotwin-plus/place-shoe-aloha-agilex-robot-state: place the shoe straight in the center of the mat
+      with its toe pointing left, leaving both grippers open
+    robotwin-plus/place-shoe-aloha-agilex-vision-noise: place the shoe straight in the center of the mat
+      with its toe pointing left, leaving both grippers open
+    robotwin-plus/press-stapler-aloha-agilex-background-plus: Press down on the stapler's top with one
+      gripper.
+    robotwin-plus/press-stapler-aloha-agilex-camera: Press down on the stapler's top with one gripper.
+    robotwin-plus/press-stapler-aloha-agilex-clean: Press down on the stapler's top with one gripper.
+    robotwin-plus/press-stapler-aloha-agilex-language-plus: Press down on the stapler's top with one gripper.
+    robotwin-plus/press-stapler-aloha-agilex-light: Press down on the stapler's top with one gripper.
+    robotwin-plus/press-stapler-aloha-agilex-objects-plus: Press down on the stapler's top with one gripper.
+    robotwin-plus/press-stapler-aloha-agilex-robot-state: Press down on the stapler's top with one gripper.
+    robotwin-plus/press-stapler-aloha-agilex-vision-noise: Press down on the stapler's top with one gripper.
+    robotwin-plus/rotate-qrcode-aloha-agilex-background-plus: Use arm to catch the qrcode board on the
+      table, pick it up, rotate to let the qrcode face towards you, then put it back on the table and
+      release it
+    robotwin-plus/rotate-qrcode-aloha-agilex-camera: Use arm to catch the qrcode board on the table, pick
+      it up, rotate to let the qrcode face towards you, then put it back on the table and release it
+    robotwin-plus/rotate-qrcode-aloha-agilex-clean: Use arm to catch the qrcode board on the table, pick
+      it up, rotate to let the qrcode face towards you, then put it back on the table and release it
+    robotwin-plus/rotate-qrcode-aloha-agilex-language-plus: Use arm to catch the qrcode board on the table,
+      pick it up, rotate to let the qrcode face towards you, then put it back on the table and release
+      it
+    robotwin-plus/rotate-qrcode-aloha-agilex-light: Use arm to catch the qrcode board on the table, pick
+      it up, rotate to let the qrcode face towards you, then put it back on the table and release it
+    robotwin-plus/rotate-qrcode-aloha-agilex-objects-plus: Use arm to catch the qrcode board on the table,
+      pick it up, rotate to let the qrcode face towards you, then put it back on the table and release
+      it
+    robotwin-plus/rotate-qrcode-aloha-agilex-robot-state: Use arm to catch the qrcode board on the table,
+      pick it up, rotate to let the qrcode face towards you, then put it back on the table and release
+      it
+    robotwin-plus/rotate-qrcode-aloha-agilex-vision-noise: Use arm to catch the qrcode board on the table,
+      pick it up, rotate to let the qrcode face towards you, then put it back on the table and release
+      it
+    robotwin-plus/shake-bottle-aloha-agilex-background-plus: Shake the bottle with proper arm while holding
+      it well clear of the table
+    robotwin-plus/shake-bottle-aloha-agilex-camera: Shake the bottle with proper arm while holding it
+      well clear of the table
+    robotwin-plus/shake-bottle-aloha-agilex-clean: Shake the bottle with proper arm while holding it well
+      clear of the table
+    robotwin-plus/shake-bottle-aloha-agilex-language-plus: Shake the bottle with proper arm while holding
+      it well clear of the table
+    robotwin-plus/shake-bottle-aloha-agilex-light: Shake the bottle with proper arm while holding it well
+      clear of the table
+    robotwin-plus/shake-bottle-aloha-agilex-objects-plus: Shake the bottle with proper arm while holding
+      it well clear of the table
+    robotwin-plus/shake-bottle-aloha-agilex-robot-state: Shake the bottle with proper arm while holding
+      it well clear of the table
+    robotwin-plus/shake-bottle-aloha-agilex-vision-noise: Shake the bottle with proper arm while holding
+      it well clear of the table
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-background-plus: Shake the bottle with proper
+      arm horizontally while holding it well clear of the table
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-camera: Shake the bottle with proper arm horizontally
+      while holding it well clear of the table
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-clean: Shake the bottle with proper arm horizontally
+      while holding it well clear of the table
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-language-plus: Shake the bottle with proper arm
+      horizontally while holding it well clear of the table
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-light: Shake the bottle with proper arm horizontally
+      while holding it well clear of the table
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-objects-plus: Shake the bottle with proper arm
+      horizontally while holding it well clear of the table
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-robot-state: Shake the bottle with proper arm
+      horizontally while holding it well clear of the table
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-vision-noise: Shake the bottle with proper arm
+      horizontally while holding it well clear of the table
+    robotwin-plus/stack-blocks-two-aloha-agilex-background-plus: move the red and green blocks to the
+      center of the table and stack the green block centrally on the red block, leaving both grippers
+      open
+    robotwin-plus/stack-blocks-two-aloha-agilex-camera: move the red and green blocks to the center of
+      the table and stack the green block centrally on the red block, leaving both grippers open
+    robotwin-plus/stack-blocks-two-aloha-agilex-clean: move the red and green blocks to the center of
+      the table and stack the green block centrally on the red block, leaving both grippers open
+    robotwin-plus/stack-blocks-two-aloha-agilex-language-plus: move the red and green blocks to the center
+      of the table and stack the green block centrally on the red block, leaving both grippers open
+    robotwin-plus/stack-blocks-two-aloha-agilex-light: move the red and green blocks to the center of
+      the table and stack the green block centrally on the red block, leaving both grippers open
+    robotwin-plus/stack-blocks-two-aloha-agilex-objects-plus: move the red and green blocks to the center
+      of the table and stack the green block centrally on the red block, leaving both grippers open
+    robotwin-plus/stack-blocks-two-aloha-agilex-robot-state: move the red and green blocks to the center
+      of the table and stack the green block centrally on the red block, leaving both grippers open
+    robotwin-plus/stack-blocks-two-aloha-agilex-vision-noise: move the red and green blocks to the center
+      of the table and stack the green block centrally on the red block, leaving both grippers open
+    robotwin-plus/stack-bowls-two-aloha-agilex-background-plus: nest the two bowls on the table, leaving
+      both grippers open
+    robotwin-plus/stack-bowls-two-aloha-agilex-camera: nest the two bowls on the table, leaving both grippers
+      open
+    robotwin-plus/stack-bowls-two-aloha-agilex-clean: nest the two bowls on the table, leaving both grippers
+      open
+    robotwin-plus/stack-bowls-two-aloha-agilex-language-plus: nest the two bowls on the table, leaving
+      both grippers open
+    robotwin-plus/stack-bowls-two-aloha-agilex-light: nest the two bowls on the table, leaving both grippers
+      open
+    robotwin-plus/stack-bowls-two-aloha-agilex-objects-plus: nest the two bowls on the table, leaving
+      both grippers open
+    robotwin-plus/stack-bowls-two-aloha-agilex-robot-state: nest the two bowls on the table, leaving both
+      grippers open
+    robotwin-plus/stack-bowls-two-aloha-agilex-vision-noise: nest the two bowls on the table, leaving
+      both grippers open
+    robotwin-plus/stamp-seal-aloha-agilex-background-plus: Grab the stamp and stamp onto the center of
+      the colored mat, leaving the stamp there and both grippers open
+    robotwin-plus/stamp-seal-aloha-agilex-camera: Grab the stamp and stamp onto the center of the colored
+      mat, leaving the stamp there and both grippers open
+    robotwin-plus/stamp-seal-aloha-agilex-clean: Grab the stamp and stamp onto the center of the colored
+      mat, leaving the stamp there and both grippers open
+    robotwin-plus/stamp-seal-aloha-agilex-language-plus: Grab the stamp and stamp onto the center of the
+      colored mat, leaving the stamp there and both grippers open
+    robotwin-plus/stamp-seal-aloha-agilex-light: Grab the stamp and stamp onto the center of the colored
+      mat, leaving the stamp there and both grippers open
+    robotwin-plus/stamp-seal-aloha-agilex-objects-plus: Grab the stamp and stamp onto the center of the
+      colored mat, leaving the stamp there and both grippers open
+    robotwin-plus/stamp-seal-aloha-agilex-robot-state: Grab the stamp and stamp onto the center of the
+      colored mat, leaving the stamp there and both grippers open
+    robotwin-plus/stamp-seal-aloha-agilex-vision-noise: Grab the stamp and stamp onto the center of the
+      colored mat, leaving the stamp there and both grippers open
+    robotwin-plus/turn-switch-aloha-agilex-background-plus: press the switch fully down
+    robotwin-plus/turn-switch-aloha-agilex-camera: press the switch fully down
+    robotwin-plus/turn-switch-aloha-agilex-clean: press the switch fully down
+    robotwin-plus/turn-switch-aloha-agilex-language-plus: press the switch fully down
+    robotwin-plus/turn-switch-aloha-agilex-light: press the switch fully down
+    robotwin-plus/turn-switch-aloha-agilex-objects-plus: press the switch fully down
+    robotwin-plus/turn-switch-aloha-agilex-robot-state: press the switch fully down
+    robotwin-plus/turn-switch-aloha-agilex-vision-noise: press the switch fully down
+  instruction_overrides:
+  - robotwin-plus/handover-block-aloha-agilex-background-plus
+  - robotwin-plus/handover-block-aloha-agilex-camera
+  - robotwin-plus/handover-block-aloha-agilex-clean
+  - robotwin-plus/handover-block-aloha-agilex-language-plus
+  - robotwin-plus/handover-block-aloha-agilex-light
+  - robotwin-plus/handover-block-aloha-agilex-objects-plus
+  - robotwin-plus/handover-block-aloha-agilex-robot-state
+  - robotwin-plus/handover-block-aloha-agilex-vision-noise
+  - robotwin-plus/place-dual-shoes-aloha-agilex-background-plus
+  - robotwin-plus/place-dual-shoes-aloha-agilex-camera
+  - robotwin-plus/place-dual-shoes-aloha-agilex-clean
+  - robotwin-plus/place-dual-shoes-aloha-agilex-language-plus
+  - robotwin-plus/place-dual-shoes-aloha-agilex-light
+  - robotwin-plus/place-dual-shoes-aloha-agilex-objects-plus
+  - robotwin-plus/place-dual-shoes-aloha-agilex-robot-state
+  - robotwin-plus/place-dual-shoes-aloha-agilex-vision-noise
+  - robotwin-plus/put-bottles-dustbin-aloha-agilex-background-plus
+  - robotwin-plus/put-bottles-dustbin-aloha-agilex-camera
+  - robotwin-plus/put-bottles-dustbin-aloha-agilex-clean
+  - robotwin-plus/put-bottles-dustbin-aloha-agilex-language-plus
+  - robotwin-plus/put-bottles-dustbin-aloha-agilex-light
+  - robotwin-plus/put-bottles-dustbin-aloha-agilex-objects-plus
+  - robotwin-plus/put-bottles-dustbin-aloha-agilex-robot-state
+  - robotwin-plus/put-bottles-dustbin-aloha-agilex-vision-noise
+  - robotwin-plus/scan-object-aloha-agilex-background-plus
+  - robotwin-plus/scan-object-aloha-agilex-camera
+  - robotwin-plus/scan-object-aloha-agilex-clean
+  - robotwin-plus/scan-object-aloha-agilex-language-plus
+  - robotwin-plus/scan-object-aloha-agilex-light
+  - robotwin-plus/scan-object-aloha-agilex-objects-plus
+  - robotwin-plus/scan-object-aloha-agilex-robot-state
+  - robotwin-plus/scan-object-aloha-agilex-vision-noise
+  - robotwin-plus/stack-bowls-three-aloha-agilex-background-plus
+  - robotwin-plus/stack-bowls-three-aloha-agilex-camera
+  - robotwin-plus/stack-bowls-three-aloha-agilex-clean
+  - robotwin-plus/stack-bowls-three-aloha-agilex-language-plus
+  - robotwin-plus/stack-bowls-three-aloha-agilex-light
+  - robotwin-plus/stack-bowls-three-aloha-agilex-objects-plus
+  - robotwin-plus/stack-bowls-three-aloha-agilex-robot-state
+  - robotwin-plus/stack-bowls-three-aloha-agilex-vision-noise
+  - robotwin-plus/stack-blocks-three-aloha-agilex-background-plus
+  - robotwin-plus/stack-blocks-three-aloha-agilex-camera
+  - robotwin-plus/stack-blocks-three-aloha-agilex-clean
+  - robotwin-plus/stack-blocks-three-aloha-agilex-language-plus
+  - robotwin-plus/stack-blocks-three-aloha-agilex-light
+  - robotwin-plus/stack-blocks-three-aloha-agilex-objects-plus
+  - robotwin-plus/stack-blocks-three-aloha-agilex-robot-state
+  - robotwin-plus/stack-blocks-three-aloha-agilex-vision-noise
+  - robotwin-plus/hanging-mug-aloha-agilex-background-plus
+  - robotwin-plus/hanging-mug-aloha-agilex-camera
+  - robotwin-plus/hanging-mug-aloha-agilex-clean
+  - robotwin-plus/hanging-mug-aloha-agilex-language-plus
+  - robotwin-plus/hanging-mug-aloha-agilex-light
+  - robotwin-plus/hanging-mug-aloha-agilex-objects-plus
+  - robotwin-plus/hanging-mug-aloha-agilex-robot-state
+  - robotwin-plus/hanging-mug-aloha-agilex-vision-noise
+  - robotwin-plus/put-object-cabinet-aloha-agilex-background-plus
+  - robotwin-plus/put-object-cabinet-aloha-agilex-camera
+  - robotwin-plus/put-object-cabinet-aloha-agilex-clean
+  - robotwin-plus/put-object-cabinet-aloha-agilex-language-plus
+  - robotwin-plus/put-object-cabinet-aloha-agilex-light
+  - robotwin-plus/put-object-cabinet-aloha-agilex-objects-plus
+  - robotwin-plus/put-object-cabinet-aloha-agilex-robot-state
+  - robotwin-plus/put-object-cabinet-aloha-agilex-vision-noise
+  - robotwin-plus/blocks-ranking-size-aloha-agilex-background-plus
+  - robotwin-plus/blocks-ranking-size-aloha-agilex-camera
+  - robotwin-plus/blocks-ranking-size-aloha-agilex-clean
+  - robotwin-plus/blocks-ranking-size-aloha-agilex-language-plus
+  - robotwin-plus/blocks-ranking-size-aloha-agilex-light
+  - robotwin-plus/blocks-ranking-size-aloha-agilex-objects-plus
+  - robotwin-plus/blocks-ranking-size-aloha-agilex-robot-state
+  - robotwin-plus/blocks-ranking-size-aloha-agilex-vision-noise
+  - robotwin-plus/lift-pot-aloha-agilex-background-plus
+  - robotwin-plus/lift-pot-aloha-agilex-camera
+  - robotwin-plus/lift-pot-aloha-agilex-clean
+  - robotwin-plus/lift-pot-aloha-agilex-language-plus
+  - robotwin-plus/lift-pot-aloha-agilex-light
+  - robotwin-plus/lift-pot-aloha-agilex-objects-plus
+  - robotwin-plus/lift-pot-aloha-agilex-robot-state
+  - robotwin-plus/lift-pot-aloha-agilex-vision-noise
+  - robotwin-plus/adjust-bottle-aloha-agilex-background-plus
+  - robotwin-plus/adjust-bottle-aloha-agilex-camera
+  - robotwin-plus/adjust-bottle-aloha-agilex-clean
+  - robotwin-plus/adjust-bottle-aloha-agilex-language-plus
+  - robotwin-plus/adjust-bottle-aloha-agilex-light
+  - robotwin-plus/adjust-bottle-aloha-agilex-objects-plus
+  - robotwin-plus/adjust-bottle-aloha-agilex-robot-state
+  - robotwin-plus/adjust-bottle-aloha-agilex-vision-noise
+  - robotwin-plus/beat-block-hammer-aloha-agilex-background-plus
+  - robotwin-plus/beat-block-hammer-aloha-agilex-camera
+  - robotwin-plus/beat-block-hammer-aloha-agilex-clean
+  - robotwin-plus/beat-block-hammer-aloha-agilex-language-plus
+  - robotwin-plus/beat-block-hammer-aloha-agilex-light
+  - robotwin-plus/beat-block-hammer-aloha-agilex-objects-plus
+  - robotwin-plus/beat-block-hammer-aloha-agilex-robot-state
+  - robotwin-plus/beat-block-hammer-aloha-agilex-vision-noise
+  - robotwin-plus/blocks-ranking-rgb-aloha-agilex-background-plus
+  - robotwin-plus/blocks-ranking-rgb-aloha-agilex-camera
+  - robotwin-plus/blocks-ranking-rgb-aloha-agilex-clean
+  - robotwin-plus/blocks-ranking-rgb-aloha-agilex-language-plus
+  - robotwin-plus/blocks-ranking-rgb-aloha-agilex-light
+  - robotwin-plus/blocks-ranking-rgb-aloha-agilex-objects-plus
+  - robotwin-plus/blocks-ranking-rgb-aloha-agilex-robot-state
+  - robotwin-plus/blocks-ranking-rgb-aloha-agilex-vision-noise
+  - robotwin-plus/click-alarmclock-aloha-agilex-background-plus
+  - robotwin-plus/click-alarmclock-aloha-agilex-camera
+  - robotwin-plus/click-alarmclock-aloha-agilex-clean
+  - robotwin-plus/click-alarmclock-aloha-agilex-language-plus
+  - robotwin-plus/click-alarmclock-aloha-agilex-light
+  - robotwin-plus/click-alarmclock-aloha-agilex-objects-plus
+  - robotwin-plus/click-alarmclock-aloha-agilex-robot-state
+  - robotwin-plus/click-alarmclock-aloha-agilex-vision-noise
+  - robotwin-plus/click-bell-aloha-agilex-background-plus
+  - robotwin-plus/click-bell-aloha-agilex-camera
+  - robotwin-plus/click-bell-aloha-agilex-clean
+  - robotwin-plus/click-bell-aloha-agilex-language-plus
+  - robotwin-plus/click-bell-aloha-agilex-light
+  - robotwin-plus/click-bell-aloha-agilex-objects-plus
+  - robotwin-plus/click-bell-aloha-agilex-robot-state
+  - robotwin-plus/click-bell-aloha-agilex-vision-noise
+  - robotwin-plus/dump-bin-bigbin-aloha-agilex-background-plus
+  - robotwin-plus/dump-bin-bigbin-aloha-agilex-camera
+  - robotwin-plus/dump-bin-bigbin-aloha-agilex-clean
+  - robotwin-plus/dump-bin-bigbin-aloha-agilex-language-plus
+  - robotwin-plus/dump-bin-bigbin-aloha-agilex-light
+  - robotwin-plus/dump-bin-bigbin-aloha-agilex-objects-plus
+  - robotwin-plus/dump-bin-bigbin-aloha-agilex-robot-state
+  - robotwin-plus/dump-bin-bigbin-aloha-agilex-vision-noise
+  - robotwin-plus/grab-roller-aloha-agilex-background-plus
+  - robotwin-plus/grab-roller-aloha-agilex-camera
+  - robotwin-plus/grab-roller-aloha-agilex-clean
+  - robotwin-plus/grab-roller-aloha-agilex-language-plus
+  - robotwin-plus/grab-roller-aloha-agilex-light
+  - robotwin-plus/grab-roller-aloha-agilex-objects-plus
+  - robotwin-plus/grab-roller-aloha-agilex-robot-state
+  - robotwin-plus/grab-roller-aloha-agilex-vision-noise
+  - robotwin-plus/handover-mic-aloha-agilex-background-plus
+  - robotwin-plus/handover-mic-aloha-agilex-camera
+  - robotwin-plus/handover-mic-aloha-agilex-clean
+  - robotwin-plus/handover-mic-aloha-agilex-language-plus
+  - robotwin-plus/handover-mic-aloha-agilex-light
+  - robotwin-plus/handover-mic-aloha-agilex-objects-plus
+  - robotwin-plus/handover-mic-aloha-agilex-robot-state
+  - robotwin-plus/handover-mic-aloha-agilex-vision-noise
+  - robotwin-plus/move-can-pot-aloha-agilex-background-plus
+  - robotwin-plus/move-can-pot-aloha-agilex-camera
+  - robotwin-plus/move-can-pot-aloha-agilex-clean
+  - robotwin-plus/move-can-pot-aloha-agilex-language-plus
+  - robotwin-plus/move-can-pot-aloha-agilex-light
+  - robotwin-plus/move-can-pot-aloha-agilex-objects-plus
+  - robotwin-plus/move-can-pot-aloha-agilex-robot-state
+  - robotwin-plus/move-can-pot-aloha-agilex-vision-noise
+  - robotwin-plus/move-pillbottle-pad-aloha-agilex-background-plus
+  - robotwin-plus/move-pillbottle-pad-aloha-agilex-camera
+  - robotwin-plus/move-pillbottle-pad-aloha-agilex-clean
+  - robotwin-plus/move-pillbottle-pad-aloha-agilex-language-plus
+  - robotwin-plus/move-pillbottle-pad-aloha-agilex-light
+  - robotwin-plus/move-pillbottle-pad-aloha-agilex-objects-plus
+  - robotwin-plus/move-pillbottle-pad-aloha-agilex-robot-state
+  - robotwin-plus/move-pillbottle-pad-aloha-agilex-vision-noise
+  - robotwin-plus/move-playingcard-away-aloha-agilex-background-plus
+  - robotwin-plus/move-playingcard-away-aloha-agilex-camera
+  - robotwin-plus/move-playingcard-away-aloha-agilex-clean
+  - robotwin-plus/move-playingcard-away-aloha-agilex-language-plus
+  - robotwin-plus/move-playingcard-away-aloha-agilex-light
+  - robotwin-plus/move-playingcard-away-aloha-agilex-objects-plus
+  - robotwin-plus/move-playingcard-away-aloha-agilex-robot-state
+  - robotwin-plus/move-playingcard-away-aloha-agilex-vision-noise
+  - robotwin-plus/move-stapler-pad-aloha-agilex-background-plus
+  - robotwin-plus/move-stapler-pad-aloha-agilex-camera
+  - robotwin-plus/move-stapler-pad-aloha-agilex-clean
+  - robotwin-plus/move-stapler-pad-aloha-agilex-language-plus
+  - robotwin-plus/move-stapler-pad-aloha-agilex-light
+  - robotwin-plus/move-stapler-pad-aloha-agilex-objects-plus
+  - robotwin-plus/move-stapler-pad-aloha-agilex-robot-state
+  - robotwin-plus/move-stapler-pad-aloha-agilex-vision-noise
+  - robotwin-plus/open-laptop-aloha-agilex-background-plus
+  - robotwin-plus/open-laptop-aloha-agilex-camera
+  - robotwin-plus/open-laptop-aloha-agilex-clean
+  - robotwin-plus/open-laptop-aloha-agilex-language-plus
+  - robotwin-plus/open-laptop-aloha-agilex-light
+  - robotwin-plus/open-laptop-aloha-agilex-objects-plus
+  - robotwin-plus/open-laptop-aloha-agilex-robot-state
+  - robotwin-plus/open-laptop-aloha-agilex-vision-noise
+  - robotwin-plus/open-microwave-aloha-agilex-background-plus
+  - robotwin-plus/open-microwave-aloha-agilex-camera
+  - robotwin-plus/open-microwave-aloha-agilex-clean
+  - robotwin-plus/open-microwave-aloha-agilex-language-plus
+  - robotwin-plus/open-microwave-aloha-agilex-light
+  - robotwin-plus/open-microwave-aloha-agilex-objects-plus
+  - robotwin-plus/open-microwave-aloha-agilex-robot-state
+  - robotwin-plus/open-microwave-aloha-agilex-vision-noise
+  - robotwin-plus/pick-diverse-bottles-aloha-agilex-background-plus
+  - robotwin-plus/pick-diverse-bottles-aloha-agilex-camera
+  - robotwin-plus/pick-diverse-bottles-aloha-agilex-clean
+  - robotwin-plus/pick-diverse-bottles-aloha-agilex-language-plus
+  - robotwin-plus/pick-diverse-bottles-aloha-agilex-light
+  - robotwin-plus/pick-diverse-bottles-aloha-agilex-objects-plus
+  - robotwin-plus/pick-diverse-bottles-aloha-agilex-robot-state
+  - robotwin-plus/pick-diverse-bottles-aloha-agilex-vision-noise
+  - robotwin-plus/pick-dual-bottles-aloha-agilex-background-plus
+  - robotwin-plus/pick-dual-bottles-aloha-agilex-camera
+  - robotwin-plus/pick-dual-bottles-aloha-agilex-clean
+  - robotwin-plus/pick-dual-bottles-aloha-agilex-language-plus
+  - robotwin-plus/pick-dual-bottles-aloha-agilex-light
+  - robotwin-plus/pick-dual-bottles-aloha-agilex-objects-plus
+  - robotwin-plus/pick-dual-bottles-aloha-agilex-robot-state
+  - robotwin-plus/pick-dual-bottles-aloha-agilex-vision-noise
+  - robotwin-plus/place-a2b-left-aloha-agilex-background-plus
+  - robotwin-plus/place-a2b-left-aloha-agilex-camera
+  - robotwin-plus/place-a2b-left-aloha-agilex-clean
+  - robotwin-plus/place-a2b-left-aloha-agilex-language-plus
+  - robotwin-plus/place-a2b-left-aloha-agilex-light
+  - robotwin-plus/place-a2b-left-aloha-agilex-objects-plus
+  - robotwin-plus/place-a2b-left-aloha-agilex-robot-state
+  - robotwin-plus/place-a2b-left-aloha-agilex-vision-noise
+  - robotwin-plus/place-a2b-right-aloha-agilex-background-plus
+  - robotwin-plus/place-a2b-right-aloha-agilex-camera
+  - robotwin-plus/place-a2b-right-aloha-agilex-clean
+  - robotwin-plus/place-a2b-right-aloha-agilex-language-plus
+  - robotwin-plus/place-a2b-right-aloha-agilex-light
+  - robotwin-plus/place-a2b-right-aloha-agilex-objects-plus
+  - robotwin-plus/place-a2b-right-aloha-agilex-robot-state
+  - robotwin-plus/place-a2b-right-aloha-agilex-vision-noise
+  - robotwin-plus/place-bread-basket-aloha-agilex-background-plus
+  - robotwin-plus/place-bread-basket-aloha-agilex-camera
+  - robotwin-plus/place-bread-basket-aloha-agilex-clean
+  - robotwin-plus/place-bread-basket-aloha-agilex-language-plus
+  - robotwin-plus/place-bread-basket-aloha-agilex-light
+  - robotwin-plus/place-bread-basket-aloha-agilex-objects-plus
+  - robotwin-plus/place-bread-basket-aloha-agilex-robot-state
+  - robotwin-plus/place-bread-basket-aloha-agilex-vision-noise
+  - robotwin-plus/place-bread-skillet-aloha-agilex-background-plus
+  - robotwin-plus/place-bread-skillet-aloha-agilex-camera
+  - robotwin-plus/place-bread-skillet-aloha-agilex-clean
+  - robotwin-plus/place-bread-skillet-aloha-agilex-language-plus
+  - robotwin-plus/place-bread-skillet-aloha-agilex-light
+  - robotwin-plus/place-bread-skillet-aloha-agilex-objects-plus
+  - robotwin-plus/place-bread-skillet-aloha-agilex-robot-state
+  - robotwin-plus/place-bread-skillet-aloha-agilex-vision-noise
+  - robotwin-plus/place-burger-fries-aloha-agilex-background-plus
+  - robotwin-plus/place-burger-fries-aloha-agilex-camera
+  - robotwin-plus/place-burger-fries-aloha-agilex-clean
+  - robotwin-plus/place-burger-fries-aloha-agilex-language-plus
+  - robotwin-plus/place-burger-fries-aloha-agilex-light
+  - robotwin-plus/place-burger-fries-aloha-agilex-objects-plus
+  - robotwin-plus/place-burger-fries-aloha-agilex-robot-state
+  - robotwin-plus/place-burger-fries-aloha-agilex-vision-noise
+  - robotwin-plus/place-can-basket-aloha-agilex-background-plus
+  - robotwin-plus/place-can-basket-aloha-agilex-camera
+  - robotwin-plus/place-can-basket-aloha-agilex-clean
+  - robotwin-plus/place-can-basket-aloha-agilex-language-plus
+  - robotwin-plus/place-can-basket-aloha-agilex-light
+  - robotwin-plus/place-can-basket-aloha-agilex-objects-plus
+  - robotwin-plus/place-can-basket-aloha-agilex-robot-state
+  - robotwin-plus/place-can-basket-aloha-agilex-vision-noise
+  - robotwin-plus/place-cans-plasticbox-aloha-agilex-background-plus
+  - robotwin-plus/place-cans-plasticbox-aloha-agilex-camera
+  - robotwin-plus/place-cans-plasticbox-aloha-agilex-clean
+  - robotwin-plus/place-cans-plasticbox-aloha-agilex-language-plus
+  - robotwin-plus/place-cans-plasticbox-aloha-agilex-light
+  - robotwin-plus/place-cans-plasticbox-aloha-agilex-objects-plus
+  - robotwin-plus/place-cans-plasticbox-aloha-agilex-robot-state
+  - robotwin-plus/place-cans-plasticbox-aloha-agilex-vision-noise
+  - robotwin-plus/place-container-plate-aloha-agilex-background-plus
+  - robotwin-plus/place-container-plate-aloha-agilex-camera
+  - robotwin-plus/place-container-plate-aloha-agilex-clean
+  - robotwin-plus/place-container-plate-aloha-agilex-language-plus
+  - robotwin-plus/place-container-plate-aloha-agilex-light
+  - robotwin-plus/place-container-plate-aloha-agilex-objects-plus
+  - robotwin-plus/place-container-plate-aloha-agilex-robot-state
+  - robotwin-plus/place-container-plate-aloha-agilex-vision-noise
+  - robotwin-plus/place-empty-cup-aloha-agilex-background-plus
+  - robotwin-plus/place-empty-cup-aloha-agilex-camera
+  - robotwin-plus/place-empty-cup-aloha-agilex-clean
+  - robotwin-plus/place-empty-cup-aloha-agilex-language-plus
+  - robotwin-plus/place-empty-cup-aloha-agilex-light
+  - robotwin-plus/place-empty-cup-aloha-agilex-objects-plus
+  - robotwin-plus/place-empty-cup-aloha-agilex-robot-state
+  - robotwin-plus/place-empty-cup-aloha-agilex-vision-noise
+  - robotwin-plus/place-fan-aloha-agilex-background-plus
+  - robotwin-plus/place-fan-aloha-agilex-camera
+  - robotwin-plus/place-fan-aloha-agilex-clean
+  - robotwin-plus/place-fan-aloha-agilex-language-plus
+  - robotwin-plus/place-fan-aloha-agilex-light
+  - robotwin-plus/place-fan-aloha-agilex-objects-plus
+  - robotwin-plus/place-fan-aloha-agilex-robot-state
+  - robotwin-plus/place-fan-aloha-agilex-vision-noise
+  - robotwin-plus/place-mouse-pad-aloha-agilex-background-plus
+  - robotwin-plus/place-mouse-pad-aloha-agilex-camera
+  - robotwin-plus/place-mouse-pad-aloha-agilex-clean
+  - robotwin-plus/place-mouse-pad-aloha-agilex-language-plus
+  - robotwin-plus/place-mouse-pad-aloha-agilex-light
+  - robotwin-plus/place-mouse-pad-aloha-agilex-objects-plus
+  - robotwin-plus/place-mouse-pad-aloha-agilex-robot-state
+  - robotwin-plus/place-mouse-pad-aloha-agilex-vision-noise
+  - robotwin-plus/place-object-basket-aloha-agilex-background-plus
+  - robotwin-plus/place-object-basket-aloha-agilex-camera
+  - robotwin-plus/place-object-basket-aloha-agilex-clean
+  - robotwin-plus/place-object-basket-aloha-agilex-language-plus
+  - robotwin-plus/place-object-basket-aloha-agilex-light
+  - robotwin-plus/place-object-basket-aloha-agilex-objects-plus
+  - robotwin-plus/place-object-basket-aloha-agilex-robot-state
+  - robotwin-plus/place-object-basket-aloha-agilex-vision-noise
+  - robotwin-plus/place-object-scale-aloha-agilex-background-plus
+  - robotwin-plus/place-object-scale-aloha-agilex-camera
+  - robotwin-plus/place-object-scale-aloha-agilex-clean
+  - robotwin-plus/place-object-scale-aloha-agilex-language-plus
+  - robotwin-plus/place-object-scale-aloha-agilex-light
+  - robotwin-plus/place-object-scale-aloha-agilex-objects-plus
+  - robotwin-plus/place-object-scale-aloha-agilex-robot-state
+  - robotwin-plus/place-object-scale-aloha-agilex-vision-noise
+  - robotwin-plus/place-object-stand-aloha-agilex-background-plus
+  - robotwin-plus/place-object-stand-aloha-agilex-camera
+  - robotwin-plus/place-object-stand-aloha-agilex-clean
+  - robotwin-plus/place-object-stand-aloha-agilex-language-plus
+  - robotwin-plus/place-object-stand-aloha-agilex-light
+  - robotwin-plus/place-object-stand-aloha-agilex-objects-plus
+  - robotwin-plus/place-object-stand-aloha-agilex-robot-state
+  - robotwin-plus/place-object-stand-aloha-agilex-vision-noise
+  - robotwin-plus/place-phone-stand-aloha-agilex-background-plus
+  - robotwin-plus/place-phone-stand-aloha-agilex-camera
+  - robotwin-plus/place-phone-stand-aloha-agilex-clean
+  - robotwin-plus/place-phone-stand-aloha-agilex-language-plus
+  - robotwin-plus/place-phone-stand-aloha-agilex-light
+  - robotwin-plus/place-phone-stand-aloha-agilex-objects-plus
+  - robotwin-plus/place-phone-stand-aloha-agilex-robot-state
+  - robotwin-plus/place-phone-stand-aloha-agilex-vision-noise
+  - robotwin-plus/place-shoe-aloha-agilex-background-plus
+  - robotwin-plus/place-shoe-aloha-agilex-camera
+  - robotwin-plus/place-shoe-aloha-agilex-clean
+  - robotwin-plus/place-shoe-aloha-agilex-language-plus
+  - robotwin-plus/place-shoe-aloha-agilex-light
+  - robotwin-plus/place-shoe-aloha-agilex-objects-plus
+  - robotwin-plus/place-shoe-aloha-agilex-robot-state
+  - robotwin-plus/place-shoe-aloha-agilex-vision-noise
+  - robotwin-plus/press-stapler-aloha-agilex-background-plus
+  - robotwin-plus/press-stapler-aloha-agilex-camera
+  - robotwin-plus/press-stapler-aloha-agilex-clean
+  - robotwin-plus/press-stapler-aloha-agilex-language-plus
+  - robotwin-plus/press-stapler-aloha-agilex-light
+  - robotwin-plus/press-stapler-aloha-agilex-objects-plus
+  - robotwin-plus/press-stapler-aloha-agilex-robot-state
+  - robotwin-plus/press-stapler-aloha-agilex-vision-noise
+  - robotwin-plus/rotate-qrcode-aloha-agilex-background-plus
+  - robotwin-plus/rotate-qrcode-aloha-agilex-camera
+  - robotwin-plus/rotate-qrcode-aloha-agilex-clean
+  - robotwin-plus/rotate-qrcode-aloha-agilex-language-plus
+  - robotwin-plus/rotate-qrcode-aloha-agilex-light
+  - robotwin-plus/rotate-qrcode-aloha-agilex-objects-plus
+  - robotwin-plus/rotate-qrcode-aloha-agilex-robot-state
+  - robotwin-plus/rotate-qrcode-aloha-agilex-vision-noise
+  - robotwin-plus/shake-bottle-aloha-agilex-background-plus
+  - robotwin-plus/shake-bottle-aloha-agilex-camera
+  - robotwin-plus/shake-bottle-aloha-agilex-clean
+  - robotwin-plus/shake-bottle-aloha-agilex-language-plus
+  - robotwin-plus/shake-bottle-aloha-agilex-light
+  - robotwin-plus/shake-bottle-aloha-agilex-objects-plus
+  - robotwin-plus/shake-bottle-aloha-agilex-robot-state
+  - robotwin-plus/shake-bottle-aloha-agilex-vision-noise
+  - robotwin-plus/shake-bottle-horizontally-aloha-agilex-background-plus
+  - robotwin-plus/shake-bottle-horizontally-aloha-agilex-camera
+  - robotwin-plus/shake-bottle-horizontally-aloha-agilex-clean
+  - robotwin-plus/shake-bottle-horizontally-aloha-agilex-language-plus
+  - robotwin-plus/shake-bottle-horizontally-aloha-agilex-light
+  - robotwin-plus/shake-bottle-horizontally-aloha-agilex-objects-plus
+  - robotwin-plus/shake-bottle-horizontally-aloha-agilex-robot-state
+  - robotwin-plus/shake-bottle-horizontally-aloha-agilex-vision-noise
+  - robotwin-plus/stack-blocks-two-aloha-agilex-background-plus
+  - robotwin-plus/stack-blocks-two-aloha-agilex-camera
+  - robotwin-plus/stack-blocks-two-aloha-agilex-clean
+  - robotwin-plus/stack-blocks-two-aloha-agilex-language-plus
+  - robotwin-plus/stack-blocks-two-aloha-agilex-light
+  - robotwin-plus/stack-blocks-two-aloha-agilex-objects-plus
+  - robotwin-plus/stack-blocks-two-aloha-agilex-robot-state
+  - robotwin-plus/stack-blocks-two-aloha-agilex-vision-noise
+  - robotwin-plus/stack-bowls-two-aloha-agilex-background-plus
+  - robotwin-plus/stack-bowls-two-aloha-agilex-camera
+  - robotwin-plus/stack-bowls-two-aloha-agilex-clean
+  - robotwin-plus/stack-bowls-two-aloha-agilex-language-plus
+  - robotwin-plus/stack-bowls-two-aloha-agilex-light
+  - robotwin-plus/stack-bowls-two-aloha-agilex-objects-plus
+  - robotwin-plus/stack-bowls-two-aloha-agilex-robot-state
+  - robotwin-plus/stack-bowls-two-aloha-agilex-vision-noise
+  - robotwin-plus/stamp-seal-aloha-agilex-background-plus
+  - robotwin-plus/stamp-seal-aloha-agilex-camera
+  - robotwin-plus/stamp-seal-aloha-agilex-clean
+  - robotwin-plus/stamp-seal-aloha-agilex-language-plus
+  - robotwin-plus/stamp-seal-aloha-agilex-light
+  - robotwin-plus/stamp-seal-aloha-agilex-objects-plus
+  - robotwin-plus/stamp-seal-aloha-agilex-robot-state
+  - robotwin-plus/stamp-seal-aloha-agilex-vision-noise
+  - robotwin-plus/turn-switch-aloha-agilex-background-plus
+  - robotwin-plus/turn-switch-aloha-agilex-camera
+  - robotwin-plus/turn-switch-aloha-agilex-clean
+  - robotwin-plus/turn-switch-aloha-agilex-language-plus
+  - robotwin-plus/turn-switch-aloha-agilex-light
+  - robotwin-plus/turn-switch-aloha-agilex-objects-plus
+  - robotwin-plus/turn-switch-aloha-agilex-robot-state
+  - robotwin-plus/turn-switch-aloha-agilex-vision-noise
+environment:
+  realtime: false
+  max_steps: 1700
+  stop_on_success: true
+  recording: true

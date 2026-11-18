@@ -24,14 +24,14 @@ endpoints supported for model-backed evaluation.
 
 Kinex infers its endpoint from the model provider when `-e` is omitted.
 Custom `module:Class` adapters retain their own credentials; omit `-e`. `oracle`
-requires no model but needs a task solution script; curated RoboCasa tasks do
+requires no model but needs a task solution script; curated RoboTwin tasks do
 not provide one.
 
 Kinex uses its native subscription login (not Codex CLI's `auth.json`):
 
 ```sh
 kinex  # In the TUI: /login, then select OpenAI Codex
-rlebench run task01/01-load-condiments-in-fridge -a kinex -m openai/MODEL -e openai/codex --device cuda:0
+rlebench run task01/01-handover-block -a kinex -m openai/MODEL -e openai/codex --device cuda:0
 ```
 
 It reads `agent/auth.json` from Kinex's data directory (`KINEX_DATA_DIR`, otherwise
@@ -127,8 +127,8 @@ Set reasoning effort directly for each job. Codex and Kinex OpenAI endpoints
 also accept an explicit service tier:
 
 ```sh
-rlebench run task02 -a kinex -m openai/MODEL --reasoning-effort low --service-tier default
-rlebench run task02 -a codex -m openai/MODEL --reasoning-effort low --service-tier default
+rlebench run task01 -a kinex -m openai/MODEL --reasoning-effort low --service-tier default
+rlebench run task01 -a codex -m openai/MODEL --reasoning-effort low --service-tier default
 ```
 
 `--service-tier default` disables Codex fast mode; `priority` enables it.
@@ -148,8 +148,8 @@ models document: `{"providers": {"PROVIDER": {"api": "openai-responses",
 "baseUrl": "https://gateway.example/v1", "models": [{"id": "MODEL",
 "reasoning": true, "input": ["text", "image"]}]}}}`. It is written to
 `agent/models.json`.
-RoboEnv tasks give Kinex a `.kinex` device workspace. Other agents and RoboBridge
-tasks use the public SDK/CLI and Markdown references.
+Kinex receives rosbridge's ROS device profiles as a `.kinex` workspace. Other agents
+use the same public profiles through `harness.md` and the ROS graph.
 
 ## Kinex runtime
 

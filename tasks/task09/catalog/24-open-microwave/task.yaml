@@ -1,9 +1,0 @@
-id: robotwin/open-microwave-aloha-agilex
-instruction: Open the microwave door widely.
-seed: 0
-backend_kwargs:
-  task_name: open_microwave
-  embodiment: aloha-agilex
-  max_steps: 1500
-  task_config: demo_clean
-  action_type: qpos

@@ -1,0 +1,13 @@
+id: robotwin/stack-bowls-two-aloha-agilex-hard
+robot: robotwin/robotwin-aloha-agilex
+instruction: nest the two bowls on the table, leaving both grippers open
+seed: 1
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: stack_bowls_two
+  embodiment: aloha_agilex
+  max_steps: 900
+  task_config: demo_randomized
+  allow_seed_substitution: false

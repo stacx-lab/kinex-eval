@@ -1,0 +1,13 @@
+id: robotwin/shake-bottle-aloha-agilex-hard
+robot: robotwin/robotwin-aloha-agilex
+instruction: Shake the bottle with proper arm while holding it well clear of the table
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: shake_bottle
+  embodiment: aloha_agilex
+  max_steps: 700
+  task_config: demo_randomized
+  allow_seed_substitution: false

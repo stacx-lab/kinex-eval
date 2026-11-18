@@ -1,0 +1,13 @@
+id: robotwin/turn-switch-aloha-agilex-hard
+robot: robotwin/robotwin-aloha-agilex
+instruction: press the switch fully down
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: turn_switch
+  embodiment: aloha_agilex
+  max_steps: 400
+  task_config: demo_randomized
+  allow_seed_substitution: false

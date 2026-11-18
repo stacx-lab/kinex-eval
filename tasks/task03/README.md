@@ -1,42 +1,65 @@
-# Task 03: RoboTwin
+# RoboTwin 2.0-Plus
 
-All 50 tasks in the pinned RoboTwin `env_cfg/eval/all_tasks.yml` use the
-Aloha-AgileX rig, `demo_clean`, and absolute joint control at 25 Hz. The
-[catalog](catalog/) preserves stable task IDs and directory positions.
+The 50 RoboTwin evaluation tasks, ALOHA AgileX embodiment, across eight separate
+native configurations: clean, vision noise, lighting, camera, robot state,
+background, objects, and language. Source and asset revisions are pinned by
+rosbridge's `robotwin-plus` manifest.
 
-Goals include reviewed [BenchMend instructions](https://benchmend-gallery.static.hf.space/gallery/robotwin/index.html?version=revision)
-and native-predicate clarifications, declared in `instruction_overrides`.
-Scene-specific appearances, colors and arm assignments come from the initialized
-episode's public context.
+Each task/configuration has an explicit catalog ID. Select IDs in a runtime
+benchmark manifest or with `--ids`; no perturbation is silently mixed into task01.
+Instructions come from the native episode language generator or the native
+R1/R2/R3 pool and are resolved identically for every agent. RGB comes from native
+`get_obs()`, including sensor noise. Repeated camera reads at one control frame
+reuse that observation. Spectator videos and geometric depth remain uncorrupted.
 
-For `adjust_bottle`, `place_a2b_left`, and `place_a2b_right`, the task instruction
-includes object descriptions and arm assignments from the initialized scene.
-All agents receive the resolved goal before their first model call. The goal
-and its public context are retained in `instruction.json` with the episode evidence.
+Control uses the same 25 Hz joint/gripper interface and native success predicates
+as task01. Limits and retained task01 seed choices are explicit in `manifest.yaml`;
+these device-control evaluations are distinct from upstream's variable-duration
+policy `take_action` protocol and its expert-success seed filtering.
+The native episode index follows the requested seed, as in the existing
+rosbridge RoboTwin backend. Upstream perturbations that cycle by episode index
+therefore follow that seed; a single-seed run does not cover every noise type.
 
-For `dump_bin_bigbin`, the large bin is below the tabletop; the reviewed goal
-retains the high lift and pouring destination supported by the native scene.
-Its predicate checks object heights only. Other predicates also have incomplete
-checks of intermediate shaking/stamping actions, stable release or containment;
-reviewed language does not extend those native verifiers.
+Prepare assets with `rosbridge prepare robotwin-plus`, then run
+`rlebench prepare-sim task03 --provider rosbridge` and
+`rlebench prepare task03 --provider rosbridge`. Background textures require the
+additional pinned 10.97 GB archive. Preparation fails if required assets are
+missing; evaluation never substitutes clean observations or another source tree.
 
-The [manifest](manifest.yaml) uses one episode, default seed 0 with 15
-explicit task seed overrides, stepped execution and an eight-hour wall limit.
-See [fixed evaluation seeds](../../docs/task-seeds.md) for the complete seed policy.
-Tasks have **400–1,700 control steps at 25 Hz**, using the upstream per-task
-limits with RoboEnv's control-step accounting. Each control step has a fixed
-duration; native policy actions can span a different duration. Seed substitution
-is disabled. The native expert prepass is initialization, outside the agent's
-control budget and measured result. See [control budgets](../../docs/task-budgets.md).
+The default catalog retains native instructions. A separate runtime benchmark
+may declare `protocol.instruction_templates` for selected IDs, list those IDs in
+`instruction_overrides`, and supply their matching `instruction_bindings`.
+This changes the effective generated goal without editing the native catalog.
+Use a distinct benchmark name/version and preparation variant for that protocol.
+Native language text is treated as a complete sentence, including literal braces;
+scene-bound templates still reject unresolved placeholders.
+
+## RLE instructions
+
+[manifest-rle.yaml](manifest-rle.yaml) supplies reviewed RLE goals for all 400
+entries, including the 50 `demo_language_plus` entries. It follows task01's
+instruction style, with additional release/orientation requirements and public
+target descriptions where the native predicate or cluttered scene requires them.
+The 50 task goals match [Hard](../task02/README.md). Native predicates, observations,
+task/configuration IDs, seeds, episode counts and control budgets are unchanged.
+
+The language configuration receives the same explicit task goal as the other
+seven configurations. This is a normalized RLE language protocol, not the
+upstream R1/R2/R3 language-robustness test. Keep its results separate from native
+Plus. Original native text and the rendered RLE goal are retained in
+`instruction.json`; native text is not appended to the agent's goal.
 
 ```sh
-make sim-robotwin
-make task03
-rlebench list task03
-rlebench run task03 -a kinex -m openai/MODEL --device cuda:0 --dry-run
+rlebench list task03 --config tasks/task03/manifest-rle.yaml
+rlebench prepare-sim task03 --provider rosbridge
+rlebench prepare task03 --provider rosbridge --variant rle \
+  --config tasks/task03/manifest-rle.yaml
+rlebench run generated/task03-rle -a kinex -m openai/MODEL \
+  --reasoning-effort high --device cuda:0 --dry-run
 ```
 
-RLE verifies initialization identity, state hash, owner journal, terminal budget
-and native completion. Partial native reward remains separate from binary
-success. See [execution and evidence](../../docs/architecture.md) for recordings and
-verification details.
+Remove `--dry-run` to evaluate after checking the prepared images and credentials.
+Rebuild the simulator base after rosbridge source changes; a preexisting image
+does not acquire the new public object bindings by regenerating tasks alone.
+programVLA's standalone evaluator reads this same manifest when it is selected as
+the `benchmark`; no separate instruction mapping is kept.

@@ -1,0 +1,14 @@
+id: robotwin/stack-blocks-two-aloha-agilex-hard
+robot: robotwin/robotwin-aloha-agilex
+instruction: move the red and green blocks to the center of the table and stack the green block centrally
+  on the red block, leaving both grippers open
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: stack_blocks_two
+  embodiment: aloha_agilex
+  max_steps: 800
+  task_config: demo_randomized
+  allow_seed_substitution: false

@@ -1,0 +1,14 @@
+id: robotwin/hanging-mug-aloha-agilex-hard
+robot: robotwin/robotwin-aloha-agilex
+instruction: Use the left arm to pick up and rotate the mug, set it down in the middle of the table, then
+  use the right arm to hang it on the rack. Release the mug with the right gripper open.
+seed: 0
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: hanging_mug
+  embodiment: aloha_agilex
+  max_steps: 900
+  task_config: demo_randomized
+  allow_seed_substitution: false

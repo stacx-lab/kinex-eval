@@ -1,6 +1,5 @@
-"""Stage companion sources locally without copying native depots or user state."""
+"""Stage rosbridge and freeze Kinex sources without copying native depots or user state."""
 
-import argparse
 import shutil
 import subprocess
 import sys
@@ -9,17 +8,6 @@ import tempfile
 from pathlib import Path
 
 from .io import digest, identity, read_json, revision, write_json
-
-ROBOENV_INPUTS = (
-    "pyproject.toml", "README.md", "src", "runtime/pyproject.toml", "runtime/README.md",
-    "runtime/src", "runtime/environments.json", "runtime/locks", "catalog",
-    "upstreams.lock.json", "third_party/patches", "docs/validation",
-)
-ROBOBRIDGE_INPUTS = (
-    "pyproject.toml", "README.md", "src", "runtime/pyproject.toml", "runtime/README.md",
-    "runtime/src", "runtime/environments.json", "runtime/locks", "catalog",
-    "upstreams.lock.json", "third_party/patches",
-)
 
 ROSBRIDGE_INPUTS = (
     "pyproject.toml", "README.md", "pixi.toml", "pixi.lock", "src", "ros2",
@@ -86,16 +74,6 @@ def stage_source(source, destination, names, required, *, dereference=False):
     return destination
 
 
-def companions(root, roboenv, kinex):
-    root = Path(root) / "third_party"
-    return (
-        stage_source(roboenv, root / "RoboEnv", ROBOENV_INPUTS,
-                     ("pyproject.toml", "runtime/pyproject.toml", "upstreams.lock.json")),
-        stage_source(kinex, root / "kinex", KINEX_INPUTS,
-                     ("package.json", "package-lock.json", ".nvmrc", "packages/core/package.json")),
-    )
-
-
 def freeze_kinex(source, directory, *, ref=None):
     """Freeze a Git revision or the current workspace without switching branches."""
     source, directory = Path(source).resolve(), Path(directory)
@@ -132,15 +110,3 @@ def freeze_kinex(source, directory, *, ref=None):
             write_json(snapshot / ".rlebench-source.json", provenance)
             snapshot.rename(target)
         return target
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--repo", type=Path, default=Path.cwd())
-    parser.add_argument("--roboenv", type=Path, default=Path("../RoboEnv"))
-    parser.add_argument("--robobridge", type=Path, default=Path("../robobridge"))
-    parser.add_argument("--kinex", type=Path, default=Path("../kinex"))
-    args = parser.parse_args()
-    companions(args.repo, args.roboenv, args.kinex)
-    stage_source(args.robobridge, args.repo / "third_party/robobridge", ROBOBRIDGE_INPUTS,
-                 ("pyproject.toml", "runtime/pyproject.toml", "upstreams.lock.json"))

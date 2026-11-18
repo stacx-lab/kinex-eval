@@ -68,17 +68,27 @@ def resolve_instruction(spec, description):
         raise ValueError("Public instruction belongs to a different task")
     values = (context_values(task["context"], template["bindings"]) if "context" in task
               else bound_values(goal, task["instruction"], template["bindings"]))
+    # Native language can contain intentional braces and line breaks.
+    # This one whole-sentence binding is opaque text, not a second template pass.
+    native_language = (spec["task"]["id"].split("/", 1)[0] in {"robotwin", "robotwin-plus"}
+                       and goal == "{instruction}"
+                       and template["bindings"] == {"instruction": "instruction"}
+                       and (template.get("source") == "native"
+                            or spec["task"]["id"].startswith("robotwin-plus/")
+                            and spec["task"].get("backend_kwargs", {}).get("task_config")
+                            == "demo_language_plus"))
     for name, value in values.items():
-        if not isinstance(value, str) or not value.strip() or any(c in value for c in "{}\n\r"):
+        if (not isinstance(value, str) or not value.strip()
+                or not native_language and any(c in value for c in "{}\n\r")):
             raise ValueError(f"Invalid public instruction binding: {name}")
     effective = goal.format_map(values) if values else goal
-    validate_instruction(effective, resolved=True)
+    validate_instruction(effective, resolved=not native_language)
     prompt = template["prompt"]
     if not prompt.startswith(MARKER) or prompt.count(goal) != 1:
         raise ValueError("Invalid instruction prompt template")
     # Policy records authorship provenance; neither it nor native wording selects the goal.
     return {"schema": "rlebench/episode-instruction/3", "task_id": spec["task"]["id"],
-            "source": "catalog", "policy": template["policy"],
+            "source": template.get("source", "catalog"), "policy": template["policy"],
             "native_instruction": task.get("native_instruction", ""), "context": task.get("context", {}),
             "template": goal, "binding_paths": template["bindings"], "bindings": values,
             "instruction": effective, "prompt_template": prompt,

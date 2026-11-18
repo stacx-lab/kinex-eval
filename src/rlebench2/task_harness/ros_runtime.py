@@ -24,7 +24,7 @@ Improve existing tools, skills, and memos in place.
 
 
 def validate_catalog(source, benchmark, available, identifiers=None):
-    from rlebench2.roboenv import catalog
+    from .catalog import catalog
 
     entries = {entry["id"]: entry for entry in read_json(Path(available) / "tasks.json")}
     for task, _ in catalog(source, benchmark, identifiers):
@@ -41,18 +41,16 @@ def validate_catalog(source, benchmark, available, identifiers=None):
 
 
 def launch_options(spec, *, recording=None):
-    backend = spec["task"]["id"].split("/", 1)[0]
     maximum = spec["max_steps"]
-    if type(maximum) is not int or maximum <= (5 if backend == "libero" else 0):
+    if type(maximum) is not int or maximum <= 0:
         raise ValueError("rosbridge requires an explicit positive native control budget")
-    if backend == "libero" and spec["task"]["backend_kwargs"].get("init_state_index") != 0:
-        raise ValueError("rosbridge currently supports LIBERO initial-state index 0 only")
-    return {"execution_mode": "stepped", "seed": spec["seed"], "stop_on_success": True,
-            "max_steps": maximum - (5 if backend == "libero" else 0),
-            "randomize": backend != "libero", "domain_id": DOMAIN, "timeout": 1800,
+    return {"execution_mode": "stepped", "seed": spec["seed"], "early_stop": True,
+            "report_end_reason": False, "max_steps": maximum,
+            "randomize": True, "domain_id": DOMAIN, "timeout": 1800,
+            **({"native_instruction": True} if spec["task"].get("instruction") == "{instruction}"
+               and spec.get("instruction_template", {}).get("bindings") == {"instruction": "instruction"} else {}),
             **({"record": str(recording), "record_type": "mp4", "record_final_frame": True,
-                "record_sync": True,
-                "spectator_width": 720 if backend == "libero" else 960} if recording else {})}
+                "record_sync": True, "record_size": "960x720"} if recording else {})}
 
 
 class Running:
@@ -84,7 +82,7 @@ def start(coordinator):
     project = Path(coordinator.config["runtime_root"])
     public = coordinator.public / f"episode_{number:02d}"
     public.mkdir()
-    setup(spec["task"]["robot"], public, project=project, domain_id=DOMAIN)
+    setup(spec["task"]["id"], public, seed=spec["seed"], project=project, domain_id=DOMAIN)
     if extension:
         extension.configure_public(public, domain_id=DOMAIN)
     profiles = []
@@ -121,13 +119,16 @@ def start(coordinator):
                 or initial["max_steps"] != expected["max_steps"]):
             raise ValueError("rosbridge initialized a different episode or budget")
         metadata = initial["metadata"]
+        task_config = spec["task"]["backend_kwargs"].get("task_config")
+        if task_config and metadata.get("task_config") != task_config:
+            raise ValueError("rosbridge initialized a different task configuration")
         description = {"task": {"id": spec["task"]["id"], "context": metadata.get("context", {}),
                                 "native_instruction": metadata.get("instruction", "")}}
         instruction = resolve_instruction(spec, description)
         write_json(public / "instruction.json", instruction)
         write_json(Path(record["run_file"]).parent / "instruction.json", instruction)
         (public / "harness.md").write_text(ACCESS)
-        if extension:
+        if extension and hasattr(extension, "export_instruction"):
             extension.export_instruction(public, instruction, options)
         # Only public device facts and resolved language assignments cross this boundary.
         write_json(coordinator.public / "current.json", {
@@ -211,31 +212,25 @@ def validate_episode(record, *, spec, journal):
             or type(reward) not in (int, float) or not math.isfinite(reward) or not 0 <= reward <= 1):
         raise ValueError("Invalid rosbridge native verdict")
     reason = result.get("reason")
-    if reason not in {"success", "max_steps", "episode_done", "stopped"}:
+    if reason not in {"success", "failure", "timeout", "episode_done", "stopped"}:
         raise ValueError("Invalid rosbridge termination reason")
     if ((reason == "success" and (not success or not result["done"]))
-            or reason == "max_steps" and (steps != expected["max_steps"] or not result["done"])
-            or reason == "episode_done" and not result["done"]
+            or reason == "timeout" and (steps != expected["max_steps"] or not result["done"])
+            or reason in {"failure", "episode_done"} and not result["done"]
             or success and reason not in {"success", "stopped"}
             or reason == "stopped" and result["done"]):
         raise ValueError("rosbridge termination disagrees with its verdict")
     time_s, period = result.get("time_s"), initial.get("period_s")
-    expected_period = .05 if spec["task"]["id"].startswith("libero/") else .04
+    expected_period = .04
     if (type(time_s) not in (int, float) or not math.isfinite(time_s)
             or type(period) not in (int, float) or not math.isfinite(period) or period <= 0
             or not math.isclose(period, expected_period, rel_tol=0, abs_tol=1e-9)
             or not math.isclose(time_s, steps * period, rel_tol=1e-6, abs_tol=1e-6)):
         raise ValueError("rosbridge native clock and step accounting disagree")
     initialization = initial.get("metadata", {}).get("initialization", {})
-    if spec["task"]["id"].startswith("libero/"):
-        if initialization != {"init_state_index": 0, "initialization_frames": 5}:
-            raise ValueError("rosbridge LIBERO initialization mismatch")
-        steps += 5
-    elif spec["task"]["id"].startswith("robodojo/"):
-        layouts = initialization.get("layout_ids", [])
-        if (not layouts or initialization.get("requested_seed") != spec["seed"]
-                or initialization.get("effective_layout") != layouts[spec["seed"] % len(layouts)]):
-            raise ValueError("rosbridge RoboDojo saved layout mismatch")
+    task_config = spec["task"]["backend_kwargs"].get("task_config")
+    if task_config and initial.get("metadata", {}).get("task_config") != task_config:
+        raise ValueError("rosbridge task configuration evidence mismatch")
     return {"success": success, "native_reward": reward, "initialization": initialization,
-            "reason": "step_limit" if reason == "max_steps" else reason,
+            "reason": "step_limit" if reason == "timeout" else reason,
             "steps": steps, "step_limit": spec["max_steps"], "simulation_time_s": time_s}

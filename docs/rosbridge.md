@@ -1,15 +1,14 @@
 # Kinex with rosbridge
 
-The `rosbridge` provider runs task02 (40 LIBERO tasks), task03 (50 RoboTwin tasks)
-and task04 (42 RoboDojo tasks) with Kinex's ROS device interface. Task12 adds
-RoboTwin 2.0-Plus with 400 task/configuration entries. It uses the same
-curated tasks, seeds, language assignments, native success criteria and control
-budgets as those families' manifests. Provider identity remains `rosbridge` in
-task metadata and results; these are distinct from RoboEnv and RoboBridge runs.
+The `rosbridge` provider runs task01 (50 RoboTwin tasks), task02 (50 RoboTwin Hard
+tasks) and task03 (RoboTwin 2.0-Plus, 400 task/configuration entries) with Kinex's
+ROS device interface. It uses the curated tasks, seeds, language assignments,
+native success criteria and control budgets of those families' manifests.
+Provider identity is `rosbridge` in task metadata and results.
 
 Use the Kinex ROS implementation and the companion `stacx-lab/rosbridge`
-with bounded launch options (`max_steps`, `randomize`) and private initialization
-metadata. Preparation checks that Kinex and rosbridge use identical `Wait`
+with bounded launch options (`max_steps`, `randomize`, `early_stop`) and private
+initialization metadata. Preparation checks that Kinex and rosbridge use identical `Wait`
 interfaces and that all selected tasks and robots exist in the provider catalog.
 Changing rosbridge runtime sources requires rebuilding the simulator base.
 
@@ -24,9 +23,9 @@ source .venv/bin/activate
 uv pip install --python .venv/bin/python -e ../rosbridge
 ```
 
-An uncached RoboDojo image build reserves twice the asset size plus 40 GiB for
-CUDA, Pixi and temporary layers. Check the filesystem backing the actual Docker
-daemon, including the outer container's data mount when using nested Docker.
+An uncached simulator image build reserves twice the asset size plus 8 GiB for
+Pixi and temporary layers. Check the filesystem backing the actual Docker daemon,
+including the outer container's data mount when using nested Docker.
 
 GPU rendering requires NVIDIA graphics libraries as well as device access. When
 Docker itself runs inside a container, launch that outer container with
@@ -43,29 +42,20 @@ rosbridge operation and is not needed here.
 
 ```sh
 export ROSBRIDGE_ASSET_ROOT=/data/rosbridge-assets
-rosbridge prepare libero --project ../rosbridge
-rlebench prepare-sim task02 --provider rosbridge
-rlebench prepare task02 --provider rosbridge
-
 rosbridge prepare robotwin --project ../rosbridge
-rlebench prepare-sim task03 --provider rosbridge
-rlebench prepare task03 --provider rosbridge
-
-rosbridge prepare robodojo --project ../rosbridge
-rlebench prepare-sim task04 --provider rosbridge
-rlebench prepare task04 --provider rosbridge
+rlebench prepare-sim task01
+rlebench prepare task01
 ```
 
 Preparation uses the `rosbridge` variant by default: generated tasks live in
 `generated/taskNN-rosbridge`, receipts in `.local/prepared/taskNN-rosbridge`, and
-simulator bases in `.local/simulators/rosbridge-SIMULATOR`. Existing taskNN outputs
-are preserved. `--ids` can narrow task preparation. Explicit `--variant` and
+simulator bases in `.local/simulators/rosbridge-SIMULATOR`. `--ids` can narrow task
+preparation. Explicit `--variant` and
 `--kinex-ref` retain their usual source-freezing behavior.
 
 The agent image prepares Kinex's independent ROS Python environment during the
-build. The simulator keeps its own Pixi environment; RoboDojo additionally uses
-its Python 3.11 native worker. No simulator dependencies enter the benchmark CLI
-environment.
+build. The simulator keeps its own Pixi environment. No simulator dependencies
+enter the benchmark CLI environment.
 
 ## Run
 
@@ -73,12 +63,10 @@ Use the existing Kinex OpenAI Codex subscription login described in
 [agents and endpoints](agents.md). For GPT-6 Astra with high reasoning effort:
 
 ```sh
-rlebench run generated/task02-rosbridge generated/task03-rosbridge generated/task04-rosbridge \
-  -a kinex -m openai/gpt-6-astra -e openai/codex \
+rlebench run task01 -a kinex -m openai/gpt-6-astra -e openai/codex \
   --reasoning-effort high --device cuda:0 --dry-run
 
-rlebench run generated/task02-rosbridge generated/task03-rosbridge generated/task04-rosbridge \
-  -a kinex -m openai/gpt-6-astra -e openai/codex \
+rlebench run task01 -a kinex -m openai/gpt-6-astra -e openai/codex \
   --reasoning-effort high --device cuda:0 --name kinex-rosbridge-astra-high
 ```
 
@@ -97,25 +85,32 @@ sessions, explicit model/effort records, and provider usage auditing.
 The optional `extension` field loads an installed adapter that augments the
 agent workspace and prepared images. The harness retains task selection, native
 step limits, initialization, ROS security and owner-side grading. Extensions are
-available to rosbridge families, including task03 and task12; each adapter declares
+available to every family; each adapter declares
 its own model and embodiment requirements.
 
-programVLA adds a Kinex-managed model device. Kinex's native `run_policy` performs
-one inference and submits the selected action chunk through its controllers.
-The agent chooses the instruction, observations, chunk length and outer loop.
-Calls consume the current episode's control budget. Pure Kinex uses the ordinary
-manifest without an extension.
+programVLA adds one Kinex-managed model device: a released VLA (images and the task
+instruction) or progvla (also the current and target TCP poses). The prompt is
+unchanged and the agent decides whether to call it. Each call returns a fixed
+160 ms of rosbridge-native commands, which the agent's `exec` script publishes
+before advancing the world clock; the device description states the request
+fields, execution and, for progvla, the stopping rule. Executed ticks consume the
+current episode's control budget. Pure Kinex uses the ordinary manifest without an
+extension.
+
+The public episode directory, located through `/run/rlebench/public/current.json`,
+contains ROS device profiles and `instruction.json`. The model device writes its
+inputs and predictions to its trace directory; executed commands come from the
+agent session and recording. The simulator still enforces the native episode step limit.
 
 The programVLA extension uses the following configuration structure. Replace the
-empty mappings with the device and execution settings described in the
+empty mapping with the model device settings described in the
 [programVLA setup guide](https://github.com/stacx-lab/programVLA/blob/main/doc/usage.md):
 
 ```yaml
 extension:
   adapter: programvla.integrations.rlebench:Integration
   options:
-    device: {}        # Model profile, checkpoint and inference environment.
-    execution: {}     # Camera order, action mapping, rate and chunk limit.
+    device: {}        # Backend, checkpoints and inference environment.
     model_image: sha256:...  # Prepared policy dependencies.
     mounts: []        # Read-only model artifact mounts.
 ```
@@ -134,26 +129,35 @@ native trajectories differ from the agent conditions' rosbridge protocol.
 
 ### RoboTwin 2.0-Plus
 
-[Task12](../tasks/task12/README.md) exposes 50 tasks across eight configurations
+[Task03](../tasks/task03/README.md) exposes 50 tasks across eight configurations
 as 400 explicit catalog entries. Prepare its pinned source and complete assets
-with `rosbridge prepare robotwin-plus`, followed by
-`rlebench prepare-sim task12 --provider rosbridge` and
-`rlebench prepare task12 --provider rosbridge`.
+with `rosbridge prepare robotwin-plus`, followed by `rlebench prepare-sim task03`
+and `rlebench prepare task03`.
 
 Plus uses native perturbed RGB observations and episode language. Each condition
-retains its own task identity; task03 continues to select standard RoboTwin 2.0.
-The same Kinex model-device extension can be selected for task12 when its policy
+retains its own task identity; task01 continues to select standard RoboTwin 2.0.
+The same Kinex model-device extension can be selected for task03 when its policy
 supports the observation and action contracts. Source support and CPU validation
 do not establish native evaluation results.
 
+Task03 also provides `manifest-rle.yaml` for explicit RLE goals across all 400
+entries, including the language configuration. Prepare it with `--variant rle
+--config tasks/task03/manifest-rle.yaml` and run `generated/task03-rle`.
+This replaces the R1/R2/R3 wording and is reported separately from native Plus.
+
+[Task02](../tasks/task02/README.md) provides 50 Hard tasks with the same RLE goal
+semantics and explicit `-hard` IDs selecting `demo_randomized`. Prepare its
+simulator with `rlebench prepare-sim task02`, then use
+`rlebench prepare task02 --variant rle` and run
+`generated/task02-rle`. Both task01 and task02 use the standard RoboTwin simulator
+image; refresh that image to include the Hard catalog and new object bindings.
+
 ### Native accounting
 
-LIBERO uses initial-state index 0. Its five initialization steps remain included
-in the 605-step manifest budget; rosbridge receives 600 controllable steps.
-Nonzero LIBERO initial-state selectors are rejected. RoboTwin uses each task's
-manifest seed and budget; expert-planning diagnostics are not an admission gate.
-RoboDojo keeps its saved-layout seed mapping and resolves language targets from
-the initialized scene before the agent starts.
+RoboTwin uses each task's manifest seed and budget; expert-planning diagnostics
+are not an admission gate. Episodes launch with `early_stop`, which for RoboTwin
+ends an episode at its first native success; the step limit is reported as
+`step_limit`.
 
 The shared coordinator launches and stops the provider. The verifier reads only
 private native outcomes, checks task/seed/budget/clock consistency, and rejects
@@ -174,7 +178,7 @@ Both owner and agent enforce the same signed permissions with Cyclone DDS.
 
 Default rosbridge spectator recordings are a live ROS pipeline and may drop frames.
 The benchmark requests independent spectator views at 10 Hz, with 720-pixel
-height and per-view widths of 720 for LIBERO or 960 for RoboTwin and RoboDojo.
+height and 960-pixel width.
 The benchmark enables `record_sync`: stepped execution waits for every spectator
 encoder to acknowledge each scheduled sample before advancing. A missing
 acknowledgement fails the run after a bounded timeout. This changes wall time,

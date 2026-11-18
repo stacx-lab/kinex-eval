@@ -1,9 +1,0 @@
-id: robodojo/press-by-number
-instruction: Press the red buttons from left to right the number of times shown on
-  their cards, pressing the blue button to confirm each count. Return both arms to
-  their starting poses.
-seed: 0
-backend_kwargs:
-  task_name: press_by_number
-  env_cfg_type: arx_x5
-  max_steps: 1875

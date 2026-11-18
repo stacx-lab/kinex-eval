@@ -1,9 +1,0 @@
-id: robotwin/open-laptop-aloha-agilex
-instruction: open the laptop, keeping the gripper on its opening side near the lid
-seed: 0
-backend_kwargs:
-  task_name: open_laptop
-  embodiment: aloha-agilex
-  max_steps: 700
-  task_config: demo_clean
-  action_type: qpos

@@ -1,0 +1,13 @@
+id: robotwin/place-fan-aloha-agilex-hard
+robot: robotwin/robotwin-aloha-agilex
+instruction: place the fan in the center of the colored mat, facing the robot, leaving both grippers open
+seed: 1
+budget_mode: practice
+execution_mode: stepped
+stop_on_success: true
+backend_kwargs:
+  task_name: place_fan
+  embodiment: aloha_agilex
+  max_steps: 400
+  task_config: demo_randomized
+  allow_seed_substitution: false

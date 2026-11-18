@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def family():
-    return load(ROOT, "task02")
+    return load(ROOT, "task01")
 
 
 @pytest.fixture
@@ -68,9 +68,8 @@ def test_memory_reset_clears_entire_marked_workspace_without_following_links(fee
         assert "workspace/external/evidence.txt" not in snapshot.getnames()
 
 
-def test_feedback_and_reset_require_new_protocol_and_benchmark_version(family, tmp_path):
+def test_feedback_and_reset_require_the_new_learning_protocol(family, tmp_path):
     baseline = family.configuration().as_dict()
-    baseline["version"] = "0.2.0"  # The historical benchmark predates opt-in feedback.
     assert "version" not in baseline["protocol"]
     path = tmp_path / "manifest.yaml"
     baseline["protocol"].update(previous_episode_feedback=True, memory_retention="reset")
@@ -78,10 +77,6 @@ def test_feedback_and_reset_require_new_protocol_and_benchmark_version(family, t
     with pytest.raises(ValueError, match="episodic-learning-v2"):
         family.configuration(path)
     baseline["protocol"]["version"] = "episodic-learning-v2"
-    path.write_text(yaml.safe_dump(baseline))
-    with pytest.raises(ValueError, match="benchmark version"):
-        family.configuration(path)
-    baseline["version"] = "0.3.0"
     path.write_text(yaml.safe_dump(baseline))
     assert family.configuration(path).protocol.memory_retention == "reset"
 

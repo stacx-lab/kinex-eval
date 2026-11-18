@@ -1,83 +1,183 @@
-name: libero-benchmark
-version: 0.10.3-native-steps
-backend: libero
+name: robotwin-hard-rle
+version: hard-rle-instructions-v1
+backend: robotwin
 selection: all
 protocol:
   episodes: 1
   seeds:
   - 0
+  task_seeds:
+    robotwin/place-dual-shoes-aloha-agilex-hard:
+    - 1
+    robotwin/put-bottles-dustbin-aloha-agilex-hard:
+    - 2
+    robotwin/blocks-ranking-size-aloha-agilex-hard:
+    - 1
+    robotwin/lift-pot-aloha-agilex-hard:
+    - 1
+    robotwin/adjust-bottle-aloha-agilex-hard:
+    - 2
+    robotwin/dump-bin-bigbin-aloha-agilex-hard:
+    - 1
+    robotwin/move-pillbottle-pad-aloha-agilex-hard:
+    - 1
+    robotwin/open-laptop-aloha-agilex-hard:
+    - 1
+    robotwin/pick-diverse-bottles-aloha-agilex-hard:
+    - 2
+    robotwin/place-a2b-left-aloha-agilex-hard:
+    - 1
+    robotwin/place-bread-basket-aloha-agilex-hard:
+    - 1
+    robotwin/place-can-basket-aloha-agilex-hard:
+    - 1
+    robotwin/place-cans-plasticbox-aloha-agilex-hard:
+    - 1
+    robotwin/place-container-plate-aloha-agilex-hard:
+    - 1
+    robotwin/place-fan-aloha-agilex-hard:
+    - 1
+    robotwin/place-mouse-pad-aloha-agilex-hard:
+    - 2
+    robotwin/place-object-basket-aloha-agilex-hard:
+    - 1
+    robotwin/place-object-scale-aloha-agilex-hard:
+    - 1
+    robotwin/place-object-stand-aloha-agilex-hard:
+    - 1
+    robotwin/place-shoe-aloha-agilex-hard:
+    - 1
+    robotwin/press-stapler-aloha-agilex-hard:
+    - 1
+    robotwin/stack-bowls-two-aloha-agilex-hard:
+    - 1
   safety_timeout_sec: 28800
   task_step_limits:
-    libero/libero-10-01: 605
-    libero/libero-10-02: 605
-    libero/libero-10-03: 605
-    libero/libero-10-04: 605
-    libero/libero-10-05: 605
-    libero/libero-10-06: 605
-    libero/libero-10-07: 605
-    libero/libero-10-08: 605
-    libero/libero-10-09: 605
-    libero/libero-10-10: 605
-    libero/libero-spatial-01: 605
-    libero/libero-spatial-02: 605
-    libero/libero-spatial-03: 605
-    libero/libero-spatial-04: 605
-    libero/libero-spatial-05: 605
-    libero/libero-spatial-06: 605
-    libero/libero-spatial-07: 605
-    libero/libero-spatial-08: 605
-    libero/libero-spatial-09: 605
-    libero/libero-spatial-10: 605
-    libero/libero-object-01: 605
-    libero/libero-object-02: 605
-    libero/libero-object-03: 605
-    libero/libero-object-04: 605
-    libero/libero-object-05: 605
-    libero/libero-object-06: 605
-    libero/libero-object-07: 605
-    libero/libero-object-08: 605
-    libero/libero-object-09: 605
-    libero/libero-object-10: 605
-    libero/libero-goal-01: 605
-    libero/libero-goal-02: 605
-    libero/libero-goal-03: 605
-    libero/libero-goal-04: 605
-    libero/libero-goal-05: 605
-    libero/libero-goal-06: 605
-    libero/libero-goal-07: 605
-    libero/libero-goal-08: 605
-    libero/libero-goal-09: 605
-    libero/libero-goal-10: 605
-  initial_state_indices:
-  - 0
+    robotwin/handover-block-aloha-agilex-hard: 800
+    robotwin/place-dual-shoes-aloha-agilex-hard: 600
+    robotwin/put-bottles-dustbin-aloha-agilex-hard: 1700
+    robotwin/scan-object-aloha-agilex-hard: 500
+    robotwin/stack-bowls-three-aloha-agilex-hard: 1200
+    robotwin/stack-blocks-three-aloha-agilex-hard: 1200
+    robotwin/hanging-mug-aloha-agilex-hard: 900
+    robotwin/put-object-cabinet-aloha-agilex-hard: 700
+    robotwin/blocks-ranking-size-aloha-agilex-hard: 1200
+    robotwin/lift-pot-aloha-agilex-hard: 400
+    robotwin/adjust-bottle-aloha-agilex-hard: 400
+    robotwin/beat-block-hammer-aloha-agilex-hard: 400
+    robotwin/blocks-ranking-rgb-aloha-agilex-hard: 1200
+    robotwin/click-alarmclock-aloha-agilex-hard: 400
+    robotwin/click-bell-aloha-agilex-hard: 400
+    robotwin/dump-bin-bigbin-aloha-agilex-hard: 600
+    robotwin/grab-roller-aloha-agilex-hard: 400
+    robotwin/handover-mic-aloha-agilex-hard: 600
+    robotwin/move-can-pot-aloha-agilex-hard: 400
+    robotwin/move-pillbottle-pad-aloha-agilex-hard: 400
+    robotwin/move-playingcard-away-aloha-agilex-hard: 400
+    robotwin/move-stapler-pad-aloha-agilex-hard: 400
+    robotwin/open-laptop-aloha-agilex-hard: 700
+    robotwin/open-microwave-aloha-agilex-hard: 1500
+    robotwin/pick-diverse-bottles-aloha-agilex-hard: 400
+    robotwin/pick-dual-bottles-aloha-agilex-hard: 400
+    robotwin/place-a2b-left-aloha-agilex-hard: 400
+    robotwin/place-a2b-right-aloha-agilex-hard: 400
+    robotwin/place-bread-basket-aloha-agilex-hard: 700
+    robotwin/place-bread-skillet-aloha-agilex-hard: 500
+    robotwin/place-burger-fries-aloha-agilex-hard: 500
+    robotwin/place-can-basket-aloha-agilex-hard: 700
+    robotwin/place-cans-plasticbox-aloha-agilex-hard: 800
+    robotwin/place-container-plate-aloha-agilex-hard: 400
+    robotwin/place-empty-cup-aloha-agilex-hard: 500
+    robotwin/place-fan-aloha-agilex-hard: 400
+    robotwin/place-mouse-pad-aloha-agilex-hard: 400
+    robotwin/place-object-basket-aloha-agilex-hard: 700
+    robotwin/place-object-scale-aloha-agilex-hard: 400
+    robotwin/place-object-stand-aloha-agilex-hard: 400
+    robotwin/place-phone-stand-aloha-agilex-hard: 400
+    robotwin/place-shoe-aloha-agilex-hard: 500
+    robotwin/press-stapler-aloha-agilex-hard: 400
+    robotwin/rotate-qrcode-aloha-agilex-hard: 400
+    robotwin/shake-bottle-aloha-agilex-hard: 700
+    robotwin/shake-bottle-horizontally-aloha-agilex-hard: 700
+    robotwin/stack-blocks-two-aloha-agilex-hard: 800
+    robotwin/stack-bowls-two-aloha-agilex-hard: 900
+    robotwin/stamp-seal-aloha-agilex-hard: 400
+    robotwin/turn-switch-aloha-agilex-hard: 400
+  instruction_bindings:
+    robotwin/scan-object-aloha-agilex-hard:
+      scanner_description: scanner.description
+      object_description: object.description
+    robotwin/put-object-cabinet-aloha-agilex-hard:
+      object_description: object.description
+    robotwin/adjust-bottle-aloha-agilex-hard:
+      bottle_description: bottle.description
+      side: target_side
+    robotwin/place-a2b-left-aloha-agilex-hard:
+      movable_object_description: objects.A.description
+      reference_object_description: objects.B.description
+    robotwin/place-a2b-right-aloha-agilex-hard:
+      movable_object_description: objects.A.description
+      reference_object_description: objects.B.description
+    robotwin/place-object-basket-aloha-agilex-hard:
+      object_description: object.description
+    robotwin/place-object-scale-aloha-agilex-hard:
+      object_description: object.description
+    robotwin/place-object-stand-aloha-agilex-hard:
+      object_description: object.description
   instruction_overrides:
-  - libero/libero-10-01
-  - libero/libero-10-02
-  - libero/libero-10-05
-  - libero/libero-10-06
-  - libero/libero-10-07
-  - libero/libero-10-08
-  - libero/libero-10-09
-  - libero/libero-spatial-01
-  - libero/libero-spatial-02
-  - libero/libero-spatial-03
-  - libero/libero-spatial-04
-  - libero/libero-spatial-05
-  - libero/libero-spatial-06
-  - libero/libero-spatial-07
-  - libero/libero-spatial-08
-  - libero/libero-spatial-09
-  - libero/libero-spatial-10
-  - libero/libero-object-01
-  - libero/libero-object-02
-  - libero/libero-object-05
-  - libero/libero-goal-01
-  - libero/libero-goal-06
-  - libero/libero-goal-07
-  - libero/libero-goal-09
-  - libero/libero-goal-10
+  - robotwin/handover-block-aloha-agilex-hard
+  - robotwin/place-dual-shoes-aloha-agilex-hard
+  - robotwin/put-bottles-dustbin-aloha-agilex-hard
+  - robotwin/scan-object-aloha-agilex-hard
+  - robotwin/stack-bowls-three-aloha-agilex-hard
+  - robotwin/stack-blocks-three-aloha-agilex-hard
+  - robotwin/hanging-mug-aloha-agilex-hard
+  - robotwin/put-object-cabinet-aloha-agilex-hard
+  - robotwin/blocks-ranking-size-aloha-agilex-hard
+  - robotwin/lift-pot-aloha-agilex-hard
+  - robotwin/adjust-bottle-aloha-agilex-hard
+  - robotwin/beat-block-hammer-aloha-agilex-hard
+  - robotwin/blocks-ranking-rgb-aloha-agilex-hard
+  - robotwin/click-alarmclock-aloha-agilex-hard
+  - robotwin/click-bell-aloha-agilex-hard
+  - robotwin/dump-bin-bigbin-aloha-agilex-hard
+  - robotwin/grab-roller-aloha-agilex-hard
+  - robotwin/handover-mic-aloha-agilex-hard
+  - robotwin/move-can-pot-aloha-agilex-hard
+  - robotwin/move-pillbottle-pad-aloha-agilex-hard
+  - robotwin/move-playingcard-away-aloha-agilex-hard
+  - robotwin/move-stapler-pad-aloha-agilex-hard
+  - robotwin/open-laptop-aloha-agilex-hard
+  - robotwin/open-microwave-aloha-agilex-hard
+  - robotwin/pick-diverse-bottles-aloha-agilex-hard
+  - robotwin/pick-dual-bottles-aloha-agilex-hard
+  - robotwin/place-a2b-left-aloha-agilex-hard
+  - robotwin/place-a2b-right-aloha-agilex-hard
+  - robotwin/place-bread-basket-aloha-agilex-hard
+  - robotwin/place-bread-skillet-aloha-agilex-hard
+  - robotwin/place-burger-fries-aloha-agilex-hard
+  - robotwin/place-can-basket-aloha-agilex-hard
+  - robotwin/place-cans-plasticbox-aloha-agilex-hard
+  - robotwin/place-container-plate-aloha-agilex-hard
+  - robotwin/place-empty-cup-aloha-agilex-hard
+  - robotwin/place-fan-aloha-agilex-hard
+  - robotwin/place-mouse-pad-aloha-agilex-hard
+  - robotwin/place-object-basket-aloha-agilex-hard
+  - robotwin/place-object-scale-aloha-agilex-hard
+  - robotwin/place-object-stand-aloha-agilex-hard
+  - robotwin/place-phone-stand-aloha-agilex-hard
+  - robotwin/place-shoe-aloha-agilex-hard
+  - robotwin/press-stapler-aloha-agilex-hard
+  - robotwin/rotate-qrcode-aloha-agilex-hard
+  - robotwin/shake-bottle-aloha-agilex-hard
+  - robotwin/shake-bottle-horizontally-aloha-agilex-hard
+  - robotwin/stack-blocks-two-aloha-agilex-hard
+  - robotwin/stack-bowls-two-aloha-agilex-hard
+  - robotwin/stamp-seal-aloha-agilex-hard
+  - robotwin/turn-switch-aloha-agilex-hard
 environment:
   realtime: false
-  max_steps: 605
+  max_steps: 1700
   stop_on_success: true
   recording: true
+provider: rosbridge

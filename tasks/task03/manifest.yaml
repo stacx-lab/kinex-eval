@@ -1,135 +1,1351 @@
-name: robotwin-benchmark
-version: 0.10.3-native-steps
-backend: robotwin
+name: robotwin-plus-benchmark
+version: 0.1.0
+backend: robotwin-plus
+provider: rosbridge
 selection: all
 protocol:
   episodes: 1
   seeds:
   - 0
-  task_seeds:
-    robotwin/scan-object-aloha-agilex: [5]
-    robotwin/stack-bowls-three-aloha-agilex: [12]
-    robotwin/lift-pot-aloha-agilex: [1]
-    robotwin/beat-block-hammer-aloha-agilex: [1]
-    robotwin/click-alarmclock-aloha-agilex: [1]
-    robotwin/dump-bin-bigbin-aloha-agilex: [5]
-    robotwin/pick-diverse-bottles-aloha-agilex: [1]
-    robotwin/place-a2b-left-aloha-agilex: [16]
-    robotwin/place-a2b-right-aloha-agilex: [8]
-    robotwin/place-fan-aloha-agilex: [1]
-    robotwin/place-object-scale-aloha-agilex: [2]
-    robotwin/press-stapler-aloha-agilex: [1]
-    robotwin/shake-bottle-aloha-agilex: [4]
-    robotwin/shake-bottle-horizontally-aloha-agilex: [2]
-    robotwin/stack-bowls-two-aloha-agilex: [6]
   safety_timeout_sec: 28800
   task_step_limits:
-    robotwin/handover-block-aloha-agilex: 800
-    robotwin/place-dual-shoes-aloha-agilex: 600
-    robotwin/put-bottles-dustbin-aloha-agilex: 1700
-    robotwin/scan-object-aloha-agilex: 500
-    robotwin/stack-bowls-three-aloha-agilex: 1200
-    robotwin/stack-blocks-three-aloha-agilex: 1200
-    robotwin/hanging-mug-aloha-agilex: 900
-    robotwin/put-object-cabinet-aloha-agilex: 700
-    robotwin/blocks-ranking-size-aloha-agilex: 1200
-    robotwin/lift-pot-aloha-agilex: 400
-    robotwin/adjust-bottle-aloha-agilex: 400
-    robotwin/beat-block-hammer-aloha-agilex: 400
-    robotwin/blocks-ranking-rgb-aloha-agilex: 1200
-    robotwin/click-alarmclock-aloha-agilex: 400
-    robotwin/click-bell-aloha-agilex: 400
-    robotwin/dump-bin-bigbin-aloha-agilex: 600
-    robotwin/grab-roller-aloha-agilex: 400
-    robotwin/handover-mic-aloha-agilex: 600
-    robotwin/move-can-pot-aloha-agilex: 400
-    robotwin/move-pillbottle-pad-aloha-agilex: 400
-    robotwin/move-playingcard-away-aloha-agilex: 400
-    robotwin/move-stapler-pad-aloha-agilex: 400
-    robotwin/open-laptop-aloha-agilex: 700
-    robotwin/open-microwave-aloha-agilex: 1500
-    robotwin/pick-diverse-bottles-aloha-agilex: 400
-    robotwin/pick-dual-bottles-aloha-agilex: 400
-    robotwin/place-a2b-left-aloha-agilex: 400
-    robotwin/place-a2b-right-aloha-agilex: 400
-    robotwin/place-bread-basket-aloha-agilex: 700
-    robotwin/place-bread-skillet-aloha-agilex: 500
-    robotwin/place-burger-fries-aloha-agilex: 500
-    robotwin/place-can-basket-aloha-agilex: 700
-    robotwin/place-cans-plasticbox-aloha-agilex: 800
-    robotwin/place-container-plate-aloha-agilex: 400
-    robotwin/place-empty-cup-aloha-agilex: 500
-    robotwin/place-fan-aloha-agilex: 400
-    robotwin/place-mouse-pad-aloha-agilex: 400
-    robotwin/place-object-basket-aloha-agilex: 700
-    robotwin/place-object-scale-aloha-agilex: 400
-    robotwin/place-object-stand-aloha-agilex: 400
-    robotwin/place-phone-stand-aloha-agilex: 400
-    robotwin/place-shoe-aloha-agilex: 500
-    robotwin/press-stapler-aloha-agilex: 400
-    robotwin/rotate-qrcode-aloha-agilex: 400
-    robotwin/shake-bottle-aloha-agilex: 700
-    robotwin/shake-bottle-horizontally-aloha-agilex: 700
-    robotwin/stack-blocks-two-aloha-agilex: 800
-    robotwin/stack-bowls-two-aloha-agilex: 900
-    robotwin/stamp-seal-aloha-agilex: 400
-    robotwin/turn-switch-aloha-agilex: 400
+    robotwin-plus/handover-block-aloha-agilex-clean: 800
+    robotwin-plus/place-dual-shoes-aloha-agilex-clean: 600
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-clean: 1700
+    robotwin-plus/scan-object-aloha-agilex-clean: 500
+    robotwin-plus/stack-bowls-three-aloha-agilex-clean: 1200
+    robotwin-plus/stack-blocks-three-aloha-agilex-clean: 1200
+    robotwin-plus/hanging-mug-aloha-agilex-clean: 900
+    robotwin-plus/put-object-cabinet-aloha-agilex-clean: 700
+    robotwin-plus/blocks-ranking-size-aloha-agilex-clean: 1200
+    robotwin-plus/lift-pot-aloha-agilex-clean: 400
+    robotwin-plus/adjust-bottle-aloha-agilex-clean: 400
+    robotwin-plus/beat-block-hammer-aloha-agilex-clean: 400
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-clean: 1200
+    robotwin-plus/click-alarmclock-aloha-agilex-clean: 400
+    robotwin-plus/click-bell-aloha-agilex-clean: 400
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-clean: 600
+    robotwin-plus/grab-roller-aloha-agilex-clean: 400
+    robotwin-plus/handover-mic-aloha-agilex-clean: 600
+    robotwin-plus/move-can-pot-aloha-agilex-clean: 400
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-clean: 400
+    robotwin-plus/move-playingcard-away-aloha-agilex-clean: 400
+    robotwin-plus/move-stapler-pad-aloha-agilex-clean: 400
+    robotwin-plus/open-laptop-aloha-agilex-clean: 700
+    robotwin-plus/open-microwave-aloha-agilex-clean: 1500
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-clean: 400
+    robotwin-plus/pick-dual-bottles-aloha-agilex-clean: 400
+    robotwin-plus/place-a2b-left-aloha-agilex-clean: 400
+    robotwin-plus/place-a2b-right-aloha-agilex-clean: 400
+    robotwin-plus/place-bread-basket-aloha-agilex-clean: 700
+    robotwin-plus/place-bread-skillet-aloha-agilex-clean: 500
+    robotwin-plus/place-burger-fries-aloha-agilex-clean: 500
+    robotwin-plus/place-can-basket-aloha-agilex-clean: 700
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-clean: 800
+    robotwin-plus/place-container-plate-aloha-agilex-clean: 400
+    robotwin-plus/place-empty-cup-aloha-agilex-clean: 500
+    robotwin-plus/place-fan-aloha-agilex-clean: 400
+    robotwin-plus/place-mouse-pad-aloha-agilex-clean: 400
+    robotwin-plus/place-object-basket-aloha-agilex-clean: 700
+    robotwin-plus/place-object-scale-aloha-agilex-clean: 400
+    robotwin-plus/place-object-stand-aloha-agilex-clean: 400
+    robotwin-plus/place-phone-stand-aloha-agilex-clean: 400
+    robotwin-plus/place-shoe-aloha-agilex-clean: 500
+    robotwin-plus/press-stapler-aloha-agilex-clean: 400
+    robotwin-plus/rotate-qrcode-aloha-agilex-clean: 400
+    robotwin-plus/shake-bottle-aloha-agilex-clean: 700
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-clean: 700
+    robotwin-plus/stack-blocks-two-aloha-agilex-clean: 800
+    robotwin-plus/stack-bowls-two-aloha-agilex-clean: 900
+    robotwin-plus/stamp-seal-aloha-agilex-clean: 400
+    robotwin-plus/turn-switch-aloha-agilex-clean: 400
+    robotwin-plus/handover-block-aloha-agilex-vision-noise: 800
+    robotwin-plus/place-dual-shoes-aloha-agilex-vision-noise: 600
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-vision-noise: 1700
+    robotwin-plus/scan-object-aloha-agilex-vision-noise: 500
+    robotwin-plus/stack-bowls-three-aloha-agilex-vision-noise: 1200
+    robotwin-plus/stack-blocks-three-aloha-agilex-vision-noise: 1200
+    robotwin-plus/hanging-mug-aloha-agilex-vision-noise: 900
+    robotwin-plus/put-object-cabinet-aloha-agilex-vision-noise: 700
+    robotwin-plus/blocks-ranking-size-aloha-agilex-vision-noise: 1200
+    robotwin-plus/lift-pot-aloha-agilex-vision-noise: 400
+    robotwin-plus/adjust-bottle-aloha-agilex-vision-noise: 400
+    robotwin-plus/beat-block-hammer-aloha-agilex-vision-noise: 400
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-vision-noise: 1200
+    robotwin-plus/click-alarmclock-aloha-agilex-vision-noise: 400
+    robotwin-plus/click-bell-aloha-agilex-vision-noise: 400
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-vision-noise: 600
+    robotwin-plus/grab-roller-aloha-agilex-vision-noise: 400
+    robotwin-plus/handover-mic-aloha-agilex-vision-noise: 600
+    robotwin-plus/move-can-pot-aloha-agilex-vision-noise: 400
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-vision-noise: 400
+    robotwin-plus/move-playingcard-away-aloha-agilex-vision-noise: 400
+    robotwin-plus/move-stapler-pad-aloha-agilex-vision-noise: 400
+    robotwin-plus/open-laptop-aloha-agilex-vision-noise: 700
+    robotwin-plus/open-microwave-aloha-agilex-vision-noise: 1500
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-vision-noise: 400
+    robotwin-plus/pick-dual-bottles-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-a2b-left-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-a2b-right-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-bread-basket-aloha-agilex-vision-noise: 700
+    robotwin-plus/place-bread-skillet-aloha-agilex-vision-noise: 500
+    robotwin-plus/place-burger-fries-aloha-agilex-vision-noise: 500
+    robotwin-plus/place-can-basket-aloha-agilex-vision-noise: 700
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-vision-noise: 800
+    robotwin-plus/place-container-plate-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-empty-cup-aloha-agilex-vision-noise: 500
+    robotwin-plus/place-fan-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-mouse-pad-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-object-basket-aloha-agilex-vision-noise: 700
+    robotwin-plus/place-object-scale-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-object-stand-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-phone-stand-aloha-agilex-vision-noise: 400
+    robotwin-plus/place-shoe-aloha-agilex-vision-noise: 500
+    robotwin-plus/press-stapler-aloha-agilex-vision-noise: 400
+    robotwin-plus/rotate-qrcode-aloha-agilex-vision-noise: 400
+    robotwin-plus/shake-bottle-aloha-agilex-vision-noise: 700
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-vision-noise: 700
+    robotwin-plus/stack-blocks-two-aloha-agilex-vision-noise: 800
+    robotwin-plus/stack-bowls-two-aloha-agilex-vision-noise: 900
+    robotwin-plus/stamp-seal-aloha-agilex-vision-noise: 400
+    robotwin-plus/turn-switch-aloha-agilex-vision-noise: 400
+    robotwin-plus/handover-block-aloha-agilex-light: 800
+    robotwin-plus/place-dual-shoes-aloha-agilex-light: 600
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-light: 1700
+    robotwin-plus/scan-object-aloha-agilex-light: 500
+    robotwin-plus/stack-bowls-three-aloha-agilex-light: 1200
+    robotwin-plus/stack-blocks-three-aloha-agilex-light: 1200
+    robotwin-plus/hanging-mug-aloha-agilex-light: 900
+    robotwin-plus/put-object-cabinet-aloha-agilex-light: 700
+    robotwin-plus/blocks-ranking-size-aloha-agilex-light: 1200
+    robotwin-plus/lift-pot-aloha-agilex-light: 400
+    robotwin-plus/adjust-bottle-aloha-agilex-light: 400
+    robotwin-plus/beat-block-hammer-aloha-agilex-light: 400
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-light: 1200
+    robotwin-plus/click-alarmclock-aloha-agilex-light: 400
+    robotwin-plus/click-bell-aloha-agilex-light: 400
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-light: 600
+    robotwin-plus/grab-roller-aloha-agilex-light: 400
+    robotwin-plus/handover-mic-aloha-agilex-light: 600
+    robotwin-plus/move-can-pot-aloha-agilex-light: 400
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-light: 400
+    robotwin-plus/move-playingcard-away-aloha-agilex-light: 400
+    robotwin-plus/move-stapler-pad-aloha-agilex-light: 400
+    robotwin-plus/open-laptop-aloha-agilex-light: 700
+    robotwin-plus/open-microwave-aloha-agilex-light: 1500
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-light: 400
+    robotwin-plus/pick-dual-bottles-aloha-agilex-light: 400
+    robotwin-plus/place-a2b-left-aloha-agilex-light: 400
+    robotwin-plus/place-a2b-right-aloha-agilex-light: 400
+    robotwin-plus/place-bread-basket-aloha-agilex-light: 700
+    robotwin-plus/place-bread-skillet-aloha-agilex-light: 500
+    robotwin-plus/place-burger-fries-aloha-agilex-light: 500
+    robotwin-plus/place-can-basket-aloha-agilex-light: 700
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-light: 800
+    robotwin-plus/place-container-plate-aloha-agilex-light: 400
+    robotwin-plus/place-empty-cup-aloha-agilex-light: 500
+    robotwin-plus/place-fan-aloha-agilex-light: 400
+    robotwin-plus/place-mouse-pad-aloha-agilex-light: 400
+    robotwin-plus/place-object-basket-aloha-agilex-light: 700
+    robotwin-plus/place-object-scale-aloha-agilex-light: 400
+    robotwin-plus/place-object-stand-aloha-agilex-light: 400
+    robotwin-plus/place-phone-stand-aloha-agilex-light: 400
+    robotwin-plus/place-shoe-aloha-agilex-light: 500
+    robotwin-plus/press-stapler-aloha-agilex-light: 400
+    robotwin-plus/rotate-qrcode-aloha-agilex-light: 400
+    robotwin-plus/shake-bottle-aloha-agilex-light: 700
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-light: 700
+    robotwin-plus/stack-blocks-two-aloha-agilex-light: 800
+    robotwin-plus/stack-bowls-two-aloha-agilex-light: 900
+    robotwin-plus/stamp-seal-aloha-agilex-light: 400
+    robotwin-plus/turn-switch-aloha-agilex-light: 400
+    robotwin-plus/handover-block-aloha-agilex-camera: 800
+    robotwin-plus/place-dual-shoes-aloha-agilex-camera: 600
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-camera: 1700
+    robotwin-plus/scan-object-aloha-agilex-camera: 500
+    robotwin-plus/stack-bowls-three-aloha-agilex-camera: 1200
+    robotwin-plus/stack-blocks-three-aloha-agilex-camera: 1200
+    robotwin-plus/hanging-mug-aloha-agilex-camera: 900
+    robotwin-plus/put-object-cabinet-aloha-agilex-camera: 700
+    robotwin-plus/blocks-ranking-size-aloha-agilex-camera: 1200
+    robotwin-plus/lift-pot-aloha-agilex-camera: 400
+    robotwin-plus/adjust-bottle-aloha-agilex-camera: 400
+    robotwin-plus/beat-block-hammer-aloha-agilex-camera: 400
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-camera: 1200
+    robotwin-plus/click-alarmclock-aloha-agilex-camera: 400
+    robotwin-plus/click-bell-aloha-agilex-camera: 400
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-camera: 600
+    robotwin-plus/grab-roller-aloha-agilex-camera: 400
+    robotwin-plus/handover-mic-aloha-agilex-camera: 600
+    robotwin-plus/move-can-pot-aloha-agilex-camera: 400
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-camera: 400
+    robotwin-plus/move-playingcard-away-aloha-agilex-camera: 400
+    robotwin-plus/move-stapler-pad-aloha-agilex-camera: 400
+    robotwin-plus/open-laptop-aloha-agilex-camera: 700
+    robotwin-plus/open-microwave-aloha-agilex-camera: 1500
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-camera: 400
+    robotwin-plus/pick-dual-bottles-aloha-agilex-camera: 400
+    robotwin-plus/place-a2b-left-aloha-agilex-camera: 400
+    robotwin-plus/place-a2b-right-aloha-agilex-camera: 400
+    robotwin-plus/place-bread-basket-aloha-agilex-camera: 700
+    robotwin-plus/place-bread-skillet-aloha-agilex-camera: 500
+    robotwin-plus/place-burger-fries-aloha-agilex-camera: 500
+    robotwin-plus/place-can-basket-aloha-agilex-camera: 700
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-camera: 800
+    robotwin-plus/place-container-plate-aloha-agilex-camera: 400
+    robotwin-plus/place-empty-cup-aloha-agilex-camera: 500
+    robotwin-plus/place-fan-aloha-agilex-camera: 400
+    robotwin-plus/place-mouse-pad-aloha-agilex-camera: 400
+    robotwin-plus/place-object-basket-aloha-agilex-camera: 700
+    robotwin-plus/place-object-scale-aloha-agilex-camera: 400
+    robotwin-plus/place-object-stand-aloha-agilex-camera: 400
+    robotwin-plus/place-phone-stand-aloha-agilex-camera: 400
+    robotwin-plus/place-shoe-aloha-agilex-camera: 500
+    robotwin-plus/press-stapler-aloha-agilex-camera: 400
+    robotwin-plus/rotate-qrcode-aloha-agilex-camera: 400
+    robotwin-plus/shake-bottle-aloha-agilex-camera: 700
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-camera: 700
+    robotwin-plus/stack-blocks-two-aloha-agilex-camera: 800
+    robotwin-plus/stack-bowls-two-aloha-agilex-camera: 900
+    robotwin-plus/stamp-seal-aloha-agilex-camera: 400
+    robotwin-plus/turn-switch-aloha-agilex-camera: 400
+    robotwin-plus/handover-block-aloha-agilex-robot-state: 800
+    robotwin-plus/place-dual-shoes-aloha-agilex-robot-state: 600
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-robot-state: 1700
+    robotwin-plus/scan-object-aloha-agilex-robot-state: 500
+    robotwin-plus/stack-bowls-three-aloha-agilex-robot-state: 1200
+    robotwin-plus/stack-blocks-three-aloha-agilex-robot-state: 1200
+    robotwin-plus/hanging-mug-aloha-agilex-robot-state: 900
+    robotwin-plus/put-object-cabinet-aloha-agilex-robot-state: 700
+    robotwin-plus/blocks-ranking-size-aloha-agilex-robot-state: 1200
+    robotwin-plus/lift-pot-aloha-agilex-robot-state: 400
+    robotwin-plus/adjust-bottle-aloha-agilex-robot-state: 400
+    robotwin-plus/beat-block-hammer-aloha-agilex-robot-state: 400
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-robot-state: 1200
+    robotwin-plus/click-alarmclock-aloha-agilex-robot-state: 400
+    robotwin-plus/click-bell-aloha-agilex-robot-state: 400
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-robot-state: 600
+    robotwin-plus/grab-roller-aloha-agilex-robot-state: 400
+    robotwin-plus/handover-mic-aloha-agilex-robot-state: 600
+    robotwin-plus/move-can-pot-aloha-agilex-robot-state: 400
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-robot-state: 400
+    robotwin-plus/move-playingcard-away-aloha-agilex-robot-state: 400
+    robotwin-plus/move-stapler-pad-aloha-agilex-robot-state: 400
+    robotwin-plus/open-laptop-aloha-agilex-robot-state: 700
+    robotwin-plus/open-microwave-aloha-agilex-robot-state: 1500
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-robot-state: 400
+    robotwin-plus/pick-dual-bottles-aloha-agilex-robot-state: 400
+    robotwin-plus/place-a2b-left-aloha-agilex-robot-state: 400
+    robotwin-plus/place-a2b-right-aloha-agilex-robot-state: 400
+    robotwin-plus/place-bread-basket-aloha-agilex-robot-state: 700
+    robotwin-plus/place-bread-skillet-aloha-agilex-robot-state: 500
+    robotwin-plus/place-burger-fries-aloha-agilex-robot-state: 500
+    robotwin-plus/place-can-basket-aloha-agilex-robot-state: 700
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-robot-state: 800
+    robotwin-plus/place-container-plate-aloha-agilex-robot-state: 400
+    robotwin-plus/place-empty-cup-aloha-agilex-robot-state: 500
+    robotwin-plus/place-fan-aloha-agilex-robot-state: 400
+    robotwin-plus/place-mouse-pad-aloha-agilex-robot-state: 400
+    robotwin-plus/place-object-basket-aloha-agilex-robot-state: 700
+    robotwin-plus/place-object-scale-aloha-agilex-robot-state: 400
+    robotwin-plus/place-object-stand-aloha-agilex-robot-state: 400
+    robotwin-plus/place-phone-stand-aloha-agilex-robot-state: 400
+    robotwin-plus/place-shoe-aloha-agilex-robot-state: 500
+    robotwin-plus/press-stapler-aloha-agilex-robot-state: 400
+    robotwin-plus/rotate-qrcode-aloha-agilex-robot-state: 400
+    robotwin-plus/shake-bottle-aloha-agilex-robot-state: 700
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-robot-state: 700
+    robotwin-plus/stack-blocks-two-aloha-agilex-robot-state: 800
+    robotwin-plus/stack-bowls-two-aloha-agilex-robot-state: 900
+    robotwin-plus/stamp-seal-aloha-agilex-robot-state: 400
+    robotwin-plus/turn-switch-aloha-agilex-robot-state: 400
+    robotwin-plus/handover-block-aloha-agilex-background-plus: 800
+    robotwin-plus/place-dual-shoes-aloha-agilex-background-plus: 600
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-background-plus: 1700
+    robotwin-plus/scan-object-aloha-agilex-background-plus: 500
+    robotwin-plus/stack-bowls-three-aloha-agilex-background-plus: 1200
+    robotwin-plus/stack-blocks-three-aloha-agilex-background-plus: 1200
+    robotwin-plus/hanging-mug-aloha-agilex-background-plus: 900
+    robotwin-plus/put-object-cabinet-aloha-agilex-background-plus: 700
+    robotwin-plus/blocks-ranking-size-aloha-agilex-background-plus: 1200
+    robotwin-plus/lift-pot-aloha-agilex-background-plus: 400
+    robotwin-plus/adjust-bottle-aloha-agilex-background-plus: 400
+    robotwin-plus/beat-block-hammer-aloha-agilex-background-plus: 400
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-background-plus: 1200
+    robotwin-plus/click-alarmclock-aloha-agilex-background-plus: 400
+    robotwin-plus/click-bell-aloha-agilex-background-plus: 400
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-background-plus: 600
+    robotwin-plus/grab-roller-aloha-agilex-background-plus: 400
+    robotwin-plus/handover-mic-aloha-agilex-background-plus: 600
+    robotwin-plus/move-can-pot-aloha-agilex-background-plus: 400
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-background-plus: 400
+    robotwin-plus/move-playingcard-away-aloha-agilex-background-plus: 400
+    robotwin-plus/move-stapler-pad-aloha-agilex-background-plus: 400
+    robotwin-plus/open-laptop-aloha-agilex-background-plus: 700
+    robotwin-plus/open-microwave-aloha-agilex-background-plus: 1500
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-background-plus: 400
+    robotwin-plus/pick-dual-bottles-aloha-agilex-background-plus: 400
+    robotwin-plus/place-a2b-left-aloha-agilex-background-plus: 400
+    robotwin-plus/place-a2b-right-aloha-agilex-background-plus: 400
+    robotwin-plus/place-bread-basket-aloha-agilex-background-plus: 700
+    robotwin-plus/place-bread-skillet-aloha-agilex-background-plus: 500
+    robotwin-plus/place-burger-fries-aloha-agilex-background-plus: 500
+    robotwin-plus/place-can-basket-aloha-agilex-background-plus: 700
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-background-plus: 800
+    robotwin-plus/place-container-plate-aloha-agilex-background-plus: 400
+    robotwin-plus/place-empty-cup-aloha-agilex-background-plus: 500
+    robotwin-plus/place-fan-aloha-agilex-background-plus: 400
+    robotwin-plus/place-mouse-pad-aloha-agilex-background-plus: 400
+    robotwin-plus/place-object-basket-aloha-agilex-background-plus: 700
+    robotwin-plus/place-object-scale-aloha-agilex-background-plus: 400
+    robotwin-plus/place-object-stand-aloha-agilex-background-plus: 400
+    robotwin-plus/place-phone-stand-aloha-agilex-background-plus: 400
+    robotwin-plus/place-shoe-aloha-agilex-background-plus: 500
+    robotwin-plus/press-stapler-aloha-agilex-background-plus: 400
+    robotwin-plus/rotate-qrcode-aloha-agilex-background-plus: 400
+    robotwin-plus/shake-bottle-aloha-agilex-background-plus: 700
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-background-plus: 700
+    robotwin-plus/stack-blocks-two-aloha-agilex-background-plus: 800
+    robotwin-plus/stack-bowls-two-aloha-agilex-background-plus: 900
+    robotwin-plus/stamp-seal-aloha-agilex-background-plus: 400
+    robotwin-plus/turn-switch-aloha-agilex-background-plus: 400
+    robotwin-plus/handover-block-aloha-agilex-objects-plus: 800
+    robotwin-plus/place-dual-shoes-aloha-agilex-objects-plus: 600
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-objects-plus: 1700
+    robotwin-plus/scan-object-aloha-agilex-objects-plus: 500
+    robotwin-plus/stack-bowls-three-aloha-agilex-objects-plus: 1200
+    robotwin-plus/stack-blocks-three-aloha-agilex-objects-plus: 1200
+    robotwin-plus/hanging-mug-aloha-agilex-objects-plus: 900
+    robotwin-plus/put-object-cabinet-aloha-agilex-objects-plus: 700
+    robotwin-plus/blocks-ranking-size-aloha-agilex-objects-plus: 1200
+    robotwin-plus/lift-pot-aloha-agilex-objects-plus: 400
+    robotwin-plus/adjust-bottle-aloha-agilex-objects-plus: 400
+    robotwin-plus/beat-block-hammer-aloha-agilex-objects-plus: 400
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-objects-plus: 1200
+    robotwin-plus/click-alarmclock-aloha-agilex-objects-plus: 400
+    robotwin-plus/click-bell-aloha-agilex-objects-plus: 400
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-objects-plus: 600
+    robotwin-plus/grab-roller-aloha-agilex-objects-plus: 400
+    robotwin-plus/handover-mic-aloha-agilex-objects-plus: 600
+    robotwin-plus/move-can-pot-aloha-agilex-objects-plus: 400
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-objects-plus: 400
+    robotwin-plus/move-playingcard-away-aloha-agilex-objects-plus: 400
+    robotwin-plus/move-stapler-pad-aloha-agilex-objects-plus: 400
+    robotwin-plus/open-laptop-aloha-agilex-objects-plus: 700
+    robotwin-plus/open-microwave-aloha-agilex-objects-plus: 1500
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-objects-plus: 400
+    robotwin-plus/pick-dual-bottles-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-a2b-left-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-a2b-right-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-bread-basket-aloha-agilex-objects-plus: 700
+    robotwin-plus/place-bread-skillet-aloha-agilex-objects-plus: 500
+    robotwin-plus/place-burger-fries-aloha-agilex-objects-plus: 500
+    robotwin-plus/place-can-basket-aloha-agilex-objects-plus: 700
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-objects-plus: 800
+    robotwin-plus/place-container-plate-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-empty-cup-aloha-agilex-objects-plus: 500
+    robotwin-plus/place-fan-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-mouse-pad-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-object-basket-aloha-agilex-objects-plus: 700
+    robotwin-plus/place-object-scale-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-object-stand-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-phone-stand-aloha-agilex-objects-plus: 400
+    robotwin-plus/place-shoe-aloha-agilex-objects-plus: 500
+    robotwin-plus/press-stapler-aloha-agilex-objects-plus: 400
+    robotwin-plus/rotate-qrcode-aloha-agilex-objects-plus: 400
+    robotwin-plus/shake-bottle-aloha-agilex-objects-plus: 700
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-objects-plus: 700
+    robotwin-plus/stack-blocks-two-aloha-agilex-objects-plus: 800
+    robotwin-plus/stack-bowls-two-aloha-agilex-objects-plus: 900
+    robotwin-plus/stamp-seal-aloha-agilex-objects-plus: 400
+    robotwin-plus/turn-switch-aloha-agilex-objects-plus: 400
+    robotwin-plus/handover-block-aloha-agilex-language-plus: 800
+    robotwin-plus/place-dual-shoes-aloha-agilex-language-plus: 600
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-language-plus: 1700
+    robotwin-plus/scan-object-aloha-agilex-language-plus: 500
+    robotwin-plus/stack-bowls-three-aloha-agilex-language-plus: 1200
+    robotwin-plus/stack-blocks-three-aloha-agilex-language-plus: 1200
+    robotwin-plus/hanging-mug-aloha-agilex-language-plus: 900
+    robotwin-plus/put-object-cabinet-aloha-agilex-language-plus: 700
+    robotwin-plus/blocks-ranking-size-aloha-agilex-language-plus: 1200
+    robotwin-plus/lift-pot-aloha-agilex-language-plus: 400
+    robotwin-plus/adjust-bottle-aloha-agilex-language-plus: 400
+    robotwin-plus/beat-block-hammer-aloha-agilex-language-plus: 400
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-language-plus: 1200
+    robotwin-plus/click-alarmclock-aloha-agilex-language-plus: 400
+    robotwin-plus/click-bell-aloha-agilex-language-plus: 400
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-language-plus: 600
+    robotwin-plus/grab-roller-aloha-agilex-language-plus: 400
+    robotwin-plus/handover-mic-aloha-agilex-language-plus: 600
+    robotwin-plus/move-can-pot-aloha-agilex-language-plus: 400
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-language-plus: 400
+    robotwin-plus/move-playingcard-away-aloha-agilex-language-plus: 400
+    robotwin-plus/move-stapler-pad-aloha-agilex-language-plus: 400
+    robotwin-plus/open-laptop-aloha-agilex-language-plus: 700
+    robotwin-plus/open-microwave-aloha-agilex-language-plus: 1500
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-language-plus: 400
+    robotwin-plus/pick-dual-bottles-aloha-agilex-language-plus: 400
+    robotwin-plus/place-a2b-left-aloha-agilex-language-plus: 400
+    robotwin-plus/place-a2b-right-aloha-agilex-language-plus: 400
+    robotwin-plus/place-bread-basket-aloha-agilex-language-plus: 700
+    robotwin-plus/place-bread-skillet-aloha-agilex-language-plus: 500
+    robotwin-plus/place-burger-fries-aloha-agilex-language-plus: 500
+    robotwin-plus/place-can-basket-aloha-agilex-language-plus: 700
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-language-plus: 800
+    robotwin-plus/place-container-plate-aloha-agilex-language-plus: 400
+    robotwin-plus/place-empty-cup-aloha-agilex-language-plus: 500
+    robotwin-plus/place-fan-aloha-agilex-language-plus: 400
+    robotwin-plus/place-mouse-pad-aloha-agilex-language-plus: 400
+    robotwin-plus/place-object-basket-aloha-agilex-language-plus: 700
+    robotwin-plus/place-object-scale-aloha-agilex-language-plus: 400
+    robotwin-plus/place-object-stand-aloha-agilex-language-plus: 400
+    robotwin-plus/place-phone-stand-aloha-agilex-language-plus: 400
+    robotwin-plus/place-shoe-aloha-agilex-language-plus: 500
+    robotwin-plus/press-stapler-aloha-agilex-language-plus: 400
+    robotwin-plus/rotate-qrcode-aloha-agilex-language-plus: 400
+    robotwin-plus/shake-bottle-aloha-agilex-language-plus: 700
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-language-plus: 700
+    robotwin-plus/stack-blocks-two-aloha-agilex-language-plus: 800
+    robotwin-plus/stack-bowls-two-aloha-agilex-language-plus: 900
+    robotwin-plus/stamp-seal-aloha-agilex-language-plus: 400
+    robotwin-plus/turn-switch-aloha-agilex-language-plus: 400
+  task_seeds:
+    robotwin-plus/scan-object-aloha-agilex-clean: &id001
+    - 5
+    robotwin-plus/stack-bowls-three-aloha-agilex-clean: &id002
+    - 12
+    robotwin-plus/lift-pot-aloha-agilex-clean: &id003
+    - 1
+    robotwin-plus/beat-block-hammer-aloha-agilex-clean: &id004
+    - 1
+    robotwin-plus/click-alarmclock-aloha-agilex-clean: &id005
+    - 1
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-clean: &id006
+    - 5
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-clean: &id007
+    - 1
+    robotwin-plus/place-a2b-left-aloha-agilex-clean: &id008
+    - 16
+    robotwin-plus/place-a2b-right-aloha-agilex-clean: &id009
+    - 8
+    robotwin-plus/place-fan-aloha-agilex-clean: &id010
+    - 1
+    robotwin-plus/place-object-scale-aloha-agilex-clean: &id011
+    - 2
+    robotwin-plus/press-stapler-aloha-agilex-clean: &id012
+    - 1
+    robotwin-plus/shake-bottle-aloha-agilex-clean: &id013
+    - 4
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-clean: &id014
+    - 2
+    robotwin-plus/stack-bowls-two-aloha-agilex-clean: &id015
+    - 6
+    robotwin-plus/scan-object-aloha-agilex-vision-noise: *id001
+    robotwin-plus/stack-bowls-three-aloha-agilex-vision-noise: *id002
+    robotwin-plus/lift-pot-aloha-agilex-vision-noise: *id003
+    robotwin-plus/beat-block-hammer-aloha-agilex-vision-noise: *id004
+    robotwin-plus/click-alarmclock-aloha-agilex-vision-noise: *id005
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-vision-noise: *id006
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-vision-noise: *id007
+    robotwin-plus/place-a2b-left-aloha-agilex-vision-noise: *id008
+    robotwin-plus/place-a2b-right-aloha-agilex-vision-noise: *id009
+    robotwin-plus/place-fan-aloha-agilex-vision-noise: *id010
+    robotwin-plus/place-object-scale-aloha-agilex-vision-noise: *id011
+    robotwin-plus/press-stapler-aloha-agilex-vision-noise: *id012
+    robotwin-plus/shake-bottle-aloha-agilex-vision-noise: *id013
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-vision-noise: *id014
+    robotwin-plus/stack-bowls-two-aloha-agilex-vision-noise: *id015
+    robotwin-plus/scan-object-aloha-agilex-light: *id001
+    robotwin-plus/stack-bowls-three-aloha-agilex-light: *id002
+    robotwin-plus/lift-pot-aloha-agilex-light: *id003
+    robotwin-plus/beat-block-hammer-aloha-agilex-light: *id004
+    robotwin-plus/click-alarmclock-aloha-agilex-light: *id005
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-light: *id006
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-light: *id007
+    robotwin-plus/place-a2b-left-aloha-agilex-light: *id008
+    robotwin-plus/place-a2b-right-aloha-agilex-light: *id009
+    robotwin-plus/place-fan-aloha-agilex-light: *id010
+    robotwin-plus/place-object-scale-aloha-agilex-light: *id011
+    robotwin-plus/press-stapler-aloha-agilex-light: *id012
+    robotwin-plus/shake-bottle-aloha-agilex-light: *id013
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-light: *id014
+    robotwin-plus/stack-bowls-two-aloha-agilex-light: *id015
+    robotwin-plus/scan-object-aloha-agilex-camera: *id001
+    robotwin-plus/stack-bowls-three-aloha-agilex-camera: *id002
+    robotwin-plus/lift-pot-aloha-agilex-camera: *id003
+    robotwin-plus/beat-block-hammer-aloha-agilex-camera: *id004
+    robotwin-plus/click-alarmclock-aloha-agilex-camera: *id005
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-camera: *id006
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-camera: *id007
+    robotwin-plus/place-a2b-left-aloha-agilex-camera: *id008
+    robotwin-plus/place-a2b-right-aloha-agilex-camera: *id009
+    robotwin-plus/place-fan-aloha-agilex-camera: *id010
+    robotwin-plus/place-object-scale-aloha-agilex-camera: *id011
+    robotwin-plus/press-stapler-aloha-agilex-camera: *id012
+    robotwin-plus/shake-bottle-aloha-agilex-camera: *id013
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-camera: *id014
+    robotwin-plus/stack-bowls-two-aloha-agilex-camera: *id015
+    robotwin-plus/scan-object-aloha-agilex-robot-state: *id001
+    robotwin-plus/stack-bowls-three-aloha-agilex-robot-state: *id002
+    robotwin-plus/lift-pot-aloha-agilex-robot-state: *id003
+    robotwin-plus/beat-block-hammer-aloha-agilex-robot-state: *id004
+    robotwin-plus/click-alarmclock-aloha-agilex-robot-state: *id005
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-robot-state: *id006
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-robot-state: *id007
+    robotwin-plus/place-a2b-left-aloha-agilex-robot-state: *id008
+    robotwin-plus/place-a2b-right-aloha-agilex-robot-state: *id009
+    robotwin-plus/place-fan-aloha-agilex-robot-state: *id010
+    robotwin-plus/place-object-scale-aloha-agilex-robot-state: *id011
+    robotwin-plus/press-stapler-aloha-agilex-robot-state: *id012
+    robotwin-plus/shake-bottle-aloha-agilex-robot-state: *id013
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-robot-state: *id014
+    robotwin-plus/stack-bowls-two-aloha-agilex-robot-state: *id015
+    robotwin-plus/scan-object-aloha-agilex-background-plus: *id001
+    robotwin-plus/stack-bowls-three-aloha-agilex-background-plus: *id002
+    robotwin-plus/lift-pot-aloha-agilex-background-plus: *id003
+    robotwin-plus/beat-block-hammer-aloha-agilex-background-plus: *id004
+    robotwin-plus/click-alarmclock-aloha-agilex-background-plus: *id005
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-background-plus: *id006
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-background-plus: *id007
+    robotwin-plus/place-a2b-left-aloha-agilex-background-plus: *id008
+    robotwin-plus/place-a2b-right-aloha-agilex-background-plus: *id009
+    robotwin-plus/place-fan-aloha-agilex-background-plus: *id010
+    robotwin-plus/place-object-scale-aloha-agilex-background-plus: *id011
+    robotwin-plus/press-stapler-aloha-agilex-background-plus: *id012
+    robotwin-plus/shake-bottle-aloha-agilex-background-plus: *id013
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-background-plus: *id014
+    robotwin-plus/stack-bowls-two-aloha-agilex-background-plus: *id015
+    robotwin-plus/scan-object-aloha-agilex-objects-plus: *id001
+    robotwin-plus/stack-bowls-three-aloha-agilex-objects-plus: *id002
+    robotwin-plus/lift-pot-aloha-agilex-objects-plus: *id003
+    robotwin-plus/beat-block-hammer-aloha-agilex-objects-plus: *id004
+    robotwin-plus/click-alarmclock-aloha-agilex-objects-plus: *id005
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-objects-plus: *id006
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-objects-plus: *id007
+    robotwin-plus/place-a2b-left-aloha-agilex-objects-plus: *id008
+    robotwin-plus/place-a2b-right-aloha-agilex-objects-plus: *id009
+    robotwin-plus/place-fan-aloha-agilex-objects-plus: *id010
+    robotwin-plus/place-object-scale-aloha-agilex-objects-plus: *id011
+    robotwin-plus/press-stapler-aloha-agilex-objects-plus: *id012
+    robotwin-plus/shake-bottle-aloha-agilex-objects-plus: *id013
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-objects-plus: *id014
+    robotwin-plus/stack-bowls-two-aloha-agilex-objects-plus: *id015
+    robotwin-plus/scan-object-aloha-agilex-language-plus: *id001
+    robotwin-plus/stack-bowls-three-aloha-agilex-language-plus: *id002
+    robotwin-plus/lift-pot-aloha-agilex-language-plus: *id003
+    robotwin-plus/beat-block-hammer-aloha-agilex-language-plus: *id004
+    robotwin-plus/click-alarmclock-aloha-agilex-language-plus: *id005
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-language-plus: *id006
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-language-plus: *id007
+    robotwin-plus/place-a2b-left-aloha-agilex-language-plus: *id008
+    robotwin-plus/place-a2b-right-aloha-agilex-language-plus: *id009
+    robotwin-plus/place-fan-aloha-agilex-language-plus: *id010
+    robotwin-plus/place-object-scale-aloha-agilex-language-plus: *id011
+    robotwin-plus/press-stapler-aloha-agilex-language-plus: *id012
+    robotwin-plus/shake-bottle-aloha-agilex-language-plus: *id013
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-language-plus: *id014
+    robotwin-plus/stack-bowls-two-aloha-agilex-language-plus: *id015
   instruction_bindings:
-    robotwin/adjust-bottle-aloha-agilex:
-      bottle_description: bottle.description
-      side: target_side
-    robotwin/place-a2b-left-aloha-agilex:
-      movable_object_description: objects.A.description
-      reference_object_description: objects.B.description
-    robotwin/place-a2b-right-aloha-agilex:
-      movable_object_description: objects.A.description
-      reference_object_description: objects.B.description
-  instruction_overrides:
-  - robotwin/place-dual-shoes-aloha-agilex
-  - robotwin/scan-object-aloha-agilex
-  - robotwin/stack-bowls-three-aloha-agilex
-  - robotwin/lift-pot-aloha-agilex
-  - robotwin/adjust-bottle-aloha-agilex
-  - robotwin/beat-block-hammer-aloha-agilex
-  - robotwin/blocks-ranking-rgb-aloha-agilex
-  - robotwin/click-alarmclock-aloha-agilex
-  - robotwin/click-bell-aloha-agilex
-  - robotwin/dump-bin-bigbin-aloha-agilex
-  - robotwin/grab-roller-aloha-agilex
-  - robotwin/handover-mic-aloha-agilex
-  - robotwin/move-can-pot-aloha-agilex
-  - robotwin/move-pillbottle-pad-aloha-agilex
-  - robotwin/move-playingcard-away-aloha-agilex
-  - robotwin/move-stapler-pad-aloha-agilex
-  - robotwin/open-laptop-aloha-agilex
-  - robotwin/open-microwave-aloha-agilex
-  - robotwin/pick-diverse-bottles-aloha-agilex
-  - robotwin/pick-dual-bottles-aloha-agilex
-  - robotwin/place-a2b-left-aloha-agilex
-  - robotwin/place-a2b-right-aloha-agilex
-  - robotwin/place-bread-basket-aloha-agilex
-  - robotwin/place-bread-skillet-aloha-agilex
-  - robotwin/place-burger-fries-aloha-agilex
-  - robotwin/place-can-basket-aloha-agilex
-  - robotwin/place-cans-plasticbox-aloha-agilex
-  - robotwin/place-container-plate-aloha-agilex
-  - robotwin/place-empty-cup-aloha-agilex
-  - robotwin/place-fan-aloha-agilex
-  - robotwin/place-mouse-pad-aloha-agilex
-  - robotwin/place-object-basket-aloha-agilex
-  - robotwin/place-object-scale-aloha-agilex
-  - robotwin/place-object-stand-aloha-agilex
-  - robotwin/place-phone-stand-aloha-agilex
-  - robotwin/place-shoe-aloha-agilex
-  - robotwin/shake-bottle-aloha-agilex
-  - robotwin/shake-bottle-horizontally-aloha-agilex
-  - robotwin/stack-blocks-two-aloha-agilex
-  - robotwin/stack-bowls-two-aloha-agilex
-  - robotwin/stamp-seal-aloha-agilex
-  - robotwin/turn-switch-aloha-agilex
-  - robotwin/handover-block-aloha-agilex
-  - robotwin/put-object-cabinet-aloha-agilex
-  - robotwin/blocks-ranking-size-aloha-agilex
+    robotwin-plus/handover-block-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/place-dual-shoes-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/scan-object-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/stack-bowls-three-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/stack-blocks-three-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/hanging-mug-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/put-object-cabinet-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/blocks-ranking-size-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/lift-pot-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/adjust-bottle-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/beat-block-hammer-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/click-alarmclock-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/click-bell-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/grab-roller-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/handover-mic-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/move-can-pot-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/move-playingcard-away-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/move-stapler-pad-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/open-laptop-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/open-microwave-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/pick-dual-bottles-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/place-a2b-left-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/place-a2b-right-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/place-bread-basket-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/place-bread-skillet-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/place-burger-fries-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/place-can-basket-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/place-container-plate-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/place-empty-cup-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/place-fan-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/place-mouse-pad-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/place-object-basket-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/place-object-scale-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/place-object-stand-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/place-phone-stand-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/place-shoe-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/press-stapler-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/rotate-qrcode-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/shake-bottle-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/stack-blocks-two-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/stack-bowls-two-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/stamp-seal-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/turn-switch-aloha-agilex-clean:
+      instruction: instruction
+    robotwin-plus/handover-block-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/place-dual-shoes-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/scan-object-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/stack-bowls-three-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/stack-blocks-three-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/hanging-mug-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/put-object-cabinet-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/blocks-ranking-size-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/lift-pot-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/adjust-bottle-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/beat-block-hammer-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/click-alarmclock-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/click-bell-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/grab-roller-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/handover-mic-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/move-can-pot-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/move-playingcard-away-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/move-stapler-pad-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/open-laptop-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/open-microwave-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/pick-dual-bottles-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/place-a2b-left-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/place-a2b-right-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/place-bread-basket-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/place-bread-skillet-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/place-burger-fries-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/place-can-basket-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/place-container-plate-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/place-empty-cup-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/place-fan-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/place-mouse-pad-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/place-object-basket-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/place-object-scale-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/place-object-stand-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/place-phone-stand-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/place-shoe-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/press-stapler-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/rotate-qrcode-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/shake-bottle-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/stack-blocks-two-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/stack-bowls-two-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/stamp-seal-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/turn-switch-aloha-agilex-vision-noise:
+      instruction: instruction
+    robotwin-plus/handover-block-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/place-dual-shoes-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/scan-object-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/stack-bowls-three-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/stack-blocks-three-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/hanging-mug-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/put-object-cabinet-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/blocks-ranking-size-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/lift-pot-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/adjust-bottle-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/beat-block-hammer-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/click-alarmclock-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/click-bell-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/grab-roller-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/handover-mic-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/move-can-pot-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/move-playingcard-away-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/move-stapler-pad-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/open-laptop-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/open-microwave-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/pick-dual-bottles-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/place-a2b-left-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/place-a2b-right-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/place-bread-basket-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/place-bread-skillet-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/place-burger-fries-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/place-can-basket-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/place-container-plate-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/place-empty-cup-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/place-fan-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/place-mouse-pad-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/place-object-basket-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/place-object-scale-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/place-object-stand-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/place-phone-stand-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/place-shoe-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/press-stapler-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/rotate-qrcode-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/shake-bottle-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/stack-blocks-two-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/stack-bowls-two-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/stamp-seal-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/turn-switch-aloha-agilex-light:
+      instruction: instruction
+    robotwin-plus/handover-block-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/place-dual-shoes-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/scan-object-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/stack-bowls-three-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/stack-blocks-three-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/hanging-mug-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/put-object-cabinet-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/blocks-ranking-size-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/lift-pot-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/adjust-bottle-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/beat-block-hammer-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/click-alarmclock-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/click-bell-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/grab-roller-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/handover-mic-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/move-can-pot-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/move-playingcard-away-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/move-stapler-pad-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/open-laptop-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/open-microwave-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/pick-dual-bottles-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/place-a2b-left-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/place-a2b-right-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/place-bread-basket-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/place-bread-skillet-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/place-burger-fries-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/place-can-basket-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/place-container-plate-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/place-empty-cup-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/place-fan-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/place-mouse-pad-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/place-object-basket-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/place-object-scale-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/place-object-stand-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/place-phone-stand-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/place-shoe-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/press-stapler-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/rotate-qrcode-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/shake-bottle-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/stack-blocks-two-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/stack-bowls-two-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/stamp-seal-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/turn-switch-aloha-agilex-camera:
+      instruction: instruction
+    robotwin-plus/handover-block-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/place-dual-shoes-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/scan-object-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/stack-bowls-three-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/stack-blocks-three-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/hanging-mug-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/put-object-cabinet-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/blocks-ranking-size-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/lift-pot-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/adjust-bottle-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/beat-block-hammer-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/click-alarmclock-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/click-bell-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/grab-roller-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/handover-mic-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/move-can-pot-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/move-playingcard-away-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/move-stapler-pad-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/open-laptop-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/open-microwave-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/pick-dual-bottles-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/place-a2b-left-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/place-a2b-right-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/place-bread-basket-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/place-bread-skillet-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/place-burger-fries-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/place-can-basket-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/place-container-plate-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/place-empty-cup-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/place-fan-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/place-mouse-pad-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/place-object-basket-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/place-object-scale-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/place-object-stand-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/place-phone-stand-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/place-shoe-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/press-stapler-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/rotate-qrcode-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/shake-bottle-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/stack-blocks-two-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/stack-bowls-two-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/stamp-seal-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/turn-switch-aloha-agilex-robot-state:
+      instruction: instruction
+    robotwin-plus/handover-block-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/place-dual-shoes-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/scan-object-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/stack-bowls-three-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/stack-blocks-three-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/hanging-mug-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/put-object-cabinet-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/blocks-ranking-size-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/lift-pot-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/adjust-bottle-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/beat-block-hammer-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/click-alarmclock-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/click-bell-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/grab-roller-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/handover-mic-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/move-can-pot-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/move-playingcard-away-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/move-stapler-pad-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/open-laptop-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/open-microwave-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/pick-dual-bottles-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/place-a2b-left-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/place-a2b-right-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/place-bread-basket-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/place-bread-skillet-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/place-burger-fries-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/place-can-basket-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/place-container-plate-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/place-empty-cup-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/place-fan-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/place-mouse-pad-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/place-object-basket-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/place-object-scale-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/place-object-stand-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/place-phone-stand-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/place-shoe-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/press-stapler-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/rotate-qrcode-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/shake-bottle-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/stack-blocks-two-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/stack-bowls-two-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/stamp-seal-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/turn-switch-aloha-agilex-background-plus:
+      instruction: instruction
+    robotwin-plus/handover-block-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/place-dual-shoes-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/scan-object-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/stack-bowls-three-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/stack-blocks-three-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/hanging-mug-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/put-object-cabinet-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/blocks-ranking-size-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/lift-pot-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/adjust-bottle-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/beat-block-hammer-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/click-alarmclock-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/click-bell-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/grab-roller-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/handover-mic-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/move-can-pot-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/move-playingcard-away-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/move-stapler-pad-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/open-laptop-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/open-microwave-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/pick-dual-bottles-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/place-a2b-left-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/place-a2b-right-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/place-bread-basket-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/place-bread-skillet-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/place-burger-fries-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/place-can-basket-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/place-container-plate-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/place-empty-cup-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/place-fan-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/place-mouse-pad-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/place-object-basket-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/place-object-scale-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/place-object-stand-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/place-phone-stand-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/place-shoe-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/press-stapler-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/rotate-qrcode-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/shake-bottle-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/stack-blocks-two-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/stack-bowls-two-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/stamp-seal-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/turn-switch-aloha-agilex-objects-plus:
+      instruction: instruction
+    robotwin-plus/handover-block-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/place-dual-shoes-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/put-bottles-dustbin-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/scan-object-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/stack-bowls-three-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/stack-blocks-three-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/hanging-mug-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/put-object-cabinet-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/blocks-ranking-size-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/lift-pot-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/adjust-bottle-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/beat-block-hammer-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/blocks-ranking-rgb-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/click-alarmclock-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/click-bell-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/dump-bin-bigbin-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/grab-roller-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/handover-mic-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/move-can-pot-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/move-pillbottle-pad-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/move-playingcard-away-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/move-stapler-pad-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/open-laptop-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/open-microwave-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/pick-diverse-bottles-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/pick-dual-bottles-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/place-a2b-left-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/place-a2b-right-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/place-bread-basket-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/place-bread-skillet-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/place-burger-fries-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/place-can-basket-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/place-cans-plasticbox-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/place-container-plate-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/place-empty-cup-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/place-fan-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/place-mouse-pad-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/place-object-basket-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/place-object-scale-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/place-object-stand-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/place-phone-stand-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/place-shoe-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/press-stapler-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/rotate-qrcode-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/shake-bottle-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/shake-bottle-horizontally-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/stack-blocks-two-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/stack-bowls-two-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/stamp-seal-aloha-agilex-language-plus:
+      instruction: instruction
+    robotwin-plus/turn-switch-aloha-agilex-language-plus:
+      instruction: instruction
 environment:
   realtime: false
   max_steps: 1700

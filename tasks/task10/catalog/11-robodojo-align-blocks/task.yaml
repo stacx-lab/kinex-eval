@@ -1,9 +1,0 @@
-id: robodojo/align-blocks
-instruction: Use the set square to push the three blocks into a straight, aligned
-  row. Keep all three blocks on the table, then return both arms to their starting
-  poses.
-seed: 0
-backend_kwargs:
-  task_name: align_blocks
-  env_cfg_type: arx_x5
-  max_steps: 1875
