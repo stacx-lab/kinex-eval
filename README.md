@@ -7,6 +7,10 @@ prepares agent workspaces and reports results.
 interfaces and native task verdicts. [Kinex](https://github.com/stacx-lab/kinex)
 uses those interfaces through its ROS device profiles.
 
+`main` is the active rosbridge-only development branch. The complete earlier
+task suites with RoboEnv and RoboBridge support are preserved on
+[`legacy/full-suites`](https://github.com/stacx-lab/RLE-Bench-inhouse/tree/legacy/full-suites).
+
 The benchmark contains **152 task definitions across five simulators**:
 
 | Simulator | Tasks | Family | Control budget | Frequency |
@@ -28,7 +32,7 @@ Toolkit. Place the companion checkouts beside this one:
 
 ```sh
 mkdir rle && cd rle
-git clone -b dev/topic https://github.com/stacx-lab/kinex.git
+git clone -b main https://github.com/stacx-lab/kinex.git
 git clone https://github.com/stacx-lab/rosbridge.git
 git clone https://github.com/stacx-lab/RLE-Bench-inhouse.git
 cd RLE-Bench-inhouse

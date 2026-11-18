@@ -138,8 +138,11 @@ def native_record(tmp_path, name="task02"):
 
 
 @pytest.mark.parametrize("name", FAMILIES)
-def test_rosbridge_native_failure_is_a_valid_result(tmp_path, name):
+@pytest.mark.parametrize("reason", ["max_steps", "timeout"])
+def test_rosbridge_native_failure_is_a_valid_result(tmp_path, name, reason):
     record, spec, journal = native_record(tmp_path, name)
+    record["terminal"]["episodes"][0]["reason"] = reason
+    journal.write_text(json.dumps(record["terminal"]["episodes"][0]) + "\n")
     result = validate_episode(record, spec=spec, journal=journal)
     assert result["success"] is False
     assert result["steps"] == result["step_limit"] == spec["max_steps"]
@@ -237,6 +240,7 @@ def test_rosbridge_coordinator_projects_public_devices_and_preserves_native_evid
     pytest.importorskip("rosbridge")
     if not (ROS / "pixi.lock").exists():
         pytest.skip("requires the rosbridge companion")
+    from rosbridge.catalog import robots
     from rosbridge.runs import api
 
     from rlebench2.agent_adapters.kinex.workspace import prepare
@@ -257,6 +261,13 @@ def test_rosbridge_coordinator_projects_public_devices_and_preserves_native_evid
         calls.append((task, kwargs["options"]))
         return managed, SimpleNamespace(wait=lambda **_: 0)
 
+    original_setup = robots.setup
+
+    def setup(selection, directory, **kwargs):
+        assert selection == spec["task"]["id"] and kwargs["seed"] == spec["seed"]
+        return original_setup(selection, directory, **kwargs)
+
+    monkeypatch.setattr(robots, "setup", setup)
     monkeypatch.setattr(api, "launch", launch)
     monkeypatch.setattr(api, "stop", lambda *_, **__: managed)
     monkeypatch.setattr(api, "judge", lambda *_, **__: record["terminal"])

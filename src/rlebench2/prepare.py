@@ -194,7 +194,7 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
         kinex = freeze_kinex(kinex, out / "sources", ref=kinex_ref)
         if base.get("source_content_sha256") != source_identity(project, ROSBRIDGE_INPUTS):
             raise ValueError("rosbridge simulator sources changed; rerun prepare-sim")
-        wait = "kinex_interfaces/srv/Wait.srv"
+        wait = "custom_interfaces/srv/Wait.srv"
         if ((kinex / "packages/core/assets/ros" / wait).read_bytes()
                 != (project / "ros2" / wait).read_bytes()):
             raise ValueError("Kinex and rosbridge Wait service definitions differ")

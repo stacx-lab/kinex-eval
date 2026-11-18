@@ -13,7 +13,7 @@ from rlebench2.cli import parser
 from rlebench2.io import read_json, write_json
 from rlebench2.task_harness import RUNTIME_SCHEMA, ros_images
 
-WAIT = "kinex_interfaces/srv/Wait.srv"
+WAIT = "custom_interfaces/srv/Wait.srv"
 
 
 def test_companion_snapshot_materializes_internal_device_directories(tmp_path):

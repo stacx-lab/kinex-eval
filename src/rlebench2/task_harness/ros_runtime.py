@@ -78,7 +78,7 @@ def start(coordinator):
     project = Path(coordinator.config["runtime_root"])
     public = coordinator.public / f"episode_{number:02d}"
     public.mkdir()
-    setup(spec["task"]["robot"], public, project=project, domain_id=DOMAIN)
+    setup(spec["task"]["id"], public, seed=spec["seed"], project=project, domain_id=DOMAIN)
     profiles = []
     for path in sorted((public / ".kinex/devices").glob("*/profile.yaml")):
         profile = yaml.safe_load(path.read_text())
@@ -206,10 +206,10 @@ def validate_episode(record, *, spec, journal):
             or type(success) is not bool or type(result.get("done")) is not bool
             or type(reward) not in (int, float) or not math.isfinite(reward) or not 0 <= reward <= 1):
         raise ValueError("Invalid rosbridge native verdict")
-    if reason not in {"success", "max_steps", "stopped"}:
+    if reason not in {"success", "max_steps", "timeout", "stopped"}:
         raise ValueError("Invalid rosbridge termination reason")
     if ((reason == "success" and (not success or not result["done"]))
-            or reason == "max_steps" and (steps != maximum or not result["done"])
+            or reason in {"max_steps", "timeout"} and (steps != maximum or not result["done"])
             or success and reason not in {"success", "stopped"}
             or reason == "stopped" and result["done"]):
         raise ValueError("rosbridge termination disagrees with its verdict")
@@ -221,7 +221,7 @@ def validate_episode(record, *, spec, journal):
         raise ValueError("rosbridge native clock and step accounting disagree")
     report = {"success": success, "native_reward": reward,
               "initialization": validate_initialization(spec, initial),
-              "reason": "step_limit" if reason == "max_steps" else reason,
+              "reason": "step_limit" if reason in {"max_steps", "timeout"} else reason,
               "steps": steps, "step_limit": maximum, "simulation_time_s": time_s}
     if "q_score" in result:
         report["q_score"] = result["q_score"]
