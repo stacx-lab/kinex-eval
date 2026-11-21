@@ -17,6 +17,8 @@ def discover(root):
     for path in paths:
         config = tomllib.loads(path.read_text())
         tasks.append({"id": config.get("metadata", {}).get("task_id", path.parent.name),
+                      **({"base_id": config["metadata"]["base_task_id"]}
+                         if "base_task_id" in config.get("metadata", {}) else {}),
                       "path": str(path.parent.relative_to(root))})
     if not tasks:
         raise ValueError(f"No Harbor tasks found in {root}; run rlebench prepare or generate first")

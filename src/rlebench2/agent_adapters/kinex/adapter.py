@@ -26,7 +26,8 @@ class KinexAgent(BaseAgent):
 
     def __init__(self, logs_dir, model_name=None, *, effort=None, reasoning_effort=None, models=None,
                  subscription=False, service_tier=None, max_steps=None, transport=None,
-                 strict_usage=False, **kwargs):
+                 strict_usage=False, pricing=None, usage_accounting="reported-responses",
+                 episode_timeout_sec=None, **kwargs):
         super().__init__(logs_dir=logs_dir, model_name=model_name, **kwargs)
         if not model_name:
             raise ValueError("Kinex requires an explicit model")
@@ -44,11 +45,24 @@ class KinexAgent(BaseAgent):
         if service_tier is not None and model_name.split("/", 1)[0] not in {"openai", "openai-codex"}:
             raise ValueError("service_tier requires an openai model")
         self.service_tier = service_tier
+        from rlebench2.pricing import validate_pricing
+
+        self.pricing = (validate_pricing(pricing, model_name,
+                                        "priority" if service_tier == "fast" else service_tier)
+                        if pricing is not None else None)
         if transport not in (None, "sse", "auto") or type(strict_usage) is not bool:
             raise ValueError("Invalid transport or strict_usage setting")
         if strict_usage and transport != "sse":
             raise ValueError("Strict usage requires SSE")
         self.transport, self.strict_usage = transport, strict_usage
+        if usage_accounting not in {"reported-responses", "successful-responses"}:
+            raise ValueError("Unsupported usage accounting")
+        if usage_accounting == "successful-responses" and not (strict_usage and self.pricing):
+            raise ValueError("Successful-response accounting requires strict usage and pricing")
+        self.usage_accounting = usage_accounting
+        if episode_timeout_sec is not None and (type(episode_timeout_sec) is not int or episode_timeout_sec <= 0):
+            raise ValueError("episode_timeout_sec must be a positive integer")
+        self.episode_timeout_sec = episode_timeout_sec
         self._auth_cache = {}
         if subscription and not model_name.startswith("openai-codex/"):
             raise ValueError("Kinex Codex subscription requires an openai-codex model")
@@ -65,7 +79,8 @@ class KinexAgent(BaseAgent):
         return self.logs_dir
 
     def _convert_events_to_trajectory(self, session_dir):
-        return trajectory(session_dir, self.model_name, self.identity)
+        return trajectory(session_dir, self.model_name, self.identity,
+                          successful_only=self.usage_accounting == "successful-responses")
 
     def populate_context_post_run(self, context):
         return populate_usage(self, context)
@@ -138,7 +153,10 @@ class KinexAgent(BaseAgent):
             "fresh_session": True, "max_steps": None,
             "model_recording": False, "compaction": "native",
             "transport": self.transport, "strict_usage": self.strict_usage,
+            "pricing": self.pricing,
             **request_policy(),
+            "usage_accounting": self.usage_accounting,
+            "episode_timeout_sec": self.episode_timeout_sec,
         }, indent=2))
         await environment.upload_file(self.logs_dir / "effective-model.json", remote_config)
         try:
@@ -213,3 +231,5 @@ class KinexAgent(BaseAgent):
             raise RuntimeError("Kinex session collection failed; temporary session data was retained")
         if self.strict_usage:
             require_complete_usage(values)
+            if self.pricing and not values["cost"]["complete"]:
+                raise RuntimeError("Request costs are incomplete; rerun this session")

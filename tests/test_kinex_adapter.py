@@ -230,8 +230,16 @@ def responses_session(tmp_path, request):
         "RLEBENCH_PROVIDER_AUDIT": str(tmp_path / "provider-requests.jsonl"),
     }
 
-    def run(sequence, provider_retries=0, api="openai-responses", *, model=None, effort=None):
+    def run(sequence, provider_retries=0, api="openai-responses", *, model=None, effort=None,
+            accounting=None, deadline=None):
         steps.extend(sequence)
+        if accounting or deadline:
+            settings = json.loads(config.read_text())
+            if accounting:
+                settings["usage_accounting"] = accounting
+            if deadline:
+                settings["episode_timeout_sec"] = deadline
+            config.write_text(json.dumps(settings))
         if model is not None or effort is not None:
             settings = json.loads(config.read_text())
             settings.update({key: value for key, value in (("model", model), ("effort", effort))
@@ -286,6 +294,25 @@ def test_astra_high_uses_native_model_catalog_with_offline_endpoint(responses_se
     assert len(calls) == 1
     assert calls[0]["model"] == "gpt-6-astra"
     assert calls[0]["reasoning"]["effort"] == "high"
+
+
+@pytest.mark.parametrize("ending", ["finished", "wall_time_limit"])
+def test_openrua_clean_session_after_http_failure_or_budget_stop(responses_session, tmp_path, ending):
+    sequence = [{"status": 503, "error": "service unavailable"}, {}]
+    deadline = None
+    if ending == "wall_time_limit":
+        sequence = [{"tool": "bash", "args": {"command": "sleep 10"}}]
+        deadline = 2
+    result, _ = responses_session(sequence, accounting="successful-responses", deadline=deadline)
+    assert result.returncode == 0, result.stdout + result.stderr
+    values = audit_usage(tmp_path)
+    require_complete_usage(values)
+    assert values["input_tokens"] == 10 and values["output_tokens"] == 2
+    assert values["session_complete"] is True
+    if ending == "finished":
+        assert len(values["excluded_failed_attempts"]) == 1
+    events = [json.loads(line) for line in (tmp_path / "provider-requests.jsonl").read_text().splitlines()]
+    assert events[-1] == {**events[-1], "event": "session.completed", "reason": ending}
 
 
 @pytest.mark.parametrize(

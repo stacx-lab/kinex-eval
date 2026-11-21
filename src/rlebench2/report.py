@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .activity import load_activity
 from .io import read_json, write_json
+from .openrua_report import summarize_openrua
 from .usage import claude_events, load_usage
 
 
@@ -63,6 +64,18 @@ def summarize(jobs, out=None):
             directory = path.parent / "steps" / name
             episode = directory / "verifier/episode.json"
             measured = read_json(episode) if episode.exists() else {"valid": False, "success": None}
+            protocol_path = directory / "verifier/protocol.json"
+            if protocol_path.is_file() and "evaluation" not in measured:
+                protocol = read_json(protocol_path)
+                index = measured.get("episode", int(name.removeprefix("episode_"))) - 1
+                if 0 <= index < len(protocol.get("episode_specs", [])):
+                    episode_spec = protocol["episode_specs"][index]
+                    if protocol.get("version") == "independent-evaluation-v1":
+                        measured.update(protocol=protocol["version"], task_id=episode_spec["task"]["id"],
+                                        seed=episode_spec["seed"])
+                    evaluation = episode_spec.get("evaluation")
+                    if evaluation:
+                        measured["evaluation"] = evaluation
             usage = step.get("agent_result") or {}
             execution = execution_status(step, directory)
             details = load_usage(directory / "agent")
@@ -71,14 +84,17 @@ def summarize(jobs, out=None):
             counts = {key: usage.get(key) for key in (
                 "n_input_tokens", "n_output_tokens", "n_cache_tokens", "cost_usd")}
             counts.update(n_fresh_input_tokens=None, n_cache_read_tokens=None,
-                          n_cache_write_tokens=None)
+                          n_cache_write_tokens=None, n_reasoning_tokens=None, n_total_tokens=None)
             if details is not None:
                 counts.update(n_input_tokens=details["input_tokens"],
                               n_output_tokens=details["output_tokens"],
                               n_cache_tokens=details["cached_input_tokens"],
                               n_fresh_input_tokens=details.get("fresh_input_tokens"),
                               n_cache_read_tokens=details["cached_input_tokens"],
-                              n_cache_write_tokens=details.get("cache_write_input_tokens"))
+                              n_cache_write_tokens=details.get("cache_write_input_tokens"),
+                              n_reasoning_tokens=details.get("reasoning_output_tokens"),
+                              n_total_tokens=details.get("total_tokens"),
+                              cost_usd=details.get("cost_usd"))
             native = {"evidence_valid": measured.get("valid") is True,
                       "success": measured.get("success") if measured.get("valid") is True else None,
                       "termination": measured.get("reason"), "steps": measured.get("steps")}
@@ -87,6 +103,9 @@ def summarize(jobs, out=None):
                            "execution_interruption" if execution["status"] == "interrupted" else
                            "native_success" if native["success"] else "native_unsuccessful")
             steps.append({**measured, "step": name,
+                          **({"evaluation_config": read_json(directory / "agent/effective-model.json")}
+                             if "evaluation" in measured and (directory / "agent/effective-model.json").is_file()
+                             else {}),
                           "evidence_valid": measured["valid"],
                           "valid": measured["valid"] and measured.get("transition_valid", True)
                                    and not step.get("exception_info"),
@@ -111,9 +130,14 @@ def summarize(jobs, out=None):
                        "episodes": steps, "exception": result.get("exception_info")})
     curve = []
     groups = {}
+    independent = {}
     for trial in trials:
         key = json.dumps(trial["agent"], sort_keys=True)
-        groups.setdefault(key, []).extend(trial["episodes"])
+        for episode in trial["episodes"]:
+            if episode.get("protocol") == "independent-evaluation-v1":
+                independent.setdefault(key, []).append(episode)
+            elif "evaluation" not in episode:
+                groups.setdefault(key, []).append(episode)
     for key, episodes in groups.items():
         for index in sorted({e["episode"] for e in episodes if e.get("episode")}):
             rows = [e for e in episodes if e.get("episode") == index]
@@ -132,6 +156,22 @@ def summarize(jobs, out=None):
     report = {"schema": "rlebench/report/1", "trials": trials, "learning_curve": curve,
               "learning_curve_interpretation": "Descriptive; changing initial states and retained resources can both affect episode order.",
               "valid_trials": sum(t["valid"] for t in trials), "total_trials": len(trials)}
+    if independent:
+        report["independent_evaluation"] = []
+        for key, episodes in independent.items():
+            valid = [e for e in episodes if e["valid"]]
+            pairs = [(e["task_id"], e["seed"]) for e in episodes]
+            duplicated = len(pairs) != len(set(pairs))
+            report["independent_evaluation"].append({
+                "agent": json.loads(key), "observed": len(episodes), "valid": len(valid),
+                "distinct_tasks": len({task for task, _ in pairs}), "duplicate_task_seeds": duplicated,
+                "success_rate": sum(e["success"] for e in valid) / len(valid)
+                    if valid and not duplicated else None,
+                "denominator": "Observed valid independent episodes; incomplete cohorts are partial results.",
+            })
+    openrua = summarize_openrua(trials)
+    if openrua:
+        report["openrua"] = openrua
     destination = Path(out or jobs)
     write_json(destination / "summary.json", report)
     lines = ["# Evaluation report", "", f"Valid trials: {report['valid_trials']}/{len(trials)}", "",
@@ -139,6 +179,27 @@ def summarize(jobs, out=None):
     for trial in trials:
         lines.append(f"| {trial['task']} | {(trial['agent'] or {}).get('name', 'unknown')} | "
                      f"{trial['reward']} | {trial['valid']} |")
+    if independent:
+        lines.extend(["", "## Independent evaluation", "",
+                      "Rates cover observed valid episodes. Incomplete cohorts are partial results; "
+                      "duplicate task/seed pairs are not scored.", "",
+                      "| Agent | Distinct tasks | Valid / observed | Success rate |",
+                      "|---|---:|---:|---:|"])
+        for group in report["independent_evaluation"]:
+            lines.append(f"| {(group['agent'] or {}).get('name', 'unknown')} | {group['distinct_tasks']} | "
+                         f"{group['valid']}/{group['observed']} | {group['success_rate']} |")
+    if openrua:
+        lines.extend(["", "## OpenRUA settings", "",
+                      "SR and Score are task means, then unweighted means over the five dimensions. "
+                      "Incomplete or duplicated cohorts remain unscored. Interrupted sessions must be rerun. "
+                      "Resource totals require complete usage and exclude failed requests and discarded sessions.", "",
+                      "| Agent | Dimension | Complete tasks | SR (%) | Score |",
+                      "|---|---|---:|---:|---:|"])
+        for group in openrua:
+            for dimension in group["dimensions"]:
+                lines.append(f"| {(group['agent'] or {}).get('name', 'unknown')} | {dimension['dimension']} | "
+                             f"{dimension['complete_tasks']}/{dimension['expected_tasks']} | "
+                             f"{dimension['sr']} | {dimension['score']} |")
     lines.extend(["", "Native evidence validity, native success, and agent execution are reported "
                   "separately. A provider interruption does not imply a physical failure cause. "
                   "Reasoning tokens are a subset of output tokens; cached tokens are a subset "

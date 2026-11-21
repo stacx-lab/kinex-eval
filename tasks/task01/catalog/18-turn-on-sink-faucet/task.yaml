@@ -1,0 +1,3 @@
+id: robocasa/turn-on-sink-faucet
+robot: robocasa/robocasa-panda-omron
+instruction: Turn on the sink faucet.

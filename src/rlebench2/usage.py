@@ -38,7 +38,9 @@ def aggregate(records, source):
                   reported_responses={key: sum(r.get(key) is not None for r in records)
                                       for key in fields})
     # Keep normalized records for context-tier pricing without downstream log parsing.
-    result["usage_records"] = [{key: record.get(key) for key in fields[:5]} for record in records]
+    result["usage_records"] = [{**{key: record.get(key) for key in fields[:5]},
+                                **{key: record[key] for key in ("response_id", "model", "service_tier", "timestamp")
+                                   if key in record}} for record in records]
     result["known_cached_input_tokens"] = (
         sum(r["cached_input_tokens"] for r in records if r.get("cached_input_tokens") is not None)
         if any(r.get("cached_input_tokens") is not None for r in records) else None)
@@ -114,6 +116,8 @@ def provider_usage(events, *, accounting=USAGE_ACCOUNTING):
     for event in events:
         if event.get("event") not in {"response.completed", "response.incomplete", "response.failed"}:
             continue
+        if accounting == "successful-responses" and event.get("event") != "response.completed":
+            continue
         response = event.get("response") or {}
         if (accounting == USAGE_ACCOUNTING and event.get("event") != "response.completed"
                 and response.get("usage") is None):
@@ -132,6 +136,8 @@ def provider_usage(events, *, accounting=USAGE_ACCOUNTING):
         cached, reasoning = count(input_detail.get("cached_tokens")), count(output_detail.get("reasoning_tokens"))
         cache_write = count(input_detail.get("cache_write_tokens"))
         records.append({"input_tokens": input_tokens, "output_tokens": output_tokens,
+                        "response_id": identifier, "model": response.get("model"),
+                        "service_tier": response.get("service_tier"), "timestamp": event.get("timestamp"),
                         "cached_input_tokens": cached,
                         "cache_write_input_tokens": cache_write,
                         "cache_write_reported_input_tokens": input_tokens if cache_write is not None else None,
@@ -154,10 +160,22 @@ def provider_usage(events, *, accounting=USAGE_ACCOUNTING):
 
 def audited_usage(events):
     """Reconcile actual HTTP attempts with raw terminal usage, including retries."""
+    authorization_failed = any(e.get("event") == "request.rejected" and e.get("status") in {401, 403}
+                               for e in events)
     attempt_count = len({e["attempt_id"] for e in events if e.get("event") == "request.started"})
+    successful_only = any(e.get("event") == "audit.started"
+                          and e.get("accounting") == "successful-responses" for e in events)
     reported_only = any(e.get("event") == "audit.started"
                         and e.get("accounting") == "reported-responses" for e in events)
-    if reported_only:
+    excluded = set()
+    if successful_only:
+        failed_requests = {e["request_id"] for e in events if e.get("request_id")
+                           and e.get("event") in {"message.failed", "message.incomplete"}}
+        excluded = {e["attempt_id"] for e in events if e.get("attempt_id") and (
+            e.get("event") in {"request.failed", "request.rejected", "response.failed", "response.incomplete"}
+            or e.get("request_id") in failed_requests)}
+        events = [e for e in events if e.get("attempt_id") not in excluded]
+    elif reported_only:
         failed = {e["attempt_id"] for e in events if e.get("event") in {
             "request.failed", "response.failed", "response.incomplete"}}
         # Preserve returned usage even for failed responses. Only failures with
@@ -166,7 +184,8 @@ def audited_usage(events):
                     and (e.get("response") or {}).get("usage") is not None}
         excluded = failed - reported
         events = [e for e in events if e.get("attempt_id") not in excluded]
-    result = provider_usage(events, accounting=USAGE_ACCOUNTING if reported_only else None)
+    result = provider_usage(events, accounting="successful-responses" if successful_only
+                            else USAGE_ACCOUNTING if reported_only else None)
     started = {e["attempt_id"] for e in events if e.get("event") == "request.started"}
     rejected = {e["attempt_id"] for e in events if e.get("event") == "request.rejected"}
     terminals = {e["attempt_id"] for e in events if e.get("usage_source") == "provider-raw"
@@ -187,6 +206,14 @@ def audited_usage(events):
                   and result["response_ids_complete"])
     if reported_only:
         result["accounting"] = "reported-responses"
+        result["unestimated_attempts"] = sorted(excluded)
+    if successful_only:
+        result["excluded_failed_attempts"] = sorted(excluded)
+        result["session_complete"] = any(e.get("event") == "session.completed" for e in events)
+        result["authorization_failed"] = authorization_failed and not result["session_complete"]
+        result["session_end_reason"] = next((e.get("reason") for e in reversed(events)
+                                             if e.get("event") == "session.completed"), None)
+        result["audit_complete"] &= result["session_complete"]
     return result
 
 
@@ -471,7 +498,14 @@ def populate_usage(agent, context):
     context.n_input_tokens = values["input_tokens"]
     context.n_output_tokens = values["output_tokens"]
     context.n_cache_tokens = values["cached_input_tokens"]
-    context.cost_usd = None
+    pricing = getattr(agent, "pricing", None)
+    if pricing:
+        from .pricing import estimate_usage
+
+        values["cost"] = estimate_usage(values, pricing)
+        values["cost_usd"] = values["cost"]["cost_usd"]
+        write_json(agent.logs_dir / "cost-audit.json", values["cost"])
+    context.cost_usd = values.get("cost_usd")
     context.metadata = {**(context.metadata or {}), "token_usage": values}
     write_json(agent.logs_dir / "usage-audit.json", values)
     return values

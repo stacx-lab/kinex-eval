@@ -1,7 +1,7 @@
 PYTHON ?= .venv/bin/python
 RLEBENCH = $(PYTHON) -m rlebench2
 ROSBRIDGE ?= ../rosbridge
-FAMILIES = task01 task02 task03 task04 task05
+FAMILIES = task01 task02 task03 task04 task05 task06
 SIMULATORS = robocasa libero robotwin robodojo behavior
 
 .DEFAULT_GOAL := install

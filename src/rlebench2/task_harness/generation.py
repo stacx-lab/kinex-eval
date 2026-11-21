@@ -16,7 +16,8 @@ from . import RUNTIME_SCHEMA
 from .backends import BACKENDS
 from .catalog import deployment
 from .instructions import MARKER
-from .ros_runtime import ACCESS, validate_catalog
+from .openrua import episode_plan, supplement
+from .ros_runtime import ACCESS, launch_options, validate_catalog
 from .ros_security import environment
 
 STEP_UNIT = "native control steps"
@@ -50,14 +51,35 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
         raise ValueError("Prepared images predate the shared task runtime; rerun rlebench prepare for this family")
     if not agent_image:
         raise ValueError("Provide a prepared agent image")
-    template = Template((Path(__file__).parent / "templates/ros-episode-instruction.md").read_text())
+    template_name = ("robodojo-openrua-instruction.md" if benchmark.protocol.version == "openrua-v1"
+                     else "ros-episode-instruction.md")
+    template = Template((Path(__file__).parent / "templates" / template_name).read_text())
     backend = BACKENDS[benchmark.backend]
     tasks = []
+    sessions = []
+    for task, source_path in selected:
+        plan = episode_plan(benchmark, task, natives)
+        if benchmark.protocol.version == "openrua-v1":
+            for episode in plan:
+                evaluation = episode["evaluation"]
+                suffix = f"-seed-{evaluation['trial_seed']}-layout-{evaluation['layout_slot']}"
+                sessions.append((task, source_path, [episode], suffix))
+        elif benchmark.protocol.version == "independent-evaluation-v1":
+            for episode in plan:
+                sessions.append((task, source_path, [episode], f"-seed-{episode['seed']}"))
+        else:
+            sessions.append((task, source_path, plan, ""))
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".generate-", dir=out.parent) as temporary:
         root = Path(temporary)
-        for task, source_path in selected:
-            slug = task_name(source_path)
+        if benchmark.protocol.version == "openrua-v1":
+            write_json(root / "layout-manifest.json", {
+                "schema": "rlebench/seeded-layouts/1",
+                "episodes": [episode for _, _, plan, _ in sessions for episode in plan],
+            })
+        for task, source_path, plan, suffix in sessions:
+            slug = task_name(source_path) + suffix
+            generated_id = task["id"] + suffix
             directory = root / slug
             env = directory / "environment"
             private = env / "sim"
@@ -66,12 +88,20 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
             episodes = []
             policy = ("modified" if task["id"] in benchmark.protocol.instruction_overrides
                       else "original_native")
-            seeds = benchmark.seeds(task["id"])
+            if benchmark.protocol.instruction_source == "native":
+                policy = "native"
+            seeds = [item["seed"] for item in plan]
             maximum = benchmark.max_steps(task["id"])
-            for index, seed in enumerate(seeds, 1):
+            # Kinex stops at the protocol deadline; allow only accounting/export
+            # cleanup before Harbor's hard cancellation of an OpenRUA session.
+            agent_timeout = benchmark.protocol.safety_timeout_sec + (
+                60 if benchmark.protocol.version == "openrua-v1" else 0)
+            for index, planned in enumerate(plan, 1):
                 episode = f"episode_{index:02d}"
-                episodes.append({"task": task, "native_task": natives[task["id"]]["native_task"],
-                                 "seed": seed, "max_steps": maximum, "provider": "rosbridge",
+                episodes.append({"task": task, **planned,
+                                 "max_steps": maximum, "provider": "rosbridge",
+                                 **({"scene": benchmark.environment["scene"]}
+                                    if "scene" in benchmark.environment else {}),
                                  **({"source_identities": spec["source_identities"]}
                                     if "source_identities" in spec else {})})
                 step = directory / "steps" / episode
@@ -81,11 +111,17 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                     task_id=task["id"], goal=task["instruction"], max_steps=str(maximum),
                     step_unit=STEP_UNIT, timeout_seconds=benchmark.protocol.safety_timeout_sec,
                     saved_resources=SAVED_RESOURCES, environment_description=ACCESS,
+                    execution_mode=launch_options(episodes[-1])["execution_mode"],
                 )
                 if benchmark.protocol.memory_retention == "reset":
                     instruction = instruction.replace(SAVED_RESOURCES,
                         "You may create tools, skills, and memos for this episode. "
                         "The entire generated workspace is cleared before the next episode.")
+                if benchmark.protocol.version == "independent-evaluation-v1":
+                    instruction = instruction.replace("Reuse your saved tools, skills, and memos.",
+                        "This is an independent evaluation episode with a fresh workspace and conversation.")
+                if benchmark.protocol.version == "openrua-v1":
+                    policy = "native_with_openrua_supplements"
                 if benchmark.protocol.previous_episode_feedback and index > 1:
                     instruction += ("\n## Previous episode feedback\n\n"
                         "Before acting, read the owner-verified result at "
@@ -98,6 +134,12 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                     "policy": policy, "bindings": benchmark.protocol.instruction_bindings.get(task["id"], {}),
                     "prompt": instruction,
                 }
+                if benchmark.protocol.version == "openrua-v1":
+                    episodes[-1]["instruction_template"]["supplement"] = supplement(
+                        benchmark.protocol.evaluation, planned["native_task"])
+                    reference = benchmark.protocol.evaluation["tasks"][task["id"]].get("reference_instruction")
+                    if reference:
+                        episodes[-1]["instruction_template"]["reference_instruction"] = reference
                 (step / "instruction.md").write_text(instruction)
                 (step / "workdir/instruction.md").write_text(instruction)
                 setup = step / "workdir/setup.sh"
@@ -118,7 +160,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
             )
             protocol = {
                 "provider": "rosbridge",
-                "episodes": benchmark.protocol.episodes, "seeds": list(seeds),
+                "episodes": len(plan), "seeds": list(seeds),
                 "max_steps": maximum, "episode_specs": episodes,
                 "version": benchmark.protocol.version,
                 "safety_timeout_sec": benchmark.protocol.safety_timeout_sec,
@@ -128,6 +170,8 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 "previous_episode_feedback": benchmark.protocol.previous_episode_feedback,
                 "memory_retention": benchmark.protocol.memory_retention,
                 "instruction_policy": policy,
+                **({"evaluation_source": benchmark.protocol.evaluation["source"]}
+                   if benchmark.protocol.version == "openrua-v1" else {}),
             }
             write_json(directory / "tests/protocol.json", protocol)
             toml = f'''schema_version = "1.4"
@@ -140,11 +184,12 @@ keywords = ["robotics", {json.dumps(benchmark.backend)}, "harbor", "interactive-
 [metadata]
 provider = "rosbridge"
 backend = {json.dumps(benchmark.backend)}
-task_id = {json.dumps(task['id'])}
+task_id = {json.dumps(generated_id)}
+base_task_id = {json.dumps(task['id'])}
 protocol = {json.dumps(benchmark.protocol.version if benchmark.protocol.version != 'episodic-learning-v1' else 'episodic-learning')}
 [agent]
 user = "agent"
-timeout_sec = {benchmark.protocol.safety_timeout_sec}
+timeout_sec = {agent_timeout}
 [verifier]
 user = "root"
 timeout_sec = 1800
@@ -156,7 +201,7 @@ gpus = 0
 build_timeout_sec = 1800
 '''
             toml += f'docker_image = {json.dumps(agent_image)}\n'
-            for index in range(1, benchmark.protocol.episodes + 1):
+            for index in range(1, len(plan) + 1):
                 toml += f'\n[[steps]]\nname = "episode_{index:02d}"\nmin_reward = {{valid = 1.0}}\n'
                 # Harbor step defaults otherwise override the task's export budget.
                 toml += '[steps.verifier]\nuser = "root"\ntimeout_sec = 1800\n'
@@ -189,7 +234,7 @@ build_timeout_sec = 1800
                     "./workspace-ownership.json:/etc/rlebench/generated-workspace.json:ro")
             (env / "docker-compose.yaml").write_text(yaml.safe_dump(compose, sort_keys=False))
             (directory / "README.md").write_text(
-                f"# {task['id']}\n\n{benchmark.protocol.episodes} episodes, "
+                f"# {generated_id}\n\n{len(plan)} episodes, "
                 f"native step limit: {maximum}. "
                 + ("Fresh conversations retain workspace artifacts. "
                    if benchmark.protocol.memory_retention == "retain" else
@@ -197,6 +242,6 @@ build_timeout_sec = 1800
                 + "Native success is graded by the owner.\n"
             )
             validate_task(directory)
-            tasks.append({"id": task["id"], "path": slug})
+            tasks.append({"id": generated_id, "path": slug})
         shutil.move(str(root), str(out))
     return tasks

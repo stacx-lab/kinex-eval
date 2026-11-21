@@ -11,19 +11,24 @@ uses those interfaces through its ROS device profiles.
 task suites with RoboEnv and RoboBridge support are preserved on
 [`legacy/full-suites`](https://github.com/stacx-lab/RLE-Bench-inhouse/tree/legacy/full-suites).
 
-The benchmark contains **152 task definitions across five simulators**:
+The standard suite contains **192 task definitions across five simulators**.
+An additional [task06](tasks/task06/README.md) evaluates the 42 RoboDojo tasks
+with OpenRUA settings: 252 independent episodes and native per-task budgets.
 
 | Simulator | Tasks | Family | Control budget | Frequency |
 |---|---:|---|---:|---:|
-| RoboCasa | 10 | [task01](tasks/task01/README.md) | 6,000 | 20 Hz |
+| RoboCasa | 50 | [task01](tasks/task01/README.md) | 450–4,350 | 20 Hz |
 | LIBERO | 40 | [task02](tasks/task02/README.md) | 600 | 20 Hz |
 | RoboTwin | 50 | [task03](tasks/task03/README.md) | 400–1,700 | 25 Hz |
 | RoboDojo | 42 | [task04](tasks/task04/README.md) | 1,875 | 25 Hz |
 | BEHAVIOR | 10 | [task05](tasks/task05/README.md) | 5,867–39,090 | 30 Hz |
 
-Each task has one stepped episode with an eight-hour agent wall limit. Manifests
-fix seeds and native control budgets; all catalog tasks are selected by default.
+RoboCasa uses five independent episodes per task (seeds 0–4, 250 total). The
+other standard families use one episode per task. Each has stepped execution and
+an eight-hour agent wall limit. Manifests fix seeds and native control budgets;
+all catalog tasks are selected by default.
 See [control budgets](docs/task-budgets.md) and [evaluation seeds](docs/task-seeds.md).
+The separate task06 protocol uses six episodes per task and a three-hour limit.
 
 ## Setup
 

@@ -1,0 +1,3 @@
+id: robocasa/garnish-pancake
+robot: robocasa/robocasa-panda-omron
+instruction: Put the strawberry from the fridge onto the pancake.

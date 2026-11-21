@@ -2,7 +2,8 @@
 
 All families run on [rosbridge](https://github.com/stacx-lab/rosbridge) with Kinex's
 ROS device interface: task01 (RoboCasa), task02 (LIBERO), task03 (RoboTwin), task04
-(RoboDojo) and task05 (BEHAVIOR). RLE-Bench owns the curated goals, seeds, budgets
+(RoboDojo), task05 (BEHAVIOR) and task06 (RoboDojo with OpenRUA settings).
+RLE-Bench owns task language policy, seeds, budgets
 and verification; rosbridge owns simulation, device endpoints and native verdicts.
 
 ## rosbridge runtime
@@ -17,6 +18,10 @@ The coordinator uses rosbridge's embedding API, `rosbridge.runs.api.launch`,
 | `record_size` | 720×720 views for LIBERO, 960×720 for the other simulators |
 | `episode-initialization.json` | Task, seed, budget, control period and backend metadata |
 | `episode-results.jsonl` | One terminal record with the effective `max_steps` |
+| `early_stop=true`, `verifier_feedback=false`, `finalize_on_stop=true` | task06 uses native termination, neutral public end messages, and native final checks on external stops |
+
+For task06, terminal records include `final_checked`. The owner keeps
+the native verdict private. Other families retain their existing defaults.
 
 Backend metadata supplies the public language assignments that instruction bindings
 read (RoboCasa, RoboTwin, RoboDojo) and the initialization the verifier checks:
@@ -86,3 +91,9 @@ changes wall time, not native simulation time or control budgets. RLE validates
 finalized video metadata and decoding; these are live recordings, not replay
 evidence. CPU tests, task generation and synthetic ROS checks do not establish
 native simulator boot or task success; validate prepared images separately.
+
+RoboCasa task01 uses `independent-evaluation-v1`: each configured seed becomes
+a separate single-episode Harbor task. Its initialized native language replaces
+the catalog preview before the first model call. The manifest supplies the
+scene split and per-task horizon; the verifier checks the recorded split,
+kitchen IDs and 20 Hz control clock. See [task01](../tasks/task01/README.md).

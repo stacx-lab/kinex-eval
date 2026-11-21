@@ -49,6 +49,159 @@ def test_usage_preserves_unknown_cache_and_reasoning_coverage():
     assert incomplete["usage_message_count"] == 3
 
 
+def test_request_cost_uses_fresh_cache_and_context_tiers_once():
+    from rlebench2.pricing import estimate_usage, validate_pricing
+
+    pricing = {"model": "openai/test", "service_tier": "default", "as_of": "2026-11-18",
+               "source": "https://example.org/fixture-only", "tiers": [
+                   {"above_input_tokens": 0, "input": 10, "cache_read": 1, "cache_write": 12, "output": 50},
+                   {"above_input_tokens": 100, "input": 20, "cache_read": 2, "cache_write": 24, "output": 75}]}
+    usage = {"audit_complete": True, "usage_records": [
+        {"input_tokens": 100, "cached_input_tokens": 60, "cache_write_input_tokens": 10,
+         "output_tokens": 20, "reasoning_output_tokens": 15, "model": "test"},
+        {"input_tokens": 101, "cached_input_tokens": 60, "cache_write_input_tokens": 10,
+         "output_tokens": 20, "reasoning_output_tokens": 15, "model": "test"}]}
+    cost = estimate_usage(usage, pricing)
+    assert cost["complete"] and cost["kind"] == "api_equivalent_estimate"
+    assert cost["cost_usd"] == pytest.approx((300 + 60 + 120 + 1000 + 620 + 120 + 240 + 1500) / 1e6)
+    assert [r["tier_above_input_tokens"] for r in cost["records"]] == [0, 100]
+    usage["usage_records"][1]["cache_write_input_tokens"] = None
+    partial = estimate_usage(usage, pricing)
+    assert partial["cost_usd"] is None and partial["known_cost_usd"] == pytest.approx(.00148)
+    usage["usage_records"][1]["cache_write_input_tokens"] = 10
+    usage["usage_records"][1]["model"] = "different-model"
+    assert estimate_usage(usage, pricing)["records"][1]["error"] == "unpriced_response_model"
+    with pytest.raises(ValueError, match="service tier"):
+        validate_pricing(pricing, "openai/test", "priority")
+
+
+def test_kinex_seals_raw_request_cost_into_harbor_context_and_report(tmp_path):
+    from rlebench2.agent_adapters.kinex.adapter import KinexAgent
+    from rlebench2.agent_adapters.kinex.trace import collect
+
+    data, output = tmp_path / "data", tmp_path / "agent"
+    session = data / "agent/sessions/fresh/session.jsonl"
+    session.parent.mkdir(parents=True)
+    output.mkdir()
+    session.write_text("\n".join(json.dumps(row) for row in [
+        {"type": "session", "id": "fresh"},
+        {"type": "message", "id": "a", "message": {"role": "assistant", "content": [],
+         "usage": {"input": 10, "output": 5, "cacheRead": 20, "cacheWrite": 0, "reasoning": 2}}}
+    ]) + "\n")
+    events = [{"event": "audit.started", "accounting": "reported-responses"},
+              {"event": "request.started", "attempt_id": "a"},
+              {"event": "response.completed", "attempt_id": "a", "usage_source": "provider-raw",
+               "response": {"id": "r1", "model": "test", "service_tier": "default", "usage": {
+                   "input_tokens": 30, "output_tokens": 5,
+                   "input_tokens_details": {"cached_tokens": 20, "cache_write_tokens": 0},
+                   "output_tokens_details": {"reasoning_tokens": 2}}}},
+              {"event": "request.started", "attempt_id": "unreported-failure"},
+              {"event": "request.failed", "attempt_id": "unreported-failure"}]
+    (data / "provider-requests.jsonl").write_text("\n".join(json.dumps(e) for e in events) + "\n")
+    collect(data, output)
+    pricing = {"model": "openai/test", "service_tier": "default", "as_of": "2026-11-18",
+               "source": "https://example.org/fixture-only", "tiers": [{"above_input_tokens": 0,
+                   "input": 10, "cache_read": 1, "cache_write": 12, "output": 50}]}
+    context = AgentContext()
+    KinexAgent(output, model_name="openai/test", pricing=pricing).populate_context_post_run(context)
+    sealed = load_usage(output)
+    cost = json.loads((output / "cost-audit.json").read_text())
+    assert cost["cost_usd"] == context.cost_usd == pytest.approx(.00037)
+    assert cost["complete"] and cost["unestimated_attempts"] == ["unreported-failure"]
+    assert cost["pricing"] == pricing and cost["records"][0]["response_id"] == "r1"
+    assert sealed["total_tokens"] == 35 and sealed["audit_complete"]
+
+
+def test_openrua_macro_average_requires_all_tasks_and_unique_episode_keys():
+    from rlebench2.openrua_report import USAGE_FIELDS, summarize_openrua
+    from rlebench2.task_harness.openrua import DIMENSIONS
+
+    rows = []
+    for dimension, count in DIMENSIONS.items():
+        for task in range(count):
+            for seed in range(3):
+                for slot in range(2):
+                    rows.append({"evaluation": {"protocol": "openrua-v1", "dimension": dimension,
+                                 "task_id": f"{dimension}-{task}", "trial_seed": seed, "layout_slot": slot},
+                                 "evidence_valid": True, "score": 100 if dimension == "generalization" else 0,
+                                 "success": dimension == "generalization",
+                                 "native_task": f"{dimension}-{task}",
+                                 "initialization": {"effective_layout": seed * 2 + slot},
+                                 "execution": {"status": "finished", "reason": None},
+                                 "usage": {field: 1 for field in USAGE_FIELDS},
+                                 "usage_details": {"accounting": "successful-responses", "audit_complete": True,
+                                     "response_ids_complete": True, "input_tokens": 1, "output_tokens": 1,
+                                     "cached_input_tokens": 0, "cache_write_input_tokens": 0,
+                                     "fresh_input_tokens": 1, "reasoning_output_tokens": 0,
+                                     "session_complete": True, "cost_usd": 1, "cost": {"complete": True}}})
+    def result():
+        return summarize_openrua([{"agent": {"name": "kinex"}, "episodes": rows}])[0]
+    assert result()["complete"] and result()["score"] == result()["sr"] == 20
+    rows[0]["usage_details"]["audit_complete"] = False
+    assert not result()["complete"] and result()["resources"] is None
+    rows[0]["usage_details"]["audit_complete"] = True
+    rows[0]["initialization"]["effective_layout"] = 1
+    assert not result()["complete"]
+    rows[0]["initialization"]["effective_layout"] = 0
+    rows[0]["execution"] = {"status": "interrupted", "reason": "agent_timeout"}
+    assert not result()["complete"]
+    rows[0]["execution"]["reason"] = "provider_rate_limit"
+    assert not result()["complete"] and result()["score"] is None
+
+    assert result()["resources"] is None
+    discarded = {**rows[0], "usage": {field: 999 for field in USAGE_FIELDS}}
+    rows[0]["execution"] = {"status": "finished", "reason": None}
+    rows.append(discarded)
+    assert result()["complete"] and result()["excluded_sessions"] == 1
+    assert result()["resources"]["n_total_tokens"]["total"] == 252
+    assert "known_total" not in json.dumps(result())
+    rows.pop()
+    rows.append(rows[0])
+    assert not result()["complete"]
+    rows.pop()
+    rows.pop()
+    assert not result()["complete"] and result()["score"] is None
+
+
+def test_successful_response_accounting_excludes_returned_failure_usage(tmp_path):
+    from rlebench2.agent_adapters.kinex.adapter import KinexAgent
+
+    raw = {"input_tokens": 30, "output_tokens": 5,
+           "input_tokens_details": {"cached_tokens": 20, "cache_write_tokens": 0},
+           "output_tokens_details": {"reasoning_tokens": 2}}
+    events = [{"event": "audit.started", "accounting": "successful-responses"}]
+    rows = [{"type": "session", "id": "fresh"}]
+    for attempt, status in (("failed", "failed"), ("ok", "completed")):
+        events.extend([{"event": "request.started", "attempt_id": attempt},
+                       {"event": f"response.{status}", "attempt_id": attempt,
+                        "usage_source": "provider-raw", "response": {
+                            "id": attempt, "model": "test", "usage": raw}}])
+        rows.append({"type": "message", "id": attempt, "message": {
+            "role": "assistant", "stopReason": "error" if status == "failed" else "stop",
+            "usage": {"input": 10, "cacheRead": 20, "cacheWrite": 0, "output": 5, "reasoning": 2}}})
+    # Missing session completion is not a usable partial total.
+    with pytest.raises(RuntimeError, match="incomplete"):
+        require_complete_usage(audited_usage(events))
+    events.append({"event": "session.completed"})
+    (tmp_path / "provider-requests.jsonl").write_text("\n".join(map(json.dumps, events)))
+    (tmp_path / "session.jsonl").write_text("\n".join(map(json.dumps, rows)))
+    pricing = {"model": "openai/test", "service_tier": "default", "as_of": "2026-11-18",
+               "source": "https://example.org/fixture-only", "tiers": [{"above_input_tokens": 0,
+                    "input": 10, "cache_read": 1, "cache_write": 12, "output": 50}]}
+    context = AgentContext()
+    values = KinexAgent(tmp_path, model_name="openai/test", pricing=pricing, transport="sse",
+                        strict_usage=True, usage_accounting="successful-responses").populate_context_post_run(context)
+    require_complete_usage(values)
+    assert values["excluded_failed_attempts"] == ["failed"]
+    assert values["total_tokens"] == 35 and values["harbor_mismatches"] == {}
+    assert context.n_input_tokens == 30 and context.cost_usd == pytest.approx(.00037)
+    assert values["cost"]["excluded_failed_attempts"] == ["failed"]
+    assert [r["response_id"] for r in values["cost"]["records"]] == ["ok"]
+    events.append({"event": "request.started", "attempt_id": "lost"})
+    with pytest.raises(RuntimeError, match="incomplete"):
+        require_complete_usage(audited_usage(events))
+
+
 def test_provider_usage_deduplicates_responses_and_does_not_add_reasoning():
     response = {"id": "r1", "usage": {"input_tokens": 100, "output_tokens": 25,
                 "input_tokens_details": {"cached_tokens": 75, "cache_write_tokens": 0},
@@ -66,6 +219,19 @@ def test_provider_usage_deduplicates_responses_and_does_not_add_reasoning():
     assert zero["cached_input_tokens"] == zero["reasoning_output_tokens"] == 0
     assert zero["cache_reported_input_tokens"] == 100
     assert zero["reasoning_reported_output_tokens"] == 25
+
+
+@pytest.mark.parametrize("status,blocked", [(401, True), (403, True), (429, False), (503, False)])
+def test_usage_seals_unrecovered_auth_failure_without_counting_rejected_request(status, blocked):
+    events = [{"event": "audit.started", "accounting": "successful-responses"},
+              {"event": "request.started", "attempt_id": "failure"},
+              {"event": "request.rejected", "attempt_id": "failure", "status": status}]
+    result = audited_usage(events)
+    assert result["authorization_failed"] is blocked
+    assert result["excluded_failed_attempts"] == ["failure"] and not result["usage_records"]
+    assert result["total_tokens"] is None and not result["audit_complete"]
+    events.append({"event": "session.completed"})
+    assert not audited_usage(events)["authorization_failed"]
 
 
 @pytest.mark.parametrize("cache_write", [0, 30, None])
@@ -396,6 +562,25 @@ def test_report_keeps_valid_native_failure_separate_from_quota_interruption(tmp_
     assert curve["observed"] == 2
     assert curve["native_denominator_count"] == 1
     assert curve["native_success_rate"] == 0
+
+
+def test_independent_seeds_are_not_a_learning_curve_and_duplicates_are_not_scored(tmp_path):
+    for seed, success in enumerate((True, False)):
+        trial = tmp_path / f"trial-{seed}"
+        write_json(trial / "result.json", {
+            "trial_name": trial.name, "task_name": f"task-seed-{seed}", "agent_info": {"name": "kinex"},
+            "step_results": [{"step_name": "episode_01", "agent_result": {}}]})
+        write_json(trial / "steps/episode_01/verifier/episode.json", {
+            "episode": 1, "planned_episodes": 1, "valid": True, "success": success,
+            "protocol": "independent-evaluation-v1", "task_id": "robocasa/close-fridge", "seed": seed})
+    report = summarize(tmp_path)
+    assert report["learning_curve"] == []
+    result = report["independent_evaluation"][0]
+    assert result["observed"] == result["valid"] == 2
+    assert result["distinct_tasks"] == 1 and result["success_rate"] == .5
+    shutil.copytree(tmp_path / "trial-0", tmp_path / "duplicate")
+    result = summarize(tmp_path)["independent_evaluation"][0]
+    assert result["duplicate_task_seeds"] and result["success_rate"] is None
 
 
 def test_pi_trace_preserves_usage_tools_and_compaction_without_double_counting():

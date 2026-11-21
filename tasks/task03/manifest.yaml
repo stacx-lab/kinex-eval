@@ -131,6 +131,8 @@ protocol:
   - robotwin/put-object-cabinet-aloha-agilex
   - robotwin/blocks-ranking-size-aloha-agilex
 environment:
+  scene:
+    seed_mode: native
   max_steps: 1700
   stop_on_success: true
   recording: true

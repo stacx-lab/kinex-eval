@@ -12,7 +12,7 @@ Keep each task's manifest, curated catalog, build entry point and README under
 `tasks/taskNN/`. All families use `src/rlebench2/task_harness/` for shared
 configuration, generation, images, coordinator and verifier; declare necessary
 backend differences explicitly, without duplicating harnesses. Native control
-and success remain in rosbridge for task01–05; a simulator without a rosbridge
+and success remain in rosbridge for task01–06; a simulator without a rosbridge
 integration has no family here. Harbor agent adapters and their image support live
 in `src/rlebench2/agent_adapters/`; Kinex-specific modules belong in its `kinex/`
 subpackage. `family_loader.py` loads the family build hooks; shared CLI, I/O and

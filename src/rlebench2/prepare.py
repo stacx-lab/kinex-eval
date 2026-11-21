@@ -49,7 +49,7 @@ def build_wheel(source, directory):
     with tempfile.TemporaryDirectory(prefix=".wheel-source-", dir=directory) as temporary:
         snapshot = Path(temporary) / source.name
         copy_inputs(source, snapshot, ("pyproject.toml", "src", "README.md"))
-        command([sys.executable, "-m", "build", "--no-isolation", "--wheel",
+        command([sys.executable, "-m", "build", "--installer", "uv", "--wheel",
                  "--outdir", directory, snapshot])
 
 
@@ -72,7 +72,13 @@ def generate_tasks(root, family, prepared, benchmark, *, identifiers=None):
         destination = Path(temporary) / "taskset"
         family.generate(benchmark, family.task_source(), prepared["source"], prepared["deployment"],
                         destination, identifiers=identifiers, agent_image=prepared["agent_image"])
-        return publish(root, prepared.get("artifact_family", family_name), destination)
+        published = publish(root, prepared.get("artifact_family", family_name), destination)
+        manifest = destination / "layout-manifest.json"
+        if manifest.is_file():
+            target = Path(published["taskset"]) / manifest.name
+            shutil.copy2(manifest, target)
+            published["layout_manifest"] = str(target)
+        return published
 
 
 def stage(out, name, inputs, build, valid=files_available):

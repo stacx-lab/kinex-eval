@@ -66,6 +66,29 @@ def resolve_instruction(spec, description):
     task = description["task"]
     if task["id"] != spec["task"]["id"]:
         raise ValueError("Public instruction belongs to a different task")
+    if template["policy"] == "native":
+        native = validate_instruction(task.get("native_instruction"), resolved=True)
+        prompt = template["prompt"]
+        if not prompt.startswith(MARKER) or prompt.count(goal) != 1:
+            raise ValueError("Invalid native instruction template")
+        return {"schema": "rlebench/episode-instruction/3", "task_id": spec["task"]["id"],
+                "source": "native", "policy": "native", "native_instruction": native,
+                "instruction": native, "prompt_template": prompt,
+                "prompt": prompt.removeprefix(MARKER).replace(goal, native, 1)}
+    if template["policy"] == "native_with_openrua_supplements":
+        native = validate_instruction(task.get("native_instruction"), resolved=True)
+        reference = template.get("reference_instruction")
+        effective = (validate_instruction(reference, resolved=True) if reference else native)
+        effective += "\n\n" + template["supplement"] if template["supplement"] else ""
+        prompt = template["prompt"]
+        if not prompt.startswith(MARKER) or prompt.count(goal) != 1:
+            raise ValueError("Invalid native instruction template")
+        return {"schema": "rlebench/episode-instruction/3", "task_id": spec["task"]["id"],
+                "source": "openrua_native_reference" if reference else "native",
+                "policy": template["policy"], "native_instruction": native,
+                "reference_instruction": reference,
+                "supplement": template["supplement"], "instruction": effective,
+                "prompt_template": prompt, "prompt": prompt.removeprefix(MARKER).replace(goal, effective, 1)}
     values = (context_values(task["context"], template["bindings"]) if "context" in task
               else bound_values(goal, task["instruction"], template["bindings"]))
     for name, value in values.items():

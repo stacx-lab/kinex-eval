@@ -10,10 +10,26 @@ from rlebench2.io import write_json
 from rlebench2.task_harness.catalog import catalog, load_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
-FAMILIES = {"task01": 10, "task02": 40, "task03": 50, "task04": 42, "task05": 10}
-CASA = ["load-condiments-in-fridge", "filter-microwavable-item", "store-dumplings",
-        "divide-buffet-trays", "make-cheesecake-filling", "multistep-steaming",
-        "scale-portioning", "scrub-cutting-board", "prepare-veggie-dip", "prepare-vegetable-roasting"]
+FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task04": 42, "task05": 10}
+CASA = [
+    'close-blender-lid', 'close-fridge', 'close-toaster-oven-door',
+    'coffee-setup-mug', 'navigate-kitchen', 'open-cabinet',
+    'open-drawer', 'open-stand-mixer-head', 'pick-place-counter-to-cabinet',
+    'pick-place-counter-to-stove', 'pick-place-drawer-to-counter', 'pick-place-sink-to-counter',
+    'pick-place-toaster-to-counter', 'slide-dishwasher-rack', 'turn-off-stove',
+    'turn-on-electric-kettle', 'turn-on-microwave', 'turn-on-sink-faucet',
+    'deliver-straw', 'get-toasted-bread', 'kettle-boiling',
+    'load-dishwasher', 'pack-identical-lunches', 'pre-soak-pan',
+    'prepare-coffee', 'rinse-sink-basin', 'scrub-cutting-board',
+    'searing-meat', 'set-up-cutting-station', 'stack-bowls-cabinet',
+    'steam-in-microwave', 'stir-vegetables', 'store-leftovers-in-bowl',
+    'wash-lettuce', 'arrange-bread-basket', 'arrange-tea',
+    'bread-selection', 'categorize-condiments', 'cutting-tool-selection',
+    'garnish-pancake', 'gather-tableware', 'heat-kebab-sandwich',
+    'make-ice-lemonade', 'pan-transfer', 'portion-hot-dogs',
+    'recycle-bottles-by-type', 'separate-freezer-rack', 'waffle-reheat',
+    'wash-fruit-colander', 'weigh-ingredients',
+]
 TWIN = ["handover-block", "place-dual-shoes", "put-bottles-dustbin", "scan-object",
         "stack-bowls-three", "stack-blocks-three", "hanging-mug", "put-object-cabinet",
         "blocks-ranking-size", "lift-pot"]
@@ -32,11 +48,18 @@ def test_formal_catalog_and_budget(name):
     tasks = load_catalog(family.task_source())
     limits = config.protocol.task_step_limits
     assert len(tasks) == FAMILIES[name]
-    assert config.version == "0.11.0-rosbridge"
-    assert config.protocol.episodes == 1 and config.protocol.seeds == (0,)
+    assert config.version == ("0.12.0-robocasa50" if name == "task01" else "0.11.0-rosbridge")
+    assert config.protocol.episodes == (5 if name == "task01" else 1)
+    assert config.protocol.seeds == ((0, 1, 2, 3, 4) if name == "task01" else (0,))
     assert config.protocol.safety_timeout_sec == 28800
+    scene = config.environment.get("scene")
+    if name == "task01":
+        assert scene == {"split": "pretrain"}
+    elif name == "task03":
+        assert scene == {"seed_mode": "native"}
     assert config.environment == {"max_steps": max(limits.values()), "stop_on_success": True,
-                                  "recording": True}
+                                  "recording": True,
+                                  **({"scene": scene} if name in {"task01", "task03"} else {})}
     assert set(limits) == set(tasks)
     assert all(set(task) == {"id", "robot", "instruction"} for task, _ in tasks.values())
     selected = [task["id"] for task, _ in catalog(family.task_source(), config)]
@@ -44,7 +67,11 @@ def test_formal_catalog_and_budget(name):
     assert execute(parser().parse_args(["list", name]))["tasks"] == selected
     names = [task_id.split("/", 1)[1] for task_id in tasks]
     if name == "task01":
-        assert names == CASA and set(limits.values()) == {300 * 20}
+        assert names == CASA and (min(limits.values()), max(limits.values())) == (450, 4350)
+        assert config.protocol.version == "independent-evaluation-v1"
+        assert config.protocol.instruction_source == "native"
+        assert config.protocol.memory_retention == "reset"
+        assert not config.protocol.previous_episode_feedback
     elif name == "task02":
         assert names == [f"{suite}-{i:02d}" for suite in LIBERO_SUITES for i in range(1, 11)]
         assert set(limits.values()) == {600}

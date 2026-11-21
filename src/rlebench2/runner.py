@@ -7,11 +7,13 @@ import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from queue import Empty, Queue
+from threading import Event
 
 import yaml
 
 from .agent_adapters.request_policy import configure as configure_request_policy
-from .io import read_json
+from .io import read_json, write_json
 from .providers import resolve
 from .tasksets import discover
 
@@ -31,9 +33,9 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
             if not any(t["path"] == str(path) for t in tasks):
                 tasks.append({**task, "path": str(path)})
     if identifiers:
-        if set(identifiers) - {t["id"] for t in tasks}:
+        if set(identifiers) - {identifier for t in tasks for identifier in (t["id"], t.get("base_id"))}:
             raise ValueError("Selected task IDs are absent from the generated set")
-        tasks = [t for t in tasks if t["id"] in identifiers]
+        tasks = [t for t in tasks if t["id"] in identifiers or t.get("base_id") in identifiers]
     options = read_json(agent_config) if agent_config else {}
     if not isinstance(options, dict):
         raise ValueError("Agent configuration must be a JSON object of Harbor kwargs")
@@ -62,9 +64,25 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
         name_or_path = "rlebench2.agent_adapters.claude_code:ClaudeCodeAgent"
     options = configure_request_policy(name_or_path, {**resolved.kwargs, **options},
                                        base_url=resolved.env.get("OPENAI_BASE_URL"))
-    if any("instruction_template" in spec for task in tasks
-           if (Path(task["path"]) / "tests/protocol.json").is_file()
-           for spec in read_json(Path(task["path"]) / "tests/protocol.json").get("episode_specs", [])):
+    protocols = [read_json(path) if path.is_file() else {} for task in tasks
+                 for path in [Path(task["path"]) / "tests/protocol.json"]]
+    openrua = any(protocol.get("version") == "openrua-v1" for protocol in protocols)
+    if openrua:
+        from .pricing import validate_pricing
+
+        if name_or_path != "rlebench2.agent_adapters.kinex.adapter:KinexAgent":
+            raise ValueError("task06 currently evaluates Kinex")
+        if any(protocol.get("version") != "openrua-v1" for protocol in protocols):
+            raise ValueError("Run task06 separately from other protocols")
+        if any(protocol.get("episodes") != 1 for protocol in protocols):
+            raise ValueError("Regenerate task06 as independent single-episode trials")
+        validate_pricing(options.get("pricing"), resolved.model, options.get("service_tier"))
+        options.setdefault("transport", "sse")
+        if options["transport"] != "sse":
+            raise ValueError("task06 requires SSE for per-request usage and cost auditing")
+        options.update(strict_usage=True, usage_accounting="successful-responses", episode_timeout_sec=10800)
+    if any("instruction_template" in spec for protocol in protocols
+           for spec in protocol.get("episode_specs", [])):
         if name_or_path == "codex":
             name_or_path = "rlebench2.agent_adapters.codex:CodexAgent"
         elif name_or_path not in {"rlebench2.agent_adapters.kinex.adapter:KinexAgent",
@@ -90,6 +108,9 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
 
 def run(taskset, *, dry_run=False, extra=(), devices=None, **kwargs):
     config, variables, unsets = job_config(taskset, **kwargs)
+    openrua = config["agents"][0]["kwargs"].get("usage_accounting") == "successful-responses"
+    if openrua and extra:
+        raise ValueError("task06 does not accept Harbor overrides; use the frozen protocol settings")
     selected = devices or [f"cuda:{variables['RLEBENCH_GPU']}"]
     if len(set(selected)) != len(selected):
         raise ValueError("Duplicate devices")
@@ -106,6 +127,8 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, **kwargs):
                 if any(s.get("deploy", {}).get("resources", {}).get("reservations", {}).get("devices")
                        for s in services.values()):
                     raise ValueError(f"{task['path']} requires a GPU; use --device cuda:N")
+    if openrua and len(selected) > 1:
+        return _openrua_pool(config, variables, unsets, extra, selected, dry_run=dry_run)
     plans = []
     for index, device in enumerate(selected):
         tasks = config["tasks"][index::len(selected)]
@@ -119,14 +142,80 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, **kwargs):
         plans.append((shard, {**variables, "RLEBENCH_GPU": "" if device == "cpu" else device[5:]}))
     if dry_run:
         previews = [_launch(config, env, unsets, extra, dry_run=True) for config, env in plans]
+        if openrua:
+            for preview in previews:
+                preview["session_recovery"] = {"max_reruns": 3, "fresh_containers": True,
+                                               "preserve_failed_sessions": True}
         return previews[0] if len(previews) == 1 else {"runs": previews}
     for config, _ in plans:
         if (Path(config["jobs_dir"]) / config["job_name"]).exists():
             raise ValueError("Job exists; choose another name to preserve its evidence")
     with ThreadPoolExecutor(max_workers=len(plans)) as pool:
-        results = list(pool.map(lambda plan: _launch(*plan, unsets, extra), plans))
+        launch = _launch_openrua if openrua else _launch
+        results = list(pool.map(lambda plan: launch(*plan, unsets, extra), plans))
     return results[0] if len(results) == 1 else {
         "returncode": next((r["returncode"] for r in results if r["returncode"]), 0), "runs": results}
+
+
+def _openrua_pool(config, variables, unsets, extra, devices, *, dry_run=False):
+    """Claim independent episodes as workers finish, without fixed GPU shards."""
+    jobs = [{**config, "tasks": [task], "n_concurrent_trials": 1,
+             "job_name": f"{config['job_name']}-episode-{index:04d}"}
+            for index, task in enumerate(config["tasks"], 1)]
+    if dry_run:
+        return {"scheduling": "shared-episode-queue", "devices": devices,
+                "runs": [_launch(job, {**variables, "RLEBENCH_GPU": "<assigned-at-launch>"},
+                                 unsets, extra, dry_run=True) for job in jobs],
+                "session_recovery": {"max_reruns": 3, "fresh_containers": True,
+                                     "preserve_failed_sessions": True}}
+    pending, stopped = Queue(), Event()
+    for job in jobs:
+        if (Path(job["jobs_dir"]) / job["job_name"]).exists():
+            raise ValueError("Job exists; choose another name to preserve its evidence")
+        pending.put(job)
+
+    def worker(device):
+        results = []
+        while not stopped.is_set():
+            try:
+                job = pending.get_nowait()
+            except Empty:
+                return results
+            result = _launch_openrua(job, {**variables, "RLEBENCH_GPU": device[5:]}, unsets, extra)
+            results.append({**result, "device": device})
+            if result.get("blocked"):
+                stopped.set()
+        return results
+
+    with ThreadPoolExecutor(max_workers=min(len(devices), len(jobs))) as pool:
+        results = [result for worker_results in pool.map(worker, devices) for result in worker_results]
+    return {"returncode": next((r["returncode"] for r in results if r["returncode"]), 0),
+            "runs": results, "pending": [job["tasks"][0] for job in pending.queue]}
+
+
+def _launch_openrua(config, variables, unsets, extra):
+    """Rerun incomplete sessions without Harbor's destructive trial retry cleanup."""
+    from .openrua_report import accepted_trial
+    from .usage import load_usage
+
+    pending, runs, blocked = list(config["tasks"]), [], None
+    receipt = Path(config["jobs_dir"]) / (config["job_name"] + "-recovery.json")
+    for attempt in range(4):
+        name = config["job_name"] + (f"-retry-{attempt:02d}" if attempt else "")
+        result = _launch({**config, "job_name": name, "tasks": pending}, variables, unsets, extra)
+        runs.append(result)
+        accepted = {accepted_trial(path) for path in Path(result["jobs"]).glob("*/result.json")}
+        pending = [task for task in pending if Path(task["path"]).name not in accepted]
+        if any((load_usage(directory) or {}).get("authorization_failed")
+               for directory in Path(result["jobs"]).glob("*/steps/*/agent")):
+            blocked = "provider_authentication"
+        write_json(receipt, {"schema": "rlebench/session-recovery/1", "runs": runs,
+                            "pending": pending, "complete": not pending, "blocked": blocked,
+                            "accounting": "successful-responses-in-accepted-sessions"})
+        if not pending or blocked:
+            break
+    return {"returncode": 1 if pending else 0, "runs": runs, "pending": pending,
+            "recovery": str(receipt), "blocked": blocked}
 
 
 def _launch(config, variables, unsets, extra, *, dry_run=False):

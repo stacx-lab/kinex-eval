@@ -130,8 +130,8 @@ def test_verifier_transition_is_gated_after_native_validation(tmp_path, monkeypa
     assert report["valid"] is (failure != "native")
     assert reward["valid"] == (1.0 if failure is None else 0.0)
     if failure == "native":
-        assert events == ["kill", "snapshot", "finish", "validate"]
+        assert events == ["kill", "finish", "validate", "snapshot"]
     elif failure == "reset":
-        assert events == ["kill", "snapshot", "finish", "validate", "reset"]
+        assert events == ["kill", "finish", "validate", "snapshot", "reset"]
     else:
-        assert events == ["kill", "snapshot", "finish", "validate", "reset", "advance", "feedback"]
+        assert events == ["kill", "finish", "validate", "snapshot", "reset", "advance", "feedback"]

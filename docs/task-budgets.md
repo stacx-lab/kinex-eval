@@ -1,12 +1,12 @@
 # Control budgets
 
-Five simulator families (152 tasks) use native control-step budgets. A **control
+Five simulator families (192 tasks) use native control-step budgets. A **control
 step** is one counted advance of simulation at the family's control frequency.
 Model turns, tool calls and physics substeps are counted separately.
 
 | Family | Tasks | Control budget (control steps) | Control frequency |
 |---|---:|---:|---:|
-| RoboCasa | 10 | 6,000 | 20 Hz |
+| RoboCasa | 50 | 450–4,350 | 20 Hz |
 | LIBERO | 40 | 600 | 20 Hz |
 | RoboTwin | 50 | 400–1,700 | 25 Hz |
 | RoboDojo | 42 | 1,875 | 25 Hz |
@@ -15,8 +15,9 @@ Model turns, tool calls and physics substeps are counted separately.
 Each row shows the native limit that rosbridge enforces. LIBERO's five
 initialization intervals are outside its budget.
 
-The protocol uses one episode per task, default seed **0** with per-task
-exceptions in the manifests, stepped execution, stop on native success,
+RoboCasa uses five independent episodes per task with seeds **0–4**. The other
+standard families use one episode per task, default seed **0** with per-task
+exceptions in the manifests. All use stepped execution, stop on native success,
 spectator recording and an **eight-hour** agent wall limit. LIBERO uses
 initial-state index **0**; a BEHAVIOR seed selects a public test instance.
 See [fixed evaluation seeds](task-seeds.md).
@@ -29,8 +30,12 @@ observations, seeds, instances or trial count.
 
 ## RoboCasa
 
-Each task has **6,000 control steps at 20 Hz**, corresponding to **300 seconds**
-of simulation time. This is a uniform benchmark budget.
+The 50 official evaluation tasks use their per-task registry horizons at
+[RoboCasa `456174f6`](https://github.com/robocasa/robocasa/blob/456174f62b89b8fca99eaaf33949c29fec9cfc2a/robocasa/utils/dataset_registry.py):
+**450–4,350 control steps at 20 Hz**, or **22.5–217.5 seconds** of simulation.
+These are the values returned by upstream `get_task_horizon`; do not multiply
+them by 1.5 again. See the [task list and protocol](../tasks/task01/README.md).
+The former ten-task, uniform 6,000-step setting remains a different protocol.
 
 ## LIBERO
 
@@ -80,6 +85,12 @@ of simulation time. The ARX X5 configuration in `env_cfg/arx_x5.yml` sets
 `observation.collect_freq: 25`. This benchmark budget differs from the upstream
 per-task limits.
 
+The separate [task06 OpenRUA protocol](../tasks/task06/README.md) uses the native
+per-task `step_lim`: **200–1,900 steps at 25 Hz**, or 8–76 seconds of simulation.
+One counted action runs ten 250 Hz physics substeps. This alignment and all
+54 base/variant budgets were verified offline against the two pinned native
+source revisions; task06 adds no startup frequency or native-budget checks.
+
 ## BEHAVIOR
 
 The [official evaluator at `a8247a8`](https://github.com/StanfordVL/BEHAVIOR-1K/blob/a8247a8cc1633fe1ca0cc66aa07243d46c64f155/OmniGibson/omnigibson/eval/evaluator.py)
@@ -116,7 +127,7 @@ native outcomes, execution errors, evidence validity, usage and recording status
 
 ## Publication
 
-Version `0.11.0-rosbridge` results have no designated publication destination.
+Versions `0.11.0-rosbridge` and `0.12.0-robocasa50` have no designated publication destination.
 Results under `0.10.3-native-steps` belong to **Kinex Benchmark (Native Control
 Budget)** ([results](https://huggingface.co/spaces/RLE-Bench/kinex-benchmark-native-control-budget),
 [dataset](https://huggingface.co/datasets/RLE-Bench/kinex-benchmark-native-control-budget));
