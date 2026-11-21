@@ -22,6 +22,8 @@ class Protocol:
     version: str = "episodic-learning-v1"
     previous_episode_feedback: bool = False
     memory_retention: str = "retain"
+    instruction_source: str = "catalog"
+    evaluation: dict = field(default_factory=dict)
 
     def __post_init__(self):
         if type(self.episodes) is not int or self.episodes < 1:
@@ -32,7 +34,8 @@ class Protocol:
         ):
             raise ValueError("task_seeds must map native task IDs to seed lists")
         for values in (self.seeds, *self.task_seeds.values()):
-            if (len(values) != self.episodes or len(set(values)) != self.episodes
+            expected = 3 if self.version == "openrua-v1" else self.episodes
+            if (len(values) != expected or len(set(values)) != expected
                     or any(type(v) is not int or v < 0 for v in values)):
                 raise ValueError("Provide one distinct nonnegative seed per episode")
         if (type(self.safety_timeout_sec) not in (int, float)
@@ -54,13 +57,28 @@ class Protocol:
             for task, bindings in self.instruction_bindings.items()
         ):
             raise ValueError("instruction_bindings must map task IDs to public context fields")
-        if self.version not in {"episodic-learning-v1", "episodic-learning-v2"}:
+        if self.version not in {"episodic-learning-v1", "episodic-learning-v2", "openrua-v1",
+                                "independent-evaluation-v1"}:
             raise ValueError("Unknown learning protocol version")
         if type(self.previous_episode_feedback) is not bool or self.memory_retention not in {"retain", "reset"}:
             raise ValueError("Invalid episode feedback or memory retention policy")
         if self.version == "episodic-learning-v1" and (
                 self.previous_episode_feedback or self.memory_retention != "retain"):
             raise ValueError("Feedback and memory reset require episodic-learning-v2")
+        if self.version == "independent-evaluation-v1" and (
+                self.previous_episode_feedback or self.memory_retention != "reset"):
+            raise ValueError("Independent evaluation requires reset memory and no episode feedback")
+        if self.instruction_source not in {"catalog", "native"}:
+            raise ValueError("instruction_source must be catalog or native")
+        if self.instruction_source == "native" and (
+                self.instruction_overrides or self.instruction_bindings or self.version == "openrua-v1"):
+            raise ValueError("Native instructions cannot use catalog overrides or supplements")
+        if self.version == "openrua-v1":
+            from .openrua import validate_protocol
+
+            validate_protocol(self)
+        elif self.evaluation:
+            raise ValueError("evaluation settings require openrua-v1")
 
 
 @dataclass(frozen=True)
@@ -94,9 +112,20 @@ class Benchmark:
         if backend == "libero" and data["protocol"].version == "episodic-learning-v2" and data["version"] == "0.2.0":
             raise ValueError("The new learning protocol requires a new benchmark version")
         env = data["environment"]
-        if (not isinstance(env, dict) or set(env) - {"recording", "required_recording_views"}
+        if (not isinstance(env, dict) or set(env) - {"recording", "required_recording_views", "scene"}
                 != {"max_steps", "stop_on_success"} or env["stop_on_success"] is not True):
             raise ValueError("Use an explicit native step limit and native stop-on-success")
+        if "scene" in env:
+            scene = env["scene"]
+            if backend == "robotwin":
+                if scene != {"seed_mode": "native"}:
+                    raise ValueError("RoboTwin evaluation requires native seeds")
+            elif (backend != "robocasa" or not isinstance(scene, dict) or set(scene) != {"split"}
+                  or scene["split"] not in {"pretrain", "target", "all"}):
+                raise ValueError("environment.scene requires an explicit RoboCasa split")
+        if (backend == "robocasa" and data["protocol"].version == "independent-evaluation-v1"
+                and "scene" not in env):
+            raise ValueError("Independent RoboCasa evaluation requires an explicit scene split")
         if type(env.get("recording", False)) is not bool:
             raise ValueError("environment.recording must be a boolean")
         views = env.get("required_recording_views", [])
@@ -117,12 +146,14 @@ class Benchmark:
         value = asdict(self)
         for key in ("seeds", "instruction_overrides"):
             value["protocol"][key] = list(value["protocol"][key])
-        for key in ("task_step_limits", "task_seeds", "instruction_overrides", "instruction_bindings"):
+        for key in ("task_step_limits", "task_seeds", "instruction_overrides", "instruction_bindings", "evaluation"):
             if not value["protocol"][key]:
                 value["protocol"].pop(key)
         if self.protocol.version == "episodic-learning-v1":
             for key in ("version", "previous_episode_feedback", "memory_retention"):
                 value["protocol"].pop(key)
+        if self.protocol.instruction_source == "catalog":
+            value["protocol"].pop("instruction_source")
         return value
 
     def seeds(self, task_id):

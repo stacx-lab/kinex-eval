@@ -1,6 +1,7 @@
 """Self-contained rosbridge simulator images using its locked Pixi preparation."""
 
 import os
+import re
 import shutil
 import subprocess
 import tomllib
@@ -15,6 +16,19 @@ SIMULATOR_INPUTS = ("src/rlebench2/task_harness/ros_images.py",
                     "src/rlebench2/task_harness/backends.py",
                     "src/rlebench2/task_harness/templates/simulator/10_nvidia.json",
                     "src/rlebench2/task_harness/templates/simulator/nvidia_icd.json")
+
+
+def freeze_robodojo_layouts(inventory, directory):
+    """Export the native numeric file order and bytes for offline scene sampling."""
+    for entry in inventory:
+        native = entry["native_task"]
+        pattern = re.compile(rf"{re.escape(native)}_\d+\.json")
+        files = sorted((p for p in Path(directory).iterdir() if pattern.fullmatch(p.name)),
+                       key=lambda p: int(p.stem.rsplit("_", 1)[-1]))
+        if not files:
+            raise ValueError(f"Missing native saved layouts: {native}")
+        entry["saved_layouts"] = [{"layout_id": index, "layout_file": path.name,
+                                   "layout_sha256": digest(path)} for index, path in enumerate(files)]
 
 
 def require_build_space(asset_paths, *, overhead_bytes=8 * 1024**3):
@@ -86,6 +100,12 @@ ENV VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/nvidia_icd.json VK_DRIVER_FILES=/us
     source = directory / "source"
     source.mkdir()
     inventory = tomllib.loads((project / f"simulators/{backend}/tasks.toml").read_text())["tasks"]
+    if backend == "robodojo":
+        from rlebench2.io import read_json
+
+        asset_revision = read_json(assets / "source.json")["sha"]
+        layouts = assets / "assets" / asset_revision / "data/Assets/Eval_Layout/RoboDojo/arx_x5/0"
+        freeze_robodojo_layouts(inventory, layouts)
     write_json(source / "tasks.json", inventory)
     catalog = directory / "catalog"
     shutil.copytree(project / "catalog/robots", catalog)

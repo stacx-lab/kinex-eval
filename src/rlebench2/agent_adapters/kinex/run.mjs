@@ -130,6 +130,7 @@ async function main() {
   });
   const pending = [];
   const auditErrors = [];
+  let lastStopReason;
   let sequence = 0;
   const emit = event => appendFile(audit, JSON.stringify({ schema: 'rlebench/pi-provider-audit/1',
     timestamp: new Date().toISOString(), sequence: ++sequence, ...event }) + '\n', { mode: 0o600 });
@@ -138,7 +139,8 @@ async function main() {
   if (config.transport === 'sse') await emit({ event: 'audit.started', usage_source: 'provider-raw',
     transport: 'sse', accounting: config.usage_accounting, max_request_retries: config.max_request_retries });
   agent.streamFunction = async (model, context, options = {}) => {
-    await Promise.all(pending);
+    if (deadlineReached) throw new Error('Episode wall-time budget exhausted');
+    await Promise.all(pending.splice(0));
     if (config.strict_usage && auditErrors.length) throw auditErrors[0];
     const request = randomUUID();
     const attempts = [];
@@ -167,6 +169,7 @@ async function main() {
     } });
     // result() observes the terminal message without consuming the SDK's stream.
     pending.push(result.result().then(async message => {
+      lastStopReason = message.stopReason;
       await emit({
       event: `${config.transport === 'sse' ? 'message' : 'response'}.${message.stopReason === 'error' ? 'failed' : ['aborted', 'length'].includes(message.stopReason) ? 'incomplete' : 'completed'}`,
       request_id: request, prepared_count: preparedCount, observation: 'pi-stream-result',
@@ -195,17 +198,33 @@ async function main() {
   const shutdown = () => { void app.host.session.abort(); };
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
+  let deadlineReached = false;
+  const deadline = config.episode_timeout_sec == null ? null : setTimeout(() => {
+    deadlineReached = true;
+    void app.host.session.abort();
+  }, config.episode_timeout_sec * 1000);
   try {
     process.exitCode = await runPrintMode(app.host, {
       mode: 'text', initialMessage: (await readFile(promptFile, 'utf8')).trimEnd(),
     });
     if (app.owner.failure) process.exitCode = 1;
+  } catch (error) {
+    if (!deadlineReached) throw error;
   } finally {
+    clearTimeout(deadline);
     process.off('SIGINT', shutdown);
     process.off('SIGTERM', shutdown);
     await app.dispose();
-    await Promise.all(pending);
+    await Promise.all(pending.splice(0));
     if (auditErrors.length) throw auditErrors[0];
+    if (config.usage_accounting === 'successful-responses') {
+      if (app.owner.failure || (!deadlineReached && (process.exitCode || !lastStopReason
+          || ['error', 'aborted', 'length'].includes(lastStopReason)))) {
+        throw new Error('Kinex session did not finish normally; rerun this episode');
+      }
+      await emit({ event: 'session.completed', reason: deadlineReached ? 'wall_time_limit' : 'finished' });
+      if (deadlineReached) process.exitCode = 0;
+    }
   }
 }
 

@@ -54,8 +54,11 @@ def main():
     version = settings.get("version", "episodic-learning-v1")
     feedback = settings.get("previous_episode_feedback", False)
     retention = settings.get("memory_retention", "retain")
-    if (version not in {"episodic-learning-v1", "episodic-learning-v2"}
+    if (version not in {"episodic-learning-v1", "episodic-learning-v2", "openrua-v1",
+                        "independent-evaluation-v1"}
             or type(feedback) is not bool or retention not in {"retain", "reset"}
+            or version == "independent-evaluation-v1" and (
+                feedback or retention != "reset" or settings["episodes"] != 1)
             or version == "episodic-learning-v1" and (feedback or retention != "retain")):
         raise ValueError("Invalid versioned episode learning policy")
     stop_agent_processes()
@@ -70,28 +73,30 @@ def main():
             shutil.rmtree(entry)
     report = {"episode": args.episode, "planned_episodes": settings["episodes"], "valid": False}
     spec = settings["episode_specs"][args.episode - 1]
+    if version == "independent-evaluation-v1":
+        report.update(protocol=version, task_id=spec["task"]["id"], seed=spec["seed"])
     write_json(args.out / "protocol.json", settings)
     artifacts = {"schema": "rlebench/episode-artifacts/1", "workspace_complete": False}
     evidence = args.root / "private" / f"episode_{args.episode:02d}"
     recording = settings.get("recording", False)
-    try:
-        snapshot("/workspace", args.out, args.root / "private/workspace-previous.json")
-        artifacts["workspace_complete"] = True
-    except (OSError, ValueError) as exc:
-        artifacts["workspace_error"] = f"{type(exc).__name__}: {exc}"
     try:
         record = owner_command(args.root, "finish", args.episode)
         report.update(validate_episode(record, spec=spec, journal=evidence / "evidence/episode-results.jsonl"),
                       valid=True)
     except (OSError, ValueError, KeyError, RuntimeError) as exc:
         report["error"] = f"{type(exc).__name__}: {exc}"
+    try:
+        snapshot("/workspace", args.out, args.root / "private/workspace-previous.json")
+        artifacts["workspace_complete"] = True
+    except (OSError, ValueError) as exc:
+        artifacts["workspace_error"] = f"{type(exc).__name__}: {exc}"
     ledger = args.root / "private/verified.json"
     records = read_json(ledger) if ledger.exists() else []
     if len(records) != args.episode - 1:
         raise ValueError("Verifier episode order mismatch")
     if report["valid"] and "effective_layout" in (report.get("initialization") or {}):
-        layouts = [r.get("initialization", {}).get("effective_layout") for r in records]
-        if report["initialization"]["effective_layout"] in layouts:
+        layouts = [(r.get("native_task"), r.get("initialization", {}).get("effective_layout")) for r in records]
+        if (report.get("native_task"), report["initialization"]["effective_layout"]) in layouts:
             report.update(valid=False, error="Native saved layout repeated across episodes")
     records.append(report)
     transition_valid = True
@@ -126,7 +131,7 @@ def main():
         except (OSError, ValueError, RuntimeError) as exc:
             transition_valid = False
             report["transition_error"] = f"{type(exc).__name__}: {exc}"
-    if version == "episodic-learning-v2" or not transition_valid:
+    if version in {"episodic-learning-v2", "openrua-v1"} or not transition_valid:
         report["transition_valid"] = transition_valid
     write_json(ledger, records)
     write_json(args.out / "episode.json", report)

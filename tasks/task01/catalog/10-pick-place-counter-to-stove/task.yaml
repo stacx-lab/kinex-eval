@@ -1,0 +1,3 @@
+id: robocasa/pick-place-counter-to-stove
+robot: robocasa/robocasa-panda-omron
+instruction: Move the requested object from the counter onto the stove.

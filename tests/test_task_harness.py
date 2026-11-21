@@ -64,6 +64,23 @@ def test_static_catalog_goal_does_not_depend_on_native_language(policy, native):
     assert result["instruction"] == result["prompt"] == task["instruction"]
 
 
+@pytest.mark.parametrize("native", ["Navigate to the sink.", "Navigate to the stove.", None, "", "Pick {object}."])
+def test_native_goal_uses_initialized_language_without_catalog_fallback(native):
+    from rlebench2.task_harness.instructions import MARKER, resolve_instruction
+
+    task = {"id": "robocasa/navigate-kitchen", "instruction": "Navigate to the requested fixture."}
+    spec = {"task": task, "instruction_template": {"policy": "native", "bindings": {},
+                                                    "prompt": MARKER + task["instruction"]}}
+    public = {"task": {"id": task["id"], "native_instruction": native, "context": {}}}
+    if native is None or not native or "{" in native:
+        with pytest.raises(ValueError):
+            resolve_instruction(spec, public)
+    else:
+        resolved = resolve_instruction(spec, public)
+        assert resolved["instruction"] == resolved["prompt"] == native
+        assert resolved["source"] == "native"
+
+
 @pytest.mark.parametrize("goal,bindings", [
     ("Pick {target}.", {}), ("Pick the apple.", {"target": "target"}),
     ("Pick {target.name}.", {"target": "target"}),
@@ -181,7 +198,8 @@ def deployment(path, backend, runtime=RUNTIME_SCHEMA):
 
 
 @pytest.mark.parametrize("name", ["task01", "task02", "task03", "task04", "task05"])
-@pytest.mark.parametrize("runtime_schema", [None, "rlebench/task-harness/5", "rlebench/task-harness/7"])
+@pytest.mark.parametrize("runtime_schema", [None, "rlebench/task-harness/5", "rlebench/task-harness/7",
+                                           "rlebench/task-harness/9"])
 def test_incompatible_images_are_rejected_before_generation(tmp_path, name, runtime_schema):
     family = load(ROOT, name)
     config = family.configuration()
@@ -272,7 +290,8 @@ def test_verifier_keeps_spectator_status_separate_from_native_evidence(
 
 
 @pytest.mark.parametrize("failure", ["archive", "timeout"])
-def test_artifact_failure_preserves_saved_native_verdict(tmp_path, monkeypatch, failure):
+@pytest.mark.parametrize("independent", [False, True])
+def test_artifact_failure_preserves_saved_native_verdict(tmp_path, monkeypatch, failure, independent):
     import signal
     import tarfile
     import time
@@ -282,7 +301,9 @@ def test_artifact_failure_preserves_saved_native_verdict(tmp_path, monkeypatch, 
 
     record, spec, root, evidence, config = verifier_inputs(tmp_path, success=True)
     output = tmp_path / "output"
-    write_json(config, {"episodes": 1, "episode_specs": [spec], "recording": True})
+    write_json(config, {"episodes": 1, "episode_specs": [spec], "recording": True,
+                       **({"version": "independent-evaluation-v1", "memory_retention": "reset"}
+                          if independent else {})})
     monkeypatch.setattr(sys, "argv", ["verify", "1", "--root", str(root), "--out", str(output),
                                       "--config", str(config)])
     monkeypatch.setattr(verifier, "stop_agent_processes", lambda: None)
@@ -304,6 +325,10 @@ def test_artifact_failure_preserves_saved_native_verdict(tmp_path, monkeypatch, 
     handler = signal.getsignal(signal.SIGALRM)
     assert verifier.main() == 0
     assert read_json(output / "episode.json")["valid"] is True
+    if independent:
+        episode = read_json(output / "episode.json")
+        assert episode["task_id"] == spec["task"]["id"] and episode["seed"] == spec["seed"]
+        assert episode["protocol"] == "independent-evaluation-v1"
     assert read_json(output / "reward.json") == {"reward": 1.0, "valid": 1.0}
     artifacts = read_json(output / "artifacts.json")
     assert not artifacts["evidence"]["complete"]
@@ -316,7 +341,7 @@ def test_artifact_failure_preserves_saved_native_verdict(tmp_path, monkeypatch, 
 
 @pytest.mark.parametrize("seeds,selection", [
     (None, "all"),
-    ([2, 7], ["robocasa/load-condiments-in-fridge", "robocasa/filter-microwavable-item"]),
+    ([2, 7], ["robocasa/close-blender-lid", "robocasa/close-fridge"]),
 ])
 def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         family, tmp_path, monkeypatch, seeds, selection):
@@ -341,8 +366,8 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         benchmark, family.task_source(), prepared_inventory(family, tmp_path),
         deployment(tmp_path / "deployment.json", "robocasa"), out, agent_image="sha256:" + "b" * 64)
     assert len(generated_tasks) == (len(load_catalog(family.task_source()))
-                                    if selection == "all" else len(selection))
-    assert generated_tasks[0]["id"] == "robocasa/load-condiments-in-fridge"
+                                    if selection == "all" else len(selection)) * benchmark.protocol.episodes
+    assert generated_tasks[0]["id"] == f"robocasa/close-blender-lid-seed-{benchmark.protocol.seeds[0]}"
     for entry in generated_tasks:
         generated = out / entry["path"]
         private = generated / "environment/sim"
@@ -352,28 +377,31 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         owner = read_json(private / "coordinator.json")
         assert protocol["episode_specs"] == owner["episodes"]
         assert owner["runtime_root"] == "/opt/rosbridge" and owner["provider"] == "rosbridge"
-        limit = benchmark.protocol.task_step_limits[entry["id"]]
+        base_id, seed = entry["id"].rsplit("-seed-", 1)
+        limit = benchmark.protocol.task_step_limits[base_id]
+        assert len(owner["episodes"]) == protocol["episodes"] == 1
+        assert protocol["seeds"] == [int(seed)]
         for index, spec in enumerate(owner["episodes"], 1):
-            assert spec["max_steps"] == limit and spec["seed"] == benchmark.protocol.seeds[index - 1]
+            assert spec["max_steps"] == limit and spec["seed"] == int(seed)
             prompt = (generated / f"steps/episode_{index:02d}/instruction.md").read_text()
             assert f"{limit} native control steps" in prompt
     task = out / generated_tasks[0]["path"]
-    assert task.name == "01-load-condiments-in-fridge"
-    for index in range(1, benchmark.protocol.episodes + 1):
+    assert task.name == f"01-close-blender-lid-seed-{benchmark.protocol.seeds[0]}"
+    for index in range(1, 2):
         step = task / f"steps/episode_{index:02d}"
         prompt = (step / "instruction.md").read_text()
         assert prompt == (step / "workdir/instruction.md").read_text()
         assert prompt.startswith("<!-- rlebench:resolved-episode-instruction -->")
         assert "${" not in prompt and "previous-result" not in prompt
         assert "Solve the task efficiently using the running rosbridge environment." in prompt
-        assert "Improve existing files in place" in prompt
-        assert "memos/" in prompt and "reflections/" not in prompt
+        assert "independent evaluation episode" in prompt
+        assert "fresh workspace and conversation" in prompt
         assert ".kinex/devices/" in prompt and "harness.md" in prompt
         assert not any(secret in prompt for secret in ("seed", "layout_ids", "native_task"))
         setup = (step / "workdir/setup.sh").read_text()
         assert "python -m rlebench2.workspace\n" in setup and "--agent" not in setup
     loaded = family.validate_task(task)
-    assert len(loaded.config.steps) == benchmark.protocol.episodes
+    assert len(loaded.config.steps) == 1
     assert not loaded.config.artifacts
     assert loaded.config.agent.user == "agent"
     assert loaded.config.verifier.user == "root" and loaded.config.verifier.timeout_sec == 1800
@@ -383,7 +411,8 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     compose = yaml.safe_load((task / "environment/docker-compose.yaml").read_text())
     assert set(compose["services"]) == {"main", "sim"}
     assert compose["services"]["sim"]["command"][0] == "/opt/bootstrap/bin/python"
-    assert compose["services"]["main"]["volumes"] == ["state:/run/rlebench"]
+    assert compose["services"]["main"]["volumes"] == ["state:/run/rlebench",
+        "./workspace-ownership.json:/etc/rlebench/generated-workspace.json:ro"]
     assert compose["services"]["main"]["image"] == loaded.config.environment.docker_image
     assert not (task / "environment/Dockerfile").exists()
     assert "rlebench2.task_harness.verifier" in (task / "tests/verify.py").read_text()
@@ -394,8 +423,9 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     assert env["RLEBENCH_GPU"] == "2"
     selected, _, _ = job_config(out, agent="claude-code", model="provider/test",
                                 gpu="2", jobs=tmp_path / "jobs", name="selected",
-                                identifiers=["robocasa/load-condiments-in-fridge"])
-    assert [item["path"] for item in selected["tasks"]] == [str(task)]
+                                identifiers=["robocasa/close-blender-lid"])
+    assert [item["path"] for item in selected["tasks"]] == [
+        str(out / f"01-close-blender-lid-seed-{seed}") for seed in benchmark.protocol.seeds]
     with pytest.raises(ValueError, match="Selected task IDs"):
         job_config(out, agent="claude-code", model="provider/test",
                    gpu="2", jobs=tmp_path / "jobs", name="missing", identifiers=["missing"])
@@ -448,3 +478,24 @@ def test_protocol_rejects_ambiguous_budget_and_seed_sequences(name, tmp_path):
         path.write_text(yaml.safe_dump(altered))
         with pytest.raises(ValueError):
             family.configuration(path)
+
+
+@pytest.mark.parametrize("change", [{"memory_retention": "retain"}, {"previous_episode_feedback": True},
+                                    {"instruction_source": "unknown"},
+                                    {"instruction_overrides": ["robocasa/close-fridge"]}])
+def test_independent_native_protocol_rejects_conflicting_policies(family, tmp_path, change):
+    data = family.configuration().as_dict()
+    data["protocol"].update(change)
+    path = tmp_path / "config.yaml"
+    path.write_text(yaml.safe_dump(data))
+    with pytest.raises(ValueError):
+        family.configuration(path)
+
+
+def test_independent_robocasa_requires_explicit_scene(family, tmp_path):
+    data = family.configuration().as_dict()
+    del data["environment"]["scene"]
+    path = tmp_path / "config.yaml"
+    path.write_text(yaml.safe_dump(data))
+    with pytest.raises(ValueError, match="explicit scene split"):
+        family.configuration(path)

@@ -1,3 +1,4 @@
+import hashlib
 import subprocess
 import sys
 import tarfile
@@ -192,7 +193,7 @@ def test_prepare_reuses_builds_and_regenerates_selection(pipeline):
     assert run_pipeline(pipeline) == first
     assert not any(a in pipeline.calls for a in (["build-simulator"], ["build-agent"]))
     assert not any("--wheel" in call for call in pipeline.calls)
-    second = run_pipeline(pipeline, identifiers=["robocasa/load-condiments-in-fridge"])
+    second = run_pipeline(pipeline, identifiers=["robocasa/close-blender-lid"])
     assert second["taskset"] == first["taskset"]
     assert ["generate"] in pipeline.calls
     assert second["deployment"] == first["deployment"]
@@ -370,6 +371,11 @@ def test_rosbridge_simulator_image_uses_backend_base_and_operator_assets(tmp_pat
     (project / "catalog/robots").mkdir(parents=True)
     (project / "pixi.lock").write_text("lock")
     (assets / backend).mkdir(parents=True)
+    if backend == "robodojo":
+        (assets / backend / "source.json").write_text('{"sha": "fixture-revision"}')
+        layouts = assets / backend / "assets/fixture-revision/data/Assets/Eval_Layout/RoboDojo/arx_x5/0"
+        layouts.mkdir(parents=True)
+        (layouts / "fixture_0.json").write_text('{}')
     uv = tmp_path / "uv"
     uv.write_text("fixture")
     monkeypatch.setenv("ROSBRIDGE_ASSET_ROOT", str(assets))
@@ -398,8 +404,13 @@ def test_rosbridge_simulator_image_uses_backend_base_and_operator_assets(tmp_pat
         "nvidia/cuda:12.8.1-devel-ubuntu24.04" if isaac else "ubuntu:24.04"))
     assert ("ROSBRIDGE_BEHAVIOR_ACCEPT_LICENSE=YES" in recipe) is (backend == "behavior")
     assert f"assets={(assets / backend).resolve()}" in calls[0]
-    assert read_json(Path(value["source"]) / "tasks.json") == [
-        {"id": f"{backend}/fixture", "robot": f"{backend}/robot", "native_task": "fixture"}]
+    expected = {"id": f"{backend}/fixture", "robot": f"{backend}/robot", "native_task": "fixture"}
+    if backend == "robodojo":
+        expected["saved_layouts"] = [{
+            "layout_id": 0, "layout_file": "fixture_0.json",
+            "layout_sha256": hashlib.sha256(b"{}").hexdigest(),
+        }]
+    assert read_json(Path(value["source"]) / "tasks.json") == [expected]
     deployment = read_json(value["deployment"])
     assert deployment["schema"] == "rosbridge/deployment/1" and deployment["mounts"] == []
 

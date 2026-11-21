@@ -62,7 +62,7 @@ def test_report_joins_episode_evidence_and_harbor_usage(tmp_path):
 def test_cli_discovers_task_family(capsys):
     assert main(["--repo", str(Path(__file__).resolve().parents[1]), "list"]) == 0
     assert json.loads(capsys.readouterr().out)["families"] == [
-        "task01", "task02", "task03", "task04", "task05"]
+        "task01", "task02", "task03", "task04", "task05", "task06"]
 
 
 @pytest.mark.parametrize("models", [None, {"providers": {"openai": {"models": [{"id": "test", "contextWindow": 1000}]}}}])
@@ -238,3 +238,83 @@ def test_default_workspace_does_not_invoke_kinex_hook(tmp_path):
     assert (workspace / "tools").is_dir()
     assert (workspace / ".kinex/keep.md").read_text() == "An existing agent file"
     assert not (workspace / ".kinex/devices").exists()
+
+
+@pytest.mark.parametrize("recovers,authorization_failed", [(True, False), (False, False), (False, True)])
+def test_openrua_session_recovery_preserves_logs_and_does_not_retry_valid_task_failure(
+        tmp_path, monkeypatch, recovers, authorization_failed):
+    from rlebench2 import runner
+
+    calls = []
+    usage = {"accounting": "successful-responses", "audit_complete": True,
+             "response_ids_complete": True, "input_tokens": 1, "output_tokens": 1,
+             "cached_input_tokens": 0, "cache_write_input_tokens": 0,
+             "fresh_input_tokens": 1, "reasoning_output_tokens": 0,
+             "session_complete": True, "cost_usd": .00006, "cost": {"complete": True}}
+    def launch(config, *args):
+        calls.append(config)
+        destination = tmp_path / config["job_name"]
+        destination.mkdir()
+        (destination / "original.log").write_text("Preserved failed-session evidence")
+        for task in config["tasks"]:
+            name = Path(task["path"]).name
+            trial = destination / name
+            step = trial / "steps/episode_01"
+            write_json(trial / "result.json", {"task_name": name, "step_results": [{
+                "step_name": "episode_01", "agent_execution": {"finished_at": "2026-11-18T00:00:00Z"}}]})
+            write_json(step / "verifier/episode.json", {"valid": True, "success": False})
+            complete = name == "valid" or recovers and len(calls) > 1
+            write_json(step / "agent/usage-audit.json", usage if complete else {
+                **usage, "input_tokens": None, "authorization_failed": authorization_failed})
+            # Recovery must only read sealed receipts, never parse raw sessions.
+            (step / "agent/session.jsonl").write_text("Not a session; deliberately unparsable")
+        return {"jobs": str(destination), "returncode": 0}
+
+    monkeypatch.setattr(runner, "_launch", launch)
+    result = runner._launch_openrua({"tasks": [{"path": "/generated/broken"}, {"path": "/generated/valid"}],
+                                    "job_name": "offline", "jobs_dir": str(tmp_path)}, {}, (), ())
+    assert all(config["tasks"] == [{"path": "/generated/broken"}] for config in calls[1:])
+    assert len(calls) == (1 if authorization_failed else 2 if recovers else 4)
+    assert (tmp_path / "offline/original.log").read_text() == "Preserved failed-session evidence"
+    assert result["returncode"] == (0 if recovers else 1)
+    assert bool(result["pending"]) is not recovers
+    assert json.loads(Path(result["recovery"]).read_text())["complete"] is recovers
+    assert result["blocked"] == ("provider_authentication" if authorization_failed else None)
+
+
+def test_openrua_pool_assigns_next_episode_to_available_gpu(tmp_path, monkeypatch):
+    from threading import Event
+
+    from rlebench2 import runner
+
+    released = Event()
+    assignments = {}
+
+    def launch(config, variables, unsets, extra):
+        assert config["n_concurrent_trials"] == len(config["tasks"]) == 1
+        task = config["tasks"][0]["path"]
+        assignments[task] = variables["RLEBENCH_GPU"]
+        if task == "slow":
+            assert released.wait(5)
+        elif task == "last":
+            released.set()
+        return {"returncode": 0, "name": config["job_name"]}
+
+    monkeypatch.setattr(runner, "_launch_openrua", launch)
+    config = {"tasks": [{"path": task} for task in ("slow", "fast", "last")],
+              "job_name": "pool", "jobs_dir": str(tmp_path)}
+    result = runner._openrua_pool(config, {}, (), (), ["cuda:2", "cuda:5"])
+    assert assignments["fast"] == assignments["last"] != assignments["slow"]
+    assert len({r["name"] for r in result["runs"]}) == 3 and result["returncode"] == 0
+
+
+def test_openrua_pool_stops_new_episodes_on_auth_failure(tmp_path, monkeypatch):
+    from rlebench2 import runner
+
+    monkeypatch.setattr(runner, "_launch_openrua", lambda *args: {
+        "returncode": 1, "blocked": "provider_authentication"})
+    config = {"tasks": [{"path": str(i)} for i in range(3)],
+              "job_name": "auth", "jobs_dir": str(tmp_path)}
+    result = runner._openrua_pool(config, {}, (), (), ["cuda:4"])
+    assert len(result["runs"]) == 1 and len(result["pending"]) == 2
+    assert result["returncode"] == 1

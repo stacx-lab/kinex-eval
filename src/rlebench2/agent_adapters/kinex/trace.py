@@ -81,7 +81,7 @@ def collect(data, output):
     (output / "trace.json").write_text(json.dumps(trace(rows), ensure_ascii=False) + "\n")
 
 
-def trajectory(directory, model_name, version):
+def trajectory(directory, model_name, version, *, successful_only=False):
     """Project Pi usage-bearing entries into Harbor's ATIF metrics on the host."""
     from harbor.models.trajectories.agent import Agent
     from harbor.models.trajectories.final_metrics import FinalMetrics
@@ -97,6 +97,8 @@ def trajectory(directory, model_name, version):
     steps, seen = [], {}
     for row in rows:
         native = row.get("message", {}) if row.get("type") == "message" else row
+        if successful_only and native.get("stopReason") in {"error", "aborted", "length"}:
+            continue
         usage = native.get("usage")
         if not usage:
             continue

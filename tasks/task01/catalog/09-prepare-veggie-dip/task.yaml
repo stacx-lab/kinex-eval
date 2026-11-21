@@ -1,3 +1,0 @@
-id: robocasa/prepare-veggie-dip
-robot: robocasa/robocasa-panda-omron
-instruction: "Pick the {vegetable} and the cream cheese from the fridge, place both fully inside the blender, and turn it on."

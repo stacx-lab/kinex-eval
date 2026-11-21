@@ -23,8 +23,180 @@ from rlebench2.task_harness.ros_security import create, device_permissions
 
 ROOT = Path(__file__).resolve().parents[1]
 ROS = Path(os.environ.get("ROSBRIDGE_PROJECT", ROOT / "third_party/rosbridge"))
-FAMILIES = {"task01": 10, "task02": 40, "task03": 50, "task04": 42, "task05": 10}
+FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task04": 42, "task05": 10}
 PERIODS = {"robocasa": .05, "libero": .05, "robotwin": .04, "robodojo": .04, "behavior": 1 / 30}
+
+
+def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_path, monkeypatch):
+    from collections import Counter
+
+    from rlebench2.task_harness.benchmark_config import Benchmark
+    from rlebench2.task_harness.instructions import resolve_instruction
+    from rlebench2.task_harness.openrua import DIMENSIONS
+
+    family = family_loader.load(ROOT, "task06")
+    config = family.configuration()
+    assert Benchmark.from_dict(config.as_dict()) == config
+    assert config.protocol.seeds == (0, 1, 2)
+    assert config.protocol.memory_retention == "reset" and not config.protocol.previous_episode_feedback
+    entries = tomllib.loads((ROS / "simulators/robodojo/tasks.toml").read_text())["tasks"]
+    import hashlib
+
+    from rlebench2.task_harness.openrua import episode_plan
+
+    for entry in entries:
+        entry["saved_layouts"] = [{"layout_id": i, "layout_file": f"{entry['native_task']}_{i}.json",
+            "layout_sha256": hashlib.sha256(f"{entry['native_task']}:{i}".encode()).hexdigest()}
+            for i in range(55)]
+    write_json(tmp_path / "tasks.json", entries)
+    write_json(tmp_path / "deployment.json", {"schema": "rosbridge/deployment/1", "backend": "robodojo",
+               "image": "sha256:" + "1" * 64, "legacy_tree_required": False, "mounts": [],
+               "benchmark_runtime": RUNTIME_SCHEMA})
+    output = tmp_path / "generated"
+    generated = generate(config, family.task_source(), tmp_path, tmp_path / "deployment.json", output,
+                         agent_image="sha256:" + "2" * 64)
+    assert len(generated) == 252
+    frozen = json.loads((output / "layout-manifest.json").read_text())
+    assert len(frozen["episodes"]) == 252
+    plans, dimensions = [], Counter()
+    for task in generated:
+        directory = output / task["path"]
+        protocol = json.loads((directory / "tests/protocol.json").read_text())
+        plan = protocol["episode_specs"]
+        assert len(plan) == protocol["episodes"] == 1 and protocol["safety_timeout_sec"] == 10800
+        toml = tomllib.loads((directory / "task.toml").read_text())
+        assert len(toml["steps"]) == 1 and toml["agent"]["timeout_sec"] == 10860
+        dimension = plan[0]["evaluation"]["dimension"]
+        dimensions[dimension] += 1
+        spec = plan[0]
+        native = "Pick the green object."
+        resolved = resolve_instruction(spec, {"task": {"id": spec["task"]["id"], "native_instruction": native}})
+        assert resolved["instruction"].startswith(spec["instruction_template"].get("reference_instruction", native))
+        assert "initialized RoboDojo environment" not in resolved["prompt"]
+        assert "external web" in resolved["prompt"]
+        options = launch_options(spec)
+        assert options["early_stop"] and options["finalize_on_stop"] and not options["verifier_feedback"]
+        compose = yaml.safe_load((directory / "environment/docker-compose.yaml").read_text())
+        assert any("workspace-ownership.json" in v for v in compose["services"]["main"]["volumes"])
+        plans.extend(plan)
+    assert dimensions == {key: count * 6 for key, count in DIMENSIONS.items()} and len(plans) == 252
+    from collections import defaultdict
+    by_task = defaultdict(list)
+    for spec in plans:
+        by_task[spec["task"]["id"]].append(spec)
+    for plan in by_task.values():
+        assert {(p["evaluation"]["trial_seed"], p["evaluation"]["layout_slot"]) for p in plan} == {
+            (seed, slot) for seed in range(3) for slot in range(2)}
+        if plan[0]["evaluation"]["dimension"] == "generalization":
+            assert [p["evaluation"]["variant"] for p in plan] == ["standard", "random"] * 3
+            assert len({p["seed"] for p in plan[::2]}) == len({p["seed"] for p in plan[1::2]}) == 3
+        else:
+            assert len({p["seed"] for p in plan}) == 6
+            assert [p["seed"] for p in plan] != list(range(6))
+        # A task's assignment does not depend on catalog order or a different task's RNG.
+        natives = {e["id"]: e for e in reversed(entries)}
+        repeated = episode_plan(config, plan[0]["task"], natives)
+        assert [p["evaluation"] for p in repeated] == [p["evaluation"] for p in plan]
+        assert all(p["seed"] == p["evaluation"]["layout_id"] for p in plan)
+        assert [p["evaluation"]["sampling_seed"] for p in plan] == [0, 0, 1, 1, 2, 2]
+    # Seeds actually drive the draws, not merely labels attached to fixed indices.
+    from types import SimpleNamespace
+    altered = SimpleNamespace(protocol=SimpleNamespace(**{**vars(config.protocol), "seeds": (3, 4, 5)}))
+    task = plans[0]["task"]
+    assert episode_plan(config, task, natives) != episode_plan(altered, task, natives)
+    missing = copy.deepcopy(natives)
+    missing[task["id"]]["saved_layouts"] = []
+    with pytest.raises(ValueError, match="saved-layout inventory"):
+        episode_plan(config, task, missing)
+    assert sum(p["evaluation"]["variant"] == "random" for p in plans) == 36
+    limits = {p["native_task"]: p["max_steps"] for p in plans}
+    assert limits["press_by_number"] == 700 and limits["fasten_screws"] == 1900
+    from rlebench2.runner import job_config
+
+    monkeypatch.setenv("OPENAI_API_KEY", "offline-test-key")
+    kwargs = {"agent": "kinex", "model": "openai/test", "endpoint": "openai/api",
+              "gpu": "0", "jobs": tmp_path / "jobs", "name": "offline"}
+    with pytest.raises(ValueError, match="pricing.model"):
+        job_config(output, **kwargs)
+    pricing = {"model": "openai/test", "service_tier": "default", "as_of": "2026-11-18",
+               "source": "https://example.org/fixture-only", "tiers": [{"above_input_tokens": 0,
+                    "input": 10, "cache_read": 1, "cache_write": 12, "output": 50}]}
+    write_json(tmp_path / "agent.json", {"pricing": pricing})
+    job, _, _ = job_config(output, agent_config=tmp_path / "agent.json", **kwargs)
+    assert len(job["tasks"]) == 252 and job["n_attempts"] == 1 and job["retry"]["max_retries"] == 0
+    assert job["agents"][0]["kwargs"]["pricing"] == pricing
+    assert job["agents"][0]["kwargs"]["transport"] == "sse"
+    assert job["agents"][0]["kwargs"]["strict_usage"] is True
+    assert job["agents"][0]["kwargs"]["usage_accounting"] == "successful-responses"
+    subset, _, _ = job_config(output, agent_config=tmp_path / "agent.json",
+                             identifiers=["robodojo/press-by-number"], **kwargs)
+    assert len(subset["tasks"]) == 6
+    legacy = output / generated[0]["path"] / "tests/protocol.json"
+    old = json.loads(legacy.read_text())
+    write_json(legacy, {**old, "episodes": 6})
+    with pytest.raises(ValueError, match="independent single-episode"):
+        job_config(output, agent_config=tmp_path / "agent.json", **kwargs)
+    # An old inventory must fail before a simulator or model can start.
+    write_json(tmp_path / "tasks.json", [e for e in entries if not e["id"].endswith("-random")])
+    with pytest.raises(ValueError, match="lacks OpenRUA task"):
+        validate_catalog(family.task_source(), config, tmp_path)
+
+
+def test_openrua_initialization_rejects_layout_wrap():
+    from rlebench2.task_harness.ros_runtime import validate_initialization
+
+    spec = {"task": {"id": "robodojo/press-by-number"}, "seed": 5, "max_steps": 700,
+            "evaluation": {"protocol": "openrua-v1"}}
+    initial = {"period_s": .04, "early_stop": True, "verifier_feedback": False, "finalize_on_stop": True,
+               "metadata": {"initialization": {"requested_seed": 5, "layout_ids": list(range(10)),
+                                               "effective_layout": 5}}}
+    assert validate_initialization(spec, initial)["effective_layout"] == 5
+    initial["metadata"]["initialization"].update(layout_ids=[5])
+    with pytest.raises(ValueError, match="initialization mismatch"):
+        validate_initialization(spec, initial)
+    initial["metadata"]["initialization"].update(layout_ids=list(range(10)), native_eval_seed=0,
+                                               layout_file="task_5.json", layout_sha256="a" * 64)
+    spec["evaluation"].update(layout_sampling="seeded-native-layouts-v1", layout_id=5,
+                              native_eval_seed=0, layout_file="task_5.json", layout_sha256="a" * 64)
+    validate_initialization(spec, initial)
+    initial["metadata"]["initialization"]["layout_sha256"] = "b" * 64
+    with pytest.raises(ValueError, match="initialization mismatch"):
+        validate_initialization(spec, initial)
+
+
+def test_robodojo_layout_inventory_matches_native_numeric_order(tmp_path):
+    import hashlib
+
+    from rlebench2.task_harness.ros_images import freeze_robodojo_layouts
+
+    for name in ("task_10.json", "task_2.json", "task_random_0.json"):
+        (tmp_path / name).write_text(name)
+    entries = [{"native_task": "task"}]
+    freeze_robodojo_layouts(entries, tmp_path)
+    assert entries[0]["saved_layouts"] == [
+        {"layout_id": i, "layout_file": name, "layout_sha256": hashlib.sha256(name.encode()).hexdigest()}
+        for i, name in enumerate(("task_2.json", "task_10.json"))]
+
+
+def test_openrua_verifier_requires_final_check(tmp_path):
+    spec = {"task": {"id": "robodojo/press-by-number"}, "native_task": "press_by_number",
+            "seed": 0, "max_steps": 700, "evaluation": {"protocol": "openrua-v1"}}
+    initial = {"task": "press_by_number", "seed": 0, "max_steps": 700, "period_s": .04,
+               "early_stop": True, "verifier_feedback": False, "finalize_on_stop": True,
+               "metadata": {"initialization": {"requested_seed": 0, "layout_ids": [9], "effective_layout": 9}}}
+    result = {"task": "press_by_number", "seed": 0, "max_steps": 700, "step": 25,
+              "time_s": 1., "success": False, "reward": .3, "reason": "stopped", "done": False,
+              "final_checked": True}
+    record = {"valid": True, "seed": 0, "session": "s", "initialization": initial,
+              "terminal": {"id": "s", "episodes": [result]}}
+    journal = tmp_path / "episode-results.jsonl"
+    def verify():
+        journal.write_text(json.dumps(result) + "\n")
+        return validate_episode(record, spec=spec, journal=journal)
+    assert verify()["score"] == 30
+    result["final_checked"] = False
+    with pytest.raises(ValueError, match="final check"):
+        verify()
 
 
 def inventory(tasks, path):
@@ -74,9 +246,9 @@ def test_rosbridge_generates_curated_families(tmp_path, name, count):
     output = tmp_path / "tasks"
     generated = generate(benchmark, family.task_source(), tmp_path, deployment,
                          output, agent_image="sha256:" + "2" * 64)
-    assert len(generated) == count
+    assert len(generated) == count * (5 if name == "task01" else 1)
     for task, source in tasks:
-        directory = output / source.parent.name
+        directory = output / (source.parent.name + ("-seed-0" if name == "task01" else ""))
         protocol = json.loads((directory / "tests/protocol.json").read_text())
         spec = protocol["episode_specs"][0]
         assert spec["task"] == task and spec["native_task"] == natives[task["id"]]["native_task"]
@@ -85,6 +257,8 @@ def test_rosbridge_generates_curated_families(tmp_path, name, count):
         options = launch_options(spec, recording=tmp_path / "recording")
         assert options["max_steps"] == spec["max_steps"]
         assert options["randomize"] is (name != "task02")
+        assert options.get("scene", {}) == (
+            benchmark.environment.get("scene", {}))
         assert options["record_final_frame"] is True and options["record_sync"] is True
         assert options["record_size"] == ("720x720" if name == "task02" else "960x720")
         compose = yaml.safe_load((directory / "environment/docker-compose.yaml").read_text())
@@ -93,7 +267,8 @@ def test_rosbridge_generates_curated_families(tmp_path, name, count):
         assert env["RMW_IMPLEMENTATION"] == "rmw_cyclonedds_cpp"
         assert compose["services"]["sim"]["healthcheck"]["retries"] == (420 if name == "task05" else 180)
         prompt = adapt_instruction((directory / "steps/episode_01/instruction.md").read_text())
-        assert "JointTrajectory" in prompt and "`.kinex/tools/`" in prompt
+        assert "JointTrajectory" in prompt
+        assert ("fresh workspace and conversation" if name == "task01" else "`.kinex/tools/`") in prompt
         assert tomllib.loads((directory / "task.toml").read_text())["metadata"]["provider"] == "rosbridge"
 
 
@@ -112,7 +287,7 @@ def test_rosbridge_requires_the_curated_robot(tmp_path):
 INITIALIZATION = {
     "robocasa": {},
     "libero": {"init_state_index": 0, "initialization_frames": 5},
-    "robotwin": {"requested_seed": 0, "expert_plan_success": True},
+    "robotwin": {"requested_seed": 0, "native_seed": 0, "expert_plan_success": True},
     "robodojo": {"requested_seed": 0, "effective_layout": 7, "layout_ids": [7, 8]},
     "behavior": {"requested_seed": 0, "instance": 3},
 }
@@ -128,6 +303,11 @@ def native_record(tmp_path, name="task02"):
     outcome = {"task": native, "seed": 0, "step": maximum, "max_steps": maximum,
                "time_s": maximum * period, "success": False, "reward": 0.,
                "done": True, "reason": "max_steps"}
+    if "scene" in benchmark.environment:
+        spec["scene"] = benchmark.environment["scene"]
+    if benchmark.backend == "robocasa":
+        kitchen = 2 if spec["scene"]["split"] == "target" else 12
+        outcome.update(split=spec["scene"]["split"], layout_id=kitchen, style_id=kitchen)
     initial = {"task": native, "seed": 0, "max_steps": maximum, "period_s": period,
                "metadata": {"initialization": copy.deepcopy(INITIALIZATION[benchmark.backend])}}
     record = {"valid": True, "seed": 0, "session": "native", "initialization": initial,
@@ -135,6 +315,22 @@ def native_record(tmp_path, name="task02"):
     journal = tmp_path / "episode-results.jsonl"
     journal.write_text(json.dumps(outcome) + "\n")
     return record, spec, journal
+
+
+@pytest.mark.parametrize("change", [{"split": "pretrain"}, {"layout_id": 11}, {"style_id": 3},
+                                    {"layout_id": None}])
+def test_robocasa_rejects_wrong_or_missing_scene_evidence(tmp_path, change):
+    record, spec, journal = native_record(tmp_path, "task01")
+    spec["scene"] = {"split": "target"}
+    outcome = record["terminal"]["episodes"][0]
+    outcome.update(split="target", layout_id=2, style_id=2)
+    journal.write_text(json.dumps(outcome) + "\n")
+    result = validate_episode(record, spec=spec, journal=journal)
+    assert result["scene"] == {"split": "target", "layout_id": 2, "style_id": 2}
+    outcome.update(change)
+    journal.write_text(json.dumps(outcome) + "\n")
+    with pytest.raises(ValueError, match="RoboCasa scene split"):
+        validate_episode(record, spec=spec, journal=journal)
 
 
 @pytest.mark.parametrize("name", FAMILIES)
@@ -172,7 +368,7 @@ def test_rosbridge_rejects_inconsistent_native_outcomes(tmp_path, field, value):
 
 @pytest.mark.parametrize(("name", "change"), [
     ("task02", {"init_state_index": 1}), ("task04", {"effective_layout": 8}),
-    ("task03", {"requested_seed": 1}), ("task05", {"instance": None}), ("task01", {"extra": 1}),
+    ("task03", {"requested_seed": 1}), ("task03", {"native_seed": 100000}), ("task05", {"instance": None}), ("task01", {"extra": 1}),
 ])
 def test_rosbridge_rejects_a_different_initialization(tmp_path, name, change):
     record, spec, journal = native_record(tmp_path, name)
@@ -251,6 +447,7 @@ def test_rosbridge_coordinator_projects_public_devices_and_preserves_native_evid
     record, spec, journal = native_record(tmp_path)
     goal = spec["task"]["instruction"]
     spec["instruction_template"] = {"policy": "native", "bindings": {}, "prompt": MARKER + goal}
+    record["initialization"]["metadata"]["instruction"] = goal
     write_json(tmp_path / "episode-initialization.json", record["initialization"])
     managed = {"id": "native", "run_file": str(tmp_path / "run.json"),
                "state": "stopped", "exit_code": 0}

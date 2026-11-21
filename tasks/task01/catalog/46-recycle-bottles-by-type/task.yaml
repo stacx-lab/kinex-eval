@@ -1,0 +1,3 @@
+id: robocasa/recycle-bottles-by-type
+robot: robocasa/robocasa-panda-omron
+instruction: Sort the bottles into the plastic and glass groups.

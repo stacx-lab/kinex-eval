@@ -1,0 +1,3 @@
+id: robocasa/turn-on-electric-kettle
+robot: robocasa/robocasa-panda-omron
+instruction: Turn on the electric kettle.

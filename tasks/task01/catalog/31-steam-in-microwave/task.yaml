@@ -1,0 +1,3 @@
+id: robocasa/steam-in-microwave
+robot: robocasa/robocasa-panda-omron
+instruction: Move the vegetable into the bowl and start the microwave with the bowl inside.

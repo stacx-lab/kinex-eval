@@ -18,8 +18,8 @@ from .ros_security import DOMAIN
 ACCESS = """Use Kinex's ROS device profiles in `.kinex/devices/` and the robot
 specification in `.kinex/workspace.yaml`. The adapter refreshes them each episode.
 Use `kinex.communication` for typed topic publication, subscriptions and service
-requests. Inspect operation schemas before acting. Load the provided devices;
-they borrow the running simulator. Stop holds motion; it does not reset the world.
+requests. Inspect operation schemas before acting. The provided devices are loaded
+at startup and borrow the running simulator. Stop holds motion; it does not reset the world.
 Improve existing tools, skills, and memos in place.
 """
 
@@ -34,6 +34,10 @@ def validate_catalog(source, benchmark, available, identifiers=None):
         native = entries.get(task["id"])
         if not native or native["robot"] != task["robot"]:
             raise ValueError(f"rosbridge does not provide the curated task/robot: {task['id']}")
+        if benchmark.protocol.version == "openrua-v1":
+            from .openrua import episode_plan
+
+            episode_plan(benchmark, task, entries)
     return selected, entries
 
 
@@ -46,7 +50,11 @@ def launch_options(spec, *, recording=None):
     maximum = spec["max_steps"]
     if type(maximum) is not int or maximum <= 0:
         raise ValueError("rosbridge requires an explicit positive native control budget")
+    scene = spec.get("scene", {"seed_mode": "native"} if backend == "robotwin" else {})
     return {"execution_mode": "stepped", "seed": spec["seed"], "stop_on_success": True,
+            **({"scene": scene} if scene else {}),
+            **({"early_stop": True, "verifier_feedback": False, "finalize_on_stop": True}
+               if spec.get("evaluation", {}).get("protocol") == "openrua-v1" else {}),
             "max_steps": maximum, "randomize": backend != "libero", "domain_id": DOMAIN, "timeout": 1800,
             **({"record": str(recording), "record_type": "mp4", "record_final_frame": True,
                 "record_sync": True, "record_size": f"{BACKENDS[backend].spectator_width}x720"}
@@ -78,7 +86,8 @@ def start(coordinator):
     project = Path(coordinator.config["runtime_root"])
     public = coordinator.public / f"episode_{number:02d}"
     public.mkdir()
-    setup(spec["task"]["id"], public, seed=spec["seed"], project=project, domain_id=DOMAIN)
+    selection = spec.get("launch_task", spec["task"]["id"])
+    setup(selection, public, seed=spec["seed"], project=project, domain_id=DOMAIN)
     profiles = []
     for path in sorted((public / ".kinex/devices").glob("*/profile.yaml")):
         profile = yaml.safe_load(path.read_text())
@@ -91,7 +100,7 @@ def start(coordinator):
     recording = coordinator.private / f"recording_{number:02d}" if coordinator.config.get("recording") else None
     try:
         os.environ.update(security)
-        record, process = launch(spec["task"]["id"], project=project,
+        record, process = launch(selection, project=project,
                                  options=launch_options(spec, recording=recording))
     finally:
         for key, value in previous.items():
@@ -112,7 +121,9 @@ def start(coordinator):
         instruction = resolve_instruction(spec, description)
         write_json(public / "instruction.json", instruction)
         write_json(Path(record["run_file"]).parent / "instruction.json", instruction)
-        (public / "harness.md").write_text(ACCESS)
+        # Workspace adapters copy this file. OpenRUA provides all agent guidance in the resolved prompt.
+        guide = "" if spec.get("evaluation", {}).get("protocol") == "openrua-v1" else ACCESS
+        (public / "harness.md").write_text(guide)
         # Only public device facts and resolved language assignments cross this boundary.
         write_json(coordinator.public / "current.json", {
             "provider": "rosbridge", "episode": number,
@@ -170,9 +181,23 @@ def validate_initialization(spec, initial):
         layouts = initialization.get("layout_ids", [])
         valid = (bool(layouts) and initialization.get("requested_seed") == spec["seed"]
                  and initialization.get("effective_layout") == layouts[spec["seed"] % len(layouts)])
-    elif backend in {"robotwin", "behavior"}:
-        valid = initialization.get("requested_seed") == spec["seed"] and (
-            backend != "behavior" or type(initialization.get("instance")) is int)
+        if spec.get("evaluation", {}).get("protocol") == "openrua-v1":
+            valid = (valid and spec["seed"] < len(layouts)
+                     and initial.get("verifier_feedback") is False
+                     and initial.get("finalize_on_stop") is True
+                     and initial.get("early_stop") is True)
+            expected = spec["evaluation"]
+            if expected.get("layout_sampling"):
+                valid = (valid and initialization.get("effective_layout") == expected["layout_id"]
+                         and all(initialization.get(key) == expected[key]
+                                 for key in ("native_eval_seed", "layout_file", "layout_sha256")))
+    elif backend == "robotwin":
+        valid = initialization.get("requested_seed") == spec["seed"]
+        # Earlier receipts recorded only the requested seed, which was passed directly to setup_demo.
+        if "scene" in spec or "native_seed" in initialization:
+            valid = valid and initialization.get("native_seed") == spec["seed"]
+    elif backend == "behavior":
+        valid = initialization.get("requested_seed") == spec["seed"] and type(initialization.get("instance")) is int
     else:
         valid = initialization == {}
     if not valid:
@@ -206,11 +231,12 @@ def validate_episode(record, *, spec, journal):
             or type(success) is not bool or type(result.get("done")) is not bool
             or type(reward) not in (int, float) or not math.isfinite(reward) or not 0 <= reward <= 1):
         raise ValueError("Invalid rosbridge native verdict")
-    if reason not in {"success", "max_steps", "timeout", "stopped"}:
+    if reason not in {"success", "failure", "max_steps", "timeout", "stopped"}:
         raise ValueError("Invalid rosbridge termination reason")
     if ((reason == "success" and (not success or not result["done"]))
             or reason in {"max_steps", "timeout"} and (steps != maximum or not result["done"])
             or success and reason not in {"success", "stopped"}
+            or reason == "failure" and (success or not result["done"])
             or reason == "stopped" and result["done"]):
         raise ValueError("rosbridge termination disagrees with its verdict")
     time_s, period = result.get("time_s"), initial.get("period_s")
@@ -223,6 +249,20 @@ def validate_episode(record, *, spec, journal):
               "initialization": validate_initialization(spec, initial),
               "reason": "step_limit" if reason in {"max_steps", "timeout"} else reason,
               "steps": steps, "step_limit": maximum, "simulation_time_s": time_s}
+    if backend_name(spec) == "robocasa" and "scene" in spec:
+        split = spec["scene"]["split"]
+        layout, style = result.get("layout_id"), result.get("style_id")
+        bounds = {"target": (1, 10), "pretrain": (11, 60), "all": (1, 60)}[split]
+        if (result.get("split") != split or not math.isclose(period, .05)
+                or any(type(value) is not int or not bounds[0] <= value <= bounds[1]
+                       for value in (layout, style))
+                or split == "target" and layout != style):
+            raise ValueError("rosbridge RoboCasa scene split or control period mismatch")
+        report["scene"] = {"split": split, "layout_id": layout, "style_id": style}
+    if "evaluation" in spec:
+        if reason == "stopped" and result.get("final_checked") is not True:
+            raise ValueError("Missing RoboDojo final check")
+        report.update(evaluation=spec["evaluation"], score=100 * reward, native_task=spec["native_task"])
     if "q_score" in result:
         report["q_score"] = result["q_score"]
     return report

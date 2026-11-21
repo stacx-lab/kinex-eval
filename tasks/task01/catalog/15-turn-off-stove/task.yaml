@@ -1,0 +1,3 @@
+id: robocasa/turn-off-stove
+robot: robocasa/robocasa-panda-omron
+instruction: Turn off the requested stove burner.
