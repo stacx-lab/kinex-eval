@@ -35,10 +35,12 @@ task04 retains its existing settings.
 - Native early termination and owner-only final checks on external stops.
   Public wait replies disclose termination, without native success/failure,
   grading details or failed-constraint descriptions.
-- The owner resolves the OpenRUA goal from the initialized task and its reviewed
-  task-specific wording. The [RoboDojo instruction template](../../src/rlebench2/task_harness/templates/robodojo-openrua-instruction.md)
-  supplies the full RLE guidance appended to that goal. The execution mode comes
-  from the rosbridge launch options. The workspace `harness.md` is empty.
+- Native episode instructions plus the verbatim reviewed OpenRUA supplements.
+  Catalog text is only a generation placeholder and must be replaced before
+  model invocation. RGB, camera calibration and robot proprioception are allowed;
+  depth, hidden simulator state, object CAD, verifier information and external
+  web access are prohibited. DDS permissions and container separation protect
+  simulator state; external web use is an instruction restriction, not a network firewall.
 
 `manifest.yaml` freezes the dimension mapping, budgets and reference commits.
 The supplements are copied from uni-robot-agent at

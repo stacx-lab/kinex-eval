@@ -17,7 +17,7 @@ from .backends import BACKENDS
 from .catalog import deployment
 from .instructions import MARKER
 from .openrua import episode_plan, supplement
-from .ros_runtime import ACCESS, launch_options, validate_catalog
+from .ros_runtime import ACCESS, validate_catalog
 from .ros_security import environment
 
 STEP_UNIT = "native control steps"
@@ -51,9 +51,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
         raise ValueError("Prepared images predate the shared task runtime; rerun rlebench prepare for this family")
     if not agent_image:
         raise ValueError("Provide a prepared agent image")
-    template_name = ("robodojo-openrua-instruction.md" if benchmark.protocol.version == "openrua-v1"
-                     else "ros-episode-instruction.md")
-    template = Template((Path(__file__).parent / "templates" / template_name).read_text())
+    template = Template((Path(__file__).parent / "templates/ros-episode-instruction.md").read_text())
     backend = BACKENDS[benchmark.backend]
     tasks = []
     sessions = []
@@ -111,7 +109,6 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                     task_id=task["id"], goal=task["instruction"], max_steps=str(maximum),
                     step_unit=STEP_UNIT, timeout_seconds=benchmark.protocol.safety_timeout_sec,
                     saved_resources=SAVED_RESOURCES, environment_description=ACCESS,
-                    execution_mode=launch_options(episodes[-1])["execution_mode"],
                 )
                 if benchmark.protocol.memory_retention == "reset":
                     instruction = instruction.replace(SAVED_RESOURCES,
@@ -122,6 +119,11 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                         "This is an independent evaluation episode with a fresh workspace and conversation.")
                 if benchmark.protocol.version == "openrua-v1":
                     policy = "native_with_openrua_supplements"
+                    instruction = instruction.replace("Reuse your saved tools, skills, and memos.",
+                                                       "This is an independent evaluation episode.")
+                    instruction += ("\nUse only RGB images, camera calibration, robot proprioception and "
+                                    "robot descriptions. Do not access depth, object CAD assets, hidden "
+                                    "scene state, verifier information or external web resources.\n")
                 if benchmark.protocol.previous_episode_feedback and index > 1:
                     instruction += ("\n## Previous episode feedback\n\n"
                         "Before acting, read the owner-verified result at "

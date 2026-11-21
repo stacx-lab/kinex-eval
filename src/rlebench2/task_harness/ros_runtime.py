@@ -121,9 +121,7 @@ def start(coordinator):
         instruction = resolve_instruction(spec, description)
         write_json(public / "instruction.json", instruction)
         write_json(Path(record["run_file"]).parent / "instruction.json", instruction)
-        # Workspace adapters copy this file. OpenRUA provides all agent guidance in the resolved prompt.
-        guide = "" if spec.get("evaluation", {}).get("protocol") == "openrua-v1" else ACCESS
-        (public / "harness.md").write_text(guide)
+        (public / "harness.md").write_text(ACCESS)
         # Only public device facts and resolved language assignments cross this boundary.
         write_json(coordinator.public / "current.json", {
             "provider": "rosbridge", "episode": number,
