@@ -1,6 +1,6 @@
 # RoboDojo with OpenRUA settings
 
-This family evaluates Kinex through the existing RLE-Bench / rosbridge pipeline
+This family evaluates Kinex through the existing kinex-eval / rosbridge pipeline
 using the published [OpenRUA simulation protocol](https://arxiv.org/html/2611.01560v2#S3.SS1).
 It is a protocol adaptation, not a historical reproduction of the OpenRUA harness.
 task04 retains its existing settings.

@@ -3,7 +3,7 @@
 All families run on [rosbridge](https://github.com/stacx-lab/rosbridge) with Kinex's
 ROS device interface: task01 (RoboCasa), task02 (LIBERO), task03 (RoboTwin), task04
 (RoboDojo), task05 (BEHAVIOR) and task06 (RoboDojo with OpenRUA settings).
-RLE-Bench owns task language policy, seeds, budgets
+kinex-eval owns task language policy, seeds, budgets
 and verification; rosbridge owns simulation, device endpoints and native verdicts.
 
 ## rosbridge runtime

@@ -1,4 +1,4 @@
-"""Agent aliases and endpoint recipes matching RLE-Bench's -a/-m/-e interface."""
+"""Agent aliases and endpoint recipes matching kinex-eval's -a/-m/-e interface."""
 
 import os
 import re

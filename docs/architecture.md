@@ -2,7 +2,7 @@
 
 Harbor schedules agents, enforces deadlines and collects logs. rosbridge owns
 simulation, its public ROS device interfaces and native task verification.
-RLE-Bench defines the evaluation protocol, prepares agent workspaces and reports
+kinex-eval defines the evaluation protocol, prepares agent workspaces and reports
 results.
 
 ## Images and lifecycle

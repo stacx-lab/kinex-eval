@@ -1,6 +1,6 @@
-# RLE-Bench
+# kinex-eval
 
-RLE-Bench evaluates coding agents on robotics tasks through
+kinex-eval evaluates coding agents on robotics tasks through
 [Harbor](https://github.com/harbor-framework/harbor). It defines task protocols,
 prepares agent workspaces and reports results.
 [rosbridge](https://github.com/stacx-lab/rosbridge) provides simulation, ROS device
@@ -9,7 +9,7 @@ uses those interfaces through its ROS device profiles.
 
 `main` is the active rosbridge-only development branch. The complete earlier
 task suites with RoboEnv and RoboBridge support are preserved on
-[`legacy/full-suites`](https://github.com/stacx-lab/RLE-Bench-inhouse/tree/legacy/full-suites).
+[`legacy/full-suites`](https://github.com/stacx-lab/kinex-eval/tree/legacy/full-suites).
 
 The standard suite contains **192 task definitions across five simulators**.
 An additional [task06](tasks/task06/README.md) evaluates the 42 RoboDojo tasks
@@ -39,8 +39,8 @@ Toolkit. Place the companion checkouts beside this one:
 mkdir rle && cd rle
 git clone -b main https://github.com/stacx-lab/kinex.git
 git clone https://github.com/stacx-lab/rosbridge.git
-git clone https://github.com/stacx-lab/RLE-Bench-inhouse.git
-cd RLE-Bench-inhouse
+git clone https://github.com/stacx-lab/kinex-eval.git
+cd kinex-eval
 make install            # .venv with rlebench and the sibling rosbridge CLI
 source .venv/bin/activate
 rlebench doctor --docker
