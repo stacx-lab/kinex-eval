@@ -1,9 +1,10 @@
 name: robodojo-openrua
-version: 0.12.1-openrua
+version: 0.12.3-native-detailed-move
 backend: robodojo
 selection: all
 protocol:
   version: openrua-v1
+  instruction_source: native_detailed
   episodes: 6
   seeds:
   - 0
@@ -128,10 +129,6 @@ protocol:
       robodojo/organize-table:
         native_task: organize_table
         dimension: long_horizon
-        reference_instruction: Place the mouse on the mouse pad, push the keyboard
-          into the frame, put the figurine on the stand, place the alarm clock on
-          the drawer, then open the drawer and put all remaining miscellaneous items
-          inside.
       robodojo/pack-objects-into-box:
         native_task: pack_objects_into_box
         dimension: generalization
@@ -190,8 +187,10 @@ protocol:
       paper: https://arxiv.org/abs/2611.01560v2
       openrua_commit: b269a52156d22782a5e21833f29d15e4edc26506
       native_reference_commit: ee67a1468510da7624a089164402359f2afc72c8
+      native_instruction_commit: c3af1ac6ad7302c0c09d17f4b050fd3a5c68c921
       dimensions: https://robodojo-benchmark.com/doc/sim-tasks/
 environment:
+  configuration: move
   max_steps: 1900
   stop_on_success: true
   recording: true

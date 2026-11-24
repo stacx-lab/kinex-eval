@@ -17,7 +17,7 @@ from .backends import BACKENDS
 from .catalog import deployment
 from .instructions import MARKER
 from .openrua import episode_plan, supplement
-from .ros_runtime import ACCESS, validate_catalog
+from .ros_runtime import ACCESS, launch_options, validate_catalog
 from .ros_security import environment
 
 STEP_UNIT = "native control steps"
@@ -47,11 +47,21 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
     if not selected:
         raise ValueError("No tasks matched")
     spec = deployment(deployment_path, benchmark.backend)
-    if spec.get("benchmark_runtime") != RUNTIME_SCHEMA:
+    detailed = benchmark.protocol.instruction_source == "native_detailed"
+    supported = {RUNTIME_SCHEMA}
+    if not detailed and "configuration" not in benchmark.environment:
+        supported.add("rlebench/task-harness/10")
+    if spec.get("benchmark_runtime") not in supported:
         raise ValueError("Prepared images predate the shared task runtime; rerun rlebench prepare for this family")
+    if detailed:
+        expected = benchmark.protocol.evaluation["source"]["native_instruction_commit"]
+        actual = spec.get("source_identities", {}).get("manifest", {}).get("source_revision")
+        if actual != expected:
+            raise ValueError("Prepared simulator differs from the native RoboDojo instruction revision")
     if not agent_image:
         raise ValueError("Provide a prepared agent image")
-    template = Template((Path(__file__).parent / "templates/ros-episode-instruction.md").read_text())
+    template_name = "robodojo-native-instruction.md" if detailed else "ros-episode-instruction.md"
+    template = Template((Path(__file__).parent / "templates" / template_name).read_text())
     backend = BACKENDS[benchmark.backend]
     tasks = []
     sessions = []
@@ -86,8 +96,8 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
             episodes = []
             policy = ("modified" if task["id"] in benchmark.protocol.instruction_overrides
                       else "original_native")
-            if benchmark.protocol.instruction_source == "native":
-                policy = "native"
+            if benchmark.protocol.instruction_source != "catalog":
+                policy = benchmark.protocol.instruction_source
             seeds = [item["seed"] for item in plan]
             maximum = benchmark.max_steps(task["id"])
             # Kinex stops at the protocol deadline; allow only accounting/export
@@ -98,26 +108,30 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 episode = f"episode_{index:02d}"
                 episodes.append({"task": task, **planned,
                                  "max_steps": maximum, "provider": "rosbridge",
-                                 **({"scene": benchmark.environment["scene"]}
-                                    if "scene" in benchmark.environment else {}),
+                                 **{key: benchmark.environment[key] for key in ("scene", "configuration")
+                                    if key in benchmark.environment},
                                  **({"source_identities": spec["source_identities"]}
                                     if "source_identities" in spec else {})})
                 step = directory / "steps" / episode
                 (step / "workdir").mkdir(parents=True)
                 (step / "tests").mkdir()
-                instruction = template.substitute(
-                    task_id=task["id"], goal=task["instruction"], max_steps=str(maximum),
-                    step_unit=STEP_UNIT, timeout_seconds=benchmark.protocol.safety_timeout_sec,
-                    saved_resources=SAVED_RESOURCES, environment_description=ACCESS,
-                )
-                if benchmark.protocol.memory_retention == "reset":
+                if detailed:
+                    instruction = template.substitute(goal=task["instruction"],
+                        execution_mode=launch_options(episodes[-1])["execution_mode"])
+                else:
+                    instruction = template.substitute(
+                        task_id=task["id"], goal=task["instruction"], max_steps=str(maximum),
+                        step_unit=STEP_UNIT, timeout_seconds=benchmark.protocol.safety_timeout_sec,
+                        saved_resources=SAVED_RESOURCES, environment_description=ACCESS,
+                    )
+                if benchmark.protocol.memory_retention == "reset" and not detailed:
                     instruction = instruction.replace(SAVED_RESOURCES,
                         "You may create tools, skills, and memos for this episode. "
                         "The entire generated workspace is cleared before the next episode.")
                 if benchmark.protocol.version == "independent-evaluation-v1":
                     instruction = instruction.replace("Reuse your saved tools, skills, and memos.",
                         "This is an independent evaluation episode with a fresh workspace and conversation.")
-                if benchmark.protocol.version == "openrua-v1":
+                if benchmark.protocol.version == "openrua-v1" and not detailed:
                     policy = "native_with_openrua_supplements"
                     instruction = instruction.replace("Reuse your saved tools, skills, and memos.",
                                                        "This is an independent evaluation episode.")
@@ -136,7 +150,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                     "policy": policy, "bindings": benchmark.protocol.instruction_bindings.get(task["id"], {}),
                     "prompt": instruction,
                 }
-                if benchmark.protocol.version == "openrua-v1":
+                if policy == "native_with_openrua_supplements":
                     episodes[-1]["instruction_template"]["supplement"] = supplement(
                         benchmark.protocol.evaluation, planned["native_task"])
                     reference = benchmark.protocol.evaluation["tasks"][task["id"]].get("reference_instruction")

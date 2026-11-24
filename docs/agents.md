@@ -170,6 +170,11 @@ For OpenAI, agent JSON accepts `service_tier` values `default`, `fast` or `prior
 `provider-requests.jsonl` with payload hashes and terminal usage. Raw SSE terminal
 usage is retained for reconciliation with the sealed usage record.
 
+The Kinex adapter records the effective reasoning effort from the latest Pi
+configuration update that specifies it, falling back to the payload's reasoning
+field. The session trace includes the initial system prompt sections and later
+section updates or removals. The native session stays in `session.jsonl`.
+
 The agent image includes the selected Kinex source and its dependencies.
 Run `rlebench prepare` after updating the companion source to rebuild the image.
 Kinex's robotics Python environment lives under `.kinex/python/`; shell commands

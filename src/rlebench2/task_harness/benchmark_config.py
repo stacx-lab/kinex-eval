@@ -68,8 +68,10 @@ class Protocol:
         if self.version == "independent-evaluation-v1" and (
                 self.previous_episode_feedback or self.memory_retention != "reset"):
             raise ValueError("Independent evaluation requires reset memory and no episode feedback")
-        if self.instruction_source not in {"catalog", "native"}:
-            raise ValueError("instruction_source must be catalog or native")
+        if self.instruction_source not in {"catalog", "native", "native_detailed"}:
+            raise ValueError("Unknown instruction_source")
+        if self.instruction_source == "native_detailed" and self.version != "openrua-v1":
+            raise ValueError("Native detailed instructions require the RoboDojo OpenRUA protocol")
         if self.instruction_source == "native" and (
                 self.instruction_overrides or self.instruction_bindings or self.version == "openrua-v1"):
             raise ValueError("Native instructions cannot use catalog overrides or supplements")
@@ -112,9 +114,11 @@ class Benchmark:
         if backend == "libero" and data["protocol"].version == "episodic-learning-v2" and data["version"] == "0.2.0":
             raise ValueError("The new learning protocol requires a new benchmark version")
         env = data["environment"]
-        if (not isinstance(env, dict) or set(env) - {"recording", "required_recording_views", "scene"}
+        if (not isinstance(env, dict) or set(env) - {"recording", "required_recording_views", "scene", "configuration"}
                 != {"max_steps", "stop_on_success"} or env["stop_on_success"] is not True):
             raise ValueError("Use an explicit native step limit and native stop-on-success")
+        if "configuration" in env and (not isinstance(env["configuration"], str) or not env["configuration"].strip()):
+            raise ValueError("environment.configuration must name a rosbridge configuration")
         if "scene" in env:
             scene = env["scene"]
             if backend == "robotwin":

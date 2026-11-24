@@ -127,11 +127,16 @@ native outcomes, execution errors, evidence validity, usage and recording status
 
 ## Publication
 
-Versions `0.11.0-rosbridge` and `0.12.0-robocasa50` have no designated publication destination.
-Results under `0.10.3-native-steps` belong to **Kinex Benchmark (Native Control
-Budget)** ([results](https://huggingface.co/spaces/RLE-Bench/kinex-benchmark-native-control-budget),
-[dataset](https://huggingface.co/datasets/RLE-Bench/kinex-benchmark-native-control-budget));
-do not merge the two versions.
+Publish new benchmark Spaces, datasets and result updates under
+[stacx-lab](https://huggingface.co/stacx-lab). The
+[RoboDojo Space](https://huggingface.co/spaces/stacx-lab/kinex-benchmark-robodojo-robocasa)
+and [RoboCasa Space](https://huggingface.co/spaces/stacx-lab/kinex-benchmark-robocasa)
+use the same [dataset](https://huggingface.co/datasets/stacx-lab/kinex-benchmark-robodojo-robocasa).
+Each Space pins the revisions for its own protocol.
+
+Historical `0.10.3-native-steps` results are archived in the
+[Native Control Budget Space](https://huggingface.co/spaces/RLE-Bench/kinex-benchmark-native-control-budget)
+and its [dataset](https://huggingface.co/datasets/RLE-Bench/kinex-benchmark-native-control-budget).
 
 Each result records its effective protocol, task selection, seeds and instances,
 source and image identities, and control budgets. Native verdicts, evidence,

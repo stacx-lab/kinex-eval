@@ -33,6 +33,12 @@ def device_permissions(profiles):
             if operation["transport"] == "service":
                 publish.add(f"rq/{endpoint}Request")
                 subscribe.add(f"rr/{endpoint}Reply")
+            elif operation["transport"] == "action":
+                action = f"{endpoint}/_action"
+                for service in ("send_goal", "get_result", "cancel_goal"):
+                    publish.add(f"rq/{action}/{service}Request")
+                    subscribe.add(f"rr/{action}/{service}Reply")
+                subscribe.update({f"rt/{action}/feedback", f"rt/{action}/status"})
             else:
                 target = subscribe if operation["direction"] == "output" else publish
                 target.add(f"rt/{endpoint}")

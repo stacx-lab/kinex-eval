@@ -211,6 +211,21 @@ def test_incompatible_images_are_rejected_before_generation(tmp_path, name, runt
     assert not output.exists()
 
 
+def test_schema_10_only_supports_the_default_rig(tmp_path):
+    from dataclasses import replace
+
+    family = load(ROOT, "task04")
+    config = family.configuration()
+    inventory = prepared_inventory(family, tmp_path)
+    image = deployment(tmp_path / "deployment.json", config.backend, "rlebench/task-harness/10")
+    selected = {"identifiers": ["robodojo/stack-bowls"], "agent_image": "sha256:" + "b" * 64}
+    move = replace(config, environment={**config.environment, "configuration": "move"})
+    with pytest.raises(ValueError, match="rerun rlebench prepare"):
+        family.generate(move, family.task_source(), inventory, image, tmp_path / "tasks", **selected)
+    tasks = family.generate(config, family.task_source(), inventory, image, tmp_path / "tasks", **selected)
+    assert len(tasks) == 1
+
+
 def owner_record(spec, *, success=False):
     native, maximum = spec["native_task"], spec["max_steps"]
     steps = 2 if success else maximum

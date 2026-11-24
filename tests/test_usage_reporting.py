@@ -583,6 +583,27 @@ def test_independent_seeds_are_not_a_learning_curve_and_duplicates_are_not_score
     assert result["duplicate_task_seeds"] and result["success_rate"] is None
 
 
+def test_pi_trace_renders_system_sections_and_later_updates():
+    from rlebench2.agent_adapters.kinex.trace import trace
+
+    native = [
+        {"role": "system", "content": "", "sections": {"preamble": "Welcome", "kinex": "Read profiles."}},
+        {"role": "user", "content": "Move the block."},
+        {"role": "system", "content": [{"type": "text", "text": "Tools changed."}],
+         "sections": {"kinex": "Verify arrival.", "preamble": None}},
+        {"role": "system", "content": "Plain system message"},
+    ]
+    rows = [{"type": "session", "id": "session"}] + [
+        {"type": "message", "id": str(i), "message": message} for i, message in enumerate(native)]
+    assert [m["parts"] for m in trace(rows)["messages"]] == [
+        [{"type": "text", "text": "Welcome\n\nRead profiles."}],
+        [{"type": "text", "text": "Move the block."}],
+        [{"type": "text", "text": 'Tools changed.\n\nUpdated system prompt section "kinex":\n\nVerify arrival.'
+                                  '\n\nRemoved system prompt section "preamble".'}],
+        [{"type": "text", "text": "Plain system message"}],
+    ]
+
+
 def test_pi_trace_preserves_usage_tools_and_compaction_without_double_counting():
     from rlebench2.agent_adapters.kinex.trace import trace
 

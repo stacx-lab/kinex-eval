@@ -1,4 +1,4 @@
-# RLE-Bench
+# kinex-eval
 
 `rlebench2` owns benchmark protocols, Harbor generation, agent workspaces,
 verification, and reporting. rosbridge owns simulation, public interface facts,
@@ -29,13 +29,11 @@ Tracked tests must not import ignored helpers. Preserve local tools and evidence
 Read each live manifest: episode counts, native limits and instance selection are
 backend-specific; historical run settings are not current defaults.
 
-Version `0.11.0-rosbridge` results have no designated publication destination.
-Historical results using manifest version `0.10.3-native-steps` target the separate Hugging
-Face Space **Kinex Benchmark (Native Control Budget)** and its dedicated paired
-Dataset, both at `RLE-Bench/kinex-benchmark-native-control-budget`. Publish only
-when requested and record the exact destination revisions. Follow
-[the destination policy](docs/task-budgets.md#publication); keep these results
-separate from existing benchmark publications and preserve historical budgets.
+Publish new benchmark Spaces, datasets and result updates under the Hugging Face
+organization `stacx-lab`. RoboDojo and RoboCasa have separate Spaces and share
+one dataset. Publish only when requested and record the destination revisions.
+See [publication destinations](docs/task-budgets.md#publication) for the live
+repositories and historical protocol archives.
 
 All harnesses receive the same public environment facts. rosbridge exports ROS
 device profiles and retains native grading. Its runtime must provide the embedding

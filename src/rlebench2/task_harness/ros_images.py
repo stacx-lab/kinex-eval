@@ -83,7 +83,7 @@ COPY rosbridge/ /opt/rosbridge/
 COPY --from=assets / /opt/rosbridge/.runtime/assets/{backend}/
 ENV UV_LINK_MODE=copy PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 OMNI_KIT_ACCEPT_EULA=YES ROSBRIDGE_PROJECT=/opt/rosbridge NVIDIA_DRIVER_CAPABILITIES=all MUJOCO_GL=egl{accepted}
 WORKDIR /opt/rosbridge
-RUN uv venv --python /usr/bin/python3 /opt/bootstrap && uv pip install --python /opt/bootstrap/bin/python /opt/rosbridge
+RUN uv venv --python /usr/bin/python3 /opt/bootstrap && uv pip install --python /opt/bootstrap/bin/python '/opt/rosbridge[cli]'
 RUN /opt/bootstrap/bin/python -m rosbridge prepare {backend} --project /opt/rosbridge --json
 RUN mkdir -p /usr/share/glvnd/egl_vendor.d /usr/share/vulkan/icd.d
 COPY 10_nvidia.json /usr/share/glvnd/egl_vendor.d/10_nvidia.json
