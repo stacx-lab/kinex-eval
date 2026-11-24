@@ -11,7 +11,7 @@ SIMULATORS = robocasa libero robotwin robodojo behavior
 
 install:
 	uv venv --python 3.12
-	uv pip install --python $(PYTHON) -e '.[dev,harbor]' -e $(ROSBRIDGE)
+	uv pip install --python $(PYTHON) -e '.[dev,harbor]' -e '$(ROSBRIDGE)[cli]'
 
 test:
 	$(PYTHON) -m pytest -q

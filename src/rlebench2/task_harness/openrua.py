@@ -3,6 +3,7 @@
 import hashlib
 import json
 import random
+import re
 from collections import Counter
 
 DIMENSIONS = {"generalization": 12, "precision": 8, "long_horizon": 8, "memory": 6, "open": 8}
@@ -18,6 +19,13 @@ def validate_protocol(protocol):
             or Counter(t.get("dimension") for t in tasks.values()) != DIMENSIONS
             or set(tasks) != set(protocol.task_step_limits)):
         raise ValueError("OpenRUA requires 42 tasks, 3 seeds x 2 layouts, 3h, native budgets and independent episodes")
+    if protocol.instruction_source == "native_detailed":
+        revision = settings.get("source", {}).get("native_instruction_commit")
+        if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
+            raise ValueError("Native detailed instructions require a pinned native_instruction_commit")
+        if "supplements" in settings or any("reference_instruction" in t for t in tasks.values()):
+            raise ValueError("The native instruction pair cannot use additional task wording")
+        return
     supplements = settings.get("supplements", {}).get("tasks", {})
     for task_id, task in tasks.items():
         native = task["native_task"]

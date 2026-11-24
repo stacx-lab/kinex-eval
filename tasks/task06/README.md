@@ -22,6 +22,7 @@ task04 retains its existing settings.
 - Preparation freezes `layout-manifest.json` with task, variant, sampling seed,
   layout ID, filename and SHA-256. Subset selection and concurrency do not change
   assignments. The owner checks loaded layout identity and bytes before model use.
+- The simulator and both arm profiles use the RoboDojo `move` configuration.
 - Zero-shot evaluation: 252 independent single-episode Harbor trials. Every
   episode and session rerun starts with fresh containers, a fresh Kinex session
   and workspace, without previous-result feedback or cross-episode artifacts.
@@ -35,14 +36,14 @@ task04 retains its existing settings.
 - Native early termination and owner-only final checks on external stops.
   Public wait replies disclose termination, without native success/failure,
   grading details or failed-constraint descriptions.
-- The owner resolves the OpenRUA goal from the initialized task and its reviewed
-  task-specific wording. The [RoboDojo instruction template](../../src/rlebench2/task_harness/templates/robodojo-openrua-instruction.md)
-  supplies the full RLE guidance appended to that goal. The execution mode comes
-  from the rosbridge launch options. The workspace `harness.md` is empty.
+- The agent receives the initialized layout's native `instruction`, a blank line,
+  and its native `detailed_instruction`, including the published scoring criteria.
+  Both come from the same observation manager. This preserves native object and
+  color bindings for the selected layout. The [task06 prompt template](../../src/rlebench2/task_harness/templates/robodojo-native-instruction.md)
+  adds the execution mode, episode boundaries and access restrictions. Verifier
+  data and live verdicts stay with the owner.
 
-`manifest.yaml` freezes the dimension mapping, budgets and reference commits.
-The supplements are copied from uni-robot-agent at
-`b269a52156d22782a5e21833f29d15e4edc26506`, under the accompanying MIT license.
+`manifest.yaml` records the dimension mapping, budgets and source revisions.
 Budgets were extracted from RoboDojo at
 `ee67a1468510da7624a089164402359f2afc72c8`. All 54 base/variant budgets match
 the original rosbridge native pin, `cb2a37d58dbbeb2777b0c2b30e97ecb8ab91095c`,
@@ -129,26 +130,18 @@ management and compaction. Saved layouts are sampled and frozen explicitly here;
 OpenRUA's historical episode manifest is not reproduced. Each episode and recovery attempt gets new containers; the shared prepared
 images supply only the fixed initial tools and environment.
 
-The original rosbridge pin was `cb2a37d58dbbeb2777b0c2b30e97ecb8ab91095c`.
-Comparing its 54 task implementations against the OpenRUA reference found two instruction-only
-differences. For `organize_table`, task06 explicitly uses the complete native
-sentence from the OpenRUA reference, including clearing remaining objects into
-the drawer; the owner retains both installed and reference text.
-`stack_blocks_by_language` keeps the installed text, which fixes a missing space
-in the reference. Budgets
-and the task reward logic match in this comparison; the entire simulator and
-asset trees are not claimed identical.
+The native task pin is `c3af1ac6ad7302c0c09d17f4b050fd3a5c68c921`.
+It includes upstream articulation-reset, pour-trigger, equation-pairing and
+Mahjong fixes and updated screw/button instructions. rosbridge pins dataset
+assets at `1127bda94f172d757386945af3eb3a6754d1a4e6`. The simulator image
+and the owner's `native_source` receipt record the evaluated implementation.
 
-New simulator builds use `c3af1ac6ad7302c0c09d17f4b050fd3a5c68c921` with the same
-asset pin and budgets. This includes upstream articulation-reset, pour-trigger,
-equation-pairing and Mahjong checks, plus corrected screw/button instructions.
-The reward-equivalence statement above applies only to the original pin. Keep
-results from the two native revisions separate and retain the image identity and
-the owner's `native_source` receipt (revision and patch hashes).
-OpenRUA supplements and instruction selection remain unchanged. Native detailed
-instructions contain scoring information and are retained only in owner evidence;
-they do not enter the agent prompt. This update does not resolve omissions in the
-historical OpenRUA supplements, including the Mahjong replacement-tile instruction.
+Earlier task06 runs used OpenRUA instruction supplements and an `organize_table`
+wording override. The current protocol uses RoboDojo's own short and detailed
+instructions for all 42 tasks and their scheduled variants. Keep the instruction
+protocol and simulator revision with results when comparing runs. For example,
+`sweep_blocks` asks the agent to sweep the blocks and `sweep_blocks_random`
+asks it to sweep the objects. The two variants share a detailed instruction.
 
 Frequency and budget alignment were checked offline against the pinned native
 sources; task06 does not add startup frequency or native-budget assertions.

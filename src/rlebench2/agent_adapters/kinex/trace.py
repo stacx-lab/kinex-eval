@@ -9,6 +9,7 @@ from pathlib import Path
 def trace(rows):
     header = next(row for row in rows if row.get("type") == "session")
     messages, calls = [], {}
+    seen_system = False
     for row in rows:
         kind = row.get("type")
         if kind not in {"message", "custom_message", "compaction", "branch_summary", "usage"}:
@@ -19,6 +20,20 @@ def trace(rows):
         if kind != "message":
             message["context"] = True
         content = native.get("content", native.get("summary", []))
+        if role == "system":
+            if sections := native.get("sections"):
+                # Pi stores the initial prompt and subsequent named patches in sections.
+                base = content if isinstance(content, str) else "\n".join(
+                    part["text"] for part in content if part["type"] == "text")
+                texts = [base] if base else []
+                for name, value in sections.items():
+                    if seen_system:
+                        texts.append(f'Removed system prompt section "{name}".' if value is None else
+                                     f'Updated system prompt section "{name}":\n\n{value}')
+                    elif value:
+                        texts.append(value)
+                content = "\n\n".join(texts)
+            seen_system = True
         if isinstance(content, str):
             content = [{"type": "text", "text": content}]
         for part in content:

@@ -18,8 +18,9 @@ BACKEND = "robodojo"
 
 def configuration(path=None):
     data = yaml.safe_load(Path(path or DIRECTORY / "manifest.yaml").read_text())
-    data["protocol"]["evaluation"]["supplements"] = json.loads(
-        (DIRECTORY / "openrua-instruction-supplements.json").read_text())
+    if data["protocol"].get("instruction_source", "catalog") == "catalog":
+        data["protocol"]["evaluation"]["supplements"] = json.loads(
+            (DIRECTORY / "openrua-instruction-supplements.json").read_text())
     return Benchmark.from_dict(data, BACKEND)
 
 

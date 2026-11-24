@@ -31,10 +31,12 @@ conversation.
 
 rosbridge's robot catalog provides the device profiles and robot specification;
 the coordinator removes reset operations before export. Kinex receives them in
-`.kinex/devices/` and `.kinex/workspace.yaml`, with `.kinex/tools/`,
-`.kinex/skills/` and `.kinex/memos/` retained across episodes. Common setup supplies
-`instruction.md` and `harness.md`. Owner observations, hidden seeds and verifier
-code are not agent inputs.
+`.kinex/devices/` and `.kinex/workspace.yaml`. The manifest controls whether
+tools, skills and memos persist. Task01 and task06 start each episode with a
+fresh workspace and conversation. The task06 instruction combines the native
+short and detailed text with its execution rules in `instruction.md`, leaving
+`harness.md` empty. Owner observations, hidden seeds and verifier code stay
+in the private run directory.
 
 ## Evidence and storage
 

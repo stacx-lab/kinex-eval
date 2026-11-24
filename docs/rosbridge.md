@@ -19,9 +19,20 @@ The coordinator uses rosbridge's embedding API, `rosbridge.runs.api.launch`,
 | `episode-initialization.json` | Task, seed, budget, control period and backend metadata |
 | `episode-results.jsonl` | One terminal record with the effective `max_steps` |
 | `early_stop=true`, `verifier_feedback=false`, `finalize_on_stop=true` | task06 uses native termination, neutral public end messages, and native final checks on external stops |
+| `configuration` | Selects the same rig for simulator launch and public workspace export. Task06 selects `move` for both arms. |
 
-For task06, terminal records include `final_checked`. The owner keeps
-the native verdict private. Other families retain their existing defaults.
+For task06, initialization metadata supplies both `instruction` and
+`detailed_instruction`, the selected layout filename and hash, and the native
+source revision. Generation checks the simulator manifest against the task06
+revision pin. The coordinator checks the loaded revision before model use.
+Terminal records carry the private native verdict and `final_checked`.
+
+The GPT-6.2 Astra `move` series used sampling seed 0 and both layout slots
+across 42 tasks (84 episodes). It used rosbridge `9475887` with local evaluation
+patches for recorder synchronization, evaluation options and owner evidence
+exports. The GPT-6 Astra row used a patched `9862b78` checkout. The published
+[per-variant source and image identities](https://huggingface.co/datasets/stacx-lab/kinex-benchmark-robodojo-robocasa/blob/7e50e22b2ccebefed189dbe15b5b741e2f7aab16/v7/robodojo-move-seed0/presentation/sources.json)
+identify the frozen inputs for each model row.
 
 Backend metadata supplies the public language assignments that instruction bindings
 read (RoboCasa, RoboTwin, RoboDojo) and the initialization the verifier checks:
@@ -79,7 +90,9 @@ a measured result; an episode ended by a simulator error is invalid evidence.
 BEHAVIOR results also report the evaluator's `q_score`.
 
 Each task has its own Compose network and signed DDS credentials. Agent
-permissions cover public devices and Kinex's own frame services. They exclude
+permissions cover public devices and Kinex's own frame services. Exported
+ROS actions grant the goal, result and cancel services plus feedback and status
+subscriptions for that action endpoint. The permissions exclude
 owner parameter reads, reset, spectator subscriptions and clock publication.
 The private signing key and owner credentials never enter the agent export.
 [ROS 2 DDS security](https://design.ros2.org/articles/ros2_dds_security.html)

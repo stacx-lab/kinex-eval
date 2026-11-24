@@ -52,6 +52,7 @@ def launch_options(spec, *, recording=None):
         raise ValueError("rosbridge requires an explicit positive native control budget")
     scene = spec.get("scene", {"seed_mode": "native"} if backend == "robotwin" else {})
     return {"execution_mode": "stepped", "seed": spec["seed"], "stop_on_success": True,
+            **({"configuration": spec["configuration"]} if "configuration" in spec else {}),
             **({"scene": scene} if scene else {}),
             **({"early_stop": True, "verifier_feedback": False, "finalize_on_stop": True}
                if spec.get("evaluation", {}).get("protocol") == "openrua-v1" else {}),
@@ -87,7 +88,8 @@ def start(coordinator):
     public = coordinator.public / f"episode_{number:02d}"
     public.mkdir()
     selection = spec.get("launch_task", spec["task"]["id"])
-    setup(selection, public, seed=spec["seed"], project=project, domain_id=DOMAIN)
+    setup(selection, public, seed=spec["seed"], project=project, domain_id=DOMAIN,
+          configuration=spec.get("configuration"))
     profiles = []
     for path in sorted((public / ".kinex/devices").glob("*/profile.yaml")):
         profile = yaml.safe_load(path.read_text())
@@ -116,14 +118,17 @@ def start(coordinator):
                 or initial["max_steps"] != spec["max_steps"]):
             raise ValueError("rosbridge initialized a different task, seed or budget")
         metadata = initial["metadata"]
+        if spec["instruction_template"]["policy"] == "native_detailed":
+            expected = spec["source_identities"]["manifest"]["source_revision"]
+            if metadata.get("native_source", {}).get("revision") != expected:
+                raise ValueError("Initialized RoboDojo revision differs from the prepared simulator")
         description = {"task": {"id": spec["task"]["id"], "context": metadata.get("context", {}),
-                                "native_instruction": metadata.get("instruction", "")}}
+                                "native_instruction": metadata.get("instruction", ""),
+                                "detailed_instruction": metadata.get("detailed_instruction")}}
         instruction = resolve_instruction(spec, description)
         write_json(public / "instruction.json", instruction)
         write_json(Path(record["run_file"]).parent / "instruction.json", instruction)
-        # Workspace adapters copy this file. OpenRUA provides all agent guidance in the resolved prompt.
-        guide = "" if spec.get("evaluation", {}).get("protocol") == "openrua-v1" else ACCESS
-        (public / "harness.md").write_text(guide)
+        (public / "harness.md").write_text("" if instruction["policy"] == "native_detailed" else ACCESS)
         # Only public device facts and resolved language assignments cross this boundary.
         write_json(coordinator.public / "current.json", {
             "provider": "rosbridge", "episode": number,

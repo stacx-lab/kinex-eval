@@ -160,7 +160,9 @@ async function main() {
       preparedCount++;
       await emit({ event: 'request.prepared', request_id: request, observation: 'pi-on-payload',
         provider: model.provider, model: model.id, service_tier: effective.service_tier ?? null,
-        reasoning_effort: effective.reasoning?.effort ?? null,
+        reasoning_effort: (Array.isArray(effective.input)
+          ? effective.input.findLast(item => item?.type === 'configuration_update' && item.reasoning?.effort)?.reasoning.effort
+          : undefined) ?? effective.reasoning?.effort ?? null,
         input_images: imageInputs(effective),
         prompt_cache_key_sha256: effective.prompt_cache_key == null ? null : digest(effective.prompt_cache_key),
         prompt_cache_retention: effective.prompt_cache_retention ?? null,

@@ -288,12 +288,16 @@ def responses_session(tmp_path, request):
     return run
 
 
-def test_astra_high_uses_native_model_catalog_with_offline_endpoint(responses_session):
+def test_astra_high_uses_native_model_catalog_with_offline_endpoint(responses_session, tmp_path):
     result, calls = responses_session([{}], model="openai/gpt-6-astra", effort="high")
     assert result.returncode == 0, result.stderr
     assert len(calls) == 1
     assert calls[0]["model"] == "gpt-6-astra"
-    assert calls[0]["reasoning"]["effort"] == "high"
+    updates = [item["reasoning"]["effort"] for item in calls[0]["input"]
+               if item.get("type") == "configuration_update" and "effort" in item.get("reasoning", {})]
+    assert (updates[-1] if updates else calls[0]["reasoning"]["effort"]) == "high"
+    events = [json.loads(line) for line in (tmp_path / "provider-requests.jsonl").read_text().splitlines()]
+    assert [event["reasoning_effort"] for event in events if event["event"] == "request.prepared"] == ["high"]
 
 
 @pytest.mark.parametrize("ending", ["finished", "wall_time_limit"])

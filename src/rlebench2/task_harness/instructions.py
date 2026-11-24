@@ -66,43 +66,39 @@ def resolve_instruction(spec, description):
     task = description["task"]
     if task["id"] != spec["task"]["id"]:
         raise ValueError("Public instruction belongs to a different task")
-    if template["policy"] == "native":
-        native = validate_instruction(task.get("native_instruction"), resolved=True)
-        prompt = template["prompt"]
-        if not prompt.startswith(MARKER) or prompt.count(goal) != 1:
-            raise ValueError("Invalid native instruction template")
-        return {"schema": "rlebench/episode-instruction/3", "task_id": spec["task"]["id"],
-                "source": "native", "policy": "native", "native_instruction": native,
-                "instruction": native, "prompt_template": prompt,
-                "prompt": prompt.removeprefix(MARKER).replace(goal, native, 1)}
-    if template["policy"] == "native_with_openrua_supplements":
-        native = validate_instruction(task.get("native_instruction"), resolved=True)
-        reference = template.get("reference_instruction")
-        effective = (validate_instruction(reference, resolved=True) if reference else native)
-        effective += "\n\n" + template["supplement"] if template["supplement"] else ""
-        prompt = template["prompt"]
-        if not prompt.startswith(MARKER) or prompt.count(goal) != 1:
-            raise ValueError("Invalid native instruction template")
-        return {"schema": "rlebench/episode-instruction/3", "task_id": spec["task"]["id"],
-                "source": "openrua_native_reference" if reference else "native",
-                "policy": template["policy"], "native_instruction": native,
-                "reference_instruction": reference,
-                "supplement": template["supplement"], "instruction": effective,
-                "prompt_template": prompt, "prompt": prompt.removeprefix(MARKER).replace(goal, effective, 1)}
-    values = (context_values(task["context"], template["bindings"]) if "context" in task
-              else bound_values(goal, task["instruction"], template["bindings"]))
-    for name, value in values.items():
-        if not isinstance(value, str) or not value.strip() or any(c in value for c in "{}\n\r"):
-            raise ValueError(f"Invalid public instruction binding: {name}")
-    effective = goal.format_map(values) if values else goal
-    validate_instruction(effective, resolved=True)
     prompt = template["prompt"]
     if not prompt.startswith(MARKER) or prompt.count(goal) != 1:
         raise ValueError("Invalid instruction prompt template")
-    # Policy records authorship provenance; neither it nor native wording selects the goal.
-    return {"schema": "rlebench/episode-instruction/3", "task_id": spec["task"]["id"],
-            "source": "catalog", "policy": template["policy"],
-            "native_instruction": task.get("native_instruction", ""), "context": task.get("context", {}),
-            "template": goal, "binding_paths": template["bindings"], "bindings": values,
+
+    policy = template["policy"]
+    if policy in {"native", "native_detailed", "native_with_openrua_supplements"}:
+        native = validate_instruction(task.get("native_instruction"), resolved=True)
+        evidence = {"source": "native", "native_instruction": native}
+        effective = native
+        if policy == "native_detailed":
+            detail = validate_instruction(task.get("detailed_instruction"), resolved=True)
+            evidence["detailed_instruction"] = detail
+            effective += "\n\n" + detail
+        elif policy == "native_with_openrua_supplements":
+            reference = template.get("reference_instruction")
+            supplement = template["supplement"]
+            evidence.update(reference_instruction=reference, supplement=supplement)
+            if reference:
+                effective = validate_instruction(reference, resolved=True)
+                evidence["source"] = "openrua_native_reference"
+            if supplement:
+                effective += "\n\n" + supplement
+    else:
+        bindings = template["bindings"]
+        values = (context_values(task["context"], bindings) if "context" in task
+                  else bound_values(goal, task["instruction"], bindings))
+        for name, value in values.items():
+            if not isinstance(value, str) or not value.strip() or any(c in value for c in "{}\n\r"):
+                raise ValueError(f"Invalid public instruction binding: {name}")
+        effective = validate_instruction(goal.format_map(values) if values else goal, resolved=True)
+        evidence = {"source": "catalog", "native_instruction": task.get("native_instruction", ""),
+                    "context": task.get("context", {}), "template": goal,
+                    "binding_paths": bindings, "bindings": values}
+    return {"schema": "rlebench/episode-instruction/3", "task_id": task["id"], "policy": policy, **evidence,
             "instruction": effective, "prompt_template": prompt,
             "prompt": prompt.removeprefix(MARKER).replace(goal, effective, 1)}

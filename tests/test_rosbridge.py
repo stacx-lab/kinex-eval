@@ -8,6 +8,7 @@ import subprocess
 import tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from string import Template
 
 import pytest
 import yaml
@@ -37,6 +38,10 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
     family = family_loader.load(ROOT, "task06")
     config = family.configuration()
     assert Benchmark.from_dict(config.as_dict()) == config
+    unpinned = config.as_dict()
+    del unpinned["protocol"]["evaluation"]["source"]["native_instruction_commit"]
+    with pytest.raises(ValueError, match="native_instruction_commit"):
+        Benchmark.from_dict(unpinned)
     assert config.protocol.seeds == (0, 1, 2)
     assert config.protocol.memory_retention == "reset" and not config.protocol.previous_episode_feedback
     entries = tomllib.loads((ROS / "simulators/robodojo/tasks.toml").read_text())["tasks"]
@@ -49,16 +54,27 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
             "layout_sha256": hashlib.sha256(f"{entry['native_task']}:{i}".encode()).hexdigest()}
             for i in range(55)]
     write_json(tmp_path / "tasks.json", entries)
-    write_json(tmp_path / "deployment.json", {"schema": "rosbridge/deployment/1", "backend": "robodojo",
+    deployment = {"schema": "rosbridge/deployment/1", "backend": "robodojo",
                "image": "sha256:" + "1" * 64, "legacy_tree_required": False, "mounts": [],
-               "benchmark_runtime": RUNTIME_SCHEMA})
+               "benchmark_runtime": RUNTIME_SCHEMA, "source_identities": {"manifest": {
+                   "source_revision": config.protocol.evaluation["source"]["native_instruction_commit"]}}}
+    write_json(tmp_path / "deployment.json", {**deployment, "benchmark_runtime": "rlebench/task-harness/10"})
     output = tmp_path / "generated"
+    with pytest.raises(ValueError, match="predate"):
+        generate(config, family.task_source(), tmp_path, tmp_path / "deployment.json", output,
+                 agent_image="sha256:" + "2" * 64)
+    write_json(tmp_path / "deployment.json", {**deployment, "source_identities": {}})
+    with pytest.raises(ValueError, match="revision"):
+        generate(config, family.task_source(), tmp_path, tmp_path / "deployment.json", output,
+                 agent_image="sha256:" + "2" * 64)
+    write_json(tmp_path / "deployment.json", deployment)
     generated = generate(config, family.task_source(), tmp_path, tmp_path / "deployment.json", output,
                          agent_image="sha256:" + "2" * 64)
     assert len(generated) == 252
     frozen = json.loads((output / "layout-manifest.json").read_text())
     assert len(frozen["episodes"]) == 252
     plans, dimensions = [], Counter()
+    prompt = Template((ROOT / "src/rlebench2/task_harness/templates/robodojo-native-instruction.md").read_text())
     for task in generated:
         directory = output / task["path"]
         protocol = json.loads((directory / "tests/protocol.json").read_text())
@@ -70,16 +86,24 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
         dimensions[dimension] += 1
         spec = plan[0]
         native = "Pick the green object."
-        resolved = resolve_instruction(spec, {"task": {"id": spec["task"]["id"], "native_instruction": native}})
-        assert resolved["instruction"].startswith(spec["instruction_template"].get("reference_instruction", native))
-        assert "initialized RoboDojo environment" not in resolved["prompt"]
-        assert "external web" in resolved["prompt"]
+        detail = "## Description\nPick the object.\n\n## Scoring\nThe object is above the table."
+        description = {"id": spec["task"]["id"], "native_instruction": native, "detailed_instruction": detail}
+        resolved = resolve_instruction(spec, {"task": description})
+        assert resolved["policy"] == "native_detailed"
+        assert resolved["instruction"] == native + "\n\n" + detail
         options = launch_options(spec)
+        assert spec["configuration"] == options["configuration"] == "move"
+        expected = prompt.substitute(goal=resolved["instruction"], execution_mode=options["execution_mode"])
+        assert adapt_instruction(resolved["prompt"]) == resolved["prompt"] == expected
         assert options["early_stop"] and options["finalize_on_stop"] and not options["verifier_feedback"]
         compose = yaml.safe_load((directory / "environment/docker-compose.yaml").read_text())
         assert any("workspace-ownership.json" in v for v in compose["services"]["main"]["volumes"])
         plans.extend(plan)
     assert dimensions == {key: count * 6 for key, count in DIMENSIONS.items()} and len(plans) == 252
+    for key, invalid in (("native_instruction", None), ("detailed_instruction", ""),
+                         ("detailed_instruction", "Lift <target>.")):
+        with pytest.raises(ValueError, match="nonempty|unresolved"):
+            resolve_instruction(spec, {"task": {**description, key: invalid}})
     from collections import defaultdict
     by_task = defaultdict(list)
     for spec in plans:
@@ -400,8 +424,13 @@ def test_rosbridge_security_signs_only_public_device_permissions(tmp_path):
         "time": {"endpoint": "/clock", "transport": "topic", "direction": "output"},
         "wait": {"endpoint": "/world/wait", "transport": "service", "direction": "input"},
         "reset": {"endpoint": "/world/reset", "transport": "service", "direction": "input"},
+        "move": {"endpoint": "/left_arm/move", "transport": "action", "direction": "input"},
     }}]
     publish, subscribe = device_permissions(profiles)
+    for service in ("send_goal", "get_result", "cancel_goal"):
+        assert f"rq/left_arm/move/_action/{service}Request" in publish
+        assert f"rr/left_arm/move/_action/{service}Reply" in subscribe
+    assert {"rt/left_arm/move/_action/feedback", "rt/left_arm/move/_action/status"} <= subscribe
     assert "rq/world/waitRequest" in publish and "rt/clock" in subscribe
     assert not any("reset" in value or "spectator" in value or "world/get_parameters" in value
                    for value in publish | subscribe)
@@ -430,7 +459,9 @@ def test_rosbridge_companion_catalog_covers_all_selected_tasks(tmp_path):
         assert len(selected) == FAMILIES[name]
 
 
-def test_rosbridge_coordinator_projects_public_devices_and_preserves_native_evidence(tmp_path, monkeypatch):
+@pytest.mark.parametrize(("family", "policy"), [("task02", "native"), ("task06", "native_detailed")])
+def test_rosbridge_coordinator_projects_public_devices_and_preserves_native_evidence(tmp_path, monkeypatch,
+                                                                                    family, policy):
     from types import SimpleNamespace
 
     pytest.importorskip("rosbridge")
@@ -443,11 +474,22 @@ def test_rosbridge_coordinator_projects_public_devices_and_preserves_native_evid
     from rlebench2.io import read_json
     from rlebench2.task_harness.coordinator import Coordinator
     from rlebench2.task_harness.instructions import MARKER
+    from rlebench2.workspace import prepare as prepare_workspace
 
-    record, spec, journal = native_record(tmp_path)
+    record, spec, journal = native_record(tmp_path, family)
+    if family == "task06":
+        spec["configuration"] = "move"
     goal = spec["task"]["instruction"]
-    spec["instruction_template"] = {"policy": "native", "bindings": {}, "prompt": MARKER + goal}
-    record["initialization"]["metadata"]["instruction"] = goal
+    spec["instruction_template"] = {"policy": policy, "bindings": {}, "prompt": MARKER + goal}
+    metadata = record["initialization"]["metadata"]
+    native = "Complete the specified motion."
+    metadata["instruction"] = native
+    expected = native
+    if policy == "native_detailed":
+        revision = family_loader.load(ROOT, family).configuration().protocol.evaluation["source"]["native_instruction_commit"]
+        spec["source_identities"] = {"manifest": {"source_revision": revision}}
+        metadata.update(native_source={"revision": revision}, detailed_instruction="## Scoring\nOfficial criteria.")
+        expected += "\n\n" + metadata["detailed_instruction"]
     write_json(tmp_path / "episode-initialization.json", record["initialization"])
     managed = {"id": "native", "run_file": str(tmp_path / "run.json"),
                "state": "stopped", "exit_code": 0}
@@ -462,6 +504,7 @@ def test_rosbridge_coordinator_projects_public_devices_and_preserves_native_evid
 
     def setup(selection, directory, **kwargs):
         assert selection == spec["task"]["id"] and kwargs["seed"] == spec["seed"]
+        assert kwargs["configuration"] == spec.get("configuration")
         return original_setup(selection, directory, **kwargs)
 
     monkeypatch.setattr(robots, "setup", setup)
@@ -474,15 +517,21 @@ def test_rosbridge_coordinator_projects_public_devices_and_preserves_native_evid
     workspace = tmp_path / "workspace"
     (workspace / ".kinex/python").mkdir(parents=True)
     (workspace / ".kinex/python/receipt").write_text("prepared")
-    (workspace / "instruction.md").write_text(goal)
+    prepare_workspace(coordinator.public, workspace)
     info = prepare(coordinator.public, workspace)
+    assert (workspace / "instruction.md").read_text() == expected
+    assert bool((workspace / "harness.md").read_text()) == (policy != "native_detailed")
     assert info["provider"] == "rosbridge" and "seed" not in info
     assert (workspace / ".kinex/python/receipt").read_text() == "prepared"
     assert read_json(workspace / ".kinex/kinex.json")["python"]["provider"] == "ros-jazzy"
     for path in (workspace / ".kinex/devices").glob("*/profile.yaml"):
         assert "reset" not in yaml.safe_load(path.read_text())["operations"]
+    if family == "task06":
+        arm = yaml.safe_load((workspace / ".kinex/devices/left_arm/profile.yaml").read_text())
+        assert arm["operations"]["move"]["transport"] == "action"
+        assert calls[0][1]["configuration"] == "move"
     result = coordinator.finish(1)
-    assert result["valid"] and calls[0][1]["max_steps"] == 600
+    assert result["valid"] and calls[0][1]["max_steps"] == spec["max_steps"]
     retained = coordinator.private / "episode_01/evidence/episode-results.jsonl"
     assert retained.read_bytes() == journal.read_bytes()
     assert (retained.parent / "instruction.json").is_file()

@@ -28,7 +28,12 @@ other standard families use one episode per task. Each has stepped execution and
 an eight-hour agent wall limit. Manifests fix seeds and native control budgets;
 all catalog tasks are selected by default.
 See [control budgets](docs/task-budgets.md) and [evaluation seeds](docs/task-seeds.md).
-The separate task06 protocol uses six episodes per task and a three-hour limit.
+Each task06 task runs six independent episodes on layouts sampled without
+replacement across three seeds. Each episode has a three-hour limit and uses
+RoboDojo's `move` arm configuration. Before the first model call, the owner
+resolves the short instruction and detailed scoring
+criteria from the initialized layout. The [RoboDojo dashboard](https://huggingface.co/spaces/stacx-lab/kinex-benchmark-robodojo-robocasa)
+identifies the evaluated model and protocol for each result series.
 
 ## Setup
 
@@ -46,9 +51,9 @@ source .venv/bin/activate
 rlebench doctor --docker
 ```
 
-The rosbridge runtime must provide the [embedding API](docs/rosbridge.md#rosbridge-runtime)
-used by the coordinator. Prepare a simulator's assets with rosbridge, build its
-image, then build the task images:
+Select a rosbridge checkout with the [benchmark runtime options and evidence exports](docs/rosbridge.md#rosbridge-runtime)
+before preparing images. The RoboDojo results use a frozen checkout with local
+evaluation patches. Prepare the simulator assets, then build the simulator and task images:
 
 ```sh
 export ROSBRIDGE_ASSET_ROOT=/data/rosbridge-assets
@@ -115,5 +120,7 @@ sources, assets and job evidence. Simulator cleanup is separate from task cleanu
 - [Evaluation seeds](docs/task-seeds.md): fixed seeds and native initialization.
 - [Execution and evidence](docs/architecture.md): lifecycle, verification and recordings.
 
-For development, run `make test` and `make lint`. These check CPU contracts;
-simulator boot and model-backed evaluations require separate runtime validation.
+For development with sibling checkouts, run
+`ROSBRIDGE_PROJECT=../rosbridge RLEBENCH_TEST_KINEX=../kinex make test` and
+`make lint`. These cover CPU contracts and package generation. Simulator boot
+and model-backed evaluations require separate runtime validation.
