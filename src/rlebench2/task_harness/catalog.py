@@ -1,4 +1,4 @@
-"""Curated task catalogs and prepared rosbridge deployments."""
+"""Curated task catalogs and prepared kinex-sim deployments."""
 
 import re
 from pathlib import Path
@@ -43,7 +43,7 @@ def catalog(source, benchmark, identifiers=None):
 def deployment(path, backend):
     """Require a self-contained simulator image, without host runtime depots."""
     data = read_json(path)
-    if data.get("schema") != "rosbridge/deployment/1" or data.get("backend") != backend:
+    if data.get("schema") != "kinex-sim/deployment/1" or data.get("backend") != backend:
         raise ValueError("Deployment backend/schema mismatch")
     if data.get("legacy_tree_required") is not False or data.get("mounts"):
         raise ValueError("Deployment must be independent of its source checkout")

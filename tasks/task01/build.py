@@ -1,4 +1,4 @@
-"""rosbridge family hooks; protocol and selection live beside this module."""
+"""kinex-sim family hooks; protocol and selection live beside this module."""
 
 from pathlib import Path
 

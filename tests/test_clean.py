@@ -12,7 +12,7 @@ from rlebench2.io import write_json
 def owned(tmp_path, monkeypatch):
     root = tmp_path / "repo"
     root.mkdir()
-    third_party = root / "third_party/rosbridge"
+    third_party = root / "third_party/kinex-sim"
     third_party.mkdir(parents=True)
     (third_party / "keep").write_bytes(b"preserve exactly")
     (root / "jobs").mkdir()
@@ -49,7 +49,7 @@ def test_clean_removes_all_owned_outputs_and_images_but_preserves_dependencies(o
     result = artifacts.clean(root, "task01")
     assert result["images"] == [tag]
     assert all(not path.exists() for path in outputs)
-    assert (root / "third_party/rosbridge/keep").read_bytes() == b"preserve exactly"
+    assert (root / "third_party/kinex-sim/keep").read_bytes() == b"preserve exactly"
     assert (root / "jobs/result.json").read_text() == "evidence"
     assert other.is_dir()
     assert artifacts.registry(root, "task02").is_file()
@@ -83,7 +83,7 @@ def test_docker_failure_keeps_outputs_for_retry(owned, monkeypatch):
     assert artifacts.registry(root, "task01").exists()
 
 
-@pytest.mark.parametrize("target", ["third_party", "third_party/rosbridge", "jobs", ".local/state"])
+@pytest.mark.parametrize("target", ["third_party", "third_party/kinex-sim", "jobs", ".local/state"])
 def test_output_cannot_be_inside_protected_trees(tmp_path, target):
     with pytest.raises(ValueError, match="protected|outside"):
         artifacts.track_output(tmp_path, "task01", tmp_path / target)

@@ -14,7 +14,7 @@ from rlebench2.cli import parser
 from rlebench2.io import read_json, write_json
 from rlebench2.task_harness import RUNTIME_SCHEMA, ros_images
 
-WAIT = "custom_interfaces/srv/Wait.srv"
+INTERFACES = ("srv/Now.srv", "srv/Wait.srv", "srv/Json.srv", "action/Json.action")
 
 
 def test_companion_snapshot_materializes_internal_device_directories(tmp_path):
@@ -77,7 +77,7 @@ def test_prepared_variants_keep_separate_tasksets_and_cleanup(pipeline):
 
 @pytest.fixture
 def pipeline(tmp_path, monkeypatch, family):
-    root, project, kinex = (tmp_path / name for name in ("bench", "rosbridge", "kinex"))
+    root, project, kinex = (tmp_path / name for name in ("bench", "kinex-sim", "kinex"))
     for directory in (root, project, kinex):
         directory.mkdir()
         (directory / "pyproject.toml").write_text("# fixture\n")
@@ -91,9 +91,14 @@ def pipeline(tmp_path, monkeypatch, family):
     write_json(kinex / "packages/core/package.json", {"name": "@kinex/core"})
     (kinex / "package-lock.json").write_text("fixture")
     (project / "pixi.lock").write_text("fixture")
-    for wait in (kinex / "packages/core/assets/ros" / WAIT, project / "ros2" / WAIT):
-        wait.parent.mkdir(parents=True)
-        wait.write_text("float64 duration_s\n---\nbool success\n")
+    (project / "VERSION").write_text("1.1.2")
+    (project / "src/kinex_sim").mkdir(parents=True)
+    (project / "src/kinex_sim/__init__.py").touch()
+    for folder in (kinex / "packages/core/assets/ros", project / "ros2"):
+        for interface in INTERFACES:
+            definition = folder / "custom_interfaces" / interface
+            definition.parent.mkdir(parents=True, exist_ok=True)
+            definition.write_text(interface)
     uv = tmp_path / "uv"
     uv.write_text("fixture")
     monkeypatch.setattr(preparation.shutil, "which", lambda _: str(uv))
@@ -107,7 +112,9 @@ def pipeline(tmp_path, monkeypatch, family):
         calls.append(argv)
         if "build" in argv and "--wheel" in argv:
             source = Path(argv[-1])
-            name = "rosbridge" if source.name == "rosbridge" else "rlebench2"
+            name = "kinex_sim" if source.name == "kinex-sim" else "rlebench2"
+            if name == "kinex_sim":
+                assert (source / "VERSION").read_text() == "1.1.2"
             destination = Path(argv[argv.index("--outdir") + 1])
             config = source / "pyproject.toml"
             (destination / f"{name}-0.1.0-py3-none-any.whl").write_text(
@@ -116,7 +123,7 @@ def pipeline(tmp_path, monkeypatch, family):
 
     def simulator(directory, **kwargs):
         calls.append(["build-simulator"])
-        assert kwargs["project"] == root / "third_party/rosbridge"
+        assert kwargs["project"] == root / "third_party/kinex-sim"
         assert kwargs["asset_project"] == project
         write_json(directory / "deployment.json", {"image": "sha256:sim", "mounts": []})
         tasks = [{"id": task["id"], "robot": task["robot"], "native_task": "Fixture"}
@@ -129,7 +136,7 @@ def pipeline(tmp_path, monkeypatch, family):
     def task_image(directory, **kwargs):
         calls.append(["build-task"])
         assert read_json(kwargs["deployment"])["image"] == "sha256:sim"
-        assert Path(kwargs["sdk_wheel"]).name.startswith("rosbridge-")
+        assert Path(kwargs["sdk_wheel"]).name.startswith("kinex_sim-")
         write_json(directory / "deployment.json", {"image": "sha256:task", "mounts": []})
         return {"deployment": str(directory / "deployment.json")}
 
@@ -170,11 +177,11 @@ def run_pipeline(pipeline, **kwargs):
 
 def test_prepare_finishes_every_stage_and_family_runs_without_extra_paths(pipeline):
     value = run_pipeline(pipeline)
-    assert value["ready"] is True and value["provider"] == "rosbridge"
+    assert value["ready"] is True and value["provider"] == "kinex-sim"
     for name in ("deployment", "sdk_wheel"):
         assert Path(value[name]).is_relative_to(pipeline.out)
     for name in ("catalog", "source"):
-        assert Path(value[name]).is_relative_to(pipeline.root / ".local/simulators/rosbridge-robocasa")
+        assert Path(value[name]).is_relative_to(pipeline.root / ".local/simulators/kinex-sim-robocasa")
     assert Path(value["taskset"]) == pipeline.root / "generated/task01"
     assert not (pipeline.project / ".cache").exists()
     assert ["build-agent"] in pipeline.calls
@@ -184,7 +191,7 @@ def test_prepare_finishes_every_stage_and_family_runs_without_extra_paths(pipeli
     assert preparation.resolve_target(pipeline.root, "task01/01-fixture") == target / "01-fixture"
     assert preparation.resolve_target(pipeline.root, target) == target
     args = parser().parse_args(["prepare", "task01"])
-    assert args.out is None and args.rosbridge == Path("../rosbridge")
+    assert args.out is None and args.kinex_sim == Path("../kinex-sim")
 
 
 def test_prepare_reuses_builds_and_regenerates_selection(pipeline):
@@ -208,9 +215,9 @@ def test_prepare_rejects_tasks_missing_from_the_prepared_inventory(pipeline):
         run_pipeline(pipeline)
 
 
-def test_staged_rosbridge_edit_requires_an_explicit_simulator_rebuild(pipeline):
+def test_staged_kinex_sim_edit_requires_an_explicit_simulator_rebuild(pipeline):
     run_pipeline(pipeline)
-    (pipeline.root / "third_party/rosbridge/pixi.lock").write_text("changed")
+    (pipeline.root / "third_party/kinex-sim/pixi.lock").write_text("changed")
     pipeline.calls.clear()
     with pytest.raises(ValueError, match="rerun prepare-sim"):
         run_pipeline(pipeline)
@@ -220,10 +227,11 @@ def test_staged_rosbridge_edit_requires_an_explicit_simulator_rebuild(pipeline):
     assert run_pipeline(pipeline)["ready"]
 
 
-def test_mismatched_wait_service_fails_before_images(pipeline):
+@pytest.mark.parametrize("interface", INTERFACES)
+def test_mismatched_interface_fails_before_images(pipeline, interface):
     preparation.prepare_simulator(pipeline.root, pipeline.family, pipeline.project)
-    (pipeline.kinex / "packages/core/assets/ros" / WAIT).write_text("changed\n")
-    with pytest.raises(ValueError, match="Wait service definitions differ"):
+    (pipeline.kinex / "packages/core/assets/ros/custom_interfaces" / interface).write_text("changed\n")
+    with pytest.raises(ValueError, match="definitions differ"):
         preparation.prepare(pipeline.root, pipeline.family, pipeline.project, pipeline.kinex)
     assert ["build-task"] not in pipeline.calls and ["build-agent"] not in pipeline.calls
 
@@ -298,7 +306,7 @@ def test_node_build_requires_an_exact_version(tmp_path, version):
             node_version(tmp_path)
 
 
-def test_existing_rosbridge_staging_is_reused_even_if_original_is_missing(pipeline):
+def test_existing_kinex_sim_staging_is_reused_even_if_original_is_missing(pipeline):
     value = run_pipeline(pipeline)
     import shutil
 
@@ -312,7 +320,7 @@ def test_prepare_after_clean_reuses_staging_and_recreates_outputs(pipeline, monk
     from rlebench2 import artifacts
 
     first = run_pipeline(pipeline)
-    persistent = pipeline.root / "third_party/rosbridge/pixi.lock"
+    persistent = pipeline.root / "third_party/kinex-sim/pixi.lock"
     before = (persistent.read_bytes(), persistent.stat().st_mtime_ns)
     monkeypatch.setattr(artifacts, "docker", lambda *args: "")
     artifacts.clean(pipeline.root, "task01")
@@ -325,33 +333,36 @@ def test_prepare_after_clean_reuses_staging_and_recreates_outputs(pipeline, monk
     assert preparation.simulator_receipt(pipeline.root, pipeline.family).is_file()
 
 
-def test_rosbridge_snapshot_excludes_native_sources_and_secrets(tmp_path, monkeypatch):
+def test_kinex_sim_snapshot_excludes_native_sources_and_secrets(tmp_path, monkeypatch):
     source = tmp_path / "source"
     source.mkdir()
     (source / "pyproject.toml").write_text("local edit")
     (source / "pixi.lock").write_text("lock")
+    (source / "VERSION").write_text("1.1.2")
+    (source / "src/kinex_sim").mkdir(parents=True)
+    (source / "src/kinex_sim/__init__.py").touch()
     (source / ".env").write_text("secret")
     (source / ".runtime/assets/libero").mkdir(parents=True)
     (source / ".runtime/assets/libero/asset").write_text("large native asset")
     (source / "third_party/libero").mkdir(parents=True)
     (source / "third_party/libero/source.py").write_text("pinned native source")
     monkeypatch.setattr(vendor, "revision", lambda _: "revision")
-    staged = vendor.stage_source(source, tmp_path / "third_party/rosbridge",
-                                 vendor.ROSBRIDGE_INPUTS, preparation.ROSBRIDGE_REQUIRED, dereference=True)
+    staged = vendor.stage_source(source, tmp_path / "third_party/kinex-sim",
+                                 vendor.KINEX_SIM_INPUTS, preparation.KINEX_SIM_REQUIRED, dereference=True)
     assert (staged / "pyproject.toml").read_text() == "local edit"
     assert not any((staged / name).exists() for name in (".env", ".runtime", "third_party"))
     (source / "pyproject.toml").write_text("later change")
-    assert vendor.stage_source(source, staged, vendor.ROSBRIDGE_INPUTS,
-                               preparation.ROSBRIDGE_REQUIRED) == staged
+    assert vendor.stage_source(source, staged, vendor.KINEX_SIM_INPUTS,
+                               preparation.KINEX_SIM_REQUIRED) == staged
     assert (staged / "pyproject.toml").read_text() == "local edit"
 
 
-def test_populated_rosbridge_symlink_skips_staging_and_tracks_local_edits(pipeline):
+def test_populated_kinex_sim_symlink_skips_staging_and_tracks_local_edits(pipeline):
     third_party = pipeline.root / "third_party"
     third_party.mkdir()
-    (third_party / "rosbridge").symlink_to(pipeline.project, target_is_directory=True)
+    (third_party / "kinex-sim").symlink_to(pipeline.project, target_is_directory=True)
     run_pipeline(pipeline)
-    assert (third_party / "rosbridge").is_symlink()
+    assert (third_party / "kinex-sim").is_symlink()
     assert not (pipeline.project / ".rlebench-source.json").exists()
     (pipeline.project / "pixi.lock").write_text("changed")
     pipeline.calls.clear()
@@ -362,8 +373,8 @@ def test_populated_rosbridge_symlink_skips_staging_and_tracks_local_edits(pipeli
 
 
 @pytest.mark.parametrize("backend", ["libero", "robodojo", "behavior"])
-def test_rosbridge_simulator_image_uses_backend_base_and_operator_assets(tmp_path, monkeypatch, backend):
-    project, assets = tmp_path / "rosbridge", tmp_path / "assets"
+def test_kinex_sim_simulator_image_uses_backend_base_and_operator_assets(tmp_path, monkeypatch, backend):
+    project, assets = tmp_path / "kinex-sim", tmp_path / "assets"
     (project / f"simulators/{backend}").mkdir(parents=True)
     (project / f"simulators/{backend}/simulator.toml").write_text(f'name = "{backend}"\n')
     (project / f"simulators/{backend}/tasks.toml").write_text(
@@ -378,16 +389,16 @@ def test_rosbridge_simulator_image_uses_backend_base_and_operator_assets(tmp_pat
         (layouts / "fixture_0.json").write_text('{}')
     uv = tmp_path / "uv"
     uv.write_text("fixture")
-    monkeypatch.setenv("ROSBRIDGE_ASSET_ROOT", str(assets))
+    monkeypatch.setenv("KINEX_SIM_ASSET_ROOT", str(assets))
     monkeypatch.setattr(ros_images.shutil, "which", lambda _: str(uv))
     monkeypatch.setattr(ros_images, "require_build_space", lambda *args, **kwargs: None)
     if backend == "behavior":
-        monkeypatch.delenv("ROSBRIDGE_BEHAVIOR_ACCEPT_LICENSE", raising=False)
+        monkeypatch.delenv("KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE", raising=False)
         with pytest.raises(ValueError, match="explicit existing license acceptance"):
             ros_images.prepare_simulator(tmp_path / "refused", backend=backend, project=project,
                                          uv=uv, tag="fixture")
         assert not (tmp_path / "refused").exists()
-        monkeypatch.setenv("ROSBRIDGE_BEHAVIOR_ACCEPT_LICENSE", "YES")
+        monkeypatch.setenv("KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE", "YES")
     calls = []
 
     def command(argv):
@@ -402,7 +413,7 @@ def test_rosbridge_simulator_image_uses_backend_base_and_operator_assets(tmp_pat
     isaac = backend != "libero"
     assert recipe.startswith("# syntax=docker/dockerfile:1\nFROM " + (
         "nvidia/cuda:12.8.1-devel-ubuntu24.04" if isaac else "ubuntu:24.04"))
-    assert ("ROSBRIDGE_BEHAVIOR_ACCEPT_LICENSE=YES" in recipe) is (backend == "behavior")
+    assert ("KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES" in recipe) is (backend == "behavior")
     assert f"assets={(assets / backend).resolve()}" in calls[0]
     expected = {"id": f"{backend}/fixture", "robot": f"{backend}/robot", "native_task": "fixture"}
     if backend == "robodojo":
@@ -412,7 +423,7 @@ def test_rosbridge_simulator_image_uses_backend_base_and_operator_assets(tmp_pat
         }]
     assert read_json(Path(value["source"]) / "tasks.json") == [expected]
     deployment = read_json(value["deployment"])
-    assert deployment["schema"] == "rosbridge/deployment/1" and deployment["mounts"] == []
+    assert deployment["schema"] == "kinex-sim/deployment/1" and deployment["mounts"] == []
 
 
 @pytest.mark.parametrize("relative", ["package-lock.json", "packages/core/package.json",
@@ -629,7 +640,7 @@ def test_task_image_uses_named_base_and_installs_only_small_task_inputs(tmp_path
     assert "benchmark-wheels" in (output / "Dockerfile").read_text()
     assert not (output / "harness").exists()
     assert not (output / "harness/verify.py").exists()
-    assert not (output / "rosbridge").exists()
+    assert not (output / "kinex-sim").exists()
     assert not (output / "assets").exists()
     monkeypatch.setattr(image.subprocess, "check_output", lambda *a, **kw: '[]')
     with pytest.raises(ValueError, match="local image tag"):

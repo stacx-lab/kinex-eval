@@ -1,4 +1,4 @@
-"""Generate standard Harbor tasks for rosbridge-owned episodes."""
+"""Generate standard Harbor tasks for kinex-sim-owned episodes."""
 
 import json
 import re
@@ -48,10 +48,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
         raise ValueError("No tasks matched")
     spec = deployment(deployment_path, benchmark.backend)
     detailed = benchmark.protocol.instruction_source == "native_detailed"
-    supported = {RUNTIME_SCHEMA}
-    if not detailed and "configuration" not in benchmark.environment:
-        supported.add("rlebench/task-harness/10")
-    if spec.get("benchmark_runtime") not in supported:
+    if spec.get("benchmark_runtime") != RUNTIME_SCHEMA:
         raise ValueError("Prepared images predate the shared task runtime; rerun rlebench prepare for this family")
     if detailed:
         expected = benchmark.protocol.evaluation["source"]["native_instruction_commit"]
@@ -107,7 +104,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
             for index, planned in enumerate(plan, 1):
                 episode = f"episode_{index:02d}"
                 episodes.append({"task": task, **planned,
-                                 "max_steps": maximum, "provider": "rosbridge",
+                                 "max_steps": maximum, "provider": "kinex-sim",
                                  **{key: benchmark.environment[key] for key in ("scene", "configuration")
                                     if key in benchmark.environment},
                                  **({"source_identities": spec["source_identities"]}
@@ -168,14 +165,14 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                                 f"/opt/agent-python/bin/python -I /tests/verify.py {index}\n")
                 test.chmod(0o755)
             write_json(private / "coordinator.json", {
-                "provider": "rosbridge", "runtime_root": "/opt/rosbridge", "episodes": episodes,
+                "provider": "kinex-sim", "runtime_root": "/opt/kinex-sim", "episodes": episodes,
                 "recording": benchmark.environment.get("recording", False),
             })
             (directory / "tests/verify.py").write_text(
                 "from rlebench2.task_harness.verifier import main\nraise SystemExit(main())\n"
             )
             protocol = {
-                "provider": "rosbridge",
+                "provider": "kinex-sim",
                 "episodes": len(plan), "seeds": list(seeds),
                 "max_steps": maximum, "episode_specs": episodes,
                 "version": benchmark.protocol.version,
@@ -198,7 +195,7 @@ version = {json.dumps(benchmark.version)}
 description = {json.dumps(task['instruction'])}
 keywords = ["robotics", {json.dumps(benchmark.backend)}, "harbor", "interactive-control"]
 [metadata]
-provider = "rosbridge"
+provider = "kinex-sim"
 backend = {json.dumps(benchmark.backend)}
 task_id = {json.dumps(generated_id)}
 base_task_id = {json.dumps(task['id'])}

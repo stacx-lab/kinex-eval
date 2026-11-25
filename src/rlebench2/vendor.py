@@ -1,4 +1,4 @@
-"""Stage rosbridge and Kinex sources locally without copying native depots or user state."""
+"""Stage kinex-sim and Kinex sources locally without copying native depots or user state."""
 
 import shutil
 import subprocess
@@ -9,8 +9,8 @@ from pathlib import Path
 
 from .io import digest, identity, read_json, revision, write_json
 
-ROSBRIDGE_INPUTS = (
-    "pyproject.toml", "README.md", "pixi.toml", "pixi.lock", "src", "ros2",
+KINEX_SIM_INPUTS = (
+    "pyproject.toml", "VERSION", "README.md", "pixi.toml", "pixi.lock", "src", "ros2",
     "simulators", "catalog", "patches",
 )
 

@@ -1,6 +1,6 @@
 # Task 05: BEHAVIOR
 
-Ten activities use rosbridge's BEHAVIOR R1Pro, configured as the official evaluator does. The catalog covers the native
+Ten activities use kinex-sim's BEHAVIOR R1Pro, configured as the official evaluator does. The catalog covers the native
 definitions below; it does not rank activities by measured difficulty.
 
 | Order | Native activity |
@@ -38,6 +38,6 @@ rlebench list task05
 rlebench run task05 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
-Asset and image preparation require `ROSBRIDGE_BEHAVIOR_ACCEPT_LICENSE=YES`
-(`rosbridge prepare behavior`). Recording availability and evidence validity are
+Asset and image preparation require `KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES`
+(`kinex-sim prepare behavior`). Recording availability and evidence validity are
 reported separately from task success.

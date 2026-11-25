@@ -1,5 +1,5 @@
 name: robodojo-openrua
-version: 0.12.3-native-detailed-move
+version: 0.13.0-native-detailed-goals
 backend: robodojo
 selection: all
 protocol:
@@ -190,7 +190,6 @@ protocol:
       native_instruction_commit: c3af1ac6ad7302c0c09d17f4b050fd3a5c68c921
       dimensions: https://robodojo-benchmark.com/doc/sim-tasks/
 environment:
-  configuration: move
   max_steps: 1900
   stop_on_success: true
   recording: true

@@ -1,4 +1,4 @@
-"""rosbridge provider contracts without GPU simulators or paid model requests."""
+"""kinex-sim provider contracts without GPU simulators or paid model requests."""
 
 import copy
 import json
@@ -23,7 +23,7 @@ from rlebench2.task_harness.ros_runtime import launch_options, validate_catalog,
 from rlebench2.task_harness.ros_security import create, device_permissions
 
 ROOT = Path(__file__).resolve().parents[1]
-ROS = Path(os.environ.get("ROSBRIDGE_PROJECT", ROOT / "third_party/rosbridge"))
+ROS = Path(os.environ.get("KINEX_SIM_PROJECT", ROOT / "third_party/kinex-sim"))
 FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task04": 42, "task05": 10}
 PERIODS = {"robocasa": .05, "libero": .05, "robotwin": .04, "robodojo": .04, "behavior": 1 / 30}
 
@@ -54,7 +54,7 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
             "layout_sha256": hashlib.sha256(f"{entry['native_task']}:{i}".encode()).hexdigest()}
             for i in range(55)]
     write_json(tmp_path / "tasks.json", entries)
-    deployment = {"schema": "rosbridge/deployment/1", "backend": "robodojo",
+    deployment = {"schema": "kinex-sim/deployment/1", "backend": "robodojo",
                "image": "sha256:" + "1" * 64, "legacy_tree_required": False, "mounts": [],
                "benchmark_runtime": RUNTIME_SCHEMA, "source_identities": {"manifest": {
                    "source_revision": config.protocol.evaluation["source"]["native_instruction_commit"]}}}
@@ -92,9 +92,10 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
         assert resolved["policy"] == "native_detailed"
         assert resolved["instruction"] == native + "\n\n" + detail
         options = launch_options(spec)
-        assert spec["configuration"] == options["configuration"] == "move"
+        assert "configuration" not in spec and "configuration" not in options
         expected = prompt.substitute(goal=resolved["instruction"], execution_mode=options["execution_mode"])
         assert adapt_instruction(resolved["prompt"]) == resolved["prompt"] == expected
+        assert "await world.now()" in expected and "world.budget" not in expected
         assert options["early_stop"] and options["finalize_on_stop"] and not options["verifier_feedback"]
         compose = yaml.safe_load((directory / "environment/docker-compose.yaml").read_text())
         assert any("workspace-ownership.json" in v for v in compose["services"]["main"]["volumes"])
@@ -240,7 +241,7 @@ def test_regeneration_preserves_the_prepared_protocol(tmp_path, monkeypatch):
     original = family.configuration()
     benchmark = replace(original, protocol=replace(original.protocol, seeds=(7,)))
     receipt = tmp_path / "prepared.json"
-    write_json(receipt, {"provider": "rosbridge", "benchmark_config": benchmark.as_dict()})
+    write_json(receipt, {"provider": "kinex-sim", "benchmark_config": benchmark.as_dict()})
     seen = []
 
     def generate(root, family, prepared, current, **kwargs):
@@ -257,14 +258,14 @@ def test_regeneration_preserves_the_prepared_protocol(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize(("name", "count"), FAMILIES.items())
-def test_rosbridge_generates_curated_families(tmp_path, name, count):
+def test_kinex_sim_generates_curated_families(tmp_path, name, count):
     family = family_loader.load(ROOT, name)
     benchmark = family.configuration()
     tasks = catalog(family.task_source(), benchmark)
     assert len(tasks) == count
     natives = inventory(tasks, tmp_path)
     deployment = tmp_path / "deployment.json"
-    write_json(deployment, {"schema": "rosbridge/deployment/1", "backend": benchmark.backend,
+    write_json(deployment, {"schema": "kinex-sim/deployment/1", "backend": benchmark.backend,
                            "image": "sha256:" + "1" * 64, "legacy_tree_required": False,
                            "mounts": [], "benchmark_runtime": RUNTIME_SCHEMA})
     output = tmp_path / "tasks"
@@ -291,12 +292,14 @@ def test_rosbridge_generates_curated_families(tmp_path, name, count):
         assert env["RMW_IMPLEMENTATION"] == "rmw_cyclonedds_cpp"
         assert compose["services"]["sim"]["healthcheck"]["retries"] == (420 if name == "task05" else 180)
         prompt = adapt_instruction((directory / "steps/episode_01/instruction.md").read_text())
-        assert "JointTrajectory" in prompt
+        assert "await world.now()" in prompt
+        if name == "task04":
+            assert options["configuration"] == "basic"
         assert ("fresh workspace and conversation" if name == "task01" else "`.kinex/tools/`") in prompt
-        assert tomllib.loads((directory / "task.toml").read_text())["metadata"]["provider"] == "rosbridge"
+        assert tomllib.loads((directory / "task.toml").read_text())["metadata"]["provider"] == "kinex-sim"
 
 
-def test_rosbridge_requires_the_curated_robot(tmp_path):
+def test_kinex_sim_requires_the_curated_robot(tmp_path):
     family = family_loader.load(ROOT, "task01")
     benchmark = family.configuration()
     tasks = catalog(family.task_source(), benchmark)
@@ -323,7 +326,7 @@ def native_record(tmp_path, name="task02"):
     task = catalog(family.task_source(), benchmark)[0][0]
     native = task["id"].split("/", 1)[1]
     maximum, period = benchmark.max_steps(task["id"]), PERIODS[benchmark.backend]
-    spec = {"task": task, "native_task": native, "seed": 0, "max_steps": maximum, "provider": "rosbridge"}
+    spec = {"task": task, "native_task": native, "seed": 0, "max_steps": maximum, "provider": "kinex-sim"}
     outcome = {"task": native, "seed": 0, "step": maximum, "max_steps": maximum,
                "time_s": maximum * period, "success": False, "reward": 0.,
                "done": True, "reason": "max_steps"}
@@ -359,7 +362,7 @@ def test_robocasa_rejects_wrong_or_missing_scene_evidence(tmp_path, change):
 
 @pytest.mark.parametrize("name", FAMILIES)
 @pytest.mark.parametrize("reason", ["max_steps", "timeout"])
-def test_rosbridge_native_failure_is_a_valid_result(tmp_path, name, reason):
+def test_kinex_sim_native_failure_is_a_valid_result(tmp_path, name, reason):
     record, spec, journal = native_record(tmp_path, name)
     record["terminal"]["episodes"][0]["reason"] = reason
     journal.write_text(json.dumps(record["terminal"]["episodes"][0]) + "\n")
@@ -369,7 +372,7 @@ def test_rosbridge_native_failure_is_a_valid_result(tmp_path, name, reason):
     assert result["reason"] == "step_limit"
 
 
-def test_rosbridge_reports_behavior_partial_credit(tmp_path):
+def test_kinex_sim_reports_behavior_partial_credit(tmp_path):
     record, spec, journal = native_record(tmp_path, "task05")
     outcome = record["terminal"]["episodes"][0]
     outcome["q_score"] = .25
@@ -381,7 +384,7 @@ def test_rosbridge_reports_behavior_partial_credit(tmp_path):
                                          ("step", 599), ("time_s", 31.),
                                          ("task", "other"), ("reason", "reset"),
                                          ("reason", "error"), ("error", "measures failed")])
-def test_rosbridge_rejects_inconsistent_native_outcomes(tmp_path, field, value):
+def test_kinex_sim_rejects_inconsistent_native_outcomes(tmp_path, field, value):
     record, spec, journal = native_record(tmp_path)
     outcome = record["terminal"]["episodes"][0]
     outcome[field] = value
@@ -394,14 +397,14 @@ def test_rosbridge_rejects_inconsistent_native_outcomes(tmp_path, field, value):
     ("task02", {"init_state_index": 1}), ("task04", {"effective_layout": 8}),
     ("task03", {"requested_seed": 1}), ("task03", {"native_seed": 100000}), ("task05", {"instance": None}), ("task01", {"extra": 1}),
 ])
-def test_rosbridge_rejects_a_different_initialization(tmp_path, name, change):
+def test_kinex_sim_rejects_a_different_initialization(tmp_path, name, change):
     record, spec, journal = native_record(tmp_path, name)
     record["initialization"]["metadata"]["initialization"].update(change)
     with pytest.raises(ValueError, match="initialization mismatch"):
         validate_episode(record, spec=spec, journal=journal)
 
 
-def test_rosbridge_records_one_episode_per_run(tmp_path):
+def test_kinex_sim_records_one_episode_per_run(tmp_path):
     record, spec, journal = native_record(tmp_path)
     duplicate = copy.deepcopy(record["terminal"]["episodes"][0])
     record["terminal"]["episodes"].append(duplicate)
@@ -410,7 +413,7 @@ def test_rosbridge_records_one_episode_per_run(tmp_path):
         validate_episode(record, spec=spec, journal=journal)
 
 
-def test_rosbridge_rejects_a_different_native_control_frequency(tmp_path):
+def test_kinex_sim_rejects_a_different_native_control_frequency(tmp_path):
     record, spec, journal = native_record(tmp_path)
     record["initialization"]["period_s"] = .1
     record["terminal"]["episodes"][0]["time_s"] = 60.
@@ -419,9 +422,9 @@ def test_rosbridge_rejects_a_different_native_control_frequency(tmp_path):
         validate_episode(record, spec=spec, journal=journal)
 
 
-def test_rosbridge_security_signs_only_public_device_permissions(tmp_path):
+def test_kinex_sim_security_signs_only_public_device_permissions(tmp_path):
     profiles = [{"operations": {
-        "time": {"endpoint": "/clock", "transport": "topic", "direction": "output"},
+        "now": {"endpoint": "/world/now", "transport": "service", "direction": "input"},
         "wait": {"endpoint": "/world/wait", "transport": "service", "direction": "input"},
         "reset": {"endpoint": "/world/reset", "transport": "service", "direction": "input"},
         "move": {"endpoint": "/left_arm/move", "transport": "action", "direction": "input"},
@@ -431,7 +434,8 @@ def test_rosbridge_security_signs_only_public_device_permissions(tmp_path):
         assert f"rq/left_arm/move/_action/{service}Request" in publish
         assert f"rr/left_arm/move/_action/{service}Reply" in subscribe
     assert {"rt/left_arm/move/_action/feedback", "rt/left_arm/move/_action/status"} <= subscribe
-    assert "rq/world/waitRequest" in publish and "rt/clock" in subscribe
+    assert {"rq/world/nowRequest", "rq/world/waitRequest"} <= publish
+    assert "rt/clock" in subscribe and "rt/clock" not in publish
     assert not any("reset" in value or "spectator" in value or "world/get_parameters" in value
                    for value in publish | subscribe)
     private, public = tmp_path / "private", tmp_path / "public"
@@ -447,9 +451,9 @@ def test_rosbridge_security_signs_only_public_device_permissions(tmp_path):
     assert xml.findtext("permissions/grant/default") == "DENY"
 
 
-def test_rosbridge_companion_catalog_covers_all_selected_tasks(tmp_path):
+def test_kinex_sim_companion_catalog_covers_all_selected_tasks(tmp_path):
     if not (ROS / "pixi.lock").exists():
-        pytest.skip("requires the rosbridge companion")
+        pytest.skip("requires the kinex-sim companion")
     for name in FAMILIES:
         family = family_loader.load(ROOT, name)
         benchmark = family.configuration()
@@ -460,15 +464,15 @@ def test_rosbridge_companion_catalog_covers_all_selected_tasks(tmp_path):
 
 
 @pytest.mark.parametrize(("family", "policy"), [("task02", "native"), ("task06", "native_detailed")])
-def test_rosbridge_coordinator_projects_public_devices_and_preserves_native_evidence(tmp_path, monkeypatch,
+def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evidence(tmp_path, monkeypatch,
                                                                                     family, policy):
     from types import SimpleNamespace
 
-    pytest.importorskip("rosbridge")
+    pytest.importorskip("kinex_sim")
     if not (ROS / "pixi.lock").exists():
-        pytest.skip("requires the rosbridge companion")
-    from rosbridge.catalog import robots
-    from rosbridge.runs import api
+        pytest.skip("requires the kinex-sim companion")
+    from kinex_sim.catalog import robots
+    from kinex_sim.runs import api
 
     from rlebench2.agent_adapters.kinex.workspace import prepare
     from rlebench2.io import read_json
@@ -477,8 +481,6 @@ def test_rosbridge_coordinator_projects_public_devices_and_preserves_native_evid
     from rlebench2.workspace import prepare as prepare_workspace
 
     record, spec, journal = native_record(tmp_path, family)
-    if family == "task06":
-        spec["configuration"] = "move"
     goal = spec["task"]["instruction"]
     spec["instruction_template"] = {"policy": policy, "bindings": {}, "prompt": MARKER + goal}
     metadata = record["initialization"]["metadata"]
@@ -511,7 +513,7 @@ def test_rosbridge_coordinator_projects_public_devices_and_preserves_native_evid
     monkeypatch.setattr(api, "launch", launch)
     monkeypatch.setattr(api, "stop", lambda *_, **__: managed)
     monkeypatch.setattr(api, "judge", lambda *_, **__: record["terminal"])
-    coordinator = Coordinator({"provider": "rosbridge", "runtime_root": str(ROS),
+    coordinator = Coordinator({"provider": "kinex-sim", "runtime_root": str(ROS),
                                "episodes": [spec]}, tmp_path / "state")
     coordinator.start_next()
     workspace = tmp_path / "workspace"
@@ -521,7 +523,7 @@ def test_rosbridge_coordinator_projects_public_devices_and_preserves_native_evid
     info = prepare(coordinator.public, workspace)
     assert (workspace / "instruction.md").read_text() == expected
     assert bool((workspace / "harness.md").read_text()) == (policy != "native_detailed")
-    assert info["provider"] == "rosbridge" and "seed" not in info
+    assert info["provider"] == "kinex-sim" and "seed" not in info
     assert (workspace / ".kinex/python/receipt").read_text() == "prepared"
     assert read_json(workspace / ".kinex/kinex.json")["python"]["provider"] == "ros-jazzy"
     for path in (workspace / ".kinex/devices").glob("*/profile.yaml"):
@@ -529,7 +531,9 @@ def test_rosbridge_coordinator_projects_public_devices_and_preserves_native_evid
     if family == "task06":
         arm = yaml.safe_load((workspace / ".kinex/devices/left_arm/profile.yaml").read_text())
         assert arm["operations"]["move"]["transport"] == "action"
-        assert calls[0][1]["configuration"] == "move"
+        grip = yaml.safe_load((workspace / ".kinex/devices/left_gripper/profile.yaml").read_text())
+        assert {grip["operations"][name]["type"] for name in ("grasp", "release")} == {"custom_interfaces/action/Json"}
+        assert "configuration" not in calls[0][1]
     result = coordinator.finish(1)
     assert result["valid"] and calls[0][1]["max_steps"] == spec["max_steps"]
     retained = coordinator.private / "episode_01/evidence/episode-results.jsonl"
@@ -539,7 +543,7 @@ def test_rosbridge_coordinator_projects_public_devices_and_preserves_native_evid
     coordinator.close()
 
 
-def test_rosbridge_recording_checks_decoded_frames_and_preserves_drop_count(tmp_path):
+def test_kinex_sim_recording_checks_decoded_frames_and_preserves_drop_count(tmp_path):
     from rlebench2.task_harness.ros_recording import recording_status
 
     if not all(shutil.which(name) for name in ("ffmpeg", "ffprobe")):
@@ -547,7 +551,7 @@ def test_rosbridge_recording_checks_decoded_frames_and_preserves_drop_count(tmp_
     video = tmp_path / "spectator.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=size=32x32:rate=10",
                     "-frames:v", "3", "-c:v", "libx264", "-threads", "1", str(video)], check=True)
-    manifest = {"schema": "rosbridge/recording/1", "state": "complete", "views": {
+    manifest = {"schema": "kinex-sim/recording/1", "state": "complete", "views": {
         "front": {"received": 5, "dropped": 2, "segments": [{"file": video.name,
                     "frames": 3, "width": 32, "height": 32, "fps": 10}]}}}
     write_json(tmp_path / "recording.json", manifest)

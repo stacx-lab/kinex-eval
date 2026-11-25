@@ -148,7 +148,7 @@ models document: `{"providers": {"PROVIDER": {"api": "openai-responses",
 "baseUrl": "https://gateway.example/v1", "models": [{"id": "MODEL",
 "reasoning": true, "input": ["text", "image"]}]}}}`. It is written to
 `agent/models.json`.
-Kinex receives rosbridge's ROS device profiles in a `.kinex` device workspace.
+Kinex receives kinex-sim's ROS device profiles in a `.kinex` device workspace.
 
 ## Kinex runtime
 

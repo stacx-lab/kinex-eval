@@ -1,4 +1,4 @@
-"""Prepare, run and report rosbridge robotics benchmarks."""
+"""Prepare, run and report kinex-sim robotics benchmarks."""
 
 import argparse
 import importlib.metadata
@@ -28,17 +28,17 @@ def parser():
     listing.add_argument("family", nargs="?")
     sim = commands.add_parser("prepare-sim", help="Build the shared simulator base explicitly")
     sim.add_argument("family")
-    sim.add_argument("--rosbridge", type=Path, default=Path("../rosbridge"),
-                     help="Initial source for third_party/rosbridge; populated staging is reused")
-    sim.add_argument("--out", type=Path, help="Default: .local/simulators/rosbridge-BACKEND")
+    sim.add_argument("--kinex-sim", type=Path, default=Path("../kinex-sim"),
+                     help="Initial source for third_party/kinex-sim; populated staging is reused")
+    sim.add_argument("--out", type=Path, help="Default: .local/simulators/kinex-sim-BACKEND")
     sim.add_argument("--config", type=Path)
     sim_clean = commands.add_parser("clean-sim", help="Remove the simulator base; preserve third_party")
     sim_clean.add_argument("family")
     sim_clean.add_argument("--dry-run", action="store_true")
     prep = commands.add_parser("prepare", help="Build task images using an existing simulator base")
     prep.add_argument("family")
-    prep.add_argument("--rosbridge", type=Path, default=Path("../rosbridge"),
-                      help="Initial source for third_party/rosbridge; populated staging is reused")
+    prep.add_argument("--kinex-sim", type=Path, default=Path("../kinex-sim"),
+                      help="Initial source for third_party/kinex-sim; populated staging is reused")
     prep.add_argument("--kinex", type=Path, default=Path("../kinex"), help="Kinex source to freeze")
     prep.add_argument("--variant", help="Isolate prepared directory, generated tasks, images and source")
     prep.add_argument("--kinex-ref", help="Freeze this Git revision; requires --variant; default freezes workspace")
@@ -85,7 +85,7 @@ def parser():
 def execute(args):
     if args.command == "doctor":
         versions = {}
-        for package in ("rlebench2", "rosbridge", "harbor"):
+        for package in ("rlebench2", "kinex-sim", "harbor"):
             try:
                 versions[package] = importlib.metadata.version(package)
             except importlib.metadata.PackageNotFoundError:
@@ -119,7 +119,7 @@ def execute(args):
     if args.command == "prepare-sim":
         from .prepare import prepare_simulator
 
-        project = args.rosbridge if args.rosbridge.is_absolute() else root / args.rosbridge
+        project = args.kinex_sim if args.kinex_sim.is_absolute() else root / args.kinex_sim
         return prepare_simulator(root, family, project, args.out, config=args.config)
     if args.command == "clean-sim":
         from .artifacts import clean
@@ -141,7 +141,7 @@ def execute(args):
     if args.command == "prepare":
         from .prepare import prepare
 
-        project = args.rosbridge if args.rosbridge.is_absolute() else root / args.rosbridge
+        project = args.kinex_sim if args.kinex_sim.is_absolute() else root / args.kinex_sim
         kinex = args.kinex if args.kinex.is_absolute() else root / args.kinex
         return prepare(root, family, project, kinex, args.out,
                        config=args.config, identifiers=args.ids, simulator=args.simulator,

@@ -1,4 +1,4 @@
-"""Shared episode instruction guidance; robot facts and contracts belong to rosbridge."""
+"""Shared episode instruction guidance; robot facts and contracts belong to kinex-sim."""
 
 import json
 

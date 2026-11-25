@@ -1,5 +1,5 @@
 name: robotwin-benchmark
-version: 0.11.0-rosbridge
+version: 0.13.0-kinex-sim
 backend: robotwin
 selection: all
 protocol:

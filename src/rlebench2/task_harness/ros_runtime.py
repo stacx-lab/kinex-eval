@@ -1,4 +1,4 @@
-"""rosbridge lifecycle and native evidence for the shared benchmark coordinator."""
+"""kinex-sim lifecycle and native evidence for the shared benchmark coordinator."""
 
 import json
 import math
@@ -17,15 +17,15 @@ from .ros_security import DOMAIN
 
 ACCESS = """Use Kinex's ROS device profiles in `.kinex/devices/` and the robot
 specification in `.kinex/workspace.yaml`. The adapter refreshes them each episode.
-Use `kinex.communication` for typed topic publication, subscriptions and service
-requests. Inspect operation schemas before acting. The provided devices are loaded
-at startup and borrow the running simulator. Stop holds motion; it does not reset the world.
+In Kinex programs, use `device(name)` for the topics, services and actions
+declared in the device profile. The provided devices borrow the running
+simulator. A device stop holds motion and lets you recover within the episode.
 Improve existing tools, skills, and memos in place.
 """
 
 
 def validate_catalog(source, benchmark, available, identifiers=None):
-    """Curated tasks and robots that the prepared rosbridge inventory provides."""
+    """Curated tasks and robots that the prepared kinex-sim inventory provides."""
     from .catalog import catalog
 
     entries = {entry["id"]: entry for entry in read_json(Path(available) / "tasks.json")}
@@ -33,7 +33,7 @@ def validate_catalog(source, benchmark, available, identifiers=None):
     for task, _ in selected:
         native = entries.get(task["id"])
         if not native or native["robot"] != task["robot"]:
-            raise ValueError(f"rosbridge does not provide the curated task/robot: {task['id']}")
+            raise ValueError(f"kinex-sim does not provide the curated task/robot: {task['id']}")
         if benchmark.protocol.version == "openrua-v1":
             from .openrua import episode_plan
 
@@ -49,7 +49,7 @@ def launch_options(spec, *, recording=None):
     backend = backend_name(spec)
     maximum = spec["max_steps"]
     if type(maximum) is not int or maximum <= 0:
-        raise ValueError("rosbridge requires an explicit positive native control budget")
+        raise ValueError("kinex-sim requires an explicit positive native control budget")
     scene = spec.get("scene", {"seed_mode": "native"} if backend == "robotwin" else {})
     return {"execution_mode": "stepped", "seed": spec["seed"], "stop_on_success": True,
             **({"configuration": spec["configuration"]} if "configuration" in spec else {}),
@@ -69,7 +69,7 @@ class Running:
 
     def close(self):
         if not self.closed:
-            from rosbridge.runs.api import stop
+            from kinex_sim.runs.api import stop
 
             self.record = stop(self.record["id"], project=self.project)
             self.process.wait(timeout=150)
@@ -77,8 +77,8 @@ class Running:
 
 
 def start(coordinator):
-    from rosbridge.catalog.robots import setup
-    from rosbridge.runs.api import launch
+    from kinex_sim.catalog.robots import setup
+    from kinex_sim.runs.api import launch
 
     from .ros_security import create
 
@@ -116,7 +116,7 @@ def start(coordinator):
         initial = read_json(Path(record["run_file"]).parent / "episode-initialization.json")
         if (initial["task"] != spec["native_task"] or initial["seed"] != spec["seed"]
                 or initial["max_steps"] != spec["max_steps"]):
-            raise ValueError("rosbridge initialized a different task, seed or budget")
+            raise ValueError("kinex-sim initialized a different task, seed or budget")
         metadata = initial["metadata"]
         if spec["instruction_template"]["policy"] == "native_detailed":
             expected = spec["source_identities"]["manifest"]["source_revision"]
@@ -131,7 +131,7 @@ def start(coordinator):
         (public / "harness.md").write_text("" if instruction["policy"] == "native_detailed" else ACCESS)
         # Only public device facts and resolved language assignments cross this boundary.
         write_json(coordinator.public / "current.json", {
-            "provider": "rosbridge", "episode": number,
+            "provider": "kinex-sim", "episode": number,
             "episodes": len(coordinator.config["episodes"]), "directory": public.name,
             "max_steps": spec["max_steps"],
         })
@@ -144,7 +144,7 @@ def start(coordinator):
 
 
 def finish(coordinator, number):
-    from rosbridge.runs.api import judge
+    from kinex_sim.runs.api import judge
 
     running = coordinator.running
     spec = coordinator.config["episodes"][number - 1]
@@ -153,11 +153,11 @@ def finish(coordinator, number):
     evidence = target / "evidence"
     evidence.mkdir(parents=True)
     report = {"episode": number, "seed": spec["seed"], "session": running.record["id"],
-              "valid": False, "provider": "rosbridge"}
+              "valid": False, "provider": "kinex-sim"}
     try:
         running.close()
         if running.record["state"] != "stopped" or running.record.get("exit_code") != 0:
-            raise ValueError("rosbridge did not stop cleanly")
+            raise ValueError("kinex-sim did not stop cleanly")
         outcomes = judge(running.record["id"], project=running.project)
         report.update(valid=True, terminal=outcomes,
                       initialization=coordinator.initializations[number - 1])
@@ -206,50 +206,50 @@ def validate_initialization(spec, initial):
     else:
         valid = initialization == {}
     if not valid:
-        raise ValueError(f"rosbridge {backend} initialization mismatch")
+        raise ValueError(f"kinex-sim {backend} initialization mismatch")
     return initialization
 
 
 def validate_episode(record, *, spec, journal):
     maximum = spec["max_steps"]
     if record.get("valid") is not True or record.get("seed") != spec["seed"]:
-        raise ValueError("Missing or mismatched rosbridge owner evidence")
+        raise ValueError("Missing or mismatched kinex-sim owner evidence")
     raw = Path(journal).read_bytes()
     if not raw.endswith(b"\n"):
-        raise ValueError("Missing or truncated rosbridge native outcomes")
+        raise ValueError("Missing or truncated kinex-sim native outcomes")
     outcomes = [json.loads(line) for line in raw.splitlines()]
     terminal = record["terminal"]
     initial = record["initialization"]
     if (len(outcomes) != 1 or terminal.get("episodes") != outcomes
             or terminal.get("id") != record["session"]):
-        raise ValueError("rosbridge recorded more than one episode or crossed run identities")
+        raise ValueError("kinex-sim recorded more than one episode or crossed run identities")
     result = outcomes[0]
     if (result.get("task") != spec["native_task"] or initial.get("task") != spec["native_task"]
             or result.get("seed") != spec["seed"] or initial.get("seed") != spec["seed"]
             or initial.get("max_steps") != maximum or result.get("max_steps") != maximum):
-        raise ValueError("rosbridge terminal identity or budget mismatch")
+        raise ValueError("kinex-sim terminal identity or budget mismatch")
     reason = result.get("reason")
     if reason == "error" or "error" in result:
-        raise ValueError(f"rosbridge episode ended by a simulator error: {result.get('error')}")
+        raise ValueError(f"kinex-sim episode ended by a simulator error: {result.get('error')}")
     steps, success, reward = result.get("step"), result.get("success"), result.get("reward")
     if (type(steps) is not int or not 0 <= steps <= maximum
             or type(success) is not bool or type(result.get("done")) is not bool
             or type(reward) not in (int, float) or not math.isfinite(reward) or not 0 <= reward <= 1):
-        raise ValueError("Invalid rosbridge native verdict")
+        raise ValueError("Invalid kinex-sim native verdict")
     if reason not in {"success", "failure", "max_steps", "timeout", "stopped"}:
-        raise ValueError("Invalid rosbridge termination reason")
+        raise ValueError("Invalid kinex-sim termination reason")
     if ((reason == "success" and (not success or not result["done"]))
             or reason in {"max_steps", "timeout"} and (steps != maximum or not result["done"])
             or success and reason not in {"success", "stopped"}
             or reason == "failure" and (success or not result["done"])
             or reason == "stopped" and result["done"]):
-        raise ValueError("rosbridge termination disagrees with its verdict")
+        raise ValueError("kinex-sim termination disagrees with its verdict")
     time_s, period = result.get("time_s"), initial.get("period_s")
     if (type(time_s) not in (int, float) or not math.isfinite(time_s)
             or type(period) not in (int, float) or not math.isfinite(period)
             or not math.isclose(period, BACKENDS[backend_name(spec)].period_s, rel_tol=0, abs_tol=1e-9)
             or not math.isclose(time_s, steps * period, rel_tol=1e-6, abs_tol=1e-6)):
-        raise ValueError("rosbridge native clock and step accounting disagree")
+        raise ValueError("kinex-sim native clock and step accounting disagree")
     report = {"success": success, "native_reward": reward,
               "initialization": validate_initialization(spec, initial),
               "reason": "step_limit" if reason in {"max_steps", "timeout"} else reason,
@@ -262,7 +262,7 @@ def validate_episode(record, *, spec, journal):
                 or any(type(value) is not int or not bounds[0] <= value <= bounds[1]
                        for value in (layout, style))
                 or split == "target" and layout != style):
-            raise ValueError("rosbridge RoboCasa scene split or control period mismatch")
+            raise ValueError("kinex-sim RoboCasa scene split or control period mismatch")
         report["scene"] = {"split": split, "layout_id": layout, "style_id": style}
     if "evaluation" in spec:
         if reason == "stopped" and result.get("final_checked") is not True:

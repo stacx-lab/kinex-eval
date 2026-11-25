@@ -1,4 +1,4 @@
-"""Explicit seeds and native control budgets for rosbridge families."""
+"""Explicit seeds and native control budgets for kinex-sim families."""
 
 import math
 import re
@@ -118,7 +118,7 @@ class Benchmark:
                 != {"max_steps", "stop_on_success"} or env["stop_on_success"] is not True):
             raise ValueError("Use an explicit native step limit and native stop-on-success")
         if "configuration" in env and (not isinstance(env["configuration"], str) or not env["configuration"].strip()):
-            raise ValueError("environment.configuration must name a rosbridge configuration")
+            raise ValueError("environment.configuration must name a kinex-sim configuration")
         if "scene" in env:
             scene = env["scene"]
             if backend == "robotwin":

@@ -1,6 +1,6 @@
 PYTHON ?= .venv/bin/python
 RLEBENCH = $(PYTHON) -m rlebench2
-ROSBRIDGE ?= ../rosbridge
+KINEX_SIM ?= ../kinex-sim
 FAMILIES = task01 task02 task03 task04 task05 task06
 SIMULATORS = robocasa libero robotwin robodojo behavior
 
@@ -11,7 +11,7 @@ SIMULATORS = robocasa libero robotwin robodojo behavior
 
 install:
 	uv venv --python 3.12
-	uv pip install --python $(PYTHON) -e '.[dev,harbor]' -e '$(ROSBRIDGE)[cli]'
+	uv pip install --python $(PYTHON) -e '.[dev,harbor]' -e '$(KINEX_SIM)[cli]'
 
 test:
 	$(PYTHON) -m pytest -q

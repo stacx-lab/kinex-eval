@@ -21,7 +21,8 @@ def environment(keystore, enclave):
 
 def device_permissions(profiles):
     publish = {"ros_discovery_info", "rt/tf", "rt/tf_static", "rt/rosout", "rt/parameter_events"}
-    subscribe = {"ros_discovery_info", "rt/tf", "rt/tf_static"}
+    # Kinex subscribes to the domain clock whenever a world device is loaded.
+    subscribe = {"ros_discovery_info", "rt/tf", "rt/tf_static", "rt/clock"}
     # Kinex's owned frame and communication nodes may expose their own services.
     for names in (publish, subscribe):
         names.update({"rq/kinex/*", "rr/kinex/*", "rq/kinex_*", "rr/kinex_*"})
