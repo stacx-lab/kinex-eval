@@ -1,4 +1,4 @@
-"""Archive protocol evidence and preserve rosbridge spectator recording status."""
+"""Archive protocol evidence and preserve kinex-sim spectator recording status."""
 
 import json
 import tarfile

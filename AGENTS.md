@@ -1,7 +1,7 @@
 # kinex-eval
 
 `rlebench2` owns benchmark protocols, Harbor generation, agent workspaces,
-verification, and reporting. rosbridge owns simulation, public interface facts,
+verification, and reporting. kinex-sim owns simulation, public interface facts,
 and native verdicts. Do not reintroduce RoboEnv or RoboBridge dependencies.
 
 The Kinex companion is `stacx-lab/kinex`: Pi-powered standalone plus `@kinex/core`
@@ -12,7 +12,7 @@ Keep each task's manifest, curated catalog, build entry point and README under
 `tasks/taskNN/`. All families use `src/rlebench2/task_harness/` for shared
 configuration, generation, images, coordinator and verifier; declare necessary
 backend differences explicitly, without duplicating harnesses. Native control
-and success remain in rosbridge for task01–06; a simulator without a rosbridge
+and success remain in kinex-sim for task01–06; a simulator without a kinex-sim
 integration has no family here. Harbor agent adapters and their image support live
 in `src/rlebench2/agent_adapters/`; Kinex-specific modules belong in its `kinex/`
 subpackage. `family_loader.py` loads the family build hooks; shared CLI, I/O and
@@ -35,9 +35,9 @@ one dataset. Publish only when requested and record the destination revisions.
 See [publication destinations](docs/task-budgets.md#publication) for the live
 repositories and historical protocol archives.
 
-All harnesses receive the same public environment facts. rosbridge exports ROS
+All harnesses receive the same public environment facts. kinex-sim exports ROS
 device profiles and retains native grading. Its runtime must provide the embedding
-API documented in docs/rosbridge.md.
+API documented in docs/kinex-sim.md.
 Never include owner observations, hidden seeds, or verifier code in agent inputs.
 Only owner evidence determines simulation scores; agent files are untrusted.
 

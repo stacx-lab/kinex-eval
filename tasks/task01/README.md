@@ -54,16 +54,16 @@ Five seeds do not guarantee five distinct layout/style pairs.
 
 Alignment covers task membership, per-task horizons, native task language,
 PandaOmron, scene sampling within the selected pool and native binary success.
-This is a **Kinex + rosbridge evaluation**, not a reproduction of the official
+This is a **Kinex + kinex-sim evaluation**, not a reproduction of the official
 learned-policy benchmark:
 
 - [Official evaluation](https://robocasa.ai/docs/build/html/benchmarking/benchmarking_overview.html)
   uses 50 scenarios per task; this protocol uses five. Fresh seed-0–4 environments
   do not reproduce the official scripts' RNG sequence. The Openpi reference,
   for example, defaults to seed 7 and repeatedly resets one environment.
-- rosbridge exposes ROS joint-position commands, base velocity and gripper
+- kinex-sim exposes ROS joint-position commands, base velocity and gripper
   targets. Official policies use native end-effector action interfaces.
-- rosbridge exposes three 256×256 RGB cameras plus depth, calibration and robot
+- kinex-sim exposes three 256×256 RGB cameras plus depth, calibration and robot
   descriptions. Official policy inputs and preprocessing differ; depth remains
   available here. Spectator video is evaluator evidence, not an agent camera.
 - Kinex uses code/tools and model reasoning with an eight-hour wall limit.
@@ -80,7 +80,7 @@ planned cohort is complete.
 ## Prepare and inspect
 
 ```sh
-rosbridge prepare robocasa
+kinex-sim prepare robocasa
 make sim-robocasa
 make task01
 rlebench list task01
@@ -94,7 +94,7 @@ Before a paid run, freeze the model, endpoint, reasoning effort, service tier,
 request limits, effective source and image identities, and worker allocation.
 Perform a native smoke test and inspect initialized language, scene evidence,
 termination and recordings. CPU contract tests do not establish native success.
-See [agents](../../docs/agents.md) and [runtime preparation](../../docs/rosbridge.md).
+See [agents](../../docs/agents.md) and [runtime preparation](../../docs/kinex-sim.md).
 
 ## Task list and native horizons
 

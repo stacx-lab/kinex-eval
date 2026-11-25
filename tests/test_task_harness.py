@@ -1,4 +1,4 @@
-"""rosbridge family generation, privacy and authoritative episode evidence contracts."""
+"""kinex-sim family generation, privacy and authoritative episode evidence contracts."""
 
 import json
 import sys
@@ -184,7 +184,7 @@ def test_codex_resolves_instruction_before_stock_run(tmp_path, monkeypatch):
 
 
 def prepared_inventory(family, path):
-    """A prepared rosbridge inventory naming each curated task's native task."""
+    """A prepared kinex-sim inventory naming each curated task's native task."""
     entries = [{"id": task["id"], "robot": task["robot"], "native_task": task["id"].split("/", 1)[1]}
                for task, _ in catalog(family.task_source(), family.configuration())]
     write_json(path / "tasks.json", entries)
@@ -192,14 +192,14 @@ def prepared_inventory(family, path):
 
 
 def deployment(path, backend, runtime=RUNTIME_SCHEMA):
-    write_json(path, {"schema": "rosbridge/deployment/1", "benchmark_runtime": runtime, "backend": backend,
+    write_json(path, {"schema": "kinex-sim/deployment/1", "benchmark_runtime": runtime, "backend": backend,
                       "image": "sha256:" + "a" * 64, "legacy_tree_required": False, "mounts": []})
     return path
 
 
 @pytest.mark.parametrize("name", ["task01", "task02", "task03", "task04", "task05"])
 @pytest.mark.parametrize("runtime_schema", [None, "rlebench/task-harness/5", "rlebench/task-harness/7",
-                                           "rlebench/task-harness/9"])
+                                           "rlebench/task-harness/9", "rlebench/task-harness/10", "rlebench/task-harness/12"])
 def test_incompatible_images_are_rejected_before_generation(tmp_path, name, runtime_schema):
     family = load(ROOT, name)
     config = family.configuration()
@@ -211,21 +211,6 @@ def test_incompatible_images_are_rejected_before_generation(tmp_path, name, runt
     assert not output.exists()
 
 
-def test_schema_10_only_supports_the_default_rig(tmp_path):
-    from dataclasses import replace
-
-    family = load(ROOT, "task04")
-    config = family.configuration()
-    inventory = prepared_inventory(family, tmp_path)
-    image = deployment(tmp_path / "deployment.json", config.backend, "rlebench/task-harness/10")
-    selected = {"identifiers": ["robodojo/stack-bowls"], "agent_image": "sha256:" + "b" * 64}
-    move = replace(config, environment={**config.environment, "configuration": "move"})
-    with pytest.raises(ValueError, match="rerun rlebench prepare"):
-        family.generate(move, family.task_source(), inventory, image, tmp_path / "tasks", **selected)
-    tasks = family.generate(config, family.task_source(), inventory, image, tmp_path / "tasks", **selected)
-    assert len(tasks) == 1
-
-
 def owner_record(spec, *, success=False):
     native, maximum = spec["native_task"], spec["max_steps"]
     steps = 2 if success else maximum
@@ -235,7 +220,7 @@ def owner_record(spec, *, success=False):
     initial = {"task": native, "seed": spec["seed"], "max_steps": maximum, "period_s": .04,
                "metadata": {"initialization": {"requested_seed": spec["seed"], "effective_layout": 7,
                                                "layout_ids": [7]}}}
-    record = {"valid": True, "seed": spec["seed"], "session": "run", "provider": "rosbridge",
+    record = {"valid": True, "seed": spec["seed"], "session": "run", "provider": "kinex-sim",
               "initialization": initial, "terminal": {"id": "run", "episodes": [outcome]}}
     return record, outcome
 
@@ -244,7 +229,7 @@ def verifier_inputs(tmp_path, *, success=False, episodes=1):
     family = load(ROOT, "task04")
     task = catalog(family.task_source(), family.configuration())[0][0]
     spec = {"task": task, "native_task": task["id"].split("/", 1)[1], "seed": 0,
-            "max_steps": family.configuration().max_steps(task["id"]), "provider": "rosbridge"}
+            "max_steps": family.configuration().max_steps(task["id"]), "provider": "kinex-sim"}
     record, outcome = owner_record(spec, success=success)
     root = tmp_path / "owner"
     evidence = root / "private/episode_01/evidence"
@@ -267,7 +252,7 @@ def test_verifier_keeps_spectator_status_separate_from_native_evidence(
     if mode == "recording":
         directory = evidence / "recording"
         directory.mkdir()
-        write_json(directory / "recording.json", {"schema": "rosbridge/recording/1", "views": {}})
+        write_json(directory / "recording.json", {"schema": "kinex-sim/recording/1", "views": {}})
     output = tmp_path / "verifier"
     write_json(config, {"episodes": 2, "episode_specs": [spec, spec], "recording": mode != "disabled"})
     argv = ["verify", "1", "--root", str(root), "--out", str(output), "--config", str(config)]
@@ -391,7 +376,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         protocol = read_json(generated / "tests/protocol.json")
         owner = read_json(private / "coordinator.json")
         assert protocol["episode_specs"] == owner["episodes"]
-        assert owner["runtime_root"] == "/opt/rosbridge" and owner["provider"] == "rosbridge"
+        assert owner["runtime_root"] == "/opt/kinex-sim" and owner["provider"] == "kinex-sim"
         base_id, seed = entry["id"].rsplit("-seed-", 1)
         limit = benchmark.protocol.task_step_limits[base_id]
         assert len(owner["episodes"]) == protocol["episodes"] == 1
@@ -408,7 +393,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         assert prompt == (step / "workdir/instruction.md").read_text()
         assert prompt.startswith("<!-- rlebench:resolved-episode-instruction -->")
         assert "${" not in prompt and "previous-result" not in prompt
-        assert "Solve the task efficiently using the running rosbridge environment." in prompt
+        assert "Solve the task efficiently using the running kinex-sim environment." in prompt
         assert "independent evaluation episode" in prompt
         assert "fresh workspace and conversation" in prompt
         assert ".kinex/devices/" in prompt and "harness.md" in prompt

@@ -1,7 +1,7 @@
 # Task membership and horizons: robocasa/utils/dataset_registry.py
 # RoboCasa revision: 456174f62b89b8fca99eaaf33949c29fec9cfc2a
 name: robocasa-benchmark
-version: 0.12.0-robocasa50
+version: 0.13.0-kinex-sim
 backend: robocasa
 selection: all
 protocol:

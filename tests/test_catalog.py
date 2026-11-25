@@ -48,7 +48,7 @@ def test_formal_catalog_and_budget(name):
     tasks = load_catalog(family.task_source())
     limits = config.protocol.task_step_limits
     assert len(tasks) == FAMILIES[name]
-    assert config.version == ("0.12.0-robocasa50" if name == "task01" else "0.11.0-rosbridge")
+    assert config.version == "0.13.0-kinex-sim"
     assert config.protocol.episodes == (5 if name == "task01" else 1)
     assert config.protocol.seeds == ((0, 1, 2, 3, 4) if name == "task01" else (0,))
     assert config.protocol.safety_timeout_sec == 28800
@@ -58,7 +58,7 @@ def test_formal_catalog_and_budget(name):
     elif name == "task03":
         assert scene == {"seed_mode": "native"}
     assert config.environment == {"max_steps": max(limits.values()), "stop_on_success": True,
-                                  "recording": True,
+                                  "recording": True, **({"configuration": "basic"} if name == "task04" else {}),
                                   **({"scene": scene} if name in {"task01", "task03"} else {})}
     assert set(limits) == set(tasks)
     assert all(set(task) == {"id", "robot", "instruction"} for task, _ in tasks.values())
@@ -112,7 +112,7 @@ def test_empty_selection_requires_explicit_opt_in(tmp_path, monkeypatch):
     assert catalog(family.task_source(), replace(config, selection="all"), []) == []
     monkeypatch.setattr(prepare, "command", lambda *a, **kw: pytest.fail("No build may start"))
     with pytest.raises(ValueError, match="No tasks selected"):
-        prepare.prepare(ROOT, family, tmp_path / "rosbridge", tmp_path / "kinex",
+        prepare.prepare(ROOT, family, tmp_path / "kinex-sim", tmp_path / "kinex",
                         tmp_path / "prepared", config=config_path)
     write_json(tmp_path / "inventory/tasks.json", [])
     with pytest.raises(ValueError, match="No tasks matched"):

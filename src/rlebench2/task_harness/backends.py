@@ -1,4 +1,4 @@
-"""The rosbridge simulator differences required by the shared episode protocol."""
+"""The kinex-sim simulator differences required by the shared episode protocol."""
 
 from dataclasses import dataclass
 
@@ -18,6 +18,6 @@ BACKENDS = {
     "robotwin": Backend(1 / 25, 960),
     "robodojo": Backend(1 / 25, 960, isaac_sim=True),
     # Complete scenes can exceed 15 minutes during concurrent cold starts.
-    "behavior": Backend(1 / 30, 960, isaac_sim=True, licenses=("ROSBRIDGE_BEHAVIOR_ACCEPT_LICENSE",),
+    "behavior": Backend(1 / 30, 960, isaac_sim=True, licenses=("KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE",),
                         healthcheck_retries=420),
 }

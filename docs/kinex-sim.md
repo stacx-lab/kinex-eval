@@ -1,14 +1,14 @@
-# Kinex with rosbridge
+# Kinex with kinex-sim
 
-All families run on [rosbridge](https://github.com/stacx-lab/rosbridge) with Kinex's
+All families run on [kinex-sim](https://github.com/stacx-lab/kinex-sim) with Kinex's
 ROS device interface: task01 (RoboCasa), task02 (LIBERO), task03 (RoboTwin), task04
 (RoboDojo), task05 (BEHAVIOR) and task06 (RoboDojo with OpenRUA settings).
 kinex-eval owns task language policy, seeds, budgets
-and verification; rosbridge owns simulation, device endpoints and native verdicts.
+and verification; kinex-sim owns simulation, device endpoints and native verdicts.
 
-## rosbridge runtime
+## kinex-sim runtime
 
-The coordinator uses rosbridge's embedding API, `rosbridge.runs.api.launch`,
+The coordinator uses kinex-sim's embedding API, `kinex_sim.runs.api.launch`,
 `stop` and `judge`. The runtime must accept these launch options and records:
 
 | Contract | Use |
@@ -19,7 +19,7 @@ The coordinator uses rosbridge's embedding API, `rosbridge.runs.api.launch`,
 | `episode-initialization.json` | Task, seed, budget, control period and backend metadata |
 | `episode-results.jsonl` | One terminal record with the effective `max_steps` |
 | `early_stop=true`, `verifier_feedback=false`, `finalize_on_stop=true` | task06 uses native termination, neutral public end messages, and native final checks on external stops |
-| `configuration` | Selects the same rig for simulator launch and public workspace export. Task06 selects `move` for both arms. |
+| `configuration` | Selects the same rig for simulator launch and public workspace export. Task04 selects `basic` for joint targets. Task06 uses the default arm and gripper goals. |
 
 For task06, initialization metadata supplies both `instruction` and
 `detailed_instruction`, the selected layout filename and hash, and the native
@@ -38,30 +38,30 @@ Backend metadata supplies the public language assignments that instruction bindi
 read (RoboCasa, RoboTwin, RoboDojo) and the initialization the verifier checks:
 LIBERO's initial state and frame count, the RoboDojo saved layout, the requested
 RoboTwin seed and the BEHAVIOR public test instance.
-Preparation fails if Kinex and rosbridge define different `Wait` services or if the
+Preparation fails if Kinex and kinex-sim differ on the `Now`, `Wait` or `Json` services or the `Json` action or if the
 prepared inventory lacks a curated task or robot.
 
 ## Prepare
 
-Install the sibling rosbridge CLI with `make install`, then prepare assets with
-rosbridge and keep the same `ROSBRIDGE_ASSET_ROOT` for the image build. The image
-copies the completed cache and runs rosbridge's locked Pixi preparation:
+Install the sibling kinex-sim CLI with `make install`, then prepare assets with
+kinex-sim and keep the same `KINEX_SIM_ASSET_ROOT` for the image build. The image
+copies the completed cache and runs kinex-sim's locked Pixi preparation:
 
 ```sh
-export ROSBRIDGE_ASSET_ROOT=/data/rosbridge-assets
-rosbridge prepare robocasa && rlebench prepare-sim task01 && rlebench prepare task01
-rosbridge prepare libero   && rlebench prepare-sim task02 && rlebench prepare task02
-rosbridge prepare robotwin && rlebench prepare-sim task03 && rlebench prepare task03
-rosbridge prepare robodojo && rlebench prepare-sim task04 && rlebench prepare task04
-export ROSBRIDGE_BEHAVIOR_ACCEPT_LICENSE=YES
-rosbridge prepare behavior && rlebench prepare-sim task05 && rlebench prepare task05
+export KINEX_SIM_ASSET_ROOT=/data/kinex-sim-assets
+kinex-sim prepare robocasa && rlebench prepare-sim task01 && rlebench prepare task01
+kinex-sim prepare libero   && rlebench prepare-sim task02 && rlebench prepare task02
+kinex-sim prepare robotwin && rlebench prepare-sim task03 && rlebench prepare task03
+kinex-sim prepare robodojo && rlebench prepare-sim task04 && rlebench prepare task04
+export KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES
+kinex-sim prepare behavior && rlebench prepare-sim task05 && rlebench prepare task05
 ```
 
-`--rosbridge PATH` and `--kinex PATH` override the sibling checkouts. The first
-preparation stages rosbridge into `third_party/rosbridge` and reuses that snapshot,
-including a symlink, afterwards; remove it to adopt a new rosbridge source, then
+`--kinex-sim PATH` and `--kinex PATH` override the sibling checkouts. The first
+preparation stages kinex-sim into `third_party/kinex-sim` and reuses that snapshot,
+including a symlink, afterwards; remove it to adopt a new kinex-sim source, then
 rerun `prepare-sim`. Kinex is frozen per preparation under `.local/prepared/`.
-Simulator receipts live in `.local/simulators/rosbridge-BACKEND`, generated tasks in
+Simulator receipts live in `.local/simulators/kinex-sim-BACKEND`, generated tasks in
 `generated/taskNN`.
 
 RoboDojo and BEHAVIOR use Isaac Sim images; an uncached build reserves twice the
@@ -90,7 +90,7 @@ a measured result; an episode ended by a simulator error is invalid evidence.
 BEHAVIOR results also report the evaluator's `q_score`.
 
 Each task has its own Compose network and signed DDS credentials. Agent
-permissions cover public devices and Kinex's own frame services. Exported
+permissions cover public device operations, read access to the domain clock and Kinex frame topics. Exported
 ROS actions grant the goal, result and cancel services plus feedback and status
 subscriptions for that action endpoint. The permissions exclude
 owner parameter reads, reset, spectator subscriptions and clock publication.

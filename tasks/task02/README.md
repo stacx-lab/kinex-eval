@@ -17,7 +17,7 @@ Native suite/task selectors and success predicates remain unchanged.
 
 The [manifest](manifest.yaml) specifies one episode, seed 0, official initial-state
 index 0, stepped execution, native stop-on-success, and an eight-hour agent wall
-limit. All four suites use 600 control steps at 20 Hz; rosbridge's five native
+limit. All four suites use 600 control steps at 20 Hz; kinex-sim's five native
 initialization intervals are outside the budget. See
 [control budgets](../../docs/task-budgets.md).
 
@@ -32,6 +32,6 @@ rlebench list task02
 rlebench run task02 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
-Prepare assets first with `rosbridge prepare libero`. Preparation generates Harbor
+Prepare assets first with `kinex-sim prepare libero`. Preparation generates Harbor
 packages under `generated/task02/`. Owner recordings and native evidence follow the
 shared [retention contract](../../docs/architecture.md#evidence-and-storage).

@@ -1,13 +1,13 @@
 # Execution and evidence
 
-Harbor schedules agents, enforces deadlines and collects logs. rosbridge owns
+Harbor schedules agents, enforces deadlines and collects logs. kinex-sim owns
 simulation, its public ROS device interfaces and native task verification.
 kinex-eval defines the evaluation protocol, prepares agent workspaces and reports
 results.
 
 ## Images and lifecycle
 
-`prepare-sim` builds a self-contained rosbridge simulator image and exports its
+`prepare-sim` builds a self-contained kinex-sim simulator image and exports its
 task inventory and robot catalog. `prepare` reuses it, builds the task owner and
 agent images, then generates Harbor tasks under `generated/taskNN/`. Content hashes
 identify build inputs. The runner discovers generated `task.toml` files directly.
@@ -22,14 +22,14 @@ runs the owner coordinator. The shared volume separates public device exports
 from root-only owner state. Only the root verifier can access the owner socket
 and retained evidence. Agent files cannot determine scores.
 
-The coordinator launches one rosbridge run per episode with the episode's task,
+The coordinator launches one kinex-sim run per episode with the episode's task,
 seed, native budget and stop-on-success. Agents cannot reset the world, read owner
 parameters or subscribe to spectator views. Each episode starts a fresh run and
 conversation.
 
 ## Public workspaces
 
-rosbridge's robot catalog provides the device profiles and robot specification;
+kinex-sim's robot catalog provides the device profiles and robot specification;
 the coordinator removes reset operations before export. Kinex receives them in
 `.kinex/devices/` and `.kinex/workspace.yaml`. The manifest controls whether
 tools, skills and memos persist. Task01 and task06 start each episode with a
@@ -41,11 +41,11 @@ in the private run directory.
 ## Evidence and storage
 
 The verifier checks the private initialization and terminal records described in
-[Kinex with rosbridge](rosbridge.md#protocol-and-evidence). Reports keep native
+[Kinex with kinex-sim](kinex-sim.md#protocol-and-evidence). Reports keep native
 success, evidence validity and agent execution status separate. Provider errors do
 not establish a physical cause.
 
-Spectator recordings are retained as rosbridge's `recording.json` and per-view MP4
+Spectator recordings are retained as kinex-sim's `recording.json` and per-view MP4
 segments under `episode/evidence/recording/` in `verifier/evidence.tar.gz`. Finalized
 video is not proof of lossless capture; encoder drop counters remain visible.
 Native results are saved before export. Export has a separate five-minute limit,
@@ -55,6 +55,6 @@ archives. Agent sessions and usage are retained separately. The verifier saves
 tools, skills and memos in each episode's `workspace.tar.gz`, with per-file hashes
 in `workspace.json`.
 
-The staged rosbridge source persists in `third_party/`; simulator outputs live in
+The staged kinex-sim source persists in `third_party/`; simulator outputs live in
 `.local/simulators/`, task builds in `.local/prepared/`, and evidence in `jobs/`.
 Ownership records restrict cleanup to generated outputs and labeled images.

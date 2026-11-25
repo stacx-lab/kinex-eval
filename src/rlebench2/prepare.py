@@ -12,9 +12,9 @@ from .agent_adapters.image import prepare_agent
 from .artifacts import image_labels, image_prefix, operation_lock, track_output
 from .io import command, digest, identity, read_json, revision, write_json
 from .tasksets import publish
-from .vendor import KINEX_INPUTS, ROSBRIDGE_INPUTS, copy_inputs, freeze_kinex, stage_source
+from .vendor import KINEX_INPUTS, KINEX_SIM_INPUTS, copy_inputs, freeze_kinex, stage_source
 
-ROSBRIDGE_REQUIRED = ("pyproject.toml", "pixi.lock")
+KINEX_SIM_REQUIRED = ("pyproject.toml", "VERSION", "pixi.lock", "src/kinex_sim/__init__.py")
 
 
 def source_identity(root, names):
@@ -48,7 +48,7 @@ def build_wheel(source, directory):
     directory.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".wheel-source-", dir=directory) as temporary:
         snapshot = Path(temporary) / source.name
-        copy_inputs(source, snapshot, ("pyproject.toml", "src", "README.md"))
+        copy_inputs(source, snapshot, ("pyproject.toml", "VERSION", "src", "README.md"))
         command([sys.executable, "-m", "build", "--installer", "uv", "--wheel",
                  "--outdir", directory, snapshot])
 
@@ -108,11 +108,11 @@ def simulator_ready(value):
 
 
 def simulator_owner(family, config=None):
-    return "sim-rosbridge-" + family.configuration(config).backend
+    return "sim-kinex-sim-" + family.configuration(config).backend
 
 
 def simulator_receipt(root, family, config=None):
-    return Path(root) / ".local/simulators" / f"rosbridge-{family.configuration(config).backend}" / "simulator.json"
+    return Path(root) / ".local/simulators" / f"kinex-sim-{family.configuration(config).backend}" / "simulator.json"
 
 
 def prepare_simulator(root, family, project, out=None, *, config=None):
@@ -131,17 +131,17 @@ def prepare_simulator(root, family, project, out=None, *, config=None):
     with operation_lock(root):
         out = track_output(root, ownership, out)
         original_project = project
-        project = stage_source(project, root / "third_party/rosbridge", ROSBRIDGE_INPUTS,
-                               ROSBRIDGE_REQUIRED, dereference=True)
+        project = stage_source(project, root / "third_party/kinex-sim", KINEX_SIM_INPUTS,
+                               KINEX_SIM_REQUIRED, dereference=True)
         labels = image_labels(root, ownership)
-        inputs = {"backend": benchmark.backend, "labels": labels, "provider": "rosbridge",
-                  "sources": source_identity(project, ROSBRIDGE_INPUTS), "uv": digest(uv),
+        inputs = {"backend": benchmark.backend, "labels": labels, "provider": "kinex-sim",
+                  "sources": source_identity(project, KINEX_SIM_INPUTS), "uv": digest(uv),
                   "builder": source_identity(root, SIMULATOR_INPUTS)}
         value = stage(out / "builds", "simulator", inputs,
                       lambda directory: build_simulator(directory, backend=benchmark.backend, project=project,
                           uv=uv, tag=f"{image_prefix(root, ownership)}base:{identity(inputs)[:16]}",
                           labels=labels, asset_project=original_project), simulator_ready)
-        value = {"schema": "rlebench/simulator/2", "backend": benchmark.backend, "provider": "rosbridge",
+        value = {"schema": "rlebench/simulator/2", "backend": benchmark.backend, "provider": "kinex-sim",
                  "source_revision": revision(project), "source_content_sha256": inputs["sources"],
                  **value, "ready": True}
         write_json(out / "simulator.json", value)
@@ -155,7 +155,7 @@ def load_simulator(root, family, path=None, *, config=None):
         raise ValueError(message)
     value = read_json(path)
     if (not isinstance(value, dict) or value.get("schema") != "rlebench/simulator/2"
-            or value.get("ready") is not True or value.get("provider") != "rosbridge"
+            or value.get("ready") is not True or value.get("provider") != "kinex-sim"
             or value.get("backend") != family.configuration(config).backend
             or not all(isinstance(value.get(key), str) and value[key]
                        for key in ("deployment", "source", "catalog", "source_revision"))):
@@ -195,23 +195,24 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
               file=sys.stderr, flush=True)
         out = track_output(root, ownership, out)
         cache = out / "builds"
-        project = stage_source(project, root / "third_party/rosbridge", ROSBRIDGE_INPUTS,
-                               ROSBRIDGE_REQUIRED, dereference=True)
+        project = stage_source(project, root / "third_party/kinex-sim", KINEX_SIM_INPUTS,
+                               KINEX_SIM_REQUIRED, dereference=True)
         kinex = freeze_kinex(kinex, out / "sources", ref=kinex_ref)
-        if base.get("source_content_sha256") != source_identity(project, ROSBRIDGE_INPUTS):
-            raise ValueError("rosbridge simulator sources changed; rerun prepare-sim")
-        wait = "custom_interfaces/srv/Wait.srv"
-        if ((kinex / "packages/core/assets/ros" / wait).read_bytes()
-                != (project / "ros2" / wait).read_bytes()):
-            raise ValueError("Kinex and rosbridge Wait service definitions differ")
+        if base.get("source_content_sha256") != source_identity(project, KINEX_SIM_INPUTS):
+            raise ValueError("kinex-sim simulator sources changed; rerun prepare-sim")
+        for interface in ("srv/Now.srv", "srv/Wait.srv", "srv/Json.srv", "action/Json.action"):
+            path = Path("custom_interfaces") / interface
+            if ((kinex / "packages/core/assets/ros" / path).read_bytes()
+                    != (project / "ros2" / path).read_bytes()):
+                raise ValueError(f"Kinex and kinex-sim definitions differ for {interface}")
         inputs = {
-            "sdk": source_identity(project, ["pyproject.toml", "src", "README.md"]),
-            "runtime": source_identity(project, ROSBRIDGE_INPUTS),
+            "sdk": source_identity(project, ["pyproject.toml", "VERSION", "src", "README.md"]),
+            "runtime": source_identity(project, KINEX_SIM_INPUTS),
             "benchmark": source_identity(root, ["pyproject.toml", "src", "README.md"]),
         }
         wheels = {}
         for name, source, pattern, key in (
-            ("sdk", project, "rosbridge-*.whl", "sdk_wheel"),
+            ("sdk", project, "kinex_sim-*.whl", "sdk_wheel"),
             ("benchmark", root, "rlebench2-*.whl", "bench_wheel"),
         ):
             def wheel(directory):
@@ -241,7 +242,7 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
                           bench_wheel=wheels["bench_wheel"], kinex=kinex, uv=uv,
                           tag=f"{prefix}agent:{identity(agent_inputs)[:16]}", labels=labels),
                       lambda value: image_available(value["agent_image"]))
-        value = {"schema": "rlebench/prepared/2", "provider": "rosbridge",
+        value = {"schema": "rlebench/prepared/2", "provider": "kinex-sim",
                  "source_revision": revision(project),
                  "variant": variant, "artifact_family": ownership,
                  "benchmark_config": benchmark.as_dict(), "selected_ids": identifiers,

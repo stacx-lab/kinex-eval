@@ -1,6 +1,6 @@
 # RoboDojo with OpenRUA settings
 
-This family evaluates Kinex through the existing kinex-eval / rosbridge pipeline
+This family evaluates Kinex through the existing kinex-eval / kinex-sim pipeline
 using the published [OpenRUA simulation protocol](https://arxiv.org/html/2611.01560v2#S3.SS1).
 It is a protocol adaptation, not a historical reproduction of the OpenRUA harness.
 task04 retains its existing settings.
@@ -22,7 +22,7 @@ task04 retains its existing settings.
 - Preparation freezes `layout-manifest.json` with task, variant, sampling seed,
   layout ID, filename and SHA-256. Subset selection and concurrency do not change
   assignments. The owner checks loaded layout identity and bytes before model use.
-- The simulator and both arm profiles use the RoboDojo `move` configuration.
+- The default rig exposes an arm move goal and gripper grasp and release goals on both sides.
 - Zero-shot evaluation: 252 independent single-episode Harbor trials. Every
   episode and session rerun starts with fresh containers, a fresh Kinex session
   and workspace, without previous-result feedback or cross-episode artifacts.
@@ -40,7 +40,7 @@ task04 retains its existing settings.
   and its native `detailed_instruction`, including the published scoring criteria.
   Both come from the same observation manager. This preserves native object and
   color bindings for the selected layout. The [task06 prompt template](../../src/rlebench2/task_harness/templates/robodojo-native-instruction.md)
-  adds the execution mode, episode boundaries and access restrictions. Verifier
+  adds timing, feedback and completion guidance, episode boundaries and access restrictions. Verifier
   data and live verdicts stay with the owner.
 
 `manifest.yaml` records the dimension mapping, budgets and source revisions.
@@ -53,11 +53,11 @@ The five dimensions contain 12/8/8/6/8 tasks (Generalization/Precision/Long-Hori
 ## Preparation and execution
 
 Prepare RoboDojo assets and rebuild the simulator after installing the companion
-rosbridge changes. Existing images do not acquire new native variants or runtime
+kinex-sim changes. Existing images do not acquire new native variants or runtime
 options from source edits alone.
 
 ```sh
-rosbridge prepare robodojo
+kinex-sim prepare robodojo
 rlebench prepare-sim task06
 rlebench prepare task06
 rlebench list task06
@@ -132,7 +132,7 @@ images supply only the fixed initial tools and environment.
 
 The native task pin is `c3af1ac6ad7302c0c09d17f4b050fd3a5c68c921`.
 It includes upstream articulation-reset, pour-trigger, equation-pairing and
-Mahjong fixes and updated screw/button instructions. rosbridge pins dataset
+Mahjong fixes and updated screw/button instructions. kinex-sim pins dataset
 assets at `1127bda94f172d757386945af3eb3a6754d1a4e6`. The simulator image
 and the owner's `native_source` receipt record the evaluated implementation.
 

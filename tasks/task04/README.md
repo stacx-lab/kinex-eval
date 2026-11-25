@@ -4,7 +4,7 @@ The catalog contains **42 tasks** from pinned RoboDojo
 `task/RoboDojo/config/*.yml` and matching classes. The [manifest](manifest.yaml)
 selects all catalog tasks.
 
-Tasks use the ARX X5 rig and native saved-layout resets. The single episode uses
+Tasks use the ARX X5 basic rig with joint and gripper targets and native saved-layout resets. The single episode uses
 seed 0 as the native saved-layout selector. Catalog instructions specify native
 completion conditions. Four language tasks include categories, target descriptions
 or colors from the initialized public context. Each agent receives the resolved
@@ -21,8 +21,8 @@ partial reward is retained separately from binary success. Missing assets,
 layouts or unsupported native rig configurations are initialization errors, not
 scored task failures.
 
-Prepare assets first with `rosbridge prepare robodojo`; the image accepts the Isaac
-Sim EULA as rosbridge's runtime does.
+Prepare assets first with `kinex-sim prepare robodojo`; the image accepts the Isaac
+Sim EULA as kinex-sim's runtime does.
 
 ```sh
 make sim-robodojo

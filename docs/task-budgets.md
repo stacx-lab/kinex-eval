@@ -12,7 +12,7 @@ Model turns, tool calls and physics substeps are counted separately.
 | RoboDojo | 42 | 1,875 | 25 Hz |
 | BEHAVIOR | 10 | 5,867–39,090 | 30 Hz |
 
-Each row shows the native limit that rosbridge enforces. LIBERO's five
+Each row shows the native limit that kinex-sim enforces. LIBERO's five
 initialization intervals are outside its budget.
 
 RoboCasa uses five independent episodes per task with seeds **0–4**. The other
@@ -42,7 +42,7 @@ The former ten-task, uniform 6,000-step setting remains a different protocol.
 Use the original [LIBERO evaluation configuration at `8f1084e`](https://github.com/Lifelong-Robot-Learning/LIBERO/blob/8f1084e3132a39270c3a13ebe37270a43ece2a01/libero/configs/eval/default.yaml),
 which specifies 600 action steps, as the horizon reference for all four suites.
 
-Each task has **600 control steps at 20 Hz**. rosbridge starts from official
+Each task has **600 control steps at 20 Hz**. kinex-sim starts from official
 initial state 0 and holds the initial pose for five native initialization
 intervals before the agent's budget begins; the verifier checks that record.
 Results under earlier RoboEnv protocols counted those five steps in a 605-step
@@ -56,7 +56,7 @@ Each task uses its upstream limit `H` as the benchmark control-step limit:
 **`max_steps = H`**.
 
 The native evaluator counts policy actions, each of which can execute a variable
-number of 250 Hz physics substeps through trajectory interpolation. rosbridge
+number of 250 Hz physics substeps through trajectory interpolation. kinex-sim
 counts one control step per ten physics substeps: 0.04 seconds at 25 Hz. The
 benchmark limits therefore allow **16–68 seconds** of simulation time. The same
 numeric limit does not imply the same duration as native policy actions.
@@ -114,7 +114,7 @@ Statistics provenance: [challenge task-instance archive at
 `9f0d57d`](https://huggingface.co/datasets/behavior-1k/zipped-datasets/blob/9f0d57d465726976ed98138d3f8b8ca3e2186775/2026-challenge-task-instances.zip),
 extracted `metadata/task.jsonl`, SHA-256
 `7dbb5f7f00a2e06c693dfbb3045e5c28e627b6179e775f1ad93ca4b61f08e6dc`.
-rosbridge loads public test instance `301 + seed % 20`, as the evaluator's
+kinex-sim loads public test instance `301 + seed % 20`, as the evaluator's
 `load_batch` does; seed 0 selects instance 301. Results under earlier RoboEnv
 protocols used released training instance 0 and are a different setting.
 

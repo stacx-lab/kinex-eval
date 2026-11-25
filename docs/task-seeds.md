@@ -14,7 +14,7 @@ the agent or model.
 
 The separate [task06 RoboDojo protocol](../tasks/task06/README.md#evaluation)
 draws two saved layouts per sampling seed (0, 1, 2) from the native evaluation
-seed-0 bank. The owner passes the selected layout index to rosbridge and checks
+seed-0 bank. The owner passes the selected layout index to kinex-sim and checks
 the loaded filename and SHA-256 against the frozen layout manifest.
 
 The manifests' `protocol.seeds` and `protocol.task_seeds` define the effective

@@ -3,11 +3,11 @@
 kinex-eval evaluates coding agents on robotics tasks through
 [Harbor](https://github.com/harbor-framework/harbor). It defines task protocols,
 prepares agent workspaces and reports results.
-[rosbridge](https://github.com/stacx-lab/rosbridge) provides simulation, ROS device
+[kinex-sim](https://github.com/stacx-lab/kinex-sim) provides simulation, ROS device
 interfaces and native task verdicts. [Kinex](https://github.com/stacx-lab/kinex)
 uses those interfaces through its ROS device profiles.
 
-`main` is the active rosbridge-only development branch. The complete earlier
+`main` is the active kinex-sim-only development branch. The complete earlier
 task suites with RoboEnv and RoboBridge support are preserved on
 [`legacy/full-suites`](https://github.com/stacx-lab/kinex-eval/tree/legacy/full-suites).
 
@@ -30,7 +30,7 @@ all catalog tasks are selected by default.
 See [control budgets](docs/task-budgets.md) and [evaluation seeds](docs/task-seeds.md).
 Each task06 task runs six independent episodes on layouts sampled without
 replacement across three seeds. Each episode has a three-hour limit and uses
-RoboDojo's `move` arm configuration. Before the first model call, the owner
+RoboDojo's default arm and gripper goals. Before the first model call, the owner
 resolves the short instruction and detailed scoring
 criteria from the initialized layout. The [RoboDojo dashboard](https://huggingface.co/spaces/stacx-lab/kinex-benchmark-robodojo-robocasa)
 identifies the evaluated model and protocol for each result series.
@@ -43,30 +43,30 @@ Toolkit. Place the companion checkouts beside this one:
 ```sh
 mkdir rle && cd rle
 git clone -b main https://github.com/stacx-lab/kinex.git
-git clone https://github.com/stacx-lab/rosbridge.git
+git clone https://github.com/stacx-lab/kinex-sim.git
 git clone https://github.com/stacx-lab/kinex-eval.git
 cd kinex-eval
-make install            # .venv with rlebench and the sibling rosbridge CLI
+make install            # .venv with rlebench and the sibling kinex-sim CLI
 source .venv/bin/activate
 rlebench doctor --docker
 ```
 
-Select a rosbridge checkout with the [benchmark runtime options and evidence exports](docs/rosbridge.md#rosbridge-runtime)
+Select a kinex-sim checkout with the [benchmark runtime options and evidence exports](docs/kinex-sim.md#kinex-sim-runtime)
 before preparing images. The RoboDojo results use a frozen checkout with local
 evaluation patches. Prepare the simulator assets, then build the simulator and task images:
 
 ```sh
-export ROSBRIDGE_ASSET_ROOT=/data/rosbridge-assets
-rosbridge prepare libero
+export KINEX_SIM_ASSET_ROOT=/data/kinex-sim-assets
+kinex-sim prepare libero
 make sim-libero         # rlebench prepare-sim task02
 make task02             # rlebench prepare task02
 ```
 
 Use `sim-robocasa`/`task01`, `sim-robotwin`/`task03`, `sim-robodojo`/`task04` and
 `sim-behavior`/`task05` for the other simulators. BEHAVIOR requires
-`ROSBRIDGE_BEHAVIOR_ACCEPT_LICENSE=YES`. `rlebench prepare TASK --ids ID ...`
+`KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES`. `rlebench prepare TASK --ids ID ...`
 generates a subset. Preparation records source and image identities; rebuild the
-simulator after rosbridge changes and the task images after Kinex or harness changes.
+simulator after kinex-sim changes and the task images after Kinex or harness changes.
 `make task02-assets` regenerates task files against existing compatible images.
 
 ## Run
@@ -114,13 +114,13 @@ sources, assets and job evidence. Simulator cleanup is separate from task cleanu
 
 ## Documentation
 
-- [Kinex with rosbridge](docs/rosbridge.md): runtime contract, preparation and evidence.
+- [Kinex with kinex-sim](docs/kinex-sim.md): runtime contract, preparation and evidence.
 - [Agents and endpoints](docs/agents.md): authentication, model settings and usage.
 - [Control budgets](docs/task-budgets.md): limits, counting conventions and sources.
 - [Evaluation seeds](docs/task-seeds.md): fixed seeds and native initialization.
 - [Execution and evidence](docs/architecture.md): lifecycle, verification and recordings.
 
 For development with sibling checkouts, run
-`ROSBRIDGE_PROJECT=../rosbridge RLEBENCH_TEST_KINEX=../kinex make test` and
+`KINEX_SIM_PROJECT=../kinex-sim RLEBENCH_TEST_KINEX=../kinex make test` and
 `make lint`. These cover CPU contracts and package generation. Simulator boot
 and model-backed evaluations require separate runtime validation.

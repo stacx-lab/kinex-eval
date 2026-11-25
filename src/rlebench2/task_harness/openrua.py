@@ -52,7 +52,7 @@ def episode_plan(benchmark, task, natives):
             launch_task = task_id + ("-random" if randomized else "")
             native = metadata["native_task"] + ("_random" if randomized else "")
             if launch_task not in natives or natives[launch_task]["native_task"] != native:
-                raise ValueError(f"Prepared rosbridge inventory lacks OpenRUA task: {launch_task}")
+                raise ValueError(f"Prepared kinex-sim inventory lacks OpenRUA task: {launch_task}")
             if natives[launch_task]["robot"] != task["robot"]:
                 raise ValueError(f"OpenRUA robot mismatch: {launch_task}")
             variant = "random" if randomized else "standard"

@@ -177,14 +177,14 @@ def test_family_loading_is_scoped_to_repository(tmp_path):
 
 
 @pytest.mark.parametrize("extra", [
-    {"mounts": [{"source": "missing-host-depot", "target": "/opt/rosbridge/.runtime/assets"}]},
+    {"mounts": [{"source": "missing-host-depot", "target": "/opt/kinex-sim/.runtime/assets"}]},
     {"legacy_tree_required": True},
 ])
 def test_deployment_requires_image_contained_runtime(tmp_path, extra):
     from rlebench2.task_harness.catalog import deployment
 
     path = tmp_path / "deployment.json"
-    write_json(path, {"schema": "rosbridge/deployment/1", "backend": "robocasa", "mounts": [],
+    write_json(path, {"schema": "kinex-sim/deployment/1", "backend": "robocasa", "mounts": [],
                       "legacy_tree_required": False, "image": "sha256:" + "a" * 64})
     assert deployment(path, "robocasa")["backend"] == "robocasa"
     write_json(path, {**json.loads(path.read_text()), **extra})

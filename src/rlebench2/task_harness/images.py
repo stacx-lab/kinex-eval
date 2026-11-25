@@ -1,4 +1,4 @@
-"""Owner task images: the rosbridge simulator base plus the benchmark wheels."""
+"""Owner task images: the kinex-sim simulator base plus the benchmark wheels."""
 
 import json
 import shutil
