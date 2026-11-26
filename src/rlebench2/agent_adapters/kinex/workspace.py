@@ -47,6 +47,12 @@ def prepare(public="/run/rlebench/public", workspace="/workspace"):
             shutil.copytree(origin, root / name)
         else:
             shutil.copy2(origin, root / name)
+    for module in (source / ".kinex/lib").glob("*.py"):
+        library = root / "lib"
+        library.mkdir(exist_ok=True)
+        target = library / module.name
+        if not target.exists() and not target.is_symlink():
+            shutil.copy2(module, target)
     shutil.copy2(source / "harness.md", workspace / "harness.md")
     instruction = workspace / "instruction.md"
     if instruction.is_file():
