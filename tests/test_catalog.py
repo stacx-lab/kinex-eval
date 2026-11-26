@@ -48,7 +48,7 @@ def test_formal_catalog_and_budget(name):
     tasks = load_catalog(family.task_source())
     limits = config.protocol.task_step_limits
     assert len(tasks) == FAMILIES[name]
-    assert config.version == "0.13.0-kinex-sim"
+    assert config.version == ("0.14.0-kinex-sim" if name == "task01" else "0.13.0-kinex-sim")
     assert config.protocol.episodes == (5 if name == "task01" else 1)
     assert config.protocol.seeds == ((0, 1, 2, 3, 4) if name == "task01" else (0,))
     assert config.protocol.safety_timeout_sec == 28800

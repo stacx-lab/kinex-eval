@@ -128,7 +128,9 @@ def start(coordinator):
         instruction = resolve_instruction(spec, description)
         write_json(public / "instruction.json", instruction)
         write_json(Path(record["run_file"]).parent / "instruction.json", instruction)
-        (public / "harness.md").write_text("" if instruction["policy"] == "native_detailed" else ACCESS)
+        self_contained = (instruction["policy"] == "native_detailed"
+                          or spec["instruction_template"].get("self_contained", False))
+        (public / "harness.md").write_text("" if self_contained else ACCESS)
         # Only public device facts and resolved language assignments cross this boundary.
         write_json(coordinator.public / "current.json", {
             "provider": "kinex-sim", "episode": number,
