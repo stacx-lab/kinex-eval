@@ -7,10 +7,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from rlebench2.agent_adapters.kinex.adapter import KinexAgent
-from rlebench2.agent_adapters.kinex.auth import subscription_auth
-from rlebench2.io import write_json
-from rlebench2.providers import resolve
+from kinex_eval.agent_adapters.kinex.adapter import KinexAgent
+from kinex_eval.agent_adapters.kinex.auth import subscription_auth
+from kinex_eval.io import write_json
+from kinex_eval.providers import resolve
 
 ORIGINAL = {"type": "oauth", "access": "private-access", "refresh": "private-refresh",
             "expires": 1, "accountId": "account"}
@@ -21,7 +21,7 @@ REFRESHED = {**ORIGINAL, "access": "new-private-access", "refresh": "new-private
 def test_subscription_endpoint_uses_native_login_without_api_key():
     result = resolve("kinex", "openai/gpt-6-astra", "openai/codex", environ={
         "KINEX_DATA_DIR": "/host/kinex", "OPENAI_API_KEY": "ignored"})
-    assert result.agent == "rlebench2.agent_adapters.kinex.adapter:KinexAgent"
+    assert result.agent == "kinex_eval.agent_adapters.kinex.adapter:KinexAgent"
     assert result.model == "openai-codex/gpt-6-astra"
     assert result.kwargs == {"subscription": True}
     assert result.env == {"KINEX_DATA_DIR": "/host/kinex"}
@@ -86,7 +86,7 @@ def test_subscription_refresh_survives_episode_and_failure(tmp_path, monkeypatch
     runs = [kwargs["env"]["KINEX_DATA_DIR"] for cmd, kwargs in calls if cmd.startswith("node ")]
     assert len(set(runs)) == 2
     assert [kwargs["env"]["KINEX_DATA_DIR"] for cmd, kwargs in calls
-            if "-m rlebench2.agent_adapters.kinex.trace " in cmd] == runs
+            if "-m kinex_eval.agent_adapters.kinex.trace " in cmd] == runs
     assert sum(cmd.startswith("rm -rf ") for cmd, _ in calls) == 2
     logs = "".join(p.read_text() for p in (tmp_path / "logs").rglob("*") if p.is_file())
     assert "private" not in logs and "private" not in repr(calls)
@@ -113,12 +113,12 @@ def test_missing_or_non_subscription_auth_has_actionable_error(tmp_path, record)
     with pytest.raises(ValueError, match="/login"):
         with subscription_auth({"KINEX_AUTH_JSON_PATH": str(source)}.get, {}):
             pytest.fail("invalid login accepted")
-    assert not list(tmp_path.glob("rlebench-kinex-auth-*"))
+    assert not list(tmp_path.glob("kinex-eval-kinex-auth-*"))
 
 
 @pytest.mark.parametrize("expires,accepted", [(1001, True), (1000, False), (999, False)])
 def test_access_only_native_login_requires_unexpired_token(tmp_path, monkeypatch, expires, accepted):
-    monkeypatch.setattr("rlebench2.agent_adapters.kinex.auth.time.time", lambda: 1)
+    monkeypatch.setattr("kinex_eval.agent_adapters.kinex.auth.time.time", lambda: 1)
     source = tmp_path / "auth.json"
     record = {**ORIGINAL, "refresh": "", "expires": expires}
     write_json(source, {"openai-codex": record})

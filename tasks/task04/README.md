@@ -27,8 +27,8 @@ Sim EULA as kinex-sim's runtime does.
 ```sh
 make sim-robodojo
 make task04
-rlebench list task04
-rlebench run task04 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
+kinex-eval list task04
+kinex-eval run task04 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
 Owner recordings and native evidence follow

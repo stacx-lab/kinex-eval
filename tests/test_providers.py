@@ -7,10 +7,10 @@ from types import SimpleNamespace
 import pytest
 from harbor.utils.env import resolve_env_vars
 
-from rlebench2 import runner
-from rlebench2.agent_adapters.request_policy import configure, request_policy
-from rlebench2.cli import main, parser
-from rlebench2.providers import COMPAT, resolve
+from kinex_eval import runner
+from kinex_eval.agent_adapters.request_policy import configure, request_policy
+from kinex_eval.cli import main, parser
+from kinex_eval.providers import COMPAT, resolve
 
 
 @pytest.mark.parametrize("endpoint", COMPAT)
@@ -34,12 +34,12 @@ def test_claude_compatible_endpoints(endpoint):
     ("codex-cli", "openai/api", "OPENAI_API_KEY", "codex"),
     ("codex", "openai/codex", "CODEX_FORCE_AUTH_JSON", "codex"),
     ("agy", "gemini/api", "GEMINI_API_KEY", "antigravity-cli"),
-    ("grok", "xai/api", "XAI_API_KEY", "rlebench2.agent_adapters.grok:GrokAgent"),
-    ("grok", "xai/grok-build", "GROK_FORCE_AUTH_JSON", "rlebench2.agent_adapters.grok:SubscriptionGrokAgent"),
-    ("kinex", "openai/api", "OPENAI_API_KEY", "rlebench2.agent_adapters.kinex.adapter:KinexAgent"),
-    ("kinex", "anthropic/api", "ANTHROPIC_API_KEY", "rlebench2.agent_adapters.kinex.adapter:KinexAgent"),
-    ("kinex", "kimi/api", "MOONSHOT_API_KEY", "rlebench2.agent_adapters.kinex.adapter:KinexAgent"),
-    ("kinex", "kimi/api-cn", "MOONSHOT_API_KEY", "rlebench2.agent_adapters.kinex.adapter:KinexAgent"),
+    ("grok", "xai/api", "XAI_API_KEY", "kinex_eval.agent_adapters.grok:GrokAgent"),
+    ("grok", "xai/grok-build", "GROK_FORCE_AUTH_JSON", "kinex_eval.agent_adapters.grok:SubscriptionGrokAgent"),
+    ("kinex", "openai/api", "OPENAI_API_KEY", "kinex_eval.agent_adapters.kinex.adapter:KinexAgent"),
+    ("kinex", "anthropic/api", "ANTHROPIC_API_KEY", "kinex_eval.agent_adapters.kinex.adapter:KinexAgent"),
+    ("kinex", "kimi/api", "MOONSHOT_API_KEY", "kinex_eval.agent_adapters.kinex.adapter:KinexAgent"),
+    ("kinex", "kimi/api-cn", "MOONSHOT_API_KEY", "kinex_eval.agent_adapters.kinex.adapter:KinexAgent"),
 ])
 def test_builtin_endpoint_matrix(agent, endpoint, credential, expected):
     result = resolve(agent, "vendor/model", endpoint, environ={credential: "1"})
@@ -143,7 +143,7 @@ def test_cli_model_options_override_local_config(tasks, tmp_path, monkeypatch, c
         assert options["config"]["service_tier"] == tier
         assert options["config"]["features"] == {
             "fast_mode": tier == "priority", "shell_tool": True}
-        assert options["config"]["model_providers"]["rlebench-openai"]["stream_max_retries"] == 50
+        assert options["config"]["model_providers"]["kinex-eval-openai"]["stream_max_retries"] == 50
     assert json.loads(path.read_text()) == original
 
 
@@ -166,7 +166,7 @@ def test_device_pool_and_overlapping_targets(tasks, tmp_path):
     result = runner.run([tasks, tasks / "01-task"], devices=["cuda:2", "cuda:5"],
                         dry_run=True, **options(tmp_path))
     runs = result["runs"]
-    assert [r["environment"]["RLEBENCH_GPU"] for r in runs] == ["2", "5"]
+    assert [r["environment"]["KINEX_EVAL_GPU"] for r in runs] == ["2", "5"]
     paths = [task["path"] for r in runs for task in r["job"]["tasks"]]
     assert len(paths) == len(set(paths)) == 4
     assert all(r["job"]["n_concurrent_trials"] == 1 for r in runs)
@@ -260,7 +260,7 @@ def test_unverified_agents_cannot_silently_bypass_request_policy(tasks, tmp_path
 
 
 def test_grok_starts_fresh_sessions_and_subscription_requires_file(tmp_path):
-    from rlebench2.agent_adapters.grok import GrokAgent, SubscriptionGrokAgent
+    from kinex_eval.agent_adapters.grok import GrokAgent, SubscriptionGrokAgent
 
     agent = GrokAgent(tmp_path / "logs", model_name="xai/test")
     first = agent._build_run_script("'first'")
@@ -371,7 +371,7 @@ def test_request_policy_preserves_codex_provider_and_prevents_retry_multiplicati
     assert provider["base_url"] == "https://example.test/v1" and provider["env_key"] == "CUSTOM_KEY"
     assert original["config"]["model_providers"]["custom"]["stream_max_retries"] == 4
     assert configure("codex", {}, base_url="https://gateway.test/v1")["config"]["model_providers"][
-        "rlebench-openai"]["base_url"] == "https://gateway.test/v1"
+        "kinex-eval-openai"]["base_url"] == "https://gateway.test/v1"
 
 
 def test_future_adapter_receives_the_same_policy(monkeypatch):

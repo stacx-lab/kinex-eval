@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from rlebench2 import artifacts
-from rlebench2.tasksets import discover, publish
+from kinex_eval import artifacts
+from kinex_eval.tasksets import discover, publish
 
 
 def staged(root, names):

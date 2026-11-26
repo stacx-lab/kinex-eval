@@ -72,7 +72,7 @@ learned-policy benchmark:
 Report the three task groups separately (90/80/80 planned episodes). An overall
 250-episode mean weights tasks equally when all five seeds are complete; an
 unweighted mean of the three groups is a different statistic. Missing or invalid
-episodes must remain visible. `rlebench report` distinguishes independent
+episodes must remain visible. `kinex-eval report` distinguishes independent
 results from learning curves, retains task IDs and seeds, and refuses to score
 duplicate task/seed pairs. Its valid-episode rate is descriptive until the
 planned cohort is complete.
@@ -83,8 +83,8 @@ planned cohort is complete.
 kinex-sim prepare robocasa
 make sim-robocasa
 make task01
-rlebench list task01
-rlebench run task01 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
+kinex-eval list task01
+kinex-eval run task01 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
 Generation produces directories such as `01-close-blender-lid-seed-0` through

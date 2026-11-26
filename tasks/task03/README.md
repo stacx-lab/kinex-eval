@@ -32,11 +32,11 @@ control budget and measured result. See [control budgets](../../docs/task-budget
 ```sh
 make sim-robotwin
 make task03
-rlebench list task03
-rlebench run task03 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
+kinex-eval list task03
+kinex-eval run task03 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
-Prepare assets first with `kinex-sim prepare robotwin`. RLE verifies the requested
+Prepare assets first with `kinex-sim prepare robotwin`. kinex-eval verifies the requested
 seed, terminal budget, control period and native completion. Partial native reward
 remains separate from binary success. See [execution and evidence](../../docs/architecture.md) for recordings and
 verification details.

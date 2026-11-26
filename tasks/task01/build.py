@@ -2,12 +2,12 @@
 
 from pathlib import Path
 
-from rlebench2.task_harness import family_hooks
-from rlebench2.task_harness.generation import (
+from kinex_eval.task_harness import family_hooks
+from kinex_eval.task_harness.generation import (
     generate,  # noqa: F401 -- family hook
     validate_task,  # noqa: F401 -- family hook
 )
-from rlebench2.task_harness.images import prepare_task_image  # noqa: F401 -- family hook
+from kinex_eval.task_harness.images import prepare_task_image  # noqa: F401 -- family hook
 
 DIRECTORY = Path(__file__).parent
 BACKEND = "robocasa"

@@ -39,7 +39,7 @@ task04 retains its existing settings.
 - The agent receives the initialized layout's native `instruction`, a blank line,
   and its native `detailed_instruction`, including the published scoring criteria.
   Both come from the same observation manager. This preserves native object and
-  color bindings for the selected layout. The [task06 prompt template](../../src/rlebench2/task_harness/templates/robodojo-native-instruction.md)
+  color bindings for the selected layout. The [task06 prompt template](../../src/kinex_eval/task_harness/templates/robodojo-native-instruction.md)
   adds timing, feedback and completion guidance, episode boundaries and access restrictions. Verifier
   data and live verdicts stay with the owner.
 
@@ -58,10 +58,10 @@ options from source edits alone.
 
 ```sh
 kinex-sim prepare robodojo
-rlebench prepare-sim task06
-rlebench prepare task06
-rlebench list task06
-rlebench run task06 -a kinex -m openai/MODEL -e openai/api \
+kinex-eval prepare-sim task06
+kinex-eval prepare task06
+kinex-eval list task06
+kinex-eval run task06 -a kinex -m openai/MODEL -e openai/api \
   --agent-config .local/openrua-agent.json --reasoning-effort high \
   --device cuda:0 --dry-run
 ```
@@ -96,7 +96,7 @@ and OpenAI Codex Responses. Other provider protocols require an auditor extensio
 
 ## Results and accounting
 
-`rlebench summarize JOBS` writes per-episode evidence and an `openrua` section in
+`kinex-eval summarize JOBS` writes per-episode evidence and an `openrua` section in
 `summary.json`: task SR/Score, dimension means and their unweighted five-dimension
 mean. SR is a percentage; Score is on 0–100. Missing or duplicated episodes leave
 the relevant aggregate unavailable. A normally closed wall-time budget stop

@@ -34,8 +34,8 @@ agent wall limit and control-step budget.
 ```sh
 make sim-behavior
 make task05
-rlebench list task05
-rlebench run task05 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
+kinex-eval list task05
+kinex-eval run task05 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
 Asset and image preparation require `KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES`

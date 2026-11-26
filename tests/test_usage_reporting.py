@@ -8,11 +8,11 @@ from pathlib import Path
 import pytest
 from harbor.models.agent.context import AgentContext
 
-from rlebench2.activity import trace_activity
-from rlebench2.agent_adapters.codex import CodexAgent
-from rlebench2.io import write_json
-from rlebench2.report import summarize
-from rlebench2.usage import (
+from kinex_eval.activity import trace_activity
+from kinex_eval.agent_adapters.codex import CodexAgent
+from kinex_eval.io import write_json
+from kinex_eval.report import summarize
+from kinex_eval.usage import (
     audit_usage,
     audited_usage,
     codex_usage,
@@ -50,7 +50,7 @@ def test_usage_preserves_unknown_cache_and_reasoning_coverage():
 
 
 def test_request_cost_uses_fresh_cache_and_context_tiers_once():
-    from rlebench2.pricing import estimate_usage, validate_pricing
+    from kinex_eval.pricing import estimate_usage, validate_pricing
 
     pricing = {"model": "openai/test", "service_tier": "default", "as_of": "2026-11-18",
                "source": "https://example.org/fixture-only", "tiers": [
@@ -76,8 +76,8 @@ def test_request_cost_uses_fresh_cache_and_context_tiers_once():
 
 
 def test_kinex_seals_raw_request_cost_into_harbor_context_and_report(tmp_path):
-    from rlebench2.agent_adapters.kinex.adapter import KinexAgent
-    from rlebench2.agent_adapters.kinex.trace import collect
+    from kinex_eval.agent_adapters.kinex.adapter import KinexAgent
+    from kinex_eval.agent_adapters.kinex.trace import collect
 
     data, output = tmp_path / "data", tmp_path / "agent"
     session = data / "agent/sessions/fresh/session.jsonl"
@@ -113,8 +113,8 @@ def test_kinex_seals_raw_request_cost_into_harbor_context_and_report(tmp_path):
 
 
 def test_openrua_macro_average_requires_all_tasks_and_unique_episode_keys():
-    from rlebench2.openrua_report import USAGE_FIELDS, summarize_openrua
-    from rlebench2.task_harness.openrua import DIMENSIONS
+    from kinex_eval.openrua_report import USAGE_FIELDS, summarize_openrua
+    from kinex_eval.task_harness.openrua import DIMENSIONS
 
     rows = []
     for dimension, count in DIMENSIONS.items():
@@ -164,7 +164,7 @@ def test_openrua_macro_average_requires_all_tasks_and_unique_episode_keys():
 
 
 def test_successful_response_accounting_excludes_returned_failure_usage(tmp_path):
-    from rlebench2.agent_adapters.kinex.adapter import KinexAgent
+    from kinex_eval.agent_adapters.kinex.adapter import KinexAgent
 
     raw = {"input_tokens": 30, "output_tokens": 5,
            "input_tokens_details": {"cached_tokens": 20, "cache_write_tokens": 0},
@@ -239,7 +239,7 @@ def test_raw_sse_audit_preserves_bytes_zero_usage_and_http_attempts(tmp_path, ca
     node = shutil.which("node")
     if not node:
         pytest.skip("requires Node")
-    module = Path(__file__).resolve().parents[1] / "src/rlebench2/agent_adapters/kinex/run.mjs"
+    module = Path(__file__).resolve().parents[1] / "src/kinex_eval/agent_adapters/kinex/run.mjs"
     script = r'''
 import assert from 'node:assert/strict';
 import { auditFetch } from MODULE;
@@ -584,7 +584,7 @@ def test_independent_seeds_are_not_a_learning_curve_and_duplicates_are_not_score
 
 
 def test_pi_trace_renders_system_sections_and_later_updates():
-    from rlebench2.agent_adapters.kinex.trace import trace
+    from kinex_eval.agent_adapters.kinex.trace import trace
 
     native = [
         {"role": "system", "content": "", "sections": {"preamble": "Welcome", "kinex": "Read profiles."}},
@@ -605,7 +605,7 @@ def test_pi_trace_renders_system_sections_and_later_updates():
 
 
 def test_pi_trace_preserves_usage_tools_and_compaction_without_double_counting():
-    from rlebench2.agent_adapters.kinex.trace import trace
+    from kinex_eval.agent_adapters.kinex.trace import trace
 
     native_usage_record = {"input": 10, "output": 7, "cacheRead": 20, "cacheWrite": 5, "reasoning": 3}
     metadata = {"pythonCalls": [
@@ -642,7 +642,7 @@ def test_pi_trace_preserves_usage_tools_and_compaction_without_double_counting()
 
 @pytest.mark.parametrize("inputs,output", [(35, 7), (0, 0)])
 def test_pi_normalized_zero_breakdowns_preserve_numeric_coverage(inputs, output):
-    from rlebench2.agent_adapters.kinex.trace import trace
+    from kinex_eval.agent_adapters.kinex.trace import trace
 
     rows = [{"type": "session", "id": "fresh"},
             {"type": "message", "id": "a", "message": {"role": "assistant", "content": [],
@@ -673,8 +673,8 @@ def test_explicit_unknown_coverage_is_not_replaced_by_historical_inference():
 
 
 def test_pi_collection_keeps_native_evidence_and_normalized_audit_distinct(tmp_path):
-    from rlebench2.agent_adapters.kinex.adapter import KinexAgent
-    from rlebench2.agent_adapters.kinex.trace import collect
+    from kinex_eval.agent_adapters.kinex.adapter import KinexAgent
+    from kinex_eval.agent_adapters.kinex.trace import collect
 
     data, output = tmp_path / "data", tmp_path / "logs"
     session = data / "agent/sessions/fresh/session.jsonl"

@@ -3,7 +3,7 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "rlebench2"
+name = "kinex-eval"
 version = "0.1.0"
 description = "Robotics engineering evaluation for coding agents"
 readme = "README.md"
@@ -15,7 +15,7 @@ dev = ["pytest>=8", "ruff>=0.5", "build>=1", "setuptools>=69", "wheel"]
 harbor = ["harbor==0.22.0"]
 
 [project.scripts]
-rlebench = "rlebench2.cli:main"
+kinex-eval = "kinex_eval.cli:main"
 
 [tool.setuptools]
 include-package-data = false
@@ -25,9 +25,9 @@ where = ["src"]
 namespaces = false
 
 [tool.setuptools.package-data]
-"rlebench2.agent_adapters" = ["Dockerfile", "Dockerfile.ros"]
-"rlebench2.agent_adapters.kinex" = ["run.mjs"]
-"rlebench2.task_harness" = [
+"kinex_eval.agent_adapters" = ["Dockerfile", "Dockerfile.ros"]
+"kinex_eval.agent_adapters.kinex" = ["run.mjs"]
+"kinex_eval.task_harness" = [
     "templates/*.md",
     "templates/*.Dockerfile",
     "templates/simulator/*.json",

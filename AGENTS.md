@@ -1,6 +1,6 @@
 # kinex-eval
 
-`rlebench2` owns benchmark protocols, Harbor generation, agent workspaces,
+`kinex_eval` owns benchmark protocols, Harbor generation, agent workspaces,
 verification, and reporting. kinex-sim owns simulation, public interface facts,
 and native verdicts. Do not reintroduce RoboEnv or RoboBridge dependencies.
 
@@ -9,20 +9,20 @@ and the native host adapters. Target its current build, CLI and Pi session/auth
 contracts. `kinex-legacy` is historical and is not a supported runtime fallback.
 
 Keep each task's manifest, curated catalog, build entry point and README under
-`tasks/taskNN/`. All families use `src/rlebench2/task_harness/` for shared
+`tasks/taskNN/`. All families use `src/kinex_eval/task_harness/` for shared
 configuration, generation, images, coordinator and verifier; declare necessary
 backend differences explicitly, without duplicating harnesses. Native control
 and success remain in kinex-sim for task01–06; a simulator without a kinex-sim
 integration has no family here. Harbor agent adapters and their image support live
-in `src/rlebench2/agent_adapters/`; Kinex-specific modules belong in its `kinex/`
+in `src/kinex_eval/agent_adapters/`; Kinex-specific modules belong in its `kinex/`
 subpackage. `family_loader.py` loads the family build hooks; shared CLI, I/O and
-workspace setup live directly under `src/rlebench2/`. Generated Harbor tasks,
+workspace setup live directly under `src/kinex_eval/`. Generated Harbor tasks,
 deployments, credentials, and experiment output are local artifacts.
 
 Commit only the benchmark runtime, task definitions, concise usage documentation,
 and tests needed to protect those contracts. Keep campaign review/publication
 tools, experiment plans, one-off configs, and their tests local and untracked.
-Shared runtime utilities belong in `src/rlebench2/`, not duplicated task harnesses.
+Shared runtime utilities belong in `src/kinex_eval/`, not duplicated task harnesses.
 Local skills live under ignored `.agents/`; review tools under `tasks/taskNN/dev/`;
 one-off selection/configuration evidence and tool tests under `.local/`.
 Tracked tests must not import ignored helpers. Preserve local tools and evidence.

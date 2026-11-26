@@ -5,13 +5,13 @@ import json
 import pytest
 from harbor.models.agent.context import AgentContext
 
-from rlebench2.activity import load_activity
-from rlebench2.agent_adapters.claude_code import ClaudeCodeAgent
-from rlebench2.agent_adapters.request_policy import configure
-from rlebench2.report import execution_status
-from rlebench2.usage import audit_usage, load_usage, require_complete_usage
+from kinex_eval.activity import load_activity
+from kinex_eval.agent_adapters.claude_code import ClaudeCodeAgent
+from kinex_eval.agent_adapters.request_policy import configure
+from kinex_eval.report import execution_status
+from kinex_eval.usage import audit_usage, load_usage, require_complete_usage
 
-ADAPTER = "rlebench2.agent_adapters.claude_code:ClaudeCodeAgent"
+ADAPTER = "kinex_eval.agent_adapters.claude_code:ClaudeCodeAgent"
 MODEL = "claude-opus-5-5"
 
 

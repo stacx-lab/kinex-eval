@@ -8,11 +8,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from rlebench2 import prepare as preparation
-from rlebench2 import vendor
-from rlebench2.cli import parser
-from rlebench2.io import read_json, write_json
-from rlebench2.task_harness import RUNTIME_SCHEMA, ros_images
+from kinex_eval import prepare as preparation
+from kinex_eval import vendor
+from kinex_eval.cli import parser
+from kinex_eval.io import read_json, write_json
+from kinex_eval.task_harness import RUNTIME_SCHEMA, ros_images
 
 INTERFACES = ("srv/Now.srv", "srv/Wait.srv", "srv/Json.srv", "action/Json.action")
 
@@ -63,7 +63,7 @@ def test_kinex_git_and_workspace_snapshots_keep_dirty_branch_untouched(tmp_path)
 
 
 def test_prepared_variants_keep_separate_tasksets_and_cleanup(pipeline):
-    from rlebench2.artifacts import clean
+    from kinex_eval.artifacts import clean
 
     first = run_pipeline(pipeline, variant="baseline")
     second = run_pipeline(pipeline, variant="improved")
@@ -112,7 +112,7 @@ def pipeline(tmp_path, monkeypatch, family):
         calls.append(argv)
         if "build" in argv and "--wheel" in argv:
             source = Path(argv[-1])
-            name = "kinex_sim" if source.name == "kinex-sim" else "rlebench2"
+            name = "kinex_sim" if source.name == "kinex-sim" else "kinex_eval"
             if name == "kinex_sim":
                 assert (source / "VERSION").read_text() == "1.1.2"
             destination = Path(argv[argv.index("--outdir") + 1])
@@ -156,7 +156,7 @@ def pipeline(tmp_path, monkeypatch, family):
         (task / "instruction.md").write_text("fixture")
         (task / "tests/test.sh").write_text("#!/bin/sh\n")
 
-    from rlebench2.task_harness.catalog import catalog
+    from kinex_eval.task_harness.catalog import catalog
 
     monkeypatch.setattr(preparation, "command", command)
     monkeypatch.setattr(preparation, "prepare_agent", agent)
@@ -296,7 +296,7 @@ def test_benchmark_changes_do_not_rebuild_the_native_simulator(pipeline):
 
 @pytest.mark.parametrize("version", ["26.4.0", "v26.4.0", "lts/*", "26", "26.4.0;echo bad"])
 def test_node_build_requires_an_exact_version(tmp_path, version):
-    from rlebench2.agent_adapters.image import node_version
+    from kinex_eval.agent_adapters.image import node_version
 
     (tmp_path / ".nvmrc").write_text(version + "\n")
     if version in {"26.4.0", "v26.4.0"}:
@@ -317,7 +317,7 @@ def test_existing_kinex_sim_staging_is_reused_even_if_original_is_missing(pipeli
 
 
 def test_prepare_after_clean_reuses_staging_and_recreates_outputs(pipeline, monkeypatch):
-    from rlebench2 import artifacts
+    from kinex_eval import artifacts
 
     first = run_pipeline(pipeline)
     persistent = pipeline.root / "third_party/kinex-sim/pixi.lock"
@@ -363,7 +363,7 @@ def test_populated_kinex_sim_symlink_skips_staging_and_tracks_local_edits(pipeli
     (third_party / "kinex-sim").symlink_to(pipeline.project, target_is_directory=True)
     run_pipeline(pipeline)
     assert (third_party / "kinex-sim").is_symlink()
-    assert not (pipeline.project / ".rlebench-source.json").exists()
+    assert not (pipeline.project / ".kinex-eval-source.json").exists()
     (pipeline.project / "pixi.lock").write_text("changed")
     pipeline.calls.clear()
     with pytest.raises(ValueError, match="rerun prepare-sim"):
@@ -442,7 +442,7 @@ def test_kinex_edits_rebuild_only_shared_agent_image(pipeline, relative):
 
 
 def test_kinex_image_staging_follows_companion_link_without_copying_user_state(tmp_path):
-    from rlebench2.agent_adapters.image import stage_kinex
+    from kinex_eval.agent_adapters.image import stage_kinex
 
     source = tmp_path / "checkout"
     source.mkdir()
@@ -456,7 +456,7 @@ def test_kinex_image_staging_follows_companion_link_without_copying_user_state(t
             (path / "fixture.py").write_text("local edit")
     (source / ".nvmrc").write_text("26.4.0\n")
     write_json(source / "package.json", {"name": "kinex", "version": "0.4.0"})
-    write_json(source / ".rlebench-source.json", {"revision": "fixture"})
+    write_json(source / ".kinex-eval-source.json", {"revision": "fixture"})
     (source / ".env").write_text("private")
     (source / "node_modules").mkdir()
     (source / "node_modules/private").write_text("host dependency")
@@ -535,7 +535,7 @@ def test_distributions_include_tasks_and_runtime_without_local_tools(tmp_path):
     local_files = (".env", ".local/run.json", ".agents/SKILL.md", "jobs/result.json",
                    "third_party/kinex/package.json", "tasks/task01/dev/test_local.py",
                    "tasks/task01/experiments.py", "tasks/task01/experiments/run.yaml",
-                   "src/rlebench2/task_harness/templates/__pycache__/stale.pyc")
+                   "src/kinex_eval/task_harness/templates/__pycache__/stale.pyc")
     for name in local_files:
         path = source / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -556,7 +556,7 @@ def test_distributions_include_tasks_and_runtime_without_local_tools(tmp_path):
     assert not set(local_files) & members
     with zipfile.ZipFile(next(output.glob("*.whl"))) as wheel:
         installed = set(wheel.namelist())
-    runtime = {str(path.relative_to(root / "src")) for path in (root / "src/rlebench2").rglob("*")
+    runtime = {str(path.relative_to(root / "src")) for path in (root / "src/kinex_eval").rglob("*")
                if path.is_file() and "__pycache__" not in path.parts}
     assert runtime <= installed
     assert not any(name.startswith(("tasks/", "tests/", "docs/", "jobs/", "third_party/"))
@@ -594,7 +594,7 @@ def test_missing_simulator_image_requires_explicit_rebuild(pipeline, monkeypatch
 
 def test_shared_owner_changes_rebuild_both_consuming_images_but_not_simulator(pipeline):
     run_pipeline(pipeline)
-    coordinator = pipeline.root / "src/rlebench2/task_harness/coordinator.py"
+    coordinator = pipeline.root / "src/kinex_eval/task_harness/coordinator.py"
     coordinator.parent.mkdir(parents=True)
     coordinator.write_text("# updated coordinator")
     pipeline.calls.clear()
@@ -605,7 +605,7 @@ def test_shared_owner_changes_rebuild_both_consuming_images_but_not_simulator(pi
 
 
 def test_simulator_cleanup_preserves_task_outputs(pipeline, monkeypatch):
-    from rlebench2 import artifacts
+    from kinex_eval import artifacts
 
     value = run_pipeline(pipeline)
     monkeypatch.setattr(artifacts, "docker", lambda *args: "")
@@ -618,7 +618,7 @@ def test_simulator_cleanup_preserves_task_outputs(pipeline, monkeypatch):
 def test_task_image_uses_named_base_and_installs_only_small_task_inputs(tmp_path, family, monkeypatch):
     from importlib import import_module
 
-    image = import_module("rlebench2.task_harness.images")
+    image = import_module("kinex_eval.task_harness.images")
     deployment = tmp_path / "base.json"
     write_json(deployment, {"image": "sha256:base", "mounts": [], "backend": "robocasa"})
     sdk, bench = tmp_path / "sdk.whl", tmp_path / "bench.whl"
@@ -652,7 +652,7 @@ def test_task_image_uses_named_base_and_installs_only_small_task_inputs(tmp_path
 def test_invalid_simulator_receipt_fails_before_task_outputs(pipeline):
     p = pipeline
     write_json(preparation.simulator_receipt(p.root, p.family), {
-        "schema": "rlebench/simulator/2", "ready": True, "backend": "robocasa",
+        "schema": "kinex-eval/simulator/2", "ready": True, "backend": "robocasa",
     })
     with pytest.raises(ValueError, match="Invalid simulator receipt"):
         preparation.prepare(p.root, p.family, p.project, p.kinex)

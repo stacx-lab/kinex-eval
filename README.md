@@ -41,14 +41,14 @@ Requires Linux, Python 3.12, uv, Pixi, Docker Compose and the NVIDIA Container
 Toolkit. Place the companion checkouts beside this one:
 
 ```sh
-mkdir rle && cd rle
+mkdir kinex-workspace && cd kinex-workspace
 git clone -b main https://github.com/stacx-lab/kinex.git
 git clone https://github.com/stacx-lab/kinex-sim.git
 git clone https://github.com/stacx-lab/kinex-eval.git
 cd kinex-eval
-make install            # .venv with rlebench and the sibling kinex-sim CLI
+make install            # .venv with kinex-eval and the sibling kinex-sim CLI
 source .venv/bin/activate
-rlebench doctor --docker
+kinex-eval doctor --docker
 ```
 
 Select a kinex-sim checkout with the [benchmark runtime options and evidence exports](docs/kinex-sim.md#kinex-sim-runtime)
@@ -58,13 +58,13 @@ evaluation patches. Prepare the simulator assets, then build the simulator and t
 ```sh
 export KINEX_SIM_ASSET_ROOT=/data/kinex-sim-assets
 kinex-sim prepare libero
-make sim-libero         # rlebench prepare-sim task02
-make task02             # rlebench prepare task02
+make sim-libero         # kinex-eval prepare-sim task02
+make task02             # kinex-eval prepare task02
 ```
 
 Use `sim-robocasa`/`task01`, `sim-robotwin`/`task03`, `sim-robodojo`/`task04` and
 `sim-behavior`/`task05` for the other simulators. BEHAVIOR requires
-`KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES`. `rlebench prepare TASK --ids ID ...`
+`KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES`. `kinex-eval prepare TASK --ids ID ...`
 generates a subset. Preparation records source and image identities; rebuild the
 simulator after kinex-sim changes and the task images after Kinex or harness changes.
 `make task02-assets` regenerates task files against existing compatible images.
@@ -75,12 +75,12 @@ Kinex reads its own OpenAI Codex subscription login; see
 [agents and endpoints](docs/agents.md):
 
 ```sh
-rlebench list task02
-rlebench run task02 --ids libero/libero-10-01 -a kinex -m openai/MODEL -e openai/codex \
+kinex-eval list task02
+kinex-eval run task02 --ids libero/libero-10-01 -a kinex -m openai/MODEL -e openai/codex \
   --reasoning-effort high --service-tier default --device cuda:0 --dry-run
-rlebench run task02 --ids libero/libero-10-01 -a kinex -m openai/MODEL -e openai/codex \
+kinex-eval run task02 --ids libero/libero-10-01 -a kinex -m openai/MODEL -e openai/codex \
   --reasoning-effort high --service-tier default --device cuda:0 --name libero-10-01
-rlebench summarize jobs
+kinex-eval summarize jobs
 ```
 
 Targets accept family names, individual tasks such as `task02/01-libero-10-01`,
@@ -121,6 +121,6 @@ sources, assets and job evidence. Simulator cleanup is separate from task cleanu
 - [Execution and evidence](docs/architecture.md): lifecycle, verification and recordings.
 
 For development with sibling checkouts, run
-`KINEX_SIM_PROJECT=../kinex-sim RLEBENCH_TEST_KINEX=../kinex make test` and
+`KINEX_SIM_PROJECT=../kinex-sim KINEX_EVAL_TEST_KINEX=../kinex make test` and
 `make lint`. These cover CPU contracts and package generation. Simulator boot
 and model-backed evaluations require separate runtime validation.

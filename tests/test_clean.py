@@ -3,9 +3,9 @@ import subprocess
 
 import pytest
 
-from rlebench2 import artifacts
-from rlebench2.cli import parser
-from rlebench2.io import write_json
+from kinex_eval import artifacts
+from kinex_eval.cli import parser
+from kinex_eval.io import write_json
 
 
 @pytest.fixture

@@ -4,10 +4,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from rlebench2.cli import execute, parser
-from rlebench2.family_loader import load
-from rlebench2.io import write_json
-from rlebench2.task_harness.catalog import catalog, load_catalog
+from kinex_eval.cli import execute, parser
+from kinex_eval.family_loader import load
+from kinex_eval.io import write_json
+from kinex_eval.task_harness.catalog import catalog, load_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task04": 42, "task05": 10}
@@ -100,7 +100,7 @@ def test_catalog_definitions_contain_only_curated_fields(tmp_path):
 
 
 def test_empty_selection_requires_explicit_opt_in(tmp_path, monkeypatch):
-    from rlebench2 import prepare
+    from kinex_eval import prepare
 
     family = load(ROOT, "task01")
     config = replace(family.configuration(), selection=[])

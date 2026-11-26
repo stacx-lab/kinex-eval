@@ -13,14 +13,14 @@ from string import Template
 import pytest
 import yaml
 
-from rlebench2 import family_loader
-from rlebench2.agent_adapters.kinex.instructions import adapt_instruction
-from rlebench2.io import write_json
-from rlebench2.task_harness import RUNTIME_SCHEMA
-from rlebench2.task_harness.catalog import catalog
-from rlebench2.task_harness.generation import generate
-from rlebench2.task_harness.ros_runtime import launch_options, validate_catalog, validate_episode
-from rlebench2.task_harness.ros_security import create, device_permissions
+from kinex_eval import family_loader
+from kinex_eval.agent_adapters.kinex.instructions import adapt_instruction
+from kinex_eval.io import write_json
+from kinex_eval.task_harness import RUNTIME_SCHEMA
+from kinex_eval.task_harness.catalog import catalog
+from kinex_eval.task_harness.generation import generate
+from kinex_eval.task_harness.ros_runtime import launch_options, validate_catalog, validate_episode
+from kinex_eval.task_harness.ros_security import create, device_permissions
 
 ROOT = Path(__file__).resolve().parents[1]
 ROS = Path(os.environ.get("KINEX_SIM_PROJECT", ROOT / "third_party/kinex-sim"))
@@ -31,9 +31,9 @@ PERIODS = {"robocasa": .05, "libero": .05, "robotwin": .04, "robodojo": .04, "be
 def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_path, monkeypatch):
     from collections import Counter
 
-    from rlebench2.task_harness.benchmark_config import Benchmark
-    from rlebench2.task_harness.instructions import resolve_instruction
-    from rlebench2.task_harness.openrua import DIMENSIONS
+    from kinex_eval.task_harness.benchmark_config import Benchmark
+    from kinex_eval.task_harness.instructions import resolve_instruction
+    from kinex_eval.task_harness.openrua import DIMENSIONS
 
     family = family_loader.load(ROOT, "task06")
     config = family.configuration()
@@ -47,7 +47,7 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
     entries = tomllib.loads((ROS / "simulators/robodojo/tasks.toml").read_text())["tasks"]
     import hashlib
 
-    from rlebench2.task_harness.openrua import episode_plan
+    from kinex_eval.task_harness.openrua import episode_plan
 
     for entry in entries:
         entry["saved_layouts"] = [{"layout_id": i, "layout_file": f"{entry['native_task']}_{i}.json",
@@ -58,7 +58,7 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
                "image": "sha256:" + "1" * 64, "legacy_tree_required": False, "mounts": [],
                "benchmark_runtime": RUNTIME_SCHEMA, "source_identities": {"manifest": {
                    "source_revision": config.protocol.evaluation["source"]["native_instruction_commit"]}}}
-    write_json(tmp_path / "deployment.json", {**deployment, "benchmark_runtime": "rlebench/task-harness/10"})
+    write_json(tmp_path / "deployment.json", {**deployment, "benchmark_runtime": "kinex-eval/task-harness/10"})
     output = tmp_path / "generated"
     with pytest.raises(ValueError, match="predate"):
         generate(config, family.task_source(), tmp_path, tmp_path / "deployment.json", output,
@@ -74,7 +74,7 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
     frozen = json.loads((output / "layout-manifest.json").read_text())
     assert len(frozen["episodes"]) == 252
     plans, dimensions = [], Counter()
-    prompt = Template((ROOT / "src/rlebench2/task_harness/templates/robodojo-native-instruction.md").read_text())
+    prompt = Template((ROOT / "src/kinex_eval/task_harness/templates/robodojo-native-instruction.md").read_text())
     for task in generated:
         directory = output / task["path"]
         protocol = json.loads((directory / "tests/protocol.json").read_text())
@@ -137,7 +137,7 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
     assert sum(p["evaluation"]["variant"] == "random" for p in plans) == 36
     limits = {p["native_task"]: p["max_steps"] for p in plans}
     assert limits["press_by_number"] == 700 and limits["fasten_screws"] == 1900
-    from rlebench2.runner import job_config
+    from kinex_eval.runner import job_config
 
     monkeypatch.setenv("OPENAI_API_KEY", "offline-test-key")
     kwargs = {"agent": "kinex", "model": "openai/test", "endpoint": "openai/api",
@@ -169,7 +169,7 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
 
 
 def test_openrua_initialization_rejects_layout_wrap():
-    from rlebench2.task_harness.ros_runtime import validate_initialization
+    from kinex_eval.task_harness.ros_runtime import validate_initialization
 
     spec = {"task": {"id": "robodojo/press-by-number"}, "seed": 5, "max_steps": 700,
             "evaluation": {"protocol": "openrua-v1"}}
@@ -193,7 +193,7 @@ def test_openrua_initialization_rejects_layout_wrap():
 def test_robodojo_layout_inventory_matches_native_numeric_order(tmp_path):
     import hashlib
 
-    from rlebench2.task_harness.ros_images import freeze_robodojo_layouts
+    from kinex_eval.task_harness.ros_images import freeze_robodojo_layouts
 
     for name in ("task_10.json", "task_2.json", "task_random_0.json"):
         (tmp_path / name).write_text(name)
@@ -236,7 +236,7 @@ def test_regeneration_preserves_the_prepared_protocol(tmp_path, monkeypatch):
     from contextlib import nullcontext
     from dataclasses import replace
 
-    from rlebench2 import artifacts, cli, prepare, tasksets
+    from kinex_eval import artifacts, cli, prepare, tasksets
 
     family = family_loader.load(ROOT, "task02")
     original = family.configuration()
@@ -475,11 +475,11 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
     from kinex_sim.catalog import robots
     from kinex_sim.runs import api
 
-    from rlebench2.agent_adapters.kinex.workspace import prepare
-    from rlebench2.io import read_json
-    from rlebench2.task_harness.coordinator import Coordinator
-    from rlebench2.task_harness.instructions import MARKER
-    from rlebench2.workspace import prepare as prepare_workspace
+    from kinex_eval.agent_adapters.kinex.workspace import prepare
+    from kinex_eval.io import read_json
+    from kinex_eval.task_harness.coordinator import Coordinator
+    from kinex_eval.task_harness.instructions import MARKER
+    from kinex_eval.workspace import prepare as prepare_workspace
 
     record, spec, journal = native_record(tmp_path, family)
     goal = spec["task"]["instruction"]
@@ -547,7 +547,7 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
 
 
 def test_kinex_sim_recording_checks_decoded_frames_and_preserves_drop_count(tmp_path):
-    from rlebench2.task_harness.ros_recording import recording_status
+    from kinex_eval.task_harness.ros_recording import recording_status
 
     if not all(shutil.which(name) for name in ("ffmpeg", "ffprobe")):
         pytest.skip("requires FFmpeg")
