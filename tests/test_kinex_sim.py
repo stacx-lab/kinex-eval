@@ -96,6 +96,7 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
         expected = prompt.substitute(goal=resolved["instruction"], execution_mode=options["execution_mode"])
         assert adapt_instruction(resolved["prompt"]) == resolved["prompt"] == expected
         assert "await world.now()" in expected and "world.budget" not in expected
+        assert "zero simulation steps" in expected and "await asyncio.gather(left_goal, right_goal)" in expected
         assert options["early_stop"] and options["finalize_on_stop"] and not options["verifier_feedback"]
         compose = yaml.safe_load((directory / "environment/docker-compose.yaml").read_text())
         assert any("workspace-ownership.json" in v for v in compose["services"]["main"]["volumes"])
@@ -529,6 +530,8 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
     for path in (workspace / ".kinex/devices").glob("*/profile.yaml"):
         assert "reset" not in yaml.safe_load(path.read_text())["operations"]
     if family == "task06":
+        library = workspace / ".kinex/lib/perception.py"
+        assert library.read_bytes() == (ROS / "catalog/robots/robodojo/robodojo-arx-x5/lib/perception.py").read_bytes()
         arm = yaml.safe_load((workspace / ".kinex/devices/left_arm/profile.yaml").read_text())
         assert arm["operations"]["move"]["transport"] == "action"
         grip = yaml.safe_load((workspace / ".kinex/devices/left_gripper/profile.yaml").read_text())
