@@ -16,8 +16,7 @@ def validate_protocol(protocol):
     if (protocol.episodes != 6 or protocol.seeds != (0, 1, 2) or protocol.safety_timeout_sec != 10800
             or protocol.memory_retention != "reset" or protocol.previous_episode_feedback
             or protocol.task_seeds or protocol.instruction_overrides or protocol.instruction_bindings
-            or Counter(t.get("dimension") for t in tasks.values()) != DIMENSIONS
-            or set(tasks) != set(protocol.task_step_limits)):
+            or Counter(t.get("dimension") for t in tasks.values()) != DIMENSIONS):
         raise ValueError("OpenRUA requires 42 tasks, 3 seeds x 2 layouts, 3h, native budgets and independent episodes")
     if protocol.instruction_source == "native_detailed":
         revision = settings.get("source", {}).get("native_instruction_commit")

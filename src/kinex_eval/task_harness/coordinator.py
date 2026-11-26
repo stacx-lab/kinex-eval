@@ -25,7 +25,7 @@ class Coordinator:
         self.index = 0
         self.running = None
         self.records = []
-        self.initializations = []
+        self.descriptions = []
 
     def start_next(self):
         if self.index == len(self.config["episodes"]):

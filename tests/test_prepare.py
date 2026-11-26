@@ -126,7 +126,7 @@ def pipeline(tmp_path, monkeypatch, family):
         assert kwargs["project"] == root / "third_party/kinex-sim"
         assert kwargs["asset_project"] == project
         write_json(directory / "deployment.json", {"image": "sha256:sim", "mounts": []})
-        tasks = [{"id": task["id"], "robot": task["robot"], "native_task": "Fixture"}
+        tasks = [{"id": task["id"], "robot": task["robot"], "native_task": "Fixture", "max_steps": 600}
                  for task, _ in catalog(family.task_source(), family.configuration())]
         write_json(directory / "source/tasks.json", tasks)
         (directory / "catalog").mkdir()

@@ -10,7 +10,8 @@ from kinex_eval.io import write_json
 from kinex_eval.task_harness.catalog import catalog, load_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
-FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task04": 42, "task05": 10}
+# task04 predates kinex-sim's catalog step limits and is not maintained.
+FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task05": 10}
 CASA = [
     'close-blender-lid', 'close-fridge', 'close-toaster-oven-door',
     'coffee-setup-mug', 'navigate-kitchen', 'open-cabinet',
@@ -42,48 +43,39 @@ TWIN_SEEDS = {"scan-object": 5, "stack-bowls-three": 12, "lift-pot": 1, "beat-bl
 
 
 @pytest.mark.parametrize("name", FAMILIES)
-def test_formal_catalog_and_budget(name):
+def test_formal_catalog(name):
+    """Each family's curated tasks and protocol; their step limits are kinex-sim's catalog's (test_kinex_sim)."""
     family = load(ROOT, name)
     config = family.configuration()
     tasks = load_catalog(family.task_source())
-    limits = config.protocol.task_step_limits
     assert len(tasks) == FAMILIES[name]
-    assert config.version == ("0.14.0-kinex-sim" if name == "task01" else "0.13.0-kinex-sim")
+    assert config.version == ("0.14.0-kinex-sim" if name in {"task01", "task05"} else "0.13.0-kinex-sim")
     assert config.protocol.episodes == (5 if name == "task01" else 1)
     assert config.protocol.seeds == ((0, 1, 2, 3, 4) if name == "task01" else (0,))
     assert config.protocol.safety_timeout_sec == 28800
     scene = config.environment.get("scene")
-    if name == "task01":
-        assert scene == {"split": "pretrain"}
-    elif name == "task03":
-        assert scene == {"seed_mode": "native"}
-    assert config.environment == {"max_steps": max(limits.values()), "stop_on_success": True,
-                                  "recording": True, **({"configuration": "basic"} if name == "task04" else {}),
-                                  **({"scene": scene} if name in {"task01", "task03"} else {})}
-    assert set(limits) == set(tasks)
+    assert scene == ({"split": "pretrain"} if name == "task01" else None)
+    assert config.environment == {"stop_on_success": True, "recording": True,
+                                  **({"scene": scene} if name == "task01" else {})}
     assert all(set(task) == {"id", "robot", "instruction"} for task, _ in tasks.values())
     selected = [task["id"] for task, _ in catalog(family.task_source(), config)]
     assert config.selection == "all" and selected == list(tasks)
     assert execute(parser().parse_args(["list", name]))["tasks"] == selected
     names = [task_id.split("/", 1)[1] for task_id in tasks]
     if name == "task01":
-        assert names == CASA and (min(limits.values()), max(limits.values())) == (450, 4350)
+        assert names == CASA
         assert config.protocol.version == "independent-evaluation-v1"
         assert config.protocol.instruction_source == "native"
         assert config.protocol.memory_retention == "reset"
         assert not config.protocol.previous_episode_feedback
     elif name == "task02":
         assert names == [f"{suite}-{i:02d}" for suite in LIBERO_SUITES for i in range(1, 11)]
-        assert set(limits.values()) == {600}
     elif name == "task03":
         names = [value.removesuffix("-aloha-agilex") for value in names]
         assert names[:len(TWIN)] == TWIN
         assert names[len(TWIN):] == sorted(set(names) - set(TWIN))
         assert {task_id: config.seeds(task_id)[0] for task_id in tasks} == {
             f"robotwin/{value}-aloha-agilex": TWIN_SEEDS.get(value, 0) for value in names}
-    elif name == "task04":
-        assert set(limits.values()) == {75 * 25}
-        assert not any(value.endswith("-random") for value in names)
     elif name == "task05":
         assert {task["robot"] for task, _ in tasks.values()} == {"behavior/behavior-r1pro"}
 

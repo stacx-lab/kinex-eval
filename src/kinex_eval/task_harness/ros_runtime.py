@@ -15,6 +15,8 @@ from .backends import BACKENDS
 from .instructions import resolve_instruction
 from .ros_security import DOMAIN
 
+# The task description kinex-sim gave for the episode (kinex-sim describe): owner evidence beside its outcomes.
+DESCRIPTION = "episode-description.json"
 ACCESS = """Use Kinex's ROS device profiles in `.kinex/devices/` and the robot
 specification in `.kinex/workspace.yaml`. The adapter refreshes them each episode.
 In Kinex programs, use `device(name)` for the topics, services and actions
@@ -34,6 +36,7 @@ def validate_catalog(source, benchmark, available, identifiers=None):
         native = entries.get(task["id"])
         if not native or native["robot"] != task["robot"]:
             raise ValueError(f"kinex-sim does not provide the curated task/robot: {task['id']}")
+        step_limit(native)
         if benchmark.protocol.version == "openrua-v1":
             from .openrua import episode_plan
 
@@ -45,21 +48,50 @@ def backend_name(spec):
     return spec["task"]["id"].split("/", 1)[0]
 
 
+def step_limit(entry):
+    """A catalog task's stepped step limit: kinex-sim's catalog states it as max_steps, upstream's horizon."""
+    limit = entry.get("max_steps")
+    if type(limit) is not int or limit <= 0:
+        raise ValueError(f"kinex-sim's catalog gives {entry.get('id')} no step limit; a stepped evaluation needs one")
+    return limit
+
+
 def launch_options(spec, *, recording=None):
+    """kinex-sim launch options: a stepped episode, which kinex-sim limits to its catalog task's max_steps, ending
+    at the native evaluator's termination (early_stop); kinex-sim makes a stepped recording synchronous."""
     backend = backend_name(spec)
-    maximum = spec["max_steps"]
-    if type(maximum) is not int or maximum <= 0:
-        raise ValueError("kinex-sim requires an explicit positive native control budget")
-    scene = spec.get("scene", {"seed_mode": "native"} if backend == "robotwin" else {})
-    return {"execution_mode": "stepped", "seed": spec["seed"], "stop_on_success": True,
+    return {"execution_mode": "stepped", "seed": spec["seed"], "early_stop": True,
             **({"configuration": spec["configuration"]} if "configuration" in spec else {}),
-            **({"scene": scene} if scene else {}),
-            **({"early_stop": True, "verifier_feedback": False, "finalize_on_stop": True}
-               if spec.get("evaluation", {}).get("protocol") == "openrua-v1" else {}),
-            "max_steps": maximum, "randomize": backend != "libero", "domain_id": DOMAIN, "timeout": 1800,
-            **({"record": str(recording), "record_type": "mp4", "record_final_frame": True,
-                "record_sync": True, "record_size": f"{BACKENDS[backend].spectator_width}x720"}
-               if recording else {})}
+            **({"scene": spec["scene"]} if spec.get("scene") else {}),
+            "domain_id": DOMAIN, "timeout": 1800,
+            **({"record": str(recording), "record_type": "mp4",
+                "record_size": f"{BACKENDS[backend].spectator_width}x720"} if recording else {})}
+
+
+def validate_description(spec, description):
+    """The episode kinex-sim describes is the one the spec asks for: its task, seed and catalog task, a stepped
+    episode at the backend's control period with the spec's step limit and native termination, the launch's
+    configuration and scene, and what the backend initialized, which it returns."""
+    episode = description.get("episode") if isinstance(description, dict) else None
+    if not isinstance(episode, dict):
+        raise ValueError("kinex-sim described no episode; it predates the describe protocol")
+    selection = spec.get("launch_task", spec["task"]["id"])
+    period = episode.get("period_s")
+    expected = {"task": spec["native_task"], "seed": spec["seed"], "task_id": selection,
+                "execution_mode": "stepped", "max_steps": spec["max_steps"], "early_stop": True,
+                "configuration": spec.get("configuration"), "scene": spec.get("scene") or {}}
+    actual = {"task": description.get("task"), "seed": description.get("seed"),
+              **{key: episode.get(key) for key in expected if key not in ("task", "seed")}}
+    if actual != expected:
+        mismatched = sorted(key for key in expected if actual[key] != expected[key])
+        raise ValueError(f"kinex-sim initialized a different episode: {', '.join(mismatched)}")
+    if (type(period) not in (int, float) or not math.isfinite(period)
+            or not math.isclose(period, BACKENDS[backend_name(spec)].period_s, rel_tol=0, abs_tol=1e-9)):
+        raise ValueError("kinex-sim's control period differs from the backend's")
+    if spec.get("instruction_template", {}).get("policy") == "native_detailed":
+        if episode.get("source_revision") != spec["source_identities"]["manifest"]["source_revision"]:
+            raise ValueError("Initialized RoboDojo revision differs from the prepared simulator")
+    return validate_initialization(spec, description)
 
 
 class Running:
@@ -78,7 +110,7 @@ class Running:
 
 def start(coordinator):
     from kinex_sim.catalog.robots import setup
-    from kinex_sim.runs.api import launch
+    from kinex_sim.runs.api import describe, launch
 
     from .ros_security import create
 
@@ -113,18 +145,15 @@ def start(coordinator):
     running = Running(record, process, project)
     coordinator.running = running
     try:
-        initial = read_json(Path(record["run_file"]).parent / "episode-initialization.json")
-        if (initial["task"] != spec["native_task"] or initial["seed"] != spec["seed"]
-                or initial["max_steps"] != spec["max_steps"]):
-            raise ValueError("kinex-sim initialized a different task, seed or budget")
-        metadata = initial["metadata"]
-        if spec["instruction_template"]["policy"] == "native_detailed":
-            expected = spec["source_identities"]["manifest"]["source_revision"]
-            if metadata.get("native_source", {}).get("revision") != expected:
-                raise ValueError("Initialized RoboDojo revision differs from the prepared simulator")
-        description = {"task": {"id": spec["task"]["id"], "context": metadata.get("context", {}),
-                                "native_instruction": metadata.get("instruction", ""),
-                                "detailed_instruction": metadata.get("detailed_instruction")}}
+        # The episode kinex-sim initialized, checked before any model call; its instructions are the agent's.
+        described = describe(DOMAIN, project=project)
+        write_json(Path(record["run_file"]).parent / DESCRIPTION, described)
+        validate_description(spec, described)
+        if bool(described["episode"].get("recording")) != bool(recording) or recording and (
+                described["episode"]["recording"].get("sync") is not True):
+            raise ValueError("kinex-sim's recording is missing, unexpected, or not synchronous")
+        description = {"task": {"id": spec["task"]["id"], "native_instruction": described.get("instruction", ""),
+                                "detailed_instruction": described.get("detailed_instruction")}}
         instruction = resolve_instruction(spec, description)
         write_json(public / "instruction.json", instruction)
         write_json(Path(record["run_file"]).parent / "instruction.json", instruction)
@@ -137,7 +166,7 @@ def start(coordinator):
             "episodes": len(coordinator.config["episodes"]), "directory": public.name,
             "max_steps": spec["max_steps"],
         })
-        coordinator.initializations.append(initial)
+        coordinator.descriptions.append(described)
         coordinator.index = number
     except BaseException:
         running.close()
@@ -161,13 +190,12 @@ def finish(coordinator, number):
         if running.record["state"] != "stopped" or running.record.get("exit_code") != 0:
             raise ValueError("kinex-sim did not stop cleanly")
         outcomes = judge(running.record["id"], project=running.project)
-        report.update(valid=True, terminal=outcomes,
-                      initialization=coordinator.initializations[number - 1])
+        report.update(valid=True, terminal=outcomes, description=coordinator.descriptions[number - 1])
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
         report["error"] = f"{type(exc).__name__}: {exc}"
     finally:
         coordinator.running = None
-        for name in ("episode-results.jsonl", "episode-initialization.json", "instruction.json", "graph.log"):
+        for name in ("episode-results.jsonl", DESCRIPTION, "instruction.json", "graph.log"):
             if (source / name).is_file():
                 shutil.copy2(source / name, evidence / name)
         recording = coordinator.private / f"recording_{number:02d}"
@@ -179,32 +207,37 @@ def finish(coordinator, number):
     return report
 
 
-def validate_initialization(spec, initial):
+def validate_initialization(spec, description):
+    """What the backend resolved from the task, seed and scene, as kinex-sim describes it."""
     backend = backend_name(spec)
-    initialization = initial.get("metadata", {}).get("initialization", {})
+    episode = description["episode"]
+    initialization = episode.get("initialization") or {}
     if backend == "libero":
         valid = initialization == {"init_state_index": 0, "initialization_frames": 5}
     elif backend == "robodojo":
-        layouts = initialization.get("layout_ids", [])
-        valid = (bool(layouts) and initialization.get("requested_seed") == spec["seed"]
-                 and initialization.get("effective_layout") == layouts[spec["seed"] % len(layouts)])
+        layouts, layout = initialization.get("layouts"), initialization.get("layout_id")
+        valid = type(layouts) is int and layouts > 0 and type(layout) is int
         if spec.get("evaluation", {}).get("protocol") == "openrua-v1":
-            valid = (valid and spec["seed"] < len(layouts)
-                     and initial.get("verifier_feedback") is False
-                     and initial.get("finalize_on_stop") is True
-                     and initial.get("early_stop") is True)
+            # OpenRUA's neutral end messages and native final check on an external stop.
+            valid = (valid and spec["seed"] < layouts and episode.get("verifier_feedback") is False
+                     and episode.get("finalize_on_stop") is True)
             expected = spec["evaluation"]
             if expected.get("layout_sampling"):
-                valid = (valid and initialization.get("effective_layout") == expected["layout_id"]
+                valid = (valid and layout == expected["layout_id"]
                          and all(initialization.get(key) == expected[key]
                                  for key in ("native_eval_seed", "layout_file", "layout_sha256")))
     elif backend == "robotwin":
-        valid = initialization.get("requested_seed") == spec["seed"]
-        # Earlier receipts recorded only the requested seed, which was passed directly to setup_demo.
-        if "scene" in spec or "native_seed" in initialization:
-            valid = valid and initialization.get("native_seed") == spec["seed"]
+        # Seed substitution is disabled: the native seed is the requested one.
+        valid = initialization == {"native_seed": spec["seed"]}
     elif backend == "behavior":
-        valid = initialization.get("requested_seed") == spec["seed"] and type(initialization.get("instance")) is int
+        valid = set(initialization) == {"instance"} and type(initialization["instance"]) is int
+    elif backend == "robocasa":
+        split = (spec.get("scene") or {}).get("split")
+        bounds = {"target": (1, 10), "pretrain": (11, 60), "all": (1, 60), None: (1, 60)}[split]
+        layout, style = initialization.get("layout_id"), initialization.get("style_id")
+        valid = (initialization.get("split") == split
+                 and all(type(value) is int and bounds[0] <= value <= bounds[1] for value in (layout, style))
+                 and (split != "target" or layout == style))
     else:
         valid = initialization == {}
     if not valid:
@@ -221,15 +254,14 @@ def validate_episode(record, *, spec, journal):
         raise ValueError("Missing or truncated kinex-sim native outcomes")
     outcomes = [json.loads(line) for line in raw.splitlines()]
     terminal = record["terminal"]
-    initial = record["initialization"]
+    described = record["description"]
     if (len(outcomes) != 1 or terminal.get("episodes") != outcomes
             or terminal.get("id") != record["session"]):
         raise ValueError("kinex-sim recorded more than one episode or crossed run identities")
     result = outcomes[0]
-    if (result.get("task") != spec["native_task"] or initial.get("task") != spec["native_task"]
-            or result.get("seed") != spec["seed"] or initial.get("seed") != spec["seed"]
-            or initial.get("max_steps") != maximum or result.get("max_steps") != maximum):
-        raise ValueError("kinex-sim terminal identity or budget mismatch")
+    initialization = validate_description(spec, described)
+    if result.get("task") != described["task"] or result.get("seed") != described["seed"]:
+        raise ValueError("kinex-sim's episode record names another task or seed than its description")
     reason = result.get("reason")
     if reason == "error" or "error" in result:
         raise ValueError(f"kinex-sim episode ended by a simulator error: {result.get('error')}")
@@ -246,26 +278,20 @@ def validate_episode(record, *, spec, journal):
             or reason == "failure" and (success or not result["done"])
             or reason == "stopped" and result["done"]):
         raise ValueError("kinex-sim termination disagrees with its verdict")
-    time_s, period = result.get("time_s"), initial.get("period_s")
+    time_s, period = result.get("time_s"), described["episode"]["period_s"]
     if (type(time_s) not in (int, float) or not math.isfinite(time_s)
-            or type(period) not in (int, float) or not math.isfinite(period)
-            or not math.isclose(period, BACKENDS[backend_name(spec)].period_s, rel_tol=0, abs_tol=1e-9)
             or not math.isclose(time_s, steps * period, rel_tol=1e-6, abs_tol=1e-6)):
         raise ValueError("kinex-sim native clock and step accounting disagree")
     report = {"success": success, "native_reward": reward,
-              "initialization": validate_initialization(spec, initial),
+              "initialization": initialization,
               "reason": "step_limit" if reason in {"max_steps", "timeout"} else reason,
               "steps": steps, "step_limit": maximum, "simulation_time_s": time_s}
-    if backend_name(spec) == "robocasa" and "scene" in spec:
-        split = spec["scene"]["split"]
-        layout, style = result.get("layout_id"), result.get("style_id")
-        bounds = {"target": (1, 10), "pretrain": (11, 60), "all": (1, 60)}[split]
-        if (result.get("split") != split or not math.isclose(period, .05)
-                or any(type(value) is not int or not bounds[0] <= value <= bounds[1]
-                       for value in (layout, style))
-                or split == "target" and layout != style):
-            raise ValueError("kinex-sim RoboCasa scene split or control period mismatch")
-        report["scene"] = {"split": split, "layout_id": layout, "style_id": style}
+    if backend_name(spec) == "robocasa":
+        # The episode record states the kitchen it ran in: the one kinex-sim described at the start.
+        scene = {key: result.get(key) for key in ("split", "layout_id", "style_id")}
+        if scene != initialization:
+            raise ValueError("kinex-sim RoboCasa episode ran in a different kitchen than it described")
+        report["scene"] = scene
     if "evaluation" in spec:
         if reason == "stopped" and result.get("final_checked") is not True:
             raise ValueError("Missing RoboDojo final check")

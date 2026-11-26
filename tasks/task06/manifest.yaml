@@ -12,49 +12,6 @@ protocol:
   - 2
   safety_timeout_sec: 10800
   memory_retention: reset
-  task_step_limits:
-    robodojo/make-toast: 1400
-    robodojo/classify-objects-by-language: 1100
-    robodojo/store-laptop-and-headphones: 800
-    robodojo/cover-blocks: 800
-    robodojo/play-xylophone: 500
-    robodojo/store-tools-in-toolbox: 900
-    robodojo/insert-tubes: 500
-    robodojo/deposit-coin: 300
-    robodojo/fasten-screws: 1900
-    robodojo/play-stacking-toy: 1200
-    robodojo/align-blocks: 200
-    robodojo/arrange-largest-number: 1050
-    robodojo/build-tower: 1050
-    robodojo/classify-objects: 1100
-    robodojo/fill-egg-holder: 700
-    robodojo/fill-pen-holder: 1100
-    robodojo/fold-clothes: 500
-    robodojo/general-pickup: 200
-    robodojo/hang-mugs: 800
-    robodojo/imitate-sorting-sequence: 1600
-    robodojo/insert-key: 300
-    robodojo/make-kong: 600
-    robodojo/match-and-pick-from-conveyor: 700
-    robodojo/organize-table: 1000
-    robodojo/pack-objects-into-box: 1300
-    robodojo/pick-from-conveyor-by-image: 700
-    robodojo/play-tic-tac-toe: 1100
-    robodojo/plug-in-charger: 400
-    robodojo/pour-balls-into-vase: 600
-    robodojo/pour-by-language: 800
-    robodojo/pour-liquid-into-cup: 400
-    robodojo/press-by-number: 700
-    robodojo/push-t: 600
-    robodojo/put-bottles-into-dustbin: 700
-    robodojo/solve-equation: 300
-    robodojo/sort-nesting-dolls-by-size: 1050
-    robodojo/stack-blocks: 550
-    robodojo/stack-blocks-by-language: 400
-    robodojo/stack-bowls: 800
-    robodojo/swap-t: 400
-    robodojo/swap-blocks: 700
-    robodojo/sweep-blocks: 1000
   evaluation:
     tasks:
       robodojo/make-toast:
@@ -190,6 +147,5 @@ protocol:
       native_instruction_commit: c3af1ac6ad7302c0c09d17f4b050fd3a5c68c921
       dimensions: https://robodojo-benchmark.com/doc/sim-tasks/
 environment:
-  max_steps: 1900
   stop_on_success: true
   recording: true
