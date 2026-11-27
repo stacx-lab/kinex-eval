@@ -24,7 +24,8 @@ from kinex_eval.task_harness.ros_security import create, device_permissions
 
 ROOT = Path(__file__).resolve().parents[1]
 ROS = Path(os.environ.get("KINEX_SIM_PROJECT", ROOT / "third_party/kinex-sim"))
-FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task04": 42, "task05": 10}
+# task04 predates kinex-sim's catalog step limits and is not maintained.
+FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task05": 10}
 PERIODS = {"robocasa": .05, "libero": .05, "robotwin": .04, "robodojo": .04, "behavior": 1 / 30}
 
 
@@ -169,25 +170,29 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
 
 
 def test_openrua_initialization_rejects_layout_wrap():
+    """OpenRUA's seed selects a saved layout without wrapping, under neutral feedback and a native final check."""
     from kinex_eval.task_harness.ros_runtime import validate_initialization
 
     spec = {"task": {"id": "robodojo/press-by-number"}, "seed": 5, "max_steps": 700,
             "evaluation": {"protocol": "openrua-v1"}}
-    initial = {"period_s": .04, "early_stop": True, "verifier_feedback": False, "finalize_on_stop": True,
-               "metadata": {"initialization": {"requested_seed": 5, "layout_ids": list(range(10)),
-                                               "effective_layout": 5}}}
-    assert validate_initialization(spec, initial)["effective_layout"] == 5
-    initial["metadata"]["initialization"].update(layout_ids=[5])
+    description = {"episode": {"verifier_feedback": False, "finalize_on_stop": True,
+                               "initialization": {"layout_id": 5, "layouts": 10}}}
+    assert validate_initialization(spec, description)["layout_id"] == 5
+    description["episode"]["initialization"]["layouts"] = 5
     with pytest.raises(ValueError, match="initialization mismatch"):
-        validate_initialization(spec, initial)
-    initial["metadata"]["initialization"].update(layout_ids=list(range(10)), native_eval_seed=0,
-                                               layout_file="task_5.json", layout_sha256="a" * 64)
-    spec["evaluation"].update(layout_sampling="seeded-native-layouts-v1", layout_id=5,
-                              native_eval_seed=0, layout_file="task_5.json", layout_sha256="a" * 64)
-    validate_initialization(spec, initial)
-    initial["metadata"]["initialization"]["layout_sha256"] = "b" * 64
+        validate_initialization(spec, description)
+    description["episode"]["initialization"].update(layouts=10, native_eval_seed=0, layout_file="press_5.json",
+                                                    layout_sha256="a" * 64)
+    spec["evaluation"].update(layout_sampling=True, layout_id=5, native_eval_seed=0, layout_file="press_5.json",
+                              layout_sha256="a" * 64)
+    validate_initialization(spec, description)
+    description["episode"]["initialization"]["layout_sha256"] = "b" * 64
     with pytest.raises(ValueError, match="initialization mismatch"):
-        validate_initialization(spec, initial)
+        validate_initialization(spec, description)
+    description["episode"].update(initialization={"layout_id": 5, "layouts": 10}, verifier_feedback=None)
+    spec["evaluation"] = {"protocol": "openrua-v1"}
+    with pytest.raises(ValueError, match="initialization mismatch"):
+        validate_initialization(spec, description)  # a kinex-sim without OpenRUA's neutral feedback
 
 
 def test_robodojo_layout_inventory_matches_native_numeric_order(tmp_path):
@@ -207,13 +212,14 @@ def test_robodojo_layout_inventory_matches_native_numeric_order(tmp_path):
 def test_openrua_verifier_requires_final_check(tmp_path):
     spec = {"task": {"id": "robodojo/press-by-number"}, "native_task": "press_by_number",
             "seed": 0, "max_steps": 700, "evaluation": {"protocol": "openrua-v1"}}
-    initial = {"task": "press_by_number", "seed": 0, "max_steps": 700, "period_s": .04,
-               "early_stop": True, "verifier_feedback": False, "finalize_on_stop": True,
-               "metadata": {"initialization": {"requested_seed": 0, "layout_ids": [9], "effective_layout": 9}}}
-    result = {"task": "press_by_number", "seed": 0, "max_steps": 700, "step": 25,
+    description = {"task": "press_by_number", "seed": 0, "episode": {
+        "execution_mode": "stepped", "period_s": .04, "max_steps": 700, "early_stop": True, "configuration": None,
+        "scene": {}, "task_id": "robodojo/press-by-number", "verifier_feedback": False, "finalize_on_stop": True,
+        "initialization": {"layout_id": 9, "layouts": 1}}}
+    result = {"task": "press_by_number", "seed": 0, "step": 25,
               "time_s": 1., "success": False, "reward": .3, "reason": "stopped", "done": False,
               "final_checked": True}
-    record = {"valid": True, "seed": 0, "session": "s", "initialization": initial,
+    record = {"valid": True, "seed": 0, "session": "s", "description": description,
               "terminal": {"id": "s", "episodes": [result]}}
     journal = tmp_path / "episode-results.jsonl"
     def verify():
@@ -226,8 +232,9 @@ def test_openrua_verifier_requires_final_check(tmp_path):
 
 
 def inventory(tasks, path):
-    entries = [{"id": task["id"], "robot": task["robot"], "native_task": task["id"].split("/", 1)[1]}
-               for task, _ in tasks]
+    """A prepared kinex-sim inventory: each catalog task with its step limit (max_steps)."""
+    entries = [{"id": task["id"], "robot": task["robot"], "native_task": task["id"].split("/", 1)[1],
+                "max_steps": 300 + index} for index, (task, _) in enumerate(tasks)]
     write_json(path / "tasks.json", entries)
     return {entry["id"]: entry for entry in entries}
 
@@ -279,13 +286,12 @@ def test_kinex_sim_generates_curated_families(tmp_path, name, count):
         spec = protocol["episode_specs"][0]
         assert spec["task"] == task and spec["native_task"] == natives[task["id"]]["native_task"]
         assert spec["seed"] == benchmark.seeds(task["id"])[0]
-        assert spec["max_steps"] == benchmark.max_steps(task["id"])
+        # The step limit is the catalog task's in kinex-sim, which kinex-sim also enforces: launch gives none.
+        assert spec["max_steps"] == natives[task["id"]]["max_steps"]
         options = launch_options(spec, recording=tmp_path / "recording")
-        assert options["max_steps"] == spec["max_steps"]
-        assert options["randomize"] is (name != "task02")
-        assert options.get("scene", {}) == (
-            benchmark.environment.get("scene", {}))
-        assert options["record_final_frame"] is True and options["record_sync"] is True
+        assert options["execution_mode"] == "stepped" and options["early_stop"] is True
+        assert not set(options) & {"max_steps", "randomize", "record_sync", "record_final_frame", "stop_on_success"}
+        assert options.get("scene", {}) == benchmark.environment.get("scene", {})
         assert options["record_size"] == ("720x720" if name == "task02" else "960x720")
         compose = yaml.safe_load((directory / "environment/docker-compose.yaml").read_text())
         env = compose["services"]["main"]["environment"]
@@ -294,13 +300,24 @@ def test_kinex_sim_generates_curated_families(tmp_path, name, count):
         assert compose["services"]["sim"]["healthcheck"]["retries"] == (420 if name == "task05" else 180)
         prompt = adapt_instruction((directory / "steps/episode_01/instruction.md").read_text())
         assert "await world.now()" in prompt
-        if name == "task04":
-            assert options["configuration"] == "basic"
         if name == "task01":
             assert "configuration" not in options and "after the base moves" in prompt
         else:
             assert "`.kinex/tools/`" in prompt
         assert tomllib.loads((directory / "task.toml").read_text())["metadata"]["provider"] == "kinex-sim"
+
+
+def test_kinex_sim_requires_a_catalog_step_limit(tmp_path):
+    """A stepped evaluation needs each task's kinex-sim step limit; one the catalog lacks fails preparation."""
+    family = family_loader.load(ROOT, "task02")
+    benchmark = family.configuration()
+    tasks = catalog(family.task_source(), benchmark)
+    inventory(tasks, tmp_path)
+    entries = json.loads((tmp_path / "tasks.json").read_text())
+    del entries[0]["max_steps"]
+    write_json(tmp_path / "tasks.json", entries)
+    with pytest.raises(ValueError, match="no step limit"):
+        validate_catalog(family.task_source(), benchmark, tmp_path)
 
 
 def test_kinex_sim_requires_the_curated_robot(tmp_path):
@@ -315,13 +332,22 @@ def test_kinex_sim_requires_the_curated_robot(tmp_path):
         validate_catalog(family.task_source(), benchmark, tmp_path)
 
 
+# What each backend resolves at reset, as kinex-sim describes it (RoboCasa's kitchen follows the split).
 INITIALIZATION = {
-    "robocasa": {},
     "libero": {"init_state_index": 0, "initialization_frames": 5},
-    "robotwin": {"requested_seed": 0, "native_seed": 0, "expert_plan_success": True},
-    "robodojo": {"requested_seed": 0, "effective_layout": 7, "layout_ids": [7, 8]},
-    "behavior": {"requested_seed": 0, "instance": 3},
+    "robotwin": {"native_seed": 0},
+    "robodojo": {"layout_id": 7, "layouts": 2},
+    "behavior": {"instance": 3},
 }
+
+
+def described(spec, period, initialization):
+    """kinex-sim's task description of the spec's episode (kinex-sim describe)."""
+    return {"task": spec["native_task"], "seed": spec["seed"], "instruction": spec["task"]["instruction"],
+            "episode": {"execution_mode": "stepped", "period_s": period, "max_steps": spec["max_steps"],
+                        "early_stop": True, "configuration": spec.get("configuration"),
+                        "scene": spec.get("scene") or {}, "initialization": initialization, "recording": None,
+                        "run": "native", "task_id": spec["task"]["id"], "source_revision": "a" * 40}}
 
 
 def native_record(tmp_path, name="task02"):
@@ -329,19 +355,20 @@ def native_record(tmp_path, name="task02"):
     benchmark = family.configuration()
     task = catalog(family.task_source(), benchmark)[0][0]
     native = task["id"].split("/", 1)[1]
-    maximum, period = benchmark.max_steps(task["id"]), PERIODS[benchmark.backend]
-    spec = {"task": task, "native_task": native, "seed": 0, "max_steps": maximum, "provider": "kinex-sim"}
-    outcome = {"task": native, "seed": 0, "step": maximum, "max_steps": maximum,
+    maximum, period = 600, PERIODS[benchmark.backend]
+    spec = {"task": task, "native_task": native, "seed": 0, "max_steps": maximum, "provider": "kinex-sim",
+            "instruction_template": {"policy": "native", "bindings": {}, "prompt": ""}}
+    outcome = {"task": native, "seed": 0, "step": maximum,
                "time_s": maximum * period, "success": False, "reward": 0.,
-               "done": True, "reason": "max_steps"}
+               "done": True, "reason": "timeout"}
     if "scene" in benchmark.environment:
         spec["scene"] = benchmark.environment["scene"]
+    initialization = copy.deepcopy(INITIALIZATION.get(benchmark.backend, {}))
     if benchmark.backend == "robocasa":
         kitchen = 2 if spec["scene"]["split"] == "target" else 12
-        outcome.update(split=spec["scene"]["split"], layout_id=kitchen, style_id=kitchen)
-    initial = {"task": native, "seed": 0, "max_steps": maximum, "period_s": period,
-               "metadata": {"initialization": copy.deepcopy(INITIALIZATION[benchmark.backend])}}
-    record = {"valid": True, "seed": 0, "session": "native", "initialization": initial,
+        initialization = {"split": spec["scene"]["split"], "layout_id": kitchen, "style_id": kitchen}
+        outcome.update(initialization)
+    record = {"valid": True, "seed": 0, "session": "native", "description": described(spec, period, initialization),
               "terminal": {"id": "native", "episodes": [outcome]}}
     journal = tmp_path / "episode-results.jsonl"
     journal.write_text(json.dumps(outcome) + "\n")
@@ -351,16 +378,22 @@ def native_record(tmp_path, name="task02"):
 @pytest.mark.parametrize("change", [{"split": "pretrain"}, {"layout_id": 11}, {"style_id": 3},
                                     {"layout_id": None}])
 def test_robocasa_rejects_wrong_or_missing_scene_evidence(tmp_path, change):
+    """The episode record's kitchen is the one kinex-sim described, which the split allows."""
     record, spec, journal = native_record(tmp_path, "task01")
     spec["scene"] = {"split": "target"}
+    kitchen = {"split": "target", "layout_id": 2, "style_id": 2}
+    record["description"]["episode"].update(scene=spec["scene"], initialization=dict(kitchen))
     outcome = record["terminal"]["episodes"][0]
-    outcome.update(split="target", layout_id=2, style_id=2)
+    outcome.update(kitchen)
     journal.write_text(json.dumps(outcome) + "\n")
     result = validate_episode(record, spec=spec, journal=journal)
-    assert result["scene"] == {"split": "target", "layout_id": 2, "style_id": 2}
+    assert result["scene"] == kitchen
     outcome.update(change)
     journal.write_text(json.dumps(outcome) + "\n")
-    with pytest.raises(ValueError, match="RoboCasa scene split"):
+    with pytest.raises(ValueError, match="different kitchen"):
+        validate_episode(record, spec=spec, journal=journal)
+    record["description"]["episode"]["initialization"].update(change)
+    with pytest.raises(ValueError, match="initialization mismatch|different kitchen"):
         validate_episode(record, spec=spec, journal=journal)
 
 
@@ -384,7 +417,7 @@ def test_kinex_sim_reports_behavior_partial_credit(tmp_path):
     assert validate_episode(record, spec=spec, journal=journal)["q_score"] == .25
 
 
-@pytest.mark.parametrize("field,value", [("seed", 1), ("max_steps", 601),
+@pytest.mark.parametrize("field,value", [("seed", 1),
                                          ("step", 599), ("time_s", 31.),
                                          ("task", "other"), ("reason", "reset"),
                                          ("reason", "error"), ("error", "measures failed")])
@@ -398,14 +431,43 @@ def test_kinex_sim_rejects_inconsistent_native_outcomes(tmp_path, field, value):
 
 
 @pytest.mark.parametrize(("name", "change"), [
-    ("task02", {"init_state_index": 1}), ("task04", {"effective_layout": 8}),
-    ("task03", {"requested_seed": 1}), ("task03", {"native_seed": 100000}), ("task05", {"instance": None}), ("task01", {"extra": 1}),
+    ("task02", {"init_state_index": 1}), ("task03", {"native_seed": 100000}), ("task03", {"extra": 1}),
+    ("task05", {"instance": None}), ("task01", {"layout_id": 3}), ("task01", {"split": "target"}),
 ])
 def test_kinex_sim_rejects_a_different_initialization(tmp_path, name, change):
     record, spec, journal = native_record(tmp_path, name)
-    record["initialization"]["metadata"]["initialization"].update(change)
+    record["description"]["episode"]["initialization"].update(change)
     with pytest.raises(ValueError, match="initialization mismatch"):
         validate_episode(record, spec=spec, journal=journal)
+
+
+def test_kinex_sim_rejects_a_described_budget_other_than_the_specs(tmp_path):
+    record, spec, journal = native_record(tmp_path)
+    record["description"]["episode"]["max_steps"] = 601
+    with pytest.raises(ValueError, match="different episode: max_steps"):
+        validate_episode(record, spec=spec, journal=journal)
+
+
+@pytest.mark.parametrize("change", [
+    {"task": "other"}, {"seed": 3}, {"episode": {"execution_mode": "realtime"}}, {"episode": {"max_steps": None}},
+    {"episode": {"early_stop": False}}, {"episode": {"task_id": "libero/other"}}, {"episode": {"period_s": .1}},
+    {"episode": {"configuration": "osc"}}, {"episode": {"initialization": {"init_state_index": 2}}}])
+def test_the_described_episode_must_be_the_specs_before_a_model_call(tmp_path, change):
+    """The coordinator checks kinex-sim's description of the launched episode before the agent sees it."""
+    from kinex_eval.task_harness.ros_runtime import validate_description
+
+    record, spec, _ = native_record(tmp_path)
+    description = record["description"]
+    assert validate_description(spec, description) == description["episode"]["initialization"]
+    for key, value in change.items():
+        if key == "episode":
+            description["episode"].update(value)
+        else:
+            description[key] = value
+    with pytest.raises(ValueError):
+        validate_description(spec, description)
+    with pytest.raises(ValueError, match="predates"):
+        validate_description(spec, {"task": spec["native_task"], "seed": 0})
 
 
 def test_kinex_sim_records_one_episode_per_run(tmp_path):
@@ -419,10 +481,10 @@ def test_kinex_sim_records_one_episode_per_run(tmp_path):
 
 def test_kinex_sim_rejects_a_different_native_control_frequency(tmp_path):
     record, spec, journal = native_record(tmp_path)
-    record["initialization"]["period_s"] = .1
+    record["description"]["episode"]["period_s"] = .1
     record["terminal"]["episodes"][0]["time_s"] = 60.
     journal.write_text(json.dumps(record["terminal"]["episodes"][0]) + "\n")
-    with pytest.raises(ValueError, match="clock"):
+    with pytest.raises(ValueError, match="control period"):
         validate_episode(record, spec=spec, journal=journal)
 
 
@@ -463,8 +525,12 @@ def test_kinex_sim_companion_catalog_covers_all_selected_tasks(tmp_path):
         benchmark = family.configuration()
         data = tomllib.loads((ROS / f"simulators/{benchmark.backend}/tasks.toml").read_text())
         write_json(tmp_path / "tasks.json", data["tasks"])
-        selected, _ = validate_catalog(family.task_source(), benchmark, tmp_path)
+        selected, entries = validate_catalog(family.task_source(), benchmark, tmp_path)
         assert len(selected) == FAMILIES[name]
+        # Each task's budget is its kinex-sim catalog step limit, upstream's evaluation horizon.
+        limits = [entries[task["id"]]["max_steps"] for task, _ in selected]
+        assert (min(limits), max(limits)) == {"task01": (450, 4350), "task02": (600, 600), "task03": (400, 1700),
+                                              "task05": (5868, 39091)}[name]
 
 
 @pytest.mark.parametrize(("family", "policy"), [("task02", "native"), ("task06", "native_detailed")])
@@ -487,16 +553,16 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
     record, spec, journal = native_record(tmp_path, family)
     goal = spec["task"]["instruction"]
     spec["instruction_template"] = {"policy": policy, "bindings": {}, "prompt": MARKER + goal}
-    metadata = record["initialization"]["metadata"]
+    description = record["description"]
     native = "Complete the specified motion."
-    metadata["instruction"] = native
+    description["instruction"] = native
     expected = native
     if policy == "native_detailed":
         revision = family_loader.load(ROOT, family).configuration().protocol.evaluation["source"]["native_instruction_commit"]
         spec["source_identities"] = {"manifest": {"source_revision": revision}}
-        metadata.update(native_source={"revision": revision}, detailed_instruction="## Scoring\nOfficial criteria.")
-        expected += "\n\n" + metadata["detailed_instruction"]
-    write_json(tmp_path / "episode-initialization.json", record["initialization"])
+        description["episode"]["source_revision"] = revision
+        description["detailed_instruction"] = "## Scoring\nOfficial criteria."
+        expected += "\n\n" + description["detailed_instruction"]
     managed = {"id": "native", "run_file": str(tmp_path / "run.json"),
                "state": "stopped", "exit_code": 0}
     calls = []
@@ -515,6 +581,7 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
 
     monkeypatch.setattr(robots, "setup", setup)
     monkeypatch.setattr(api, "launch", launch)
+    monkeypatch.setattr(api, "describe", lambda domain, **_: copy.deepcopy(description))
     monkeypatch.setattr(api, "stop", lambda *_, **__: managed)
     monkeypatch.setattr(api, "judge", lambda *_, **__: record["terminal"])
     coordinator = Coordinator({"provider": "kinex-sim", "runtime_root": str(ROS),
@@ -541,10 +608,13 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
         assert {grip["operations"][name]["type"] for name in ("grasp", "release")} == {"custom_interfaces/action/Json"}
         assert "configuration" not in calls[0][1]
     result = coordinator.finish(1)
-    assert result["valid"] and calls[0][1]["max_steps"] == spec["max_steps"]
+    assert result["valid"] and "max_steps" not in calls[0][1] and calls[0][1]["early_stop"] is True
     retained = coordinator.private / "episode_01/evidence/episode-results.jsonl"
     assert retained.read_bytes() == journal.read_bytes()
     assert (retained.parent / "instruction.json").is_file()
+    # kinex-sim's description is owner evidence beside the outcomes; the agent got its instructions only.
+    assert json.loads((retained.parent / "episode-description.json").read_text()) == description
+    assert "episode" not in (workspace / "instruction.md").read_text()
     assert validate_episode(result, spec=spec, journal=retained)["success"] is False
     coordinator.close()
 

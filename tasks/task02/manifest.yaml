@@ -7,47 +7,6 @@ protocol:
   seeds:
   - 0
   safety_timeout_sec: 28800
-  task_step_limits:
-    libero/libero-10-01: 600
-    libero/libero-10-02: 600
-    libero/libero-10-03: 600
-    libero/libero-10-04: 600
-    libero/libero-10-05: 600
-    libero/libero-10-06: 600
-    libero/libero-10-07: 600
-    libero/libero-10-08: 600
-    libero/libero-10-09: 600
-    libero/libero-10-10: 600
-    libero/libero-spatial-01: 600
-    libero/libero-spatial-02: 600
-    libero/libero-spatial-03: 600
-    libero/libero-spatial-04: 600
-    libero/libero-spatial-05: 600
-    libero/libero-spatial-06: 600
-    libero/libero-spatial-07: 600
-    libero/libero-spatial-08: 600
-    libero/libero-spatial-09: 600
-    libero/libero-spatial-10: 600
-    libero/libero-object-01: 600
-    libero/libero-object-02: 600
-    libero/libero-object-03: 600
-    libero/libero-object-04: 600
-    libero/libero-object-05: 600
-    libero/libero-object-06: 600
-    libero/libero-object-07: 600
-    libero/libero-object-08: 600
-    libero/libero-object-09: 600
-    libero/libero-object-10: 600
-    libero/libero-goal-01: 600
-    libero/libero-goal-02: 600
-    libero/libero-goal-03: 600
-    libero/libero-goal-04: 600
-    libero/libero-goal-05: 600
-    libero/libero-goal-06: 600
-    libero/libero-goal-07: 600
-    libero/libero-goal-08: 600
-    libero/libero-goal-09: 600
-    libero/libero-goal-10: 600
   instruction_overrides:
   - libero/libero-10-01
   - libero/libero-10-02
@@ -75,6 +34,5 @@ protocol:
   - libero/libero-goal-09
   - libero/libero-goal-10
 environment:
-  max_steps: 600
   stop_on_success: true
   recording: true

@@ -20,13 +20,15 @@ with OpenRUA settings: 252 independent episodes and native per-task budgets.
 | RoboCasa | 50 | [task01](tasks/task01/README.md) | 450–4,350 | 20 Hz |
 | LIBERO | 40 | [task02](tasks/task02/README.md) | 600 | 20 Hz |
 | RoboTwin | 50 | [task03](tasks/task03/README.md) | 400–1,700 | 25 Hz |
-| RoboDojo | 42 | [task04](tasks/task04/README.md) | 1,875 | 25 Hz |
-| BEHAVIOR | 10 | [task05](tasks/task05/README.md) | 5,867–39,090 | 30 Hz |
+| RoboDojo | 42 | [task04](tasks/task04/README.md) | 1,875 (unmaintained) | 25 Hz |
+| BEHAVIOR | 10 | [task05](tasks/task05/README.md) | 5,868–39,091 | 30 Hz |
 
 RoboCasa uses five independent episodes per task (seeds 0–4, 250 total). The
 other standard families use one episode per task. Each has stepped execution and
-an eight-hour agent wall limit. Manifests fix seeds and native control budgets;
-all catalog tasks are selected by default.
+an eight-hour agent wall limit. Manifests fix seeds; each task's control budget is
+its kinex-sim catalog step limit, upstream's horizon. All catalog tasks are selected
+by default. task04's uniform 1,875-step budget predates catalog limits; it is not
+maintained and does not prepare.
 See [control budgets](docs/task-budgets.md) and [evaluation seeds](docs/task-seeds.md).
 Each task06 task runs six independent episodes on layouts sampled without
 replacement across three seeds. Each episode has a three-hour limit and uses
@@ -90,7 +92,7 @@ without launching containers or models. Extra Harbor options follow `--`.
 
 ## Configuration and results
 
-Manifests under `tasks/taskNN/` define selection, episodes, seeds and budgets.
+Manifests under `tasks/taskNN/` define selection, episodes and seeds; kinex-sim's catalog defines budgets.
 For a custom protocol, copy a manifest into `.local/` and pass `--config PATH` to
 `prepare` or `generate`; `prepare --variant NAME` isolates its outputs. Without
 `--config`, regeneration uses the configuration frozen in the preparation receipt.

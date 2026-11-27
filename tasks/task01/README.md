@@ -41,7 +41,7 @@ from -1 to +1, and three 256×256 RGB cameras (`camera_left`, `camera_right`,
 `camera_wrist`). The manifest selects no `environment.configuration`; kinex-sim's
 `basic` configuration (joint targets, RGB-D) is not used.
 
-Each task uses its official registry horizon, **450–4,350 control steps at
+Each task uses its official registry horizon, kinex-sim's catalog step limit, **450–4,350 control steps at
 20 Hz**, with stepped execution, native stop-on-success, spectator recording
 and an **eight-hour agent wall limit per episode**. Idle reasoning does not
 advance physics. The v1.0.1 horizon increase is already included in the pinned

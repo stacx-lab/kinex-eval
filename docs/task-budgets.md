@@ -9,10 +9,12 @@ Model turns, tool calls and physics substeps are counted separately.
 | RoboCasa | 50 | 450–4,350 | 20 Hz |
 | LIBERO | 40 | 600 | 20 Hz |
 | RoboTwin | 50 | 400–1,700 | 25 Hz |
-| RoboDojo | 42 | 1,875 | 25 Hz |
-| BEHAVIOR | 10 | 5,867–39,090 | 30 Hz |
+| RoboDojo | 42 | 1,875 (task04, unmaintained) | 25 Hz |
+| BEHAVIOR | 10 | 5,868–39,091 | 30 Hz |
 
-Each row shows the native limit that kinex-sim enforces. LIBERO's five
+Each row shows the native limit that kinex-sim enforces. task04's uniform 1,875-step
+budget differs from RoboDojo's native limits, which kinex-sim's catalog states; it
+predates catalog limits and does not prepare. LIBERO's five
 initialization intervals are outside its budget.
 
 RoboCasa uses five independent episodes per task with seeds **0–4**. The other
@@ -22,9 +24,10 @@ spectator recording and an **eight-hour** agent wall limit. LIBERO uses
 initial-state index **0**; a BEHAVIOR seed selects a public test instance.
 See [fixed evaluation seeds](task-seeds.md).
 
-Limits are recorded in each manifest's `protocol.task_step_limits`;
-`environment.max_steps` supplies the family fallback. Preparation includes the effective limits in the task package
-and agent instructions. The sections below describe each budget's basis;
+Limits are kinex-sim's: each catalog task's `max_steps` in
+`simulators/<sim>/tasks.toml`, which `kinex-sim tasks list --json` lists. Manifests state
+none. Preparation copies the catalog and includes the effective limits in the task package
+and agent instructions; kinex-sim enforces them and `kinex-sim describe` reports them. The sections below describe each budget's basis;
 matching a horizon alone does not reproduce an upstream evaluation's controller,
 observations, seeds, instances or trial count.
 
@@ -94,21 +97,23 @@ source revisions; task06 adds no startup frequency or native-budget checks.
 ## BEHAVIOR
 
 The [official evaluator at `a8247a8`](https://github.com/StanfordVL/BEHAVIOR-1K/blob/a8247a8cc1633fe1ca0cc66aa07243d46c64f155/OmniGibson/omnigibson/eval/evaluator.py)
-uses **`int(1.5 * mean_human_episode_length)`** by default. Apply it to each
-activity's released statistics at 30 Hz to obtain the control-step budget.
+uses **`int(1.5 * mean_human_episode_length)`** as its `Timeout`. The `Timeout` checks
+the step count before counting the step, so an episode ends on the step after it: the
+control-step budget, kinex-sim's catalog `max_steps`, is the timeout plus one. Since
+`0.14.0-kinex-sim` task05 counts that last step; earlier results used the timeout itself.
 
-| Position | Activity | Mean human length (control steps) | Control budget (control steps) |
-|---|---|---:|---:|
-| 01 | `assembling_gift_baskets` | 26,060.055 | 39,090 |
-| 02 | `can_meat` | 11,847.075 | 17,770 |
-| 03 | `moving_boxes_to_storage` | 14,596.225 | 21,894 |
-| 04 | `clean_up_your_desk` | 21,417.875 | 32,126 |
-| 05 | `setting_the_fire` | 9,118.13 | 13,677 |
-| 06 | `clean_a_trumpet` | 5,307.16 | 7,960 |
-| 07 | `slicing_vegetables` | 14,844.94 | 22,267 |
-| 08 | `freeze_pies` | 12,455.23 | 18,682 |
-| 09 | `spraying_for_bugs` | 6,479.475 | 9,719 |
-| 10 | `attach_a_camera_to_a_tripod` | 3,911.575 | 5,867 |
+| Position | Activity | Mean human length (control steps) | Timeout | Control budget (control steps) |
+|---|---|---:|---:|---:|
+| 01 | `assembling_gift_baskets` | 26,060.055 | 39,090 | 39,091 |
+| 02 | `can_meat` | 11,847.075 | 17,770 | 17,771 |
+| 03 | `moving_boxes_to_storage` | 14,596.225 | 21,894 | 21,895 |
+| 04 | `clean_up_your_desk` | 21,417.875 | 32,126 | 32,127 |
+| 05 | `setting_the_fire` | 9,118.13 | 13,677 | 13,678 |
+| 06 | `clean_a_trumpet` | 5,307.16 | 7,960 | 7,961 |
+| 07 | `slicing_vegetables` | 14,844.94 | 22,267 | 22,268 |
+| 08 | `freeze_pies` | 12,455.23 | 18,682 | 18,683 |
+| 09 | `spraying_for_bugs` | 6,479.475 | 9,719 | 9,720 |
+| 10 | `attach_a_camera_to_a_tripod` | 3,911.575 | 5,867 | 5,868 |
 
 Statistics provenance: [challenge task-instance archive at
 `9f0d57d`](https://huggingface.co/datasets/behavior-1k/zipped-datasets/blob/9f0d57d465726976ed98138d3f8b8ca3e2186775/2026-challenge-task-instances.zip),

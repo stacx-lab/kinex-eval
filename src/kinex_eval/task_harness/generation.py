@@ -17,7 +17,7 @@ from .backends import BACKENDS
 from .catalog import deployment
 from .instructions import MARKER
 from .openrua import episode_plan, supplement
-from .ros_runtime import ACCESS, launch_options, validate_catalog
+from .ros_runtime import ACCESS, launch_options, step_limit, validate_catalog
 from .ros_security import environment
 
 STEP_UNIT = "native control steps"
@@ -100,7 +100,11 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
             if benchmark.protocol.instruction_source != "catalog":
                 policy = benchmark.protocol.instruction_source
             seeds = [item["seed"] for item in plan]
-            maximum = benchmark.max_steps(task["id"])
+            # Each episode's step limit is its catalog task's in kinex-sim, upstream's evaluation horizon.
+            limits = {step_limit(natives[item.get("launch_task", task["id"])]) for item in plan}
+            if len(limits) != 1:
+                raise ValueError(f"{task['id']}'s episodes have different kinex-sim step limits")
+            maximum, = limits
             # Kinex stops at the protocol deadline; allow only accounting/export
             # cleanup before Harbor's hard cancellation of an OpenRUA session.
             agent_timeout = benchmark.protocol.safety_timeout_sec + (
