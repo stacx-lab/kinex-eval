@@ -2,7 +2,7 @@
 
 The [catalog](catalog/) contains the exact 50 `TARGET_TASKS`, in official group
 and task order, from [RoboCasa `456174f6`](https://github.com/robocasa/robocasa/blob/456174f62b89b8fca99eaaf33949c29fec9cfc2a/robocasa/utils/dataset_registry.py).
-The [manifest](manifest.yaml) pins version `0.12.0-robocasa50`: five independent
+The [manifest](manifest.yaml) pins version `0.14.0-kinex-sim`: five independent
 seeds **0–4** per task, **250 episodes** in total, using the PandaOmron robot.
 
 | Group | Catalog positions | Tasks | Episodes |
@@ -22,9 +22,26 @@ owner inputs; they are not included in agent instructions.
 The simulator's initialized `get_ep_meta()["lang"]` is the task goal given to
 the agent before its first model call. Catalog instructions are previews only;
 missing or unresolved native language fails initialization instead of falling
-back to a rewritten goal. Generic ROS interface and budget instructions remain.
+back to a rewritten goal.
 
-Each task uses its official registry horizon, **450–4,350 control steps at
+The prompt follows the RoboDojo native-instruction form (task06), adapted to the
+mobile manipulator: the native goal, then the
+[RoboCasa prompt template](../../src/kinex_eval/task_harness/templates/robocasa-native-instruction.md).
+It keeps task06's stepped timing, budget, access and completion guidance, with
+brief mobile-manipulation checks; Kinex's device profiles describe the robot.
+As in task06, `harness.md` is empty.
+
+## Robot configuration
+
+Episodes use kinex-sim's default RoboCasa rig, upstream's own observation and
+control interface: the composite controller's `OSC_POSE` arm commanded by flange
+poses (`arm/pose_target`, `arm/pose_state`), the delta torso lift as
+`torso/joint_target`, normalized `base/velocity` with odometry, `gripper/target`
+from -1 to +1, and three 256×256 RGB cameras (`camera_left`, `camera_right`,
+`camera_wrist`). The manifest selects no `environment.configuration`; kinex-sim's
+`basic` configuration (joint targets, RGB-D) is not used.
+
+Each task uses its official registry horizon, kinex-sim's catalog step limit, **450–4,350 control steps at
 20 Hz**, with stepped execution, native stop-on-success, spectator recording
 and an **eight-hour agent wall limit per episode**. Idle reasoning does not
 advance physics. The v1.0.1 horizon increase is already included in the pinned
@@ -61,11 +78,12 @@ learned-policy benchmark:
   uses 50 scenarios per task; this protocol uses five. Fresh seed-0–4 environments
   do not reproduce the official scripts' RNG sequence. The Openpi reference,
   for example, defaults to seed 7 and repeatedly resets one environment.
-- kinex-sim exposes ROS joint-position commands, base velocity and gripper
-  targets. Official policies use native end-effector action interfaces.
-- kinex-sim exposes three 256×256 RGB cameras plus depth, calibration and robot
-  descriptions. Official policy inputs and preprocessing differ; depth remains
-  available here. Spectator video is evaluator evidence, not an agent camera.
+- kinex-sim exposes upstream's controllers as ROS targets: absolute flange
+  poses that it converts to OSC_POSE deltas, torso lift, base velocity and gripper
+  commands. Official policies send the per-step deltas directly.
+- kinex-sim exposes the three 256×256 RGB cameras that upstream's evaluation
+  observes, with calibration and robot descriptions, and no depth. Official policy
+  preprocessing differs. Spectator video is evaluator evidence, not an agent camera.
 - Kinex uses code/tools and model reasoning with an eight-hour wall limit.
   This does not match a learned policy's inference or training budget.
 

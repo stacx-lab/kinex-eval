@@ -1,7 +1,8 @@
-# Task membership and horizons: robocasa/utils/dataset_registry.py
+# Task membership: robocasa/utils/dataset_registry.py TARGET_TASKS; each task's horizon is its
+# kinex-sim catalog max_steps (the registry's dataset horizon).
 # RoboCasa revision: 456174f62b89b8fca99eaaf33949c29fec9cfc2a
 name: robocasa-benchmark
-version: 0.13.0-kinex-sim
+version: 0.14.0-kinex-sim
 backend: robocasa
 selection: all
 protocol:
@@ -12,62 +13,9 @@ protocol:
   memory_retention: reset
   instruction_source: native
   safety_timeout_sec: 28800
-  task_step_limits:
-    # atomic_seen (18)
-    robocasa/close-blender-lid: 900
-    robocasa/close-fridge: 900
-    robocasa/close-toaster-oven-door: 450
-    robocasa/coffee-setup-mug: 600
-    robocasa/navigate-kitchen: 450
-    robocasa/open-cabinet: 1050
-    robocasa/open-drawer: 750
-    robocasa/open-stand-mixer-head: 450
-    robocasa/pick-place-counter-to-cabinet: 750
-    robocasa/pick-place-counter-to-stove: 600
-    robocasa/pick-place-drawer-to-counter: 750
-    robocasa/pick-place-sink-to-counter: 900
-    robocasa/pick-place-toaster-to-counter: 600
-    robocasa/slide-dishwasher-rack: 450
-    robocasa/turn-off-stove: 750
-    robocasa/turn-on-electric-kettle: 450
-    robocasa/turn-on-microwave: 450
-    robocasa/turn-on-sink-faucet: 600
-    # composite_seen (16)
-    robocasa/deliver-straw: 2550
-    robocasa/get-toasted-bread: 3000
-    robocasa/kettle-boiling: 1500
-    robocasa/load-dishwasher: 1800
-    robocasa/pack-identical-lunches: 3900
-    robocasa/pre-soak-pan: 2400
-    robocasa/prepare-coffee: 1800
-    robocasa/rinse-sink-basin: 1350
-    robocasa/scrub-cutting-board: 1200
-    robocasa/searing-meat: 4350
-    robocasa/set-up-cutting-station: 2400
-    robocasa/stack-bowls-cabinet: 2100
-    robocasa/steam-in-microwave: 2100
-    robocasa/stir-vegetables: 2400
-    robocasa/store-leftovers-in-bowl: 2550
-    robocasa/wash-lettuce: 1650
-    # composite_unseen (16)
-    robocasa/arrange-bread-basket: 4350
-    robocasa/arrange-tea: 2250
-    robocasa/bread-selection: 1950
-    robocasa/categorize-condiments: 1650
-    robocasa/cutting-tool-selection: 1200
-    robocasa/garnish-pancake: 2700
-    robocasa/gather-tableware: 2250
-    robocasa/heat-kebab-sandwich: 2700
-    robocasa/make-ice-lemonade: 3000
-    robocasa/pan-transfer: 1800
-    robocasa/portion-hot-dogs: 2250
-    robocasa/recycle-bottles-by-type: 2850
-    robocasa/separate-freezer-rack: 2400
-    robocasa/waffle-reheat: 4050
-    robocasa/wash-fruit-colander: 3150
-    robocasa/weigh-ingredients: 3000
+# kinex-sim's default RoboCasa rig: upstream's OSC_POSE arm (flange pose targets), delta torso,
+# base velocity, gripper target and three 256x256 RGB cameras. Do not select `basic`.
 environment:
-  max_steps: 4350
   stop_on_success: true
   recording: true
   scene:

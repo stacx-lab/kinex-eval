@@ -3,29 +3,29 @@
 All families run on [kinex-sim](https://github.com/stacx-lab/kinex-sim) with Kinex's
 ROS device interface: task01 (RoboCasa), task02 (LIBERO), task03 (RoboTwin), task04
 (RoboDojo), task05 (BEHAVIOR) and task06 (RoboDojo with OpenRUA settings).
-kinex-eval owns task language policy, seeds, budgets
-and verification; kinex-sim owns simulation, device endpoints and native verdicts.
+kinex-eval owns task language policy, seeds and verification; kinex-sim owns
+simulation, device endpoints, step limits and native verdicts.
 
 ## kinex-sim runtime
 
 The coordinator uses kinex-sim's embedding API, `kinex_sim.runs.api.launch`,
-`stop` and `judge`. The runtime must accept these launch options and records:
+`describe`, `stop` and `judge`:
 
 | Contract | Use |
 |---|---|
-| `max_steps`, `randomize` | Native control budget and fixed initialization (LIBERO uses `randomize=false`) |
-| `record_sync`, `record_final_frame` | Stepped execution waits for every spectator sample; shutdown retains the terminal frame |
-| `record_size` | 720×720 views for LIBERO, 960×720 for the other simulators |
-| `episode-initialization.json` | Task, seed, budget, control period and backend metadata |
-| `episode-results.jsonl` | One terminal record with the effective `max_steps` |
-| `early_stop=true`, `verifier_feedback=false`, `finalize_on_stop=true` | task06 uses native termination, neutral public end messages, and native final checks on external stops |
-| `configuration` | Selects the same rig for simulator launch and public workspace export. Task04 selects `basic` for joint targets. Task06 uses the default arm and gripper goals. |
+| Catalog `max_steps` | Each task's step limit, upstream's evaluation horizon, in kinex-sim's `simulators/<sim>/tasks.toml`. Preparation copies the catalog into the inventory; generation writes each task's limit into its package and agent instructions, and a selected task without one fails preparation. Manifests state no limits. |
+| `execution_mode=stepped`, `early_stop=true` | kinex-sim ends a stepped episode at its catalog limit (a realtime one has none) and, with early stop, where the native evaluator ends it: the manifests' `stop_on_success` |
+| `seed`, `scene`, `configuration` | The episode; RoboCasa's split is its `scene` |
+| `record`, `record_size` | A recording at 720×720 for LIBERO and 960×720 otherwise; kinex-sim makes every stepped recording synchronous and ends it with the final state |
+| `describe` | After launch and before any model call: the task and seed, the instructions, and under `episode` the execution mode, control period, step limit, options, backend `initialization`, recording settings, catalog task and upstream revision. The coordinator checks every field against the episode spec, keeps the description as `episode-description.json` owner evidence, and gives the agent only its instructions |
+| `episode-results.jsonl` (`judge`) | One terminal record: native verdict, steps, world time and, for RoboCasa, the kitchen |
 
-For task06, initialization metadata supplies both `instruction` and
-`detailed_instruction`, the selected layout filename and hash, and the native
-source revision. Generation checks the simulator manifest against the task06
-revision pin. The coordinator checks the loaded revision before model use.
-Terminal records carry the private native verdict and `final_checked`.
+For task06, the description supplies both `instruction` and `detailed_instruction`
+and the native source revision, which the coordinator checks against the task06
+pin before model use. OpenRUA also needs neutral end messages
+(`verifier_feedback=false`), a native final check on external stops
+(`finalize_on_stop`, recorded as `final_checked`) and the saved-layout identities;
+current kinex-sim provides none of them, so task06 fails before a model call.
 
 The GPT-6.2 Astra `move` series used sampling seed 0 and both layout slots
 across 42 tasks (84 episodes). It used rosbridge `9475887` with local evaluation
@@ -34,10 +34,11 @@ exports. The GPT-6 Astra row used a patched `9862b78` checkout. The published
 [per-variant source and image identities](https://huggingface.co/datasets/stacx-lab/kinex-benchmark-robodojo-robocasa/blob/7e50e22b2ccebefed189dbe15b5b741e2f7aab16/v7/robodojo-move-seed0/presentation/sources.json)
 identify the frozen inputs for each model row.
 
-Backend metadata supplies the public language assignments that instruction bindings
-read (RoboCasa, RoboTwin, RoboDojo) and the initialization the verifier checks:
-LIBERO's initial state and frame count, the RoboDojo saved layout, the requested
-RoboTwin seed and the BEHAVIOR public test instance.
+Instruction bindings read their values from the native instruction. The described
+`initialization` is checked per backend: LIBERO's initial state and frame count,
+the RoboDojo layout, the RoboTwin native seed (equal to the requested one: no seed
+substitution), the BEHAVIOR public test instance and the RoboCasa kitchen within
+the split.
 Preparation fails if Kinex and kinex-sim differ on the `Now`, `Wait` or `Json` services or the `Json` action or if the
 prepared inventory lacks a curated task or robot.
 
@@ -84,8 +85,8 @@ Remove `--dry-run` to call the selected model. A single GPU runs tasks serially.
 ## Protocol and evidence
 
 The shared coordinator launches and stops the run. The verifier reads only private
-native outcomes, checks the task, seed, budget, control period and backend
-initialization, and accepts one native episode per run. A valid native failure is
+native outcomes, checks them against kinex-sim's description (task, seed, step
+limit, control period, backend initialization), and accepts one native episode per run. A valid native failure is
 a measured result; an episode ended by a simulator error is invalid evidence.
 BEHAVIOR results also report the evaluator's `q_score`.
 
@@ -99,14 +100,17 @@ The private signing key and owner credentials never enter the agent export.
 defines this enforcement; both owner and agent use Cyclone DDS with the same
 signed permissions, and an unsupported security runtime fails startup.
 
-Spectator views are recorded at 10 Hz with 720-pixel height. Synchronized recording
-changes wall time, not native simulation time or control budgets. RLE validates
+Spectator views are recorded at 10 Hz with 720-pixel height. kinex-sim holds a stepped
+world until the recorder has every frame and ends each recording with the final state;
+this changes wall time, not native simulation time or step limits. kinex-eval validates
 finalized video metadata and decoding; these are live recordings, not replay
 evidence. CPU tests, task generation and synthetic ROS checks do not establish
 native simulator boot or task success; validate prepared images separately.
 
 RoboCasa task01 uses `independent-evaluation-v1`: each configured seed becomes
 a separate single-episode Harbor task. Its initialized native language replaces
-the catalog preview before the first model call. The manifest supplies the
-scene split and per-task horizon; the verifier checks the recorded split,
+the catalog preview before the first model call, followed by the short RoboCasa
+prompt. Episodes use kinex-sim's default rig: OSC flange-pose
+arm, torso lift, base velocity, gripper target and RGB cameras. The manifest
+supplies the scene split and per-task horizon; the verifier checks the recorded split,
 kitchen IDs and 20 Hz control clock. See [task01](../tasks/task01/README.md).

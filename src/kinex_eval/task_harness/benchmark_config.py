@@ -2,7 +2,7 @@
 
 import math
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 import yaml
@@ -15,7 +15,6 @@ class Protocol:
     episodes: int
     seeds: tuple[int, ...]
     safety_timeout_sec: int
-    task_step_limits: dict[str, int] = field(default_factory=dict)
     task_seeds: dict[str, list[int]] = field(default_factory=dict)
     instruction_overrides: tuple[str, ...] = ()
     instruction_bindings: dict[str, dict[str, str]] = field(default_factory=dict)
@@ -41,11 +40,6 @@ class Protocol:
         if (type(self.safety_timeout_sec) not in (int, float)
                 or not math.isfinite(self.safety_timeout_sec) or self.safety_timeout_sec <= 0):
             raise ValueError("safety_timeout_sec must be positive and finite")
-        if not isinstance(self.task_step_limits, dict) or any(
-            not isinstance(k, str) or type(v) is not int or v <= 0
-            for k, v in self.task_step_limits.items()
-        ):
-            raise ValueError("task_step_limits must map task IDs to positive native step counts")
         if (any(not isinstance(v, str) or not v for v in self.instruction_overrides)
                 or len(set(self.instruction_overrides)) != len(self.instruction_overrides)):
             raise ValueError("instruction_overrides must contain distinct task IDs")
@@ -108,24 +102,25 @@ class Benchmark:
                 or data["backend"] != backend or backend not in BACKENDS):
             raise ValueError("Invalid benchmark name or backend")
         raw = dict(data["protocol"])
+        unknown = sorted(set(raw) - {item.name for item in fields(Protocol)})
+        if unknown:
+            raise ValueError(f"Unknown protocol fields: {', '.join(unknown)}")
         for name in ("seeds", "instruction_overrides"):
             raw[name] = tuple(raw.get(name, ()))
         data["protocol"] = Protocol(**raw)
         if backend == "libero" and data["protocol"].version == "episodic-learning-v2" and data["version"] == "0.2.0":
             raise ValueError("The new learning protocol requires a new benchmark version")
         env = data["environment"]
+        # Step limits are kinex-sim's: each catalog task's max_steps, upstream's evaluation horizon.
         if (not isinstance(env, dict) or set(env) - {"recording", "required_recording_views", "scene", "configuration"}
-                != {"max_steps", "stop_on_success"} or env["stop_on_success"] is not True):
-            raise ValueError("Use an explicit native step limit and native stop-on-success")
+                != {"stop_on_success"} or env["stop_on_success"] is not True):
+            raise ValueError("Use native stop-on-success; kinex-sim's catalog supplies the step limits")
         if "configuration" in env and (not isinstance(env["configuration"], str) or not env["configuration"].strip()):
             raise ValueError("environment.configuration must name a kinex-sim configuration")
         if "scene" in env:
             scene = env["scene"]
-            if backend == "robotwin":
-                if scene != {"seed_mode": "native"}:
-                    raise ValueError("RoboTwin evaluation requires native seeds")
-            elif (backend != "robocasa" or not isinstance(scene, dict) or set(scene) != {"split"}
-                  or scene["split"] not in {"pretrain", "target", "all"}):
+            if (backend != "robocasa" or not isinstance(scene, dict) or set(scene) != {"split"}
+                    or scene["split"] not in {"pretrain", "target", "all"}):
                 raise ValueError("environment.scene requires an explicit RoboCasa split")
         if (backend == "robocasa" and data["protocol"].version == "independent-evaluation-v1"
                 and "scene" not in env):
@@ -137,9 +132,6 @@ class Benchmark:
                                                for v in views) or len(set(views)) != len(views)
                 or views and not env.get("recording")):
             raise ValueError("required_recording_views needs distinct view names and enabled recording")
-        for limit in (env["max_steps"], *data["protocol"].task_step_limits.values()):
-            if type(limit) is not int or limit <= 0:
-                raise ValueError("Native step limits must be positive integers")
         selection = data["selection"]
         if selection != "all" and (not isinstance(selection, list)
                                    or any(not isinstance(v, str) for v in selection)):
@@ -150,7 +142,7 @@ class Benchmark:
         value = asdict(self)
         for key in ("seeds", "instruction_overrides"):
             value["protocol"][key] = list(value["protocol"][key])
-        for key in ("task_step_limits", "task_seeds", "instruction_overrides", "instruction_bindings", "evaluation"):
+        for key in ("task_seeds", "instruction_overrides", "instruction_bindings", "evaluation"):
             if not value["protocol"][key]:
                 value["protocol"].pop(key)
         if self.protocol.version == "episodic-learning-v1":
@@ -163,5 +155,3 @@ class Benchmark:
     def seeds(self, task_id):
         return self.protocol.task_seeds.get(task_id, self.protocol.seeds)
 
-    def max_steps(self, task_id):
-        return self.protocol.task_step_limits.get(task_id, self.environment["max_steps"])

@@ -19,8 +19,9 @@ definitions below; it does not rank activities by measured difficulty.
 The [manifest](manifest.yaml) uses one seed-0 episode, stepped execution, native
 stop-on-success and an eight-hour agent wall limit. The seed selects public test
 instance `301 + seed % 20`, as the evaluator's `load_batch` does. Task-specific
-budgets use the official evaluator's `int(1.5 * mean_human_episode_length)`
-formula: 5,867–39,090 control steps at 30 Hz. See
+budgets are kinex-sim's catalog step limits: the official evaluator's
+`int(1.5 * mean_human_episode_length)` timeout plus the step on which it truncates,
+5,868–39,091 control steps at 30 Hz (since `0.14.0-kinex-sim`). See
 [control budgets](../../docs/task-budgets.md) for the source statistics and limits.
 
 Catalog instructions clarify containment, distribution, final object states and

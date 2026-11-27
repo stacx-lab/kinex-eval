@@ -3,6 +3,7 @@
 import json
 import sys
 from pathlib import Path
+from string import Template
 
 import pytest
 import yaml
@@ -11,6 +12,7 @@ from kinex_eval.family_loader import load
 from kinex_eval.io import read_json, write_json
 from kinex_eval.task_harness import RUNTIME_SCHEMA
 from kinex_eval.task_harness.catalog import catalog, load_catalog
+from kinex_eval.task_harness.instructions import MARKER
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -184,8 +186,9 @@ def test_codex_resolves_instruction_before_stock_run(tmp_path, monkeypatch):
 
 
 def prepared_inventory(family, path):
-    """A prepared kinex-sim inventory naming each curated task's native task."""
-    entries = [{"id": task["id"], "robot": task["robot"], "native_task": task["id"].split("/", 1)[1]}
+    """A prepared kinex-sim inventory naming each curated task's native task and its catalog step limit."""
+    entries = [{"id": task["id"], "robot": task["robot"], "native_task": task["id"].split("/", 1)[1],
+                "max_steps": 600}
                for task, _ in catalog(family.task_source(), family.configuration())]
     write_json(path / "tasks.json", entries)
     return path
@@ -197,7 +200,7 @@ def deployment(path, backend, runtime=RUNTIME_SCHEMA):
     return path
 
 
-@pytest.mark.parametrize("name", ["task01", "task02", "task03", "task04", "task05"])
+@pytest.mark.parametrize("name", ["task01", "task02", "task03", "task05"])
 @pytest.mark.parametrize("runtime_schema", [None, "kinex-eval/task-harness/5", "kinex-eval/task-harness/7",
                                            "kinex-eval/task-harness/9", "kinex-eval/task-harness/10", "kinex-eval/task-harness/12"])
 def test_incompatible_images_are_rejected_before_generation(tmp_path, name, runtime_schema):
@@ -212,24 +215,26 @@ def test_incompatible_images_are_rejected_before_generation(tmp_path, name, runt
 
 
 def owner_record(spec, *, success=False):
+    """A LIBERO episode's owner evidence: kinex-sim's description and its terminal record."""
     native, maximum = spec["native_task"], spec["max_steps"]
     steps = 2 if success else maximum
-    outcome = {"task": native, "seed": spec["seed"], "step": steps, "max_steps": maximum,
-               "time_s": steps * .04, "success": success, "reward": float(success), "done": True,
-               "reason": "success" if success else "max_steps"}
-    initial = {"task": native, "seed": spec["seed"], "max_steps": maximum, "period_s": .04,
-               "metadata": {"initialization": {"requested_seed": spec["seed"], "effective_layout": 7,
-                                               "layout_ids": [7]}}}
+    outcome = {"task": native, "seed": spec["seed"], "step": steps,
+               "time_s": steps * .05, "success": success, "reward": float(success), "done": True,
+               "reason": "success" if success else "timeout"}
+    description = {"task": native, "seed": spec["seed"], "instruction": "Do it.", "episode": {
+        "execution_mode": "stepped", "period_s": .05, "max_steps": maximum, "early_stop": True,
+        "configuration": None, "scene": {}, "task_id": spec["task"]["id"],
+        "initialization": {"init_state_index": 0, "initialization_frames": 5}}}
     record = {"valid": True, "seed": spec["seed"], "session": "run", "provider": "kinex-sim",
-              "initialization": initial, "terminal": {"id": "run", "episodes": [outcome]}}
+              "description": description, "terminal": {"id": "run", "episodes": [outcome]}}
     return record, outcome
 
 
 def verifier_inputs(tmp_path, *, success=False, episodes=1):
-    family = load(ROOT, "task04")
+    family = load(ROOT, "task02")
     task = catalog(family.task_source(), family.configuration())[0][0]
     spec = {"task": task, "native_task": task["id"].split("/", 1)[1], "seed": 0,
-            "max_steps": family.configuration().max_steps(task["id"]), "provider": "kinex-sim"}
+            "max_steps": 600, "provider": "kinex-sim"}
     record, outcome = owner_record(spec, success=success)
     root = tmp_path / "owner"
     evidence = root / "private/episode_01/evidence"
@@ -368,6 +373,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     assert len(generated_tasks) == (len(load_catalog(family.task_source()))
                                     if selection == "all" else len(selection)) * benchmark.protocol.episodes
     assert generated_tasks[0]["id"] == f"robocasa/close-blender-lid-seed-{benchmark.protocol.seeds[0]}"
+    limits = {entry["id"]: entry["max_steps"] for entry in read_json(tmp_path / "tasks.json")}
     for entry in generated_tasks:
         generated = out / entry["path"]
         private = generated / "environment/sim"
@@ -378,13 +384,13 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         assert protocol["episode_specs"] == owner["episodes"]
         assert owner["runtime_root"] == "/opt/kinex-sim" and owner["provider"] == "kinex-sim"
         base_id, seed = entry["id"].rsplit("-seed-", 1)
-        limit = benchmark.protocol.task_step_limits[base_id]
+        limit = limits[base_id]
         assert len(owner["episodes"]) == protocol["episodes"] == 1
         assert protocol["seeds"] == [int(seed)]
         for index, spec in enumerate(owner["episodes"], 1):
             assert spec["max_steps"] == limit and spec["seed"] == int(seed)
-            prompt = (generated / f"steps/episode_{index:02d}/instruction.md").read_text()
-            assert f"{limit} native control steps" in prompt
+            assert spec["instruction_template"]["self_contained"]
+            assert "configuration" not in spec
     task = out / generated_tasks[0]["path"]
     assert task.name == f"01-close-blender-lid-seed-{benchmark.protocol.seeds[0]}"
     for index in range(1, 2):
@@ -393,10 +399,12 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         assert prompt == (step / "workdir/instruction.md").read_text()
         assert prompt.startswith("<!-- kinex-eval:resolved-episode-instruction -->")
         assert "${" not in prompt and "previous-result" not in prompt
-        assert "Solve the task efficiently using the running kinex-sim environment." in prompt
-        assert "independent evaluation episode" in prompt
-        assert "fresh workspace and conversation" in prompt
-        assert ".kinex/devices/" in prompt and "harness.md" in prompt
+        template = Template((ROOT / "src/kinex_eval/task_harness/templates/"
+                             "robocasa-native-instruction.md").read_text())
+        assert prompt == MARKER + template.substitute(
+            goal="Close the blender lid.", execution_mode="stepped")
+        assert "after the base moves" in prompt
+        assert "harness.md" not in prompt and "joint_target" not in prompt and "depth" not in prompt
         assert not any(secret in prompt for secret in ("seed", "layout_ids", "native_task"))
         setup = (step / "workdir/setup.sh").read_text()
         assert "python -m kinex_eval.workspace\n" in setup and "--agent" not in setup
@@ -438,17 +446,18 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
 
 
 @pytest.mark.parametrize("change", [
-    {"seeds": [0, 0, 0]}, {"seeds": []}, {"task_step_limits": {"missing": 300}},
+    # Step limits are kinex-sim's catalog's; a manifest may not state its own.
+    {"seeds": [0, 0, 0]}, {"seeds": []}, {"task_step_limits": {"robotwin/handover-block-aloha-agilex": 300}},
     {"task_seeds": {"missing": [5]}},
-    {"task_seeds": {"robodojo/make-toast": 5}},
-    {"task_seeds": {"robodojo/make-toast": [-1]}},
-    {"task_seeds": {"robodojo/make-toast": [True]}},
-    {"task_seeds": {"robodojo/make-toast": [0, 1]}},
+    {"task_seeds": {"robotwin/handover-block-aloha-agilex": 5}},
+    {"task_seeds": {"robotwin/handover-block-aloha-agilex": [-1]}},
+    {"task_seeds": {"robotwin/handover-block-aloha-agilex": [True]}},
+    {"task_seeds": {"robotwin/handover-block-aloha-agilex": [0, 1]}},
     {"instruction_bindings": {"missing": {"target": "target"}}},
     {"instruction_bindings": {}},
 ])
 def test_invalid_native_selectors_fail_before_effects(tmp_path, change):
-    family = load(ROOT, "task04")
+    family = load(ROOT, "task03")
     data = family.configuration().as_dict()
     data["protocol"].update(change)
     path = tmp_path / "protocol.yaml"
@@ -467,7 +476,7 @@ def test_recording_switch_requires_boolean(tmp_path, family, value):
         family.configuration(path)
 
 
-@pytest.mark.parametrize("name", ["task01", "task02", "task03", "task04", "task05"])
+@pytest.mark.parametrize("name", ["task01", "task02", "task03", "task05"])
 def test_protocol_rejects_ambiguous_budget_and_seed_sequences(name, tmp_path):
     family = load(ROOT, name)
     data = family.configuration().as_dict()
