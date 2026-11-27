@@ -49,12 +49,12 @@ copies the completed cache and runs kinex-sim's locked Pixi preparation:
 
 ```sh
 export KINEX_SIM_ASSET_ROOT=/data/kinex-sim-assets
-kinex-sim prepare robocasa && rlebench prepare-sim task01 && rlebench prepare task01
-kinex-sim prepare libero   && rlebench prepare-sim task02 && rlebench prepare task02
-kinex-sim prepare robotwin && rlebench prepare-sim task03 && rlebench prepare task03
-kinex-sim prepare robodojo && rlebench prepare-sim task04 && rlebench prepare task04
+kinex-sim prepare robocasa && kinex-eval prepare-sim task01 && kinex-eval prepare task01
+kinex-sim prepare libero   && kinex-eval prepare-sim task02 && kinex-eval prepare task02
+kinex-sim prepare robotwin && kinex-eval prepare-sim task03 && kinex-eval prepare task03
+kinex-sim prepare robodojo && kinex-eval prepare-sim task04 && kinex-eval prepare task04
 export KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES
-kinex-sim prepare behavior && rlebench prepare-sim task05 && rlebench prepare task05
+kinex-sim prepare behavior && kinex-eval prepare-sim task05 && kinex-eval prepare task05
 ```
 
 `--kinex-sim PATH` and `--kinex PATH` override the sibling checkouts. The first
@@ -75,7 +75,7 @@ Use the existing Kinex OpenAI Codex subscription login described in
 [agents and endpoints](agents.md):
 
 ```sh
-rlebench run task02 --ids libero/libero-10-01 -a kinex -m openai/gpt-6-astra \
+kinex-eval run task02 --ids libero/libero-10-01 -a kinex -m openai/gpt-6-astra \
   -e openai/codex --reasoning-effort high --device cuda:0 --dry-run
 ```
 

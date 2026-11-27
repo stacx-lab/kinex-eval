@@ -5,7 +5,7 @@ import tarfile
 
 import pytest
 
-from rlebench2 import recording as module
+from kinex_eval import recording as module
 
 
 @pytest.mark.parametrize("resources", ["tools", "skills", ".kinex/tools", ".kinex/skills"])

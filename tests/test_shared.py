@@ -6,12 +6,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from rlebench2.agent_adapters.instructions import SAVED_RESOURCES
-from rlebench2.cli import main
-from rlebench2.io import write_json
-from rlebench2.report import summarize
-from rlebench2.task_harness.ros_runtime import ACCESS
-from rlebench2.workspace import prepare
+from kinex_eval.agent_adapters.instructions import SAVED_RESOURCES
+from kinex_eval.cli import main
+from kinex_eval.io import write_json
+from kinex_eval.report import summarize
+from kinex_eval.task_harness.ros_runtime import ACCESS
+from kinex_eval.workspace import prepare
 
 
 @pytest.mark.parametrize("options", [
@@ -19,14 +19,14 @@ from rlebench2.workspace import prepare
     {"max_steps": False}, {"service_tier": "invalid"},
 ])
 def test_kinex_rejects_ambiguous_or_obsolete_settings(tmp_path, options):
-    from rlebench2.agent_adapters.kinex.adapter import KinexAgent
+    from kinex_eval.agent_adapters.kinex.adapter import KinexAgent
 
     with pytest.raises(ValueError):
         KinexAgent(tmp_path, model_name="openai/test", **options)
 
 
 def test_kinex_native_defaults_and_effort_alias(tmp_path):
-    from rlebench2.agent_adapters.kinex.adapter import KinexAgent
+    from kinex_eval.agent_adapters.kinex.adapter import KinexAgent
 
     native = KinexAgent(tmp_path, model_name="openai/test")
     assert native.effort is None and native.service_tier is None
@@ -67,7 +67,7 @@ def test_cli_discovers_task_family(capsys):
 
 @pytest.mark.parametrize("models", [None, {"providers": {"openai": {"models": [{"id": "test", "contextWindow": 1000}]}}}])
 def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkeypatch, models):
-    from rlebench2.agent_adapters.kinex import adapter as kinex
+    from kinex_eval.agent_adapters.kinex import adapter as kinex
 
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     monkeypatch.setenv("OPENAI_BASE_URL", "http://gateway.example/v1")
@@ -88,7 +88,7 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
 
         async def exec(self, command, **kwargs):
             self.calls.append((command, kwargs))
-            if command.endswith("-m rlebench2.workspace --instruction"):
+            if command.endswith("-m kinex_eval.workspace --instruction"):
                 return SimpleNamespace(return_code=0, stdout=json.dumps(self.instruction_record))
             return SimpleNamespace(return_code=0, stdout='{"identity": "fixture"}')
 
@@ -96,7 +96,7 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
             if destination.name == "provider-requests.jsonl":
                 destination.write_text("")
                 return
-            from rlebench2.agent_adapters.kinex.trace import trace
+            from kinex_eval.agent_adapters.kinex.trace import trace
             rows = [{"type": "session", "id": "fixture"}, {"type": "message", "id": "one",
                      "message": {"role": "assistant", "content": [], "usage": {
                          "input": 5, "output": 2, "cacheRead": 0, "cacheWrite": 0}}}]
@@ -124,10 +124,10 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
                for text in env.instructions)
     assert all("harness.md" not in text and ".kinex/tools/" in text and ".kinex/skills/" in text
                and ".kinex/memos/" in text for text in env.instructions)
-    hook = "/opt/agent-python/bin/python -m rlebench2.agent_adapters.kinex.workspace"
+    hook = "/opt/agent-python/bin/python -m kinex_eval.agent_adapters.kinex.workspace"
     assert env.calls[1][0] == hook  # Kinex's setup hook runs during agent setup.
     assert sum(command == hook for command, _ in env.calls) == 3
-    exports = [options for command, options in env.calls if "-m rlebench2.agent_adapters.kinex.trace " in command]
+    exports = [options for command, options in env.calls if "-m kinex_eval.agent_adapters.kinex.trace " in command]
     assert exports == [{**run, "timeout_sec": 30} for run in runs]
     expected_models = json.loads(json.dumps(models or {"providers": {}}))
     expected_models["providers"].setdefault("openai", {})["baseUrl"] = "http://gateway.example/v1"
@@ -140,7 +140,7 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
     assert context.n_input_tokens == 5 and context.cost_usd is None
     cleanups = [command for command, _ in env.calls if command.startswith("rm -rf ")]
     assert all(path in command.split() for path, command in zip(env.configs, cleanups, strict=True))
-    from rlebench2.task_harness.instructions import MARKER
+    from kinex_eval.task_harness.instructions import MARKER
 
     env.instruction_record = {"prompt_template": MARKER + "Pick {object}",
                               "prompt": "Pick the green bottle.\n" + ACCESS}
@@ -150,7 +150,7 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
 
 
 def test_kinex_setup_requires_installed_runtime(tmp_path):
-    from rlebench2.agent_adapters.kinex.adapter import KinexAgent
+    from kinex_eval.agent_adapters.kinex.adapter import KinexAgent
 
     class Environment:
         async def exec(self, command, **kwargs):
@@ -162,7 +162,7 @@ def test_kinex_setup_requires_installed_runtime(tmp_path):
 
 
 def test_family_loading_is_scoped_to_repository(tmp_path):
-    from rlebench2.family_loader import load
+    from kinex_eval.family_loader import load
 
     for name in ("first", "second"):
         directory = tmp_path / name / "tasks/task01"
@@ -181,7 +181,7 @@ def test_family_loading_is_scoped_to_repository(tmp_path):
     {"legacy_tree_required": True},
 ])
 def test_deployment_requires_image_contained_runtime(tmp_path, extra):
-    from rlebench2.task_harness.catalog import deployment
+    from kinex_eval.task_harness.catalog import deployment
 
     path = tmp_path / "deployment.json"
     write_json(path, {"schema": "kinex-sim/deployment/1", "backend": "robocasa", "mounts": [],
@@ -193,7 +193,7 @@ def test_deployment_requires_image_contained_runtime(tmp_path, extra):
 
 
 def test_kinex_resource_migration_does_not_replace_learned_files(tmp_path):
-    from rlebench2.agent_adapters.kinex.workspace import move_resources
+    from kinex_eval.agent_adapters.kinex.workspace import move_resources
 
     previous, native = tmp_path / "tools", tmp_path / ".kinex/tools"
     previous.mkdir()
@@ -210,7 +210,7 @@ def test_kinex_resource_migration_handles_overlay_rename(tmp_path, monkeypatch):
     import errno
     import os
 
-    from rlebench2.agent_adapters.kinex.workspace import move_resources
+    from kinex_eval.agent_adapters.kinex.workspace import move_resources
 
     previous, native = tmp_path / "tools", tmp_path / ".kinex/tools"
     previous.mkdir()
@@ -243,7 +243,7 @@ def test_default_workspace_does_not_invoke_kinex_hook(tmp_path):
 @pytest.mark.parametrize("recovers,authorization_failed", [(True, False), (False, False), (False, True)])
 def test_openrua_session_recovery_preserves_logs_and_does_not_retry_valid_task_failure(
         tmp_path, monkeypatch, recovers, authorization_failed):
-    from rlebench2 import runner
+    from kinex_eval import runner
 
     calls = []
     usage = {"accounting": "successful-responses", "audit_complete": True,
@@ -285,7 +285,7 @@ def test_openrua_session_recovery_preserves_logs_and_does_not_retry_valid_task_f
 def test_openrua_pool_assigns_next_episode_to_available_gpu(tmp_path, monkeypatch):
     from threading import Event
 
-    from rlebench2 import runner
+    from kinex_eval import runner
 
     released = Event()
     assignments = {}
@@ -293,7 +293,7 @@ def test_openrua_pool_assigns_next_episode_to_available_gpu(tmp_path, monkeypatc
     def launch(config, variables, unsets, extra):
         assert config["n_concurrent_trials"] == len(config["tasks"]) == 1
         task = config["tasks"][0]["path"]
-        assignments[task] = variables["RLEBENCH_GPU"]
+        assignments[task] = variables["KINEX_EVAL_GPU"]
         if task == "slow":
             assert released.wait(5)
         elif task == "last":
@@ -309,7 +309,7 @@ def test_openrua_pool_assigns_next_episode_to_available_gpu(tmp_path, monkeypatc
 
 
 def test_openrua_pool_stops_new_episodes_on_auth_failure(tmp_path, monkeypatch):
-    from rlebench2 import runner
+    from kinex_eval import runner
 
     monkeypatch.setattr(runner, "_launch_openrua", lambda *args: {
         "returncode": 1, "blocked": "provider_authentication"})

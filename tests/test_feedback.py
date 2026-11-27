@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from rlebench2.family_loader import load
-from rlebench2.io import read_json, write_json
+from kinex_eval.family_loader import load
+from kinex_eval.io import read_json, write_json
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -21,14 +21,14 @@ def family():
 
 @pytest.fixture
 def feedback():
-    return importlib.import_module("rlebench2.task_harness.feedback")
+    return importlib.import_module("kinex_eval.task_harness.feedback")
 
 
 def test_feedback_is_whitelisted_and_published_only_after_advance(feedback, tmp_path):
     report = {"episode": 1, "valid": True, "success": False, "reason": "stopped",
               "steps": 123, "step_limit": 5000, "private_seed": 77,
               "predicate_detail": {"object_pose": [1, 2, 3]}, "error": "private detail"}
-    expected = {"schema": "rlebench/previous-episode-result/1", "previous_episode": 1,
+    expected = {"schema": "kinex-eval/previous-episode-result/1", "previous_episode": 1,
                 "valid": True, "success": False, "reason": "stopped",
                 "used_native_steps": 123, "native_step_limit": 5000}
     assert feedback.previous_result(report) == expected
@@ -55,10 +55,10 @@ def test_memory_reset_clears_entire_marked_workspace_without_following_links(fee
     (workspace / "external").symlink_to(outside, target_is_directory=True)
     marker = tmp_path / "owner/marker.json"
     archive = tmp_path / "workspace-full.tar.gz"
-    write_json(marker, {"schema": "rlebench/generated-workspace/1", "path": str(outside)})
+    write_json(marker, {"schema": "kinex-eval/generated-workspace/1", "path": str(outside)})
     with pytest.raises(ValueError, match="unmarked"):
         feedback.reset_generated_workspace(workspace, marker, archive)
-    write_json(marker, {"schema": "rlebench/generated-workspace/1", "path": str(workspace)})
+    write_json(marker, {"schema": "kinex-eval/generated-workspace/1", "path": str(workspace)})
     feedback.reset_generated_workspace(workspace, marker, archive)
     assert not list(workspace.iterdir())
     assert (outside / "evidence.txt").read_text() == "preserve"
@@ -88,7 +88,7 @@ def test_feedback_and_reset_require_new_protocol_and_benchmark_version(family, t
 
 @pytest.mark.parametrize("failure", [None, "native", "reset", "feedback"])
 def test_verifier_transition_is_gated_after_native_validation(tmp_path, monkeypatch, failure):
-    verify = importlib.import_module("rlebench2.task_harness.verifier")
+    verify = importlib.import_module("kinex_eval.task_harness.verifier")
     root, output, config = tmp_path / "owner", tmp_path / "logs", tmp_path / "protocol.json"
     (root / "private/episode_01/evidence").mkdir(parents=True)
     write_json(config, {"episodes": 2, "seeds": [0, 1], "initial_state_indices": [0, 1],

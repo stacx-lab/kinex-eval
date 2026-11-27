@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from rlebench2.family_loader import load
-from rlebench2.io import read_json, write_json
-from rlebench2.task_harness import RUNTIME_SCHEMA
-from rlebench2.task_harness.catalog import catalog, load_catalog
+from kinex_eval.family_loader import load
+from kinex_eval.io import read_json, write_json
+from kinex_eval.task_harness import RUNTIME_SCHEMA
+from kinex_eval.task_harness.catalog import catalog, load_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @pytest.mark.parametrize("policy", ["original_native", "modified"])
 @pytest.mark.parametrize("object_name", ["red bottle", "blue cup"])
 def test_catalog_goal_is_bound_before_model_call_without_native_appendix(policy, object_name):
-    from rlebench2.task_harness.instructions import MARKER, resolve_instruction
+    from kinex_eval.task_harness.instructions import MARKER, resolve_instruction
 
     goal = "Lift the {target} and return home."
     native = f"Pick up the {object_name} by 10 cm."
@@ -39,7 +39,7 @@ def test_catalog_goal_is_bound_before_model_call_without_native_appendix(policy,
 @pytest.mark.parametrize("bad", ["", "Complete the benchmark task: play Xylophone.",
                                 "Pick up the <target>.", "Put {object} in the bowl."])
 def test_unresolved_or_placeholder_goals_cannot_reach_a_model(bad):
-    from rlebench2.task_harness.instructions import MARKER, resolve_instruction
+    from kinex_eval.task_harness.instructions import MARKER, resolve_instruction
 
     spec = {"task": {"id": "robotwin/example", "instruction": bad},
             "instruction_template": {"policy": "original_native", "bindings": {},
@@ -52,7 +52,7 @@ def test_unresolved_or_placeholder_goals_cannot_reach_a_model(bad):
 @pytest.mark.parametrize("policy", ["original_native", "modified"])
 @pytest.mark.parametrize("native", [None, "", "Do a different task.", "Pick <target>."])
 def test_static_catalog_goal_does_not_depend_on_native_language(policy, native):
-    from rlebench2.task_harness.instructions import MARKER, resolve_instruction
+    from kinex_eval.task_harness.instructions import MARKER, resolve_instruction
 
     task = {"id": "robocasa/example", "instruction": "Put the apple in the bowl."}
     spec = {"task": task, "instruction_template": {"policy": policy, "bindings": {},
@@ -66,7 +66,7 @@ def test_static_catalog_goal_does_not_depend_on_native_language(policy, native):
 
 @pytest.mark.parametrize("native", ["Navigate to the sink.", "Navigate to the stove.", None, "", "Pick {object}."])
 def test_native_goal_uses_initialized_language_without_catalog_fallback(native):
-    from rlebench2.task_harness.instructions import MARKER, resolve_instruction
+    from kinex_eval.task_harness.instructions import MARKER, resolve_instruction
 
     task = {"id": "robocasa/navigate-kitchen", "instruction": "Navigate to the requested fixture."}
     spec = {"task": task, "instruction_template": {"policy": "native", "bindings": {},
@@ -89,7 +89,7 @@ def test_native_goal_uses_initialized_language_without_catalog_fallback(native):
     ("Pick <target>.", {}), ("Pick {{target}}.", {}),
 ])
 def test_instruction_field_contract_is_checked_before_startup(goal, bindings):
-    from rlebench2.task_harness.instructions import validate_bindings
+    from kinex_eval.task_harness.instructions import validate_bindings
 
     with pytest.raises(ValueError):
         validate_bindings(goal, bindings)
@@ -97,7 +97,7 @@ def test_instruction_field_contract_is_checked_before_startup(goal, bindings):
 
 @pytest.mark.parametrize("side,color", [("left", "green"), ("right", "blue")])
 def test_episode_goal_resolves_public_sample_without_private_state(side, color):
-    from rlebench2.task_harness.instructions import MARKER, resolve_instruction
+    from kinex_eval.task_harness.instructions import MARKER, resolve_instruction
 
     goal = "Pick up the {bottle_description} with the {arm} arm and hold it on the {side} side."
     spec = {"task": {"id": "robotwin/adjust-bottle-aloha-agilex", "instruction": goal},
@@ -117,7 +117,7 @@ def test_episode_goal_resolves_public_sample_without_private_state(side, color):
 
 @pytest.mark.parametrize("a,b", [("brown cylinder", "teal toy car"), ("red can", "blue cup")])
 def test_object_goal_uses_roles_without_exposing_placeholders(a, b):
-    from rlebench2.task_harness.instructions import MARKER, resolve_instruction
+    from kinex_eval.task_harness.instructions import MARKER, resolve_instruction
 
     goal = "Set the {movable} left of the {reference}. Release the {movable}."
     spec = {"task": {"id": "robotwin/place-a2b-left-aloha-agilex", "instruction": goal},
@@ -135,7 +135,7 @@ def test_agent_instruction_uses_current_owner_export_and_preserves_plain_tasks()
     import asyncio
     from types import SimpleNamespace
 
-    from rlebench2.agent_adapters.instructions import MARKER, agent_instruction
+    from kinex_eval.agent_adapters.instructions import MARKER, agent_instruction
 
     class Environment:
         calls = 0
@@ -162,8 +162,8 @@ def test_codex_resolves_instruction_before_stock_run(tmp_path, monkeypatch):
 
     from harbor.agents.installed.codex import Codex
 
-    from rlebench2.agent_adapters.codex import CodexAgent
-    from rlebench2.task_harness.instructions import MARKER
+    from kinex_eval.agent_adapters.codex import CodexAgent
+    from kinex_eval.task_harness.instructions import MARKER
 
     calls = []
 
@@ -198,13 +198,13 @@ def deployment(path, backend, runtime=RUNTIME_SCHEMA):
 
 
 @pytest.mark.parametrize("name", ["task01", "task02", "task03", "task04", "task05"])
-@pytest.mark.parametrize("runtime_schema", [None, "rlebench/task-harness/5", "rlebench/task-harness/7",
-                                           "rlebench/task-harness/9", "rlebench/task-harness/10", "rlebench/task-harness/12"])
+@pytest.mark.parametrize("runtime_schema", [None, "kinex-eval/task-harness/5", "kinex-eval/task-harness/7",
+                                           "kinex-eval/task-harness/9", "kinex-eval/task-harness/10", "kinex-eval/task-harness/12"])
 def test_incompatible_images_are_rejected_before_generation(tmp_path, name, runtime_schema):
     family = load(ROOT, name)
     config = family.configuration()
     output = tmp_path / "generated"
-    with pytest.raises(ValueError, match="rerun rlebench prepare"):
+    with pytest.raises(ValueError, match="rerun kinex-eval prepare"):
         family.generate(config, family.task_source(), prepared_inventory(family, tmp_path),
                         deployment(tmp_path / "deployment.json", config.backend, runtime_schema), output,
                         agent_image="sha256:" + "b" * 64)
@@ -244,7 +244,7 @@ def verifier_inputs(tmp_path, *, success=False, episodes=1):
 @pytest.mark.parametrize("mode", ["recording", "disabled", "missing"])
 def test_verifier_keeps_spectator_status_separate_from_native_evidence(
         tmp_path, monkeypatch, valid, usage_complete, mode):
-    from rlebench2.task_harness import verifier
+    from kinex_eval.task_harness import verifier
 
     record, spec, root, evidence, config = verifier_inputs(tmp_path)
     if not valid:
@@ -296,8 +296,8 @@ def test_artifact_failure_preserves_saved_native_verdict(tmp_path, monkeypatch, 
     import tarfile
     import time
 
-    from rlebench2 import recording
-    from rlebench2.task_harness import verifier
+    from kinex_eval import recording
+    from kinex_eval.task_harness import verifier
 
     record, spec, root, evidence, config = verifier_inputs(tmp_path, success=True)
     output = tmp_path / "output"
@@ -345,11 +345,11 @@ def test_artifact_failure_preserves_saved_native_verdict(tmp_path, monkeypatch, 
 ])
 def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         family, tmp_path, monkeypatch, seeds, selection):
-    from rlebench2.runner import job_config
+    from kinex_eval.runner import job_config
 
     # This test covers generated task isolation and Harbor serialization;
     # request-policy capability is exercised in test_providers.py.
-    monkeypatch.setattr("rlebench2.runner.configure_request_policy",
+    monkeypatch.setattr("kinex_eval.runner.configure_request_policy",
                         lambda agent, options, **kwargs: options)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
@@ -391,7 +391,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         step = task / f"steps/episode_{index:02d}"
         prompt = (step / "instruction.md").read_text()
         assert prompt == (step / "workdir/instruction.md").read_text()
-        assert prompt.startswith("<!-- rlebench:resolved-episode-instruction -->")
+        assert prompt.startswith("<!-- kinex-eval:resolved-episode-instruction -->")
         assert "${" not in prompt and "previous-result" not in prompt
         assert "Solve the task efficiently using the running kinex-sim environment." in prompt
         assert "independent evaluation episode" in prompt
@@ -399,7 +399,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         assert ".kinex/devices/" in prompt and "harness.md" in prompt
         assert not any(secret in prompt for secret in ("seed", "layout_ids", "native_task"))
         setup = (step / "workdir/setup.sh").read_text()
-        assert "python -m rlebench2.workspace\n" in setup and "--agent" not in setup
+        assert "python -m kinex_eval.workspace\n" in setup and "--agent" not in setup
     loaded = family.validate_task(task)
     assert len(loaded.config.steps) == 1
     assert not loaded.config.artifacts
@@ -411,16 +411,16 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     compose = yaml.safe_load((task / "environment/docker-compose.yaml").read_text())
     assert set(compose["services"]) == {"main", "sim"}
     assert compose["services"]["sim"]["command"][0] == "/opt/bootstrap/bin/python"
-    assert compose["services"]["main"]["volumes"] == ["state:/run/rlebench",
-        "./workspace-ownership.json:/etc/rlebench/generated-workspace.json:ro"]
+    assert compose["services"]["main"]["volumes"] == ["state:/run/kinex-eval",
+        "./workspace-ownership.json:/etc/kinex-eval/generated-workspace.json:ro"]
     assert compose["services"]["main"]["image"] == loaded.config.environment.docker_image
     assert not (task / "environment/Dockerfile").exists()
-    assert "rlebench2.task_harness.verifier" in (task / "tests/verify.py").read_text()
+    assert "kinex_eval.task_harness.verifier" in (task / "tests/verify.py").read_text()
     config, env, _ = job_config(out, agent="claude-code", model="provider/test",
                                 gpu="2", jobs=tmp_path / "jobs", name="test")
     assert config["tasks"][0]["path"] == str(task)
-    assert config["agents"][0]["import_path"] == "rlebench2.agent_adapters.claude_code:ClaudeCodeAgent"
-    assert env["RLEBENCH_GPU"] == "2"
+    assert config["agents"][0]["import_path"] == "kinex_eval.agent_adapters.claude_code:ClaudeCodeAgent"
+    assert env["KINEX_EVAL_GPU"] == "2"
     selected, _, _ = job_config(out, agent="claude-code", model="provider/test",
                                 gpu="2", jobs=tmp_path / "jobs", name="selected",
                                 identifiers=["robocasa/close-blender-lid"])

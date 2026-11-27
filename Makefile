@@ -1,5 +1,5 @@
 PYTHON ?= .venv/bin/python
-RLEBENCH = $(PYTHON) -m rlebench2
+KINEX_EVAL = $(PYTHON) -m kinex_eval
 KINEX_SIM ?= ../kinex-sim
 FAMILIES = task01 task02 task03 task04 task05 task06
 SIMULATORS = robocasa libero robotwin robodojo behavior
@@ -23,13 +23,13 @@ dist:
 	$(PYTHON) -m build
 
 $(FAMILIES):
-	$(RLEBENCH) prepare $@ $(ARGS)
+	$(KINEX_EVAL) prepare $@ $(ARGS)
 
 $(addsuffix -assets,$(FAMILIES)):
-	$(RLEBENCH) generate $(@:-assets=) --prepared .local/prepared/$(@:-assets=)/prepared.json $(ARGS)
+	$(KINEX_EVAL) generate $(@:-assets=) --prepared .local/prepared/$(@:-assets=)/prepared.json $(ARGS)
 
 $(addsuffix -clean,$(FAMILIES)):
-	$(RLEBENCH) clean $(@:-clean=) $(ARGS)
+	$(KINEX_EVAL) clean $(@:-clean=) $(ARGS)
 
 # Simulator builds and cleanup are explicit, independent of task preparation.
 sim-robocasa sim-robocasa-clean: FAMILY = task01
@@ -39,7 +39,7 @@ sim-robodojo sim-robodojo-clean: FAMILY = task04
 sim-behavior sim-behavior-clean: FAMILY = task05
 
 $(addprefix sim-,$(SIMULATORS)):
-	$(RLEBENCH) prepare-sim $(FAMILY) $(ARGS)
+	$(KINEX_EVAL) prepare-sim $(FAMILY) $(ARGS)
 
 $(addprefix sim-,$(addsuffix -clean,$(SIMULATORS))):
-	$(RLEBENCH) clean-sim $(FAMILY) $(ARGS)
+	$(KINEX_EVAL) clean-sim $(FAMILY) $(ARGS)

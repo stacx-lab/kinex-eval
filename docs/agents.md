@@ -1,7 +1,7 @@
 # Agents and endpoints
 
 ```sh
-rlebench run TARGET... -a AGENT -m PROVIDER/MODEL -e VENDOR/LANE --device cuda:0
+kinex-eval run TARGET... -a AGENT -m PROVIDER/MODEL -e VENDOR/LANE --device cuda:0
 ```
 
 Endpoint selection is independent of the agent: `cc -e kimi/kimi-code` runs
@@ -31,7 +31,7 @@ Kinex uses its native subscription login (not Codex CLI's `auth.json`):
 
 ```sh
 kinex  # In the TUI: /login, then select OpenAI Codex
-rlebench run task01/01-close-blender-lid-seed-0 -a kinex -m openai/MODEL -e openai/codex --device cuda:0
+kinex-eval run task01/01-close-blender-lid-seed-0 -a kinex -m openai/MODEL -e openai/codex --device cuda:0
 ```
 
 It reads `agent/auth.json` from Kinex's data directory (`KINEX_DATA_DIR`, otherwise
@@ -46,7 +46,7 @@ Sessions remain fresh for every episode.
 ```sh
 export OPENAI_API_KEY=...
 export OPENAI_BASE_URL=https://gateway.example/v1
-rlebench run task01 -a codex -m served-model -e openai/api --device cuda:0
+kinex-eval run task01 -a codex -m served-model -e openai/api --device cuda:0
 ```
 
 Codex and Kinex also accept `OPENAI_API_BASE`. Claude Code and Kinex use
@@ -73,7 +73,7 @@ are not replayed; whole-task Harbor retries are disabled.
 | Adapter | Native recovery configuration |
 |---|---|
 | Kinex | Pi session retry loop; provider retries disabled |
-| Codex | Responses/SSE `stream_max_retries=50`, `request_max_retries=0`; provider ID `rlebench-openai` |
+| Codex | Responses/SSE `stream_max_retries=50`, `request_max_retries=0`; provider ID `kinex-eval-openai` |
 | Claude Code | Harbor adapter with `CLAUDE_CODE_MAX_RETRIES=50` and retry watchdog; requires >=2.1.295 |
 
 Claude Code's 429/529 capacity recovery is a separate time-based policy, not a
@@ -127,8 +127,8 @@ Set reasoning effort directly for each job. Codex and Kinex OpenAI endpoints
 also accept an explicit service tier:
 
 ```sh
-rlebench run task02 -a kinex -m openai/MODEL --reasoning-effort low --service-tier default
-rlebench run task02 -a codex -m openai/MODEL --reasoning-effort low --service-tier default
+kinex-eval run task02 -a kinex -m openai/MODEL --reasoning-effort low --service-tier default
+kinex-eval run task02 -a codex -m openai/MODEL --reasoning-effort low --service-tier default
 ```
 
 `--service-tier default` disables Codex fast mode; `priority` enables it.
@@ -141,7 +141,7 @@ the context window implicitly. Set effort with `--reasoning-effort` when support
 by the chosen model. A provider-specific context override can be supplied explicitly
 in local agent JSON, for example
 `{"extra_env": {"CLAUDE_CODE_MAX_CONTEXT_TOKENS": "64000"}}`.
-That value is an operator declaration; RLE does not infer the endpoint's capacity.
+That value is an operator declaration; kinex-eval does not infer the endpoint's capacity.
 
 Kinex accepts `effort` and `models` in that JSON file. `models` is a native Pi
 models document: `{"providers": {"PROVIDER": {"api": "openai-responses",
@@ -176,6 +176,6 @@ field. The session trace includes the initial system prompt sections and later
 section updates or removals. The native session stays in `session.jsonl`.
 
 The agent image includes the selected Kinex source and its dependencies.
-Run `rlebench prepare` after updating the companion source to rebuild the image.
+Run `kinex-eval prepare` after updating the companion source to rebuild the image.
 Kinex's robotics Python environment lives under `.kinex/python/`; shell commands
 use the image's `/opt/agent-python` environment.

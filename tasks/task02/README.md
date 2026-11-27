@@ -28,8 +28,8 @@ scores zero; invalid evidence is reported separately.
 ```sh
 make sim-libero
 make task02
-rlebench list task02
-rlebench run task02 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
+kinex-eval list task02
+kinex-eval run task02 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
 Prepare assets first with `kinex-sim prepare libero`. Preparation generates Harbor

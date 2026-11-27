@@ -11,17 +11,17 @@ import pytest
 import toml
 from harbor.models.agent.context import AgentContext
 
-from rlebench2.agent_adapters.codex import CodexAgent
-from rlebench2.agent_adapters.request_policy import configure
-from rlebench2.usage import load_usage, require_complete_usage
+from kinex_eval.agent_adapters.codex import CodexAgent
+from kinex_eval.agent_adapters.request_policy import configure
+from kinex_eval.usage import load_usage, require_complete_usage
 
 
 @pytest.mark.parametrize("recover", [True, False])
 @pytest.mark.parametrize("cache_write", [None, 0, 7])
 def test_stock_codex_retries_fifty_times_without_replaying_tools(tmp_path, recover, cache_write):
-    binary = os.environ.get("RLEBENCH_TEST_CODEX")
+    binary = os.environ.get("KINEX_EVAL_TEST_CODEX")
     if not binary:
-        pytest.skip("set RLEBENCH_TEST_CODEX to a native Codex binary for offline integration")
+        pytest.skip("set KINEX_EVAL_TEST_CODEX to a native Codex binary for offline integration")
     calls = []
     failures = 50 if recover else 51
 

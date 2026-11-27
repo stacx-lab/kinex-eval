@@ -15,17 +15,17 @@ from types import SimpleNamespace
 
 import pytest
 
-from rlebench2.agent_adapters.kinex.adapter import KinexAgent
-from rlebench2.agent_adapters.kinex.instructions import adapt_instruction
-from rlebench2.agent_adapters.request_policy import request_policy
-from rlebench2.usage import audit_usage, require_complete_usage
+from kinex_eval.agent_adapters.kinex.adapter import KinexAgent
+from kinex_eval.agent_adapters.kinex.instructions import adapt_instruction
+from kinex_eval.agent_adapters.request_policy import request_policy
+from kinex_eval.usage import audit_usage, require_complete_usage
 
 
 @pytest.fixture
 def responses_session(tmp_path, request):
     kinex = Path(
         os.environ.get(
-            "RLEBENCH_TEST_KINEX",
+            "KINEX_EVAL_TEST_KINEX",
             Path(__file__).resolve().parents[1] / "third_party/kinex",
         )
     )
@@ -227,7 +227,7 @@ def responses_session(tmp_path, request):
         "KINEX_CONFIG_DIR": str(config_dir.parent),
         "KINEX_DATA_DIR": str(tmp_path / "data"),
         "OPENAI_API_KEY": "offline",
-        "RLEBENCH_PROVIDER_AUDIT": str(tmp_path / "provider-requests.jsonl"),
+        "KINEX_EVAL_PROVIDER_AUDIT": str(tmp_path / "provider-requests.jsonl"),
     }
 
     def run(sequence, provider_retries=0, api="openai-responses", *, model=None, effort=None,
@@ -273,7 +273,7 @@ def responses_session(tmp_path, request):
             )
         )
         launcher = (
-            Path(__file__).resolve().parents[1] / "src/rlebench2/agent_adapters/kinex/run.mjs"
+            Path(__file__).resolve().parents[1] / "src/kinex_eval/agent_adapters/kinex/run.mjs"
         )
         result = subprocess.run(
             [node, str(launcher), str(kinex.resolve()), str(config), str(prompt)],
@@ -461,9 +461,9 @@ def test_permanent_errors_are_not_retried(responses_session, failure):
 
 
 def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp_path, request):
-    from rlebench2.task_harness.instructions import MARKER, resolve_instruction
+    from kinex_eval.task_harness.instructions import MARKER, resolve_instruction
 
-    kinex = Path(os.environ.get("RLEBENCH_TEST_KINEX", Path(__file__).resolve().parents[1] / "third_party/kinex"))
+    kinex = Path(os.environ.get("KINEX_EVAL_TEST_KINEX", Path(__file__).resolve().parents[1] / "third_party/kinex"))
     kinex = kinex.resolve()
     node = shutil.which("node")
     if not node or not (kinex / "dist/cli.js").is_file():
@@ -525,9 +525,9 @@ def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp
 
         async def exec(self, command, *, cwd=None, env=None, timeout_sec=30):
             calls.append((command, env))
-            if command == "/opt/agent-python/bin/python -m rlebench2.workspace --instruction":
+            if command == "/opt/agent-python/bin/python -m kinex_eval.workspace --instruction":
                 return SimpleNamespace(return_code=0, stdout=json.dumps(resolved))
-            if command == "/opt/agent-python/bin/python -m rlebench2.agent_adapters.kinex.workspace":
+            if command == "/opt/agent-python/bin/python -m kinex_eval.agent_adapters.kinex.workspace":
                 # Workspace projection has separate tests; this exercises the native application.
                 return SimpleNamespace(return_code=0)
             variables = {**os.environ, **(env or {})}

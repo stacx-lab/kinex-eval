@@ -13,7 +13,7 @@ agent images, then generates Harbor tasks under `generated/taskNN/`. Content has
 identify build inputs. The runner discovers generated `task.toml` files directly.
 
 Prepared task packages record their source and image identities. Run
-`rlebench prepare` again after updating Kinex or the harness so the task and agent
+`kinex-eval prepare` again after updating Kinex or the harness so the task and agent
 images use the selected versions. Existing packages retain the sources and images
 recorded at preparation.
 
