@@ -21,6 +21,9 @@ from .ros_runtime import ACCESS, launch_options, validate_catalog
 from .ros_security import environment
 
 STEP_UNIT = "native control steps"
+# Backend prompts that carry their own control, timing and access guidance in place of harness.md.
+NATIVE_PROMPTS = {("robodojo", "native_detailed"): "robodojo-native-instruction.md",
+                  ("robocasa", "native"): "robocasa-native-instruction.md"}
 
 
 def task_name(source_path):
@@ -57,7 +60,8 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
             raise ValueError("Prepared simulator differs from the native RoboDojo instruction revision")
     if not agent_image:
         raise ValueError("Provide a prepared agent image")
-    template_name = "robodojo-native-instruction.md" if detailed else "ros-episode-instruction.md"
+    native_prompt = NATIVE_PROMPTS.get((benchmark.backend, benchmark.protocol.instruction_source))
+    template_name = native_prompt or "ros-episode-instruction.md"
     template = Template((Path(__file__).parent / "templates" / template_name).read_text())
     backend = BACKENDS[benchmark.backend]
     tasks = []
@@ -112,7 +116,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 step = directory / "steps" / episode
                 (step / "workdir").mkdir(parents=True)
                 (step / "tests").mkdir()
-                if detailed:
+                if native_prompt:
                     instruction = template.substitute(goal=task["instruction"],
                         execution_mode=launch_options(episodes[-1])["execution_mode"])
                 else:
@@ -121,7 +125,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                         step_unit=STEP_UNIT, timeout_seconds=benchmark.protocol.safety_timeout_sec,
                         saved_resources=SAVED_RESOURCES, environment_description=ACCESS,
                     )
-                if benchmark.protocol.memory_retention == "reset" and not detailed:
+                if benchmark.protocol.memory_retention == "reset" and not native_prompt:
                     instruction = instruction.replace(SAVED_RESOURCES,
                         "You may create tools, skills, and memos for this episode. "
                         "The entire generated workspace is cleared before the next episode.")
@@ -145,7 +149,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 instruction = MARKER + instruction
                 episodes[-1]["instruction_template"] = {
                     "policy": policy, "bindings": benchmark.protocol.instruction_bindings.get(task["id"], {}),
-                    "prompt": instruction,
+                    "prompt": instruction, **({"self_contained": True} if native_prompt else {}),
                 }
                 if policy == "native_with_openrua_supplements":
                     episodes[-1]["instruction_template"]["supplement"] = supplement(

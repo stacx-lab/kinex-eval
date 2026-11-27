@@ -296,7 +296,10 @@ def test_kinex_sim_generates_curated_families(tmp_path, name, count):
         assert "await world.now()" in prompt
         if name == "task04":
             assert options["configuration"] == "basic"
-        assert ("fresh workspace and conversation" if name == "task01" else "`.kinex/tools/`") in prompt
+        if name == "task01":
+            assert "configuration" not in options and "after the base moves" in prompt
+        else:
+            assert "`.kinex/tools/`" in prompt
         assert tomllib.loads((directory / "task.toml").read_text())["metadata"]["provider"] == "kinex-sim"
 
 

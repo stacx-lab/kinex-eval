@@ -3,6 +3,7 @@
 import json
 import sys
 from pathlib import Path
+from string import Template
 
 import pytest
 import yaml
@@ -11,6 +12,7 @@ from kinex_eval.family_loader import load
 from kinex_eval.io import read_json, write_json
 from kinex_eval.task_harness import RUNTIME_SCHEMA
 from kinex_eval.task_harness.catalog import catalog, load_catalog
+from kinex_eval.task_harness.instructions import MARKER
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -383,8 +385,8 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         assert protocol["seeds"] == [int(seed)]
         for index, spec in enumerate(owner["episodes"], 1):
             assert spec["max_steps"] == limit and spec["seed"] == int(seed)
-            prompt = (generated / f"steps/episode_{index:02d}/instruction.md").read_text()
-            assert f"{limit} native control steps" in prompt
+            assert spec["instruction_template"]["self_contained"]
+            assert "configuration" not in spec
     task = out / generated_tasks[0]["path"]
     assert task.name == f"01-close-blender-lid-seed-{benchmark.protocol.seeds[0]}"
     for index in range(1, 2):
@@ -393,10 +395,12 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         assert prompt == (step / "workdir/instruction.md").read_text()
         assert prompt.startswith("<!-- kinex-eval:resolved-episode-instruction -->")
         assert "${" not in prompt and "previous-result" not in prompt
-        assert "Solve the task efficiently using the running kinex-sim environment." in prompt
-        assert "independent evaluation episode" in prompt
-        assert "fresh workspace and conversation" in prompt
-        assert ".kinex/devices/" in prompt and "harness.md" in prompt
+        template = Template((ROOT / "src/kinex_eval/task_harness/templates/"
+                             "robocasa-native-instruction.md").read_text())
+        assert prompt == MARKER + template.substitute(
+            goal="Close the blender lid.", execution_mode="stepped")
+        assert "after the base moves" in prompt
+        assert "harness.md" not in prompt and "joint_target" not in prompt and "depth" not in prompt
         assert not any(secret in prompt for secret in ("seed", "layout_ids", "native_task"))
         setup = (step / "workdir/setup.sh").read_text()
         assert "python -m kinex_eval.workspace\n" in setup and "--agent" not in setup

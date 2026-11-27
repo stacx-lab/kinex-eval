@@ -100,13 +100,15 @@ defines this enforcement; both owner and agent use Cyclone DDS with the same
 signed permissions, and an unsupported security runtime fails startup.
 
 Spectator views are recorded at 10 Hz with 720-pixel height. Synchronized recording
-changes wall time, not native simulation time or control budgets. RLE validates
+changes wall time, not native simulation time or control budgets. kinex-eval validates
 finalized video metadata and decoding; these are live recordings, not replay
 evidence. CPU tests, task generation and synthetic ROS checks do not establish
 native simulator boot or task success; validate prepared images separately.
 
 RoboCasa task01 uses `independent-evaluation-v1`: each configured seed becomes
 a separate single-episode Harbor task. Its initialized native language replaces
-the catalog preview before the first model call. The manifest supplies the
-scene split and per-task horizon; the verifier checks the recorded split,
+the catalog preview before the first model call, followed by the short RoboCasa
+prompt. Episodes use kinex-sim's default rig: OSC flange-pose
+arm, torso lift, base velocity, gripper target and RGB cameras. The manifest
+supplies the scene split and per-task horizon; the verifier checks the recorded split,
 kitchen IDs and 20 Hz control clock. See [task01](../tasks/task01/README.md).

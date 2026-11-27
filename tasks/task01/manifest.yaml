@@ -1,7 +1,7 @@
 # Task membership and horizons: robocasa/utils/dataset_registry.py
 # RoboCasa revision: 456174f62b89b8fca99eaaf33949c29fec9cfc2a
 name: robocasa-benchmark
-version: 0.13.0-kinex-sim
+version: 0.14.0-kinex-sim
 backend: robocasa
 selection: all
 protocol:
@@ -66,6 +66,8 @@ protocol:
     robocasa/waffle-reheat: 4050
     robocasa/wash-fruit-colander: 3150
     robocasa/weigh-ingredients: 3000
+# kinex-sim's default RoboCasa rig: upstream's OSC_POSE arm (flange pose targets), delta torso,
+# base velocity, gripper target and three 256x256 RGB cameras. Do not select `basic`.
 environment:
   max_steps: 4350
   stop_on_success: true
