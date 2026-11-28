@@ -119,7 +119,7 @@ automatically reruns incomplete sessions up to three times in new job directorie
 preserving original evidence. If recovery is exhausted, it returns nonzero with
 a pending list; the campaign remains incomplete until those episodes are rerun.
 Unrecovered HTTP 401/403 stops retries and new GPU assignments until authentication
-is restored. Multi-GPU runs share an episode queue, with one active trial per GPU.
+is restored. GPU runs share an episode queue; `--jobs N` runs N trials at once on each GPU (default one).
 Summarize the campaign jobs directory to include accepted replacement sessions.
 Harbor's destructive built-in retry cleanup is disabled.
 

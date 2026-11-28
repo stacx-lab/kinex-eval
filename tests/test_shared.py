@@ -308,6 +308,25 @@ def test_openrua_pool_assigns_next_episode_to_available_gpu(tmp_path, monkeypatc
     assert len({r["name"] for r in result["runs"]}) == 3 and result["returncode"] == 0
 
 
+def test_openrua_pool_runs_slots_per_device(tmp_path, monkeypatch):
+    from threading import Barrier
+
+    from kinex_eval import runner
+
+    together = Barrier(4, timeout=5)
+    devices = []
+
+    def launch(config, variables, unsets, extra):
+        devices.append(variables["KINEX_EVAL_GPU"])
+        together.wait()  # all four episodes run at once: two slots on each of two devices
+        return {"returncode": 0, "name": config["job_name"]}
+
+    monkeypatch.setattr(runner, "_launch_openrua", launch)
+    config = {"tasks": [{"path": str(i)} for i in range(4)], "job_name": "slots", "jobs_dir": str(tmp_path)}
+    result = runner._openrua_pool(config, {}, (), (), ["cuda:2", "cuda:5"], slots=2)
+    assert sorted(devices) == ["2", "2", "5", "5"] and result["returncode"] == 0
+
+
 def test_openrua_pool_stops_new_episodes_on_auth_failure(tmp_path, monkeypatch):
     from kinex_eval import runner
 
