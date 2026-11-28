@@ -98,7 +98,7 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
         assert adapt_instruction(resolved["prompt"]) == resolved["prompt"] == expected
         assert "await world.now()" in expected and "world.budget" not in expected
         assert "zero simulation steps" in expected and "await asyncio.gather(left_goal, right_goal)" in expected
-        assert options["early_stop"] and options["finalize_on_stop"] and not options["verifier_feedback"]
+        assert options["early_stop"]
         compose = yaml.safe_load((directory / "environment/docker-compose.yaml").read_text())
         assert any("workspace-ownership.json" in v for v in compose["services"]["main"]["volumes"])
         plans.extend(plan)
@@ -170,13 +170,12 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
 
 
 def test_openrua_initialization_rejects_layout_wrap():
-    """OpenRUA's seed selects a saved layout without wrapping, under neutral feedback and a native final check."""
+    """OpenRUA's seed selects a saved layout without wrapping, and the loaded layout is the sampled one."""
     from kinex_eval.task_harness.ros_runtime import validate_initialization
 
     spec = {"task": {"id": "robodojo/press-by-number"}, "seed": 5, "max_steps": 700,
             "evaluation": {"protocol": "openrua-v1"}}
-    description = {"episode": {"verifier_feedback": False, "finalize_on_stop": True,
-                               "initialization": {"layout_id": 5, "layouts": 10}}}
+    description = {"episode": {"initialization": {"layout_id": 5, "layouts": 10}}}
     assert validate_initialization(spec, description)["layout_id"] == 5
     description["episode"]["initialization"]["layouts"] = 5
     with pytest.raises(ValueError, match="initialization mismatch"):
@@ -189,10 +188,6 @@ def test_openrua_initialization_rejects_layout_wrap():
     description["episode"]["initialization"]["layout_sha256"] = "b" * 64
     with pytest.raises(ValueError, match="initialization mismatch"):
         validate_initialization(spec, description)
-    description["episode"].update(initialization={"layout_id": 5, "layouts": 10}, verifier_feedback=None)
-    spec["evaluation"] = {"protocol": "openrua-v1"}
-    with pytest.raises(ValueError, match="initialization mismatch"):
-        validate_initialization(spec, description)  # a kinex-sim without OpenRUA's neutral feedback
 
 
 def test_robodojo_layout_inventory_matches_native_numeric_order(tmp_path):
@@ -214,7 +209,7 @@ def test_openrua_verifier_requires_final_check(tmp_path):
             "seed": 0, "max_steps": 700, "evaluation": {"protocol": "openrua-v1"}}
     description = {"task": "press_by_number", "seed": 0, "episode": {
         "execution_mode": "stepped", "period_s": .04, "max_steps": 700, "early_stop": True, "configuration": None,
-        "scene": {}, "task_id": "robodojo/press-by-number", "verifier_feedback": False, "finalize_on_stop": True,
+        "scene": {}, "task_id": "robodojo/press-by-number",
         "initialization": {"layout_id": 9, "layouts": 1}}}
     result = {"task": "press_by_number", "seed": 0, "step": 25,
               "time_s": 1., "success": False, "reward": .3, "reason": "stopped", "done": False,

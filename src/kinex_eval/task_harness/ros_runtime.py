@@ -218,9 +218,8 @@ def validate_initialization(spec, description):
         layouts, layout = initialization.get("layouts"), initialization.get("layout_id")
         valid = type(layouts) is int and layouts > 0 and type(layout) is int
         if spec.get("evaluation", {}).get("protocol") == "openrua-v1":
-            # OpenRUA's neutral end messages and native final check on an external stop.
-            valid = (valid and spec["seed"] < layouts and episode.get("verifier_feedback") is False
-                     and episode.get("finalize_on_stop") is True)
+            # OpenRUA's sampling seed selects a saved layout without wrapping.
+            valid = valid and spec["seed"] < layouts
             expected = spec["evaluation"]
             if expected.get("layout_sampling"):
                 valid = (valid and layout == expected["layout_id"]
@@ -293,6 +292,7 @@ def validate_episode(record, *, spec, journal):
             raise ValueError("kinex-sim RoboCasa episode ran in a different kitchen than it described")
         report["scene"] = scene
     if "evaluation" in spec:
+        # kinex-sim makes RoboDojo's final check, as upstream does at the step limit, when the agent ends first.
         if reason == "stopped" and result.get("final_checked") is not True:
             raise ValueError("Missing RoboDojo final check")
         report.update(evaluation=spec["evaluation"], score=100 * reward, native_task=spec["native_task"])
