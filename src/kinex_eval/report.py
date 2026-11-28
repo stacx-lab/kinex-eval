@@ -65,8 +65,15 @@ def summarize(jobs, out=None):
             episode = directory / "verifier/episode.json"
             measured = read_json(episode) if episode.exists() else {"valid": False, "success": None}
             protocol_path = directory / "verifier/protocol.json"
-            if protocol_path.is_file() and "evaluation" not in measured:
+            # The kinex-sim configuration the episode ran (None: the standard devices), e.g. a library version.
+            measured["sim_configuration"] = None
+            if protocol_path.is_file():
                 protocol = read_json(protocol_path)
+                index = measured.get("episode", int(name.removeprefix("episode_"))) - 1
+                specs = protocol.get("episode_specs", [])
+                if 0 <= index < len(specs):
+                    measured["sim_configuration"] = specs[index].get("configuration")
+            if protocol_path.is_file() and "evaluation" not in measured:
                 index = measured.get("episode", int(name.removeprefix("episode_"))) - 1
                 if 0 <= index < len(protocol.get("episode_specs", [])):
                     episode_spec = protocol["episode_specs"][index]
@@ -135,7 +142,8 @@ def summarize(jobs, out=None):
         key = json.dumps(trial["agent"], sort_keys=True)
         for episode in trial["episodes"]:
             if episode.get("protocol") == "independent-evaluation-v1":
-                independent.setdefault(key, []).append(episode)
+                # Each kinex-sim configuration (e.g. a library version) is a separate cohort of the same tasks.
+                independent.setdefault((key, episode.get("sim_configuration")), []).append(episode)
             elif "evaluation" not in episode:
                 groups.setdefault(key, []).append(episode)
     for key, episodes in groups.items():
@@ -158,12 +166,13 @@ def summarize(jobs, out=None):
               "valid_trials": sum(t["valid"] for t in trials), "total_trials": len(trials)}
     if independent:
         report["independent_evaluation"] = []
-        for key, episodes in independent.items():
+        for (key, configuration), episodes in independent.items():
             valid = [e for e in episodes if e["valid"]]
             pairs = [(e["task_id"], e["seed"]) for e in episodes]
             duplicated = len(pairs) != len(set(pairs))
             report["independent_evaluation"].append({
-                "agent": json.loads(key), "observed": len(episodes), "valid": len(valid),
+                "agent": json.loads(key), "sim_configuration": configuration,
+                "observed": len(episodes), "valid": len(valid),
                 "distinct_tasks": len({task for task, _ in pairs}), "duplicate_task_seeds": duplicated,
                 "success_rate": sum(e["success"] for e in valid) / len(valid)
                     if valid and not duplicated else None,
@@ -183,21 +192,23 @@ def summarize(jobs, out=None):
         lines.extend(["", "## Independent evaluation", "",
                       "Rates cover observed valid episodes. Incomplete cohorts are partial results; "
                       "duplicate task/seed pairs are not scored.", "",
-                      "| Agent | Distinct tasks | Valid / observed | Success rate |",
-                      "|---|---:|---:|---:|"])
+                      "| Agent | Configuration | Distinct tasks | Valid / observed | Success rate |",
+                      "|---|---|---:|---:|---:|"])
         for group in report["independent_evaluation"]:
-            lines.append(f"| {(group['agent'] or {}).get('name', 'unknown')} | {group['distinct_tasks']} | "
+            lines.append(f"| {(group['agent'] or {}).get('name', 'unknown')} | "
+                         f"{group['sim_configuration'] or 'standard'} | {group['distinct_tasks']} | "
                          f"{group['valid']}/{group['observed']} | {group['success_rate']} |")
     if openrua:
         lines.extend(["", "## OpenRUA settings", "",
                       "SR and Score are task means, then unweighted means over the five dimensions. "
                       "Incomplete or duplicated cohorts remain unscored. Interrupted sessions must be rerun. "
                       "Resource totals require complete usage and exclude failed requests and discarded sessions.", "",
-                      "| Agent | Dimension | Complete tasks | SR (%) | Score |",
-                      "|---|---|---:|---:|---:|"])
+                      "| Agent | Configuration | Dimension | Complete tasks | SR (%) | Score |",
+                      "|---|---|---|---:|---:|---:|"])
         for group in openrua:
             for dimension in group["dimensions"]:
-                lines.append(f"| {(group['agent'] or {}).get('name', 'unknown')} | {dimension['dimension']} | "
+                lines.append(f"| {(group['agent'] or {}).get('name', 'unknown')} | "
+                             f"{group.get('sim_configuration') or 'standard'} | {dimension['dimension']} | "
                              f"{dimension['complete_tasks']}/{dimension['expected_tasks']} | "
                              f"{dimension['sr']} | {dimension['score']} |")
     lines.extend(["", "Native evidence validity, native success, and agent execution are reported "

@@ -72,6 +72,25 @@ asset size plus 40 GiB. Check the filesystem backing the actual Docker daemon.
 When Docker runs inside a container, launch that outer container with
 `NVIDIA_DRIVER_CAPABILITIES=all`; otherwise EGL simulators may use Mesa.
 
+## kinex-sim configurations
+
+`environment.configuration` in a manifest selects a kinex-sim configuration for every episode. To evaluate
+another configuration of an already prepared family, such as a library version `v3` (basic's devices with that
+version's `.kinex/lib` and `.kinex/skills`; see kinex-sim's RoboCasa and RoboDojo pages), generate its own
+task set from the same images:
+
+```sh
+kinex-eval generate task01 --prepared .local/prepared/task01/prepared.json --sim-config v3
+kinex-eval run generated/task01-v3 -a kinex -m openai/MODEL -e openai/codex --device cuda:0
+kinex-eval clean task01 --variant v3      # removes generated/task01-v3 only
+```
+
+`--sim-config NAME` keeps the frozen protocol, writes `generated/FAMILY-NAME` and leaves the prepared receipt
+and `generated/FAMILY` unchanged; it builds no image. kinex-sim exports the configuration's workspace and runs
+it inside the existing simulator image, so generation fails unless that image's kinex-sim declares the
+configuration: after adding configurations to kinex-sim, rebuild once with `prepare-sim` and `prepare`. Each
+episode records its `configuration`; `summarize` reports each configuration as a separate cohort.
+
 ## Run
 
 Use the existing Kinex OpenAI Codex subscription login described in

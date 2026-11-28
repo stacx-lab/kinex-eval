@@ -74,6 +74,7 @@ def summarize_openrua(trials):
         for row in trial["episodes"]:
             if row.get("evaluation", {}).get("protocol") == "openrua-v1":
                 groups[json.dumps({"agent": trial["agent"], "configuration": row.get("evaluation_config"),
+                                   "sim_configuration": row.get("sim_configuration"),
                                    "layout_sampling": row["evaluation"].get("layout_sampling", "legacy-index")},
                                   sort_keys=True)].append({**row, "trial": trial.get("trial"),
                                                          "trial_exception": trial.get("exception")})
