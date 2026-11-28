@@ -97,7 +97,8 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
         expected = prompt.substitute(goal=resolved["instruction"], execution_mode=options["execution_mode"])
         assert adapt_instruction(resolved["prompt"]) == resolved["prompt"] == expected
         assert "await world.now()" in expected and "world.budget" not in expected
-        assert "zero simulation steps" in expected and "await asyncio.gather(left_goal, right_goal)" in expected
+        assert "zero simulation steps" in expected and "command both arms before waiting" in expected
+        assert "move goal" not in expected and "grasp goal" not in expected
         assert options["early_stop"]
         compose = yaml.safe_load((directory / "environment/docker-compose.yaml").read_text())
         assert any("workspace-ownership.json" in v for v in compose["services"]["main"]["volumes"])
@@ -258,6 +259,63 @@ def test_regeneration_preserves_the_prepared_protocol(tmp_path, monkeypatch):
                                     "--prepared", str(receipt)])
     cli.execute(args)
     assert seen[0].protocol.seeds == (7,)
+
+
+def test_a_sim_configuration_generates_its_own_task_set_from_the_prepared_images(tmp_path, monkeypatch):
+    """generate --sim-config NAME renders the frozen protocol with that kinex-sim configuration into
+    generated/FAMILY-NAME and leaves the prepared receipt, and so the default task set, as it was."""
+    from contextlib import nullcontext
+
+    from kinex_eval import artifacts, cli, prepare, tasksets
+
+    family = family_loader.load(ROOT, "task01")
+    receipt = tmp_path / "prepared.json"
+    write_json(receipt, {"provider": "kinex-sim", "artifact_family": "task01",
+                         "benchmark_config": family.configuration().as_dict()})
+    before = receipt.read_text()
+    seen = []
+
+    def generate(root, family, prepared, current, **kwargs):
+        seen.append((current, kwargs))
+        return {"taskset": str(tmp_path / "tasks")}
+
+    monkeypatch.setattr(prepare, "generate_tasks", generate)
+    monkeypatch.setattr(artifacts, "operation_lock", lambda root: nullcontext())
+    monkeypatch.setattr(tasksets, "discover", lambda path: [])
+    command = ["--repo", str(ROOT), "generate", "task01", "--prepared", str(receipt)]
+    result = cli.execute(cli.parser().parse_args([*command, "--sim-config", "v3"]))
+    (benchmark, options), = seen
+    assert benchmark.environment == {**family.configuration().environment, "configuration": "v3"}
+    assert options["artifact_family"] == "task01-v3" and result["configuration"] == "v3"
+    assert receipt.read_text() == before
+    for name in ("V3", "../v3", "v 3"):
+        with pytest.raises(ValueError, match="lowercase"):
+            cli.execute(cli.parser().parse_args([*command, "--sim-config", name]))
+
+
+def test_episodes_launch_the_configuration_the_prepared_simulator_declares(tmp_path):
+    family = family_loader.load(ROOT, "task01")
+    value = family.configuration().as_dict()
+    value["environment"]["configuration"] = "v3"
+    benchmark = family.configuration().from_dict(value, "robocasa")
+    identifiers = [catalog(family.task_source(), benchmark)[0][0]["id"]]
+    inventory(catalog(family.task_source(), benchmark), tmp_path)
+    deployment = tmp_path / "deployment.json"
+    manifest = {"configurations": {"basic": {}, "v3": {}}}
+    write_json(deployment, {"schema": "kinex-sim/deployment/1", "backend": "robocasa",
+                           "image": "sha256:" + "1" * 64, "legacy_tree_required": False, "mounts": [],
+                           "benchmark_runtime": RUNTIME_SCHEMA, "source_identities": {"manifest": manifest}})
+    generated = generate(benchmark, family.task_source(), tmp_path, deployment, tmp_path / "tasks",
+                         agent_image="sha256:" + "2" * 64, identifiers=identifiers)
+    assert len(generated) == 5
+    for task in generated:
+        spec, = json.loads((tmp_path / "tasks" / task["path"] / "tests/protocol.json").read_text())["episode_specs"]
+        assert spec["configuration"] == "v3" and launch_options(spec)["configuration"] == "v3"
+    manifest["configurations"].pop("v3")
+    write_json(deployment, {**json.loads(deployment.read_text()), "source_identities": {"manifest": manifest}})
+    with pytest.raises(ValueError, match="has no configuration 'v3'.*prepare-sim"):
+        generate(benchmark, family.task_source(), tmp_path, deployment, tmp_path / "other",
+                 agent_image="sha256:" + "2" * 64, identifiers=identifiers)
 
 
 @pytest.mark.parametrize(("name", "count"), FAMILIES.items())

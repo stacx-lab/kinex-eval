@@ -96,6 +96,14 @@ price source/config. This implementation does not select time-of-day rates.
 task06 selects SSE; the existing raw auditor currently supports OpenAI Responses
 and OpenAI Codex Responses. Other provider protocols require an auditor extension.
 
+### Library configurations
+
+`kinex-eval generate task06 --prepared .local/prepared/task06/prepared.json --sim-config v12` writes
+`generated/task06-v12`: the same 252 episodes and layouts on kinex-sim's `v12`, the `basic` rig (joint and grip
+targets on topics, no move, grasp or release goals) with library version V12 in the workspace. The prompt is
+the same for every configuration. It uses the prepared images. See
+[kinex-sim configurations](../../docs/kinex-sim.md#kinex-sim-configurations).
+
 ## Results and accounting
 
 `kinex-eval summarize JOBS` writes per-episode evidence and an `openrua` section in

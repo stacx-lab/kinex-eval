@@ -50,6 +50,12 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
     if not selected:
         raise ValueError("No tasks matched")
     spec = deployment(deployment_path, benchmark.backend)
+    configuration = benchmark.environment.get("configuration")
+    declared = spec.get("source_identities", {}).get("manifest", {}).get("configurations", {})
+    if configuration is not None and configuration not in declared:
+        raise ValueError(f"The prepared {benchmark.backend} simulator has no configuration {configuration!r} "
+                         f"(its configurations: {', '.join(declared) or 'none'}); rebuild it with prepare-sim "
+                         "after adding the configuration to kinex-sim")
     detailed = benchmark.protocol.instruction_source == "native_detailed"
     if spec.get("benchmark_runtime") != RUNTIME_SCHEMA:
         raise ValueError("Prepared images predate the shared task runtime; rerun kinex-eval prepare for this family")

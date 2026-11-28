@@ -3,6 +3,7 @@
 import argparse
 import importlib.metadata
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -55,6 +56,9 @@ def parser():
     generation.add_argument("--prepared", type=Path, required=True)
     generation.add_argument("--config", type=Path)
     generation.add_argument("--ids", nargs="+")
+    generation.add_argument("--sim-config", metavar="NAME",
+                            help="kinex-sim configuration, e.g. a library version v3; writes generated/FAMILY-NAME "
+                                 "with the same images and leaves the prepared task set unchanged")
     run = commands.add_parser("run", epilog="Endpoints: " + "; ".join(
         f"{agent}: {', '.join(endpoints)}" for agent, endpoints in providers.ENDPOINTS.items()))
     run.add_argument("taskset", type=Path, nargs="+", help="Families, task directories, or prepared directories")
@@ -154,10 +158,21 @@ def execute(args):
 
     benchmark = (Benchmark.from_dict(prepared["benchmark_config"])
                  if args.config is None else family.configuration(args.config))
+    if args.sim_config is None:
+        with operation_lock(root):
+            result = generate_tasks(root, family, prepared, benchmark, identifiers=args.ids)
+            write_json(args.prepared, {**prepared, **result})
+            return {**result, "tasks": discover(result["taskset"])}
+    # Another kinex-sim configuration of the same prepared images: its own task set, owned by FAMILY-NAME.
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", args.sim_config):
+        raise ValueError("--sim-config must be a lowercase kinex-sim configuration name")
+    value = benchmark.as_dict()
+    value["environment"] = {**value["environment"], "configuration": args.sim_config}
+    benchmark = Benchmark.from_dict(value, benchmark.backend)
+    artifact = f"{prepared.get('artifact_family', args.family)}-{args.sim_config}"
     with operation_lock(root):
-        result = generate_tasks(root, family, prepared, benchmark, identifiers=args.ids)
-        write_json(args.prepared, {**prepared, **result})
-        return {**result, "tasks": discover(result["taskset"])}
+        result = generate_tasks(root, family, prepared, benchmark, identifiers=args.ids, artifact_family=artifact)
+        return {**result, "configuration": args.sim_config, "tasks": discover(result["taskset"])}
 
 
 def main(argv=None):

@@ -62,8 +62,9 @@ def files_available(value):
     return all(Path(path).exists() for path in value.values())
 
 
-def generate_tasks(root, family, prepared, benchmark, *, identifiers=None):
-    """Render the shared task set under generated/ using prepared images."""
+def generate_tasks(root, family, prepared, benchmark, *, identifiers=None, artifact_family=None):
+    """Render the shared task set under generated/ using prepared images; artifact_family (default the
+    prepared one) names its directory and ownership."""
     root = Path(root)
     family_name = Path(family.__file__).parent.name
     temporary_root = root / "generated"
@@ -72,7 +73,7 @@ def generate_tasks(root, family, prepared, benchmark, *, identifiers=None):
         destination = Path(temporary) / "taskset"
         family.generate(benchmark, family.task_source(), prepared["source"], prepared["deployment"],
                         destination, identifiers=identifiers, agent_image=prepared["agent_image"])
-        published = publish(root, prepared.get("artifact_family", family_name), destination)
+        published = publish(root, artifact_family or prepared.get("artifact_family", family_name), destination)
         manifest = destination / "layout-manifest.json"
         if manifest.is_file():
             target = Path(published["taskset"]) / manifest.name
