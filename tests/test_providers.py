@@ -171,6 +171,8 @@ def test_device_pool_and_overlapping_targets(tasks, tmp_path):
     assert len(paths) == len(set(paths)) == 4
     assert all(r["job"]["n_concurrent_trials"] == 1 for r in runs)
     assert len({r["job"]["job_name"] for r in runs}) == 2
+    slotted = runner.run(tasks, devices=["cuda:2", "cuda:5"], concurrency=2, dry_run=True, **options(tmp_path))
+    assert all(r["job"]["n_concurrent_trials"] == 2 for r in slotted["runs"])
     cpu = runner.run(tasks, devices=["cpu"], concurrency=3, dry_run=True, **options(tmp_path))
     assert cpu["job"]["n_concurrent_trials"] == 3
 

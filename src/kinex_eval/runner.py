@@ -127,16 +127,15 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, **kwargs):
                 if any(s.get("deploy", {}).get("resources", {}).get("reservations", {}).get("devices")
                        for s in services.values()):
                     raise ValueError(f"{task['path']} requires a GPU; use --device cuda:N")
-    if openrua and len(selected) > 1:
-        return _openrua_pool(config, variables, unsets, extra, selected, dry_run=dry_run)
+    slots = config["n_concurrent_trials"]
+    if openrua and (len(selected) > 1 or slots > 1):
+        return _openrua_pool(config, variables, unsets, extra, selected, slots=slots, dry_run=dry_run)
     plans = []
     for index, device in enumerate(selected):
         tasks = config["tasks"][index::len(selected)]
         if not tasks:
             continue
         shard = {**config, "tasks": tasks}
-        if device != "cpu":
-            shard["n_concurrent_trials"] = 1
         if len(selected) > 1:
             shard["job_name"] += "-" + device.replace(":", "")
         plans.append((shard, {**variables, "KINEX_EVAL_GPU": "" if device == "cpu" else device[5:]}))
@@ -157,13 +156,13 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, **kwargs):
         "returncode": next((r["returncode"] for r in results if r["returncode"]), 0), "runs": results}
 
 
-def _openrua_pool(config, variables, unsets, extra, devices, *, dry_run=False):
-    """Claim independent episodes as workers finish, without fixed GPU shards."""
+def _openrua_pool(config, variables, unsets, extra, devices, *, slots=1, dry_run=False):
+    """Claim independent episodes as workers finish, without fixed GPU shards; each device runs `slots` workers."""
     jobs = [{**config, "tasks": [task], "n_concurrent_trials": 1,
              "job_name": f"{config['job_name']}-episode-{index:04d}"}
             for index, task in enumerate(config["tasks"], 1)]
     if dry_run:
-        return {"scheduling": "shared-episode-queue", "devices": devices,
+        return {"scheduling": "shared-episode-queue", "devices": devices, "slots_per_device": slots,
                 "runs": [_launch(job, {**variables, "KINEX_EVAL_GPU": "<assigned-at-launch>"},
                                  unsets, extra, dry_run=True) for job in jobs],
                 "session_recovery": {"max_reruns": 3, "fresh_containers": True,
@@ -187,8 +186,9 @@ def _openrua_pool(config, variables, unsets, extra, devices, *, dry_run=False):
                 stopped.set()
         return results
 
-    with ThreadPoolExecutor(max_workers=min(len(devices), len(jobs))) as pool:
-        results = [result for worker_results in pool.map(worker, devices) for result in worker_results]
+    workers = [device for device in devices for _ in range(slots)]
+    with ThreadPoolExecutor(max_workers=min(len(workers), len(jobs))) as pool:
+        results = [result for worker_results in pool.map(worker, workers) for result in worker_results]
     return {"returncode": next((r["returncode"] for r in results if r["returncode"]), 0),
             "runs": results, "pending": [job["tasks"][0] for job in pending.queue]}
 

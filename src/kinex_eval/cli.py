@@ -70,7 +70,7 @@ def parser():
     placement.add_argument("--device", nargs="+", help="cpu | cuda:N [cuda:M ...]; default cuda:0")
     placement.add_argument("--gpu", help="Alias for --device cuda:N")
     run.add_argument("--ids", nargs="+")
-    run.add_argument("--jobs", type=int, default=1, help="Concurrent CPU tasks; GPU runs use the device pool")
+    run.add_argument("--jobs", type=int, default=1, help="Concurrent trials: in total on CPU, per device on a CUDA device pool")
     run.add_argument("-o", "--jobs-dir", type=Path, default=Path("jobs"))
     run.add_argument("--name", "--job-name", default=None)
     run.add_argument("--dry-run", action="store_true")
