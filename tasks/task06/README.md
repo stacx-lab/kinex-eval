@@ -33,9 +33,11 @@ task04 retains its existing settings.
 - Native task budgets: 200–1,900 actions. Physics runs at 250 Hz, control at
   25 Hz, ten physical substeps per action. A one-second simulation wait uses
   25 actions; model calls and tool invocations are separate counters.
-- Native early termination and owner-only final checks on external stops.
-  Public wait replies disclose termination, without native success/failure,
-  grading details or failed-constraint descriptions.
+- Native early termination, and the native final check (ending conditions such
+  as both arms back at their initial poses) when the agent ends an episode before
+  its step limit, as upstream makes it at the limit. Wait replies say why an
+  episode ended; the agent can no longer act once it has. Seed-0 runs withheld
+  that reason; no outcome depends on it.
 - The agent receives the initialized layout's native `instruction`, a blank line,
   and its native `detailed_instruction`, including the published scoring criteria.
   Both come from the same observation manager. This preserves native object and

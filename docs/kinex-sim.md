@@ -22,10 +22,12 @@ The coordinator uses kinex-sim's embedding API, `kinex_sim.runs.api.launch`,
 
 For task06, the description supplies both `instruction` and `detailed_instruction`
 and the native source revision, which the coordinator checks against the task06
-pin before model use. OpenRUA also needs neutral end messages
-(`verifier_feedback=false`), a native final check on external stops
-(`finalize_on_stop`, recorded as `final_checked`) and the saved-layout identities;
-current kinex-sim provides none of them, so task06 fails before a model call.
+pin before model use. OpenRUA also uses RoboDojo's `*_random` variants and checks
+the saved-layout identity (`layout_file`, `layout_sha256`, `native_eval_seed`) in the
+described `initialization`. When the agent ends an episode before its step limit,
+kinex-sim makes RoboDojo's native final check, as upstream does at the limit; the
+coordinator requires the record's `final_checked`. Wait replies say why an episode
+ended; the agent can no longer act once it has.
 
 The GPT-6.2 Astra `move` series used sampling seed 0 and both layout slots
 across 42 tasks (84 episodes). It used rosbridge `9475887` with local evaluation
