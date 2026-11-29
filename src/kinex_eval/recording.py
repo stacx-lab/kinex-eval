@@ -8,7 +8,7 @@ from pathlib import Path
 from kinex_eval.io import read_json, write_json
 
 PUBLIC_INPUTS = ("instruction.md", "harness.md", ".kinex/workspace.yaml", ".kinex/devices",
-                 ".kinex/kinex.json")
+                 ".kinex/kinex.json", ".kinex/lib", ".kinex/programs")
 LEARNED = ("tools", "skills", "memos", ".kinex/tools", ".kinex/skills", ".kinex/memos")
 
 

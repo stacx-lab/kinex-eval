@@ -226,6 +226,41 @@ def test_kinex_resource_migration_handles_overlay_rename(tmp_path, monkeypatch):
     assert not previous.exists()
 
 
+def test_kinex_workspace_projects_shipped_lib_programs_and_skills(tmp_path):
+    """A configuration's library, programs and skills reach the agent; files it saved itself are kept."""
+    from kinex_eval.agent_adapters.kinex.workspace import prepare
+
+    public, workspace = tmp_path / "public", tmp_path / "workspace"
+    export = public / "episode_01"
+    write_json(public / "current.json", {"directory": "episode_01"})
+    shipped = {".kinex/lib/dojo.py": "library", ".kinex/programs/pour.py": "program",
+               ".kinex/skills/dojo-motion/SKILL.md": "shipped motion", ".kinex/skills/dojo-grasping/SKILL.md": "grasping",
+               ".kinex/devices/left_arm/profile.yaml": "operations: {}", ".kinex/workspace.yaml": "robot: {}",
+               ".kinex/kinex.json": "{}", "harness.md": "harness"}
+    for name, text in shipped.items():
+        (export / name).parent.mkdir(parents=True, exist_ok=True)
+        (export / name).write_text(text)
+    learned = workspace / ".kinex/skills/dojo-motion/SKILL.md"
+    learned.parent.mkdir(parents=True)
+    learned.write_text("learned motion")
+    prepare(public, workspace)
+    for name in (".kinex/lib/dojo.py", ".kinex/programs/pour.py", ".kinex/skills/dojo-grasping/SKILL.md"):
+        assert (workspace / name).read_text() == shipped[name]
+    assert learned.read_text() == "learned motion"
+
+
+def test_kinex_workspace_recording_includes_shipped_library(tmp_path):
+    from kinex_eval.recording import snapshot
+
+    workspace = tmp_path / "workspace"
+    for name in (".kinex/lib/dojo.py", ".kinex/programs/pour.py", ".kinex/skills/dojo-motion/SKILL.md"):
+        (workspace / name).parent.mkdir(parents=True, exist_ok=True)
+        (workspace / name).write_text(name)
+    snapshot(workspace, tmp_path / "out", tmp_path / "previous.json")
+    files = json.loads((tmp_path / "out/workspace.json").read_text())["files"]
+    assert {".kinex/lib/dojo.py", ".kinex/programs/pour.py", ".kinex/skills/dojo-motion/SKILL.md"} <= files.keys()
+
+
 def test_default_workspace_does_not_invoke_kinex_hook(tmp_path):
     public, workspace = tmp_path / "public", tmp_path / "workspace"
     write_json(public / "current.json", {"directory": "episode_01"})
