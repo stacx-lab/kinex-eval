@@ -11,6 +11,7 @@ from pathlib import Path
 from kinex_eval.io import read_json, write_json
 from kinex_eval.recording import export_evidence, snapshot
 from kinex_eval.usage import load_usage, require_complete_usage
+from kinex_eval.workspace import shipped_files
 
 from .feedback import publish_previous_result, reset_generated_workspace
 from .ros_runtime import validate_episode
@@ -86,7 +87,10 @@ def main():
     except (OSError, ValueError, KeyError, RuntimeError) as exc:
         report["error"] = f"{type(exc).__name__}: {exc}"
     try:
-        snapshot("/workspace", args.out, args.root / "private/workspace-previous.json")
+        # The owner's export for this episode is what it shipped; the workspace itself is agent-writable.
+        export = args.root / "public" / f"episode_{args.episode:02d}"
+        shipped = shipped_files(export) if export.is_dir() else None
+        snapshot("/workspace", args.out, args.root / "private/workspace-previous.json", shipped=shipped)
         artifacts["workspace_complete"] = True
     except (OSError, ValueError) as exc:
         artifacts["workspace_error"] = f"{type(exc).__name__}: {exc}"

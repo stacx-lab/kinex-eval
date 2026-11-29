@@ -99,7 +99,7 @@ def test_verifier_transition_is_gated_after_native_validation(tmp_path, monkeypa
     monkeypatch.setattr("sys.argv", ["verify", "1", "--root", str(root), "--out", str(output),
                                     "--config", str(config)])
     monkeypatch.setattr(verify, "stop_agent_processes", lambda: events.append("kill"))
-    monkeypatch.setattr(verify, "snapshot", lambda *args: events.append("snapshot"))
+    monkeypatch.setattr(verify, "snapshot", lambda *args, **kwargs: events.append("snapshot"))
 
     def owner(_root, operation, _episode):
         events.append(operation)

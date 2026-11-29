@@ -249,16 +249,27 @@ def test_kinex_workspace_projects_shipped_lib_programs_and_skills(tmp_path):
     assert learned.read_text() == "learned motion"
 
 
-def test_kinex_workspace_recording_includes_shipped_library(tmp_path):
+def test_workspace_recording_separates_shipped_from_learned(tmp_path):
+    """Shipped library, programs and skills are recorded as shipped, not as files the agent wrote."""
     from kinex_eval.recording import snapshot
+    from kinex_eval.workspace import shipped_files
 
-    workspace = tmp_path / "workspace"
-    for name in (".kinex/lib/dojo.py", ".kinex/programs/pour.py", ".kinex/skills/dojo-motion/SKILL.md"):
-        (workspace / name).parent.mkdir(parents=True, exist_ok=True)
-        (workspace / name).write_text(name)
-    snapshot(workspace, tmp_path / "out", tmp_path / "previous.json")
-    files = json.loads((tmp_path / "out/workspace.json").read_text())["files"]
-    assert {".kinex/lib/dojo.py", ".kinex/programs/pour.py", ".kinex/skills/dojo-motion/SKILL.md"} <= files.keys()
+    export, workspace = tmp_path / "export", tmp_path / "workspace"
+    shipped = {".kinex/lib/dojo.py": "library", ".kinex/programs/pour.py": "program",
+               ".kinex/skills/dojo-motion/SKILL.md": "motion", ".kinex/skills/dojo-grasping/SKILL.md": "grasping"}
+    written = {**shipped, ".kinex/skills/dojo-grasping/SKILL.md": "grasping, revised by the agent",
+               ".kinex/skills/my-pick/SKILL.md": "learned", ".kinex/devices/left_arm/profile.yaml": "operations: {}"}
+    for root, contents in ((export, shipped), (workspace, written)):
+        for name, text in contents.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(text)
+    report = snapshot(workspace, tmp_path / "out", tmp_path / "previous.json", shipped=shipped_files(export))
+    assert report["shipped"] == [".kinex/lib/dojo.py", ".kinex/programs/pour.py", ".kinex/skills/dojo-motion/SKILL.md"]
+    assert report["learned"] == [".kinex/skills/dojo-grasping/SKILL.md", ".kinex/skills/my-pick/SKILL.md"]
+    assert report["files"][".kinex/devices/left_arm/profile.yaml"]["origin"] == "input"
+    assert report["shipped_reference"] is True
+    unreferenced = snapshot(workspace, tmp_path / "out2", tmp_path / "previous2.json")
+    assert unreferenced["shipped_reference"] is False and not unreferenced["shipped"]
 
 
 def test_default_workspace_does_not_invoke_kinex_hook(tmp_path):
