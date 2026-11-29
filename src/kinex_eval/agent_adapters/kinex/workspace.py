@@ -8,6 +8,10 @@ from kinex_eval.workspace import current_export
 
 from .instructions import adapt_instruction
 
+# What a kinex-sim rig or configuration ships into the workspace besides its profiles (kinex-sim's
+# catalog.robots.SHIPPED): its function library, saved programs and skills.
+SHIPPED = ("lib", "programs", "skills")
+
 
 def move_resources(source, target):
     """Project default resource directories without replacing learned files."""
@@ -47,12 +51,14 @@ def prepare(public="/run/kinex-eval/public", workspace="/workspace"):
             shutil.copytree(origin, root / name)
         else:
             shutil.copy2(origin, root / name)
-    for module in (source / ".kinex/lib").glob("*.py"):
-        library = root / "lib"
-        library.mkdir(exist_ok=True)
-        target = library / module.name
-        if not target.exists() and not target.is_symlink():
-            shutil.copy2(module, target)
+    for name in SHIPPED:
+        shipped = source / ".kinex" / name
+        for path in sorted(shipped.rglob("*")) if shipped.is_dir() else ():
+            target = root / name / path.relative_to(shipped)
+            if path.is_dir() or target.exists() or target.is_symlink():
+                continue  # a file the agent saved under the same name is kept
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target)
     shutil.copy2(source / "harness.md", workspace / "harness.md")
     instruction = workspace / "instruction.md"
     if instruction.is_file():
