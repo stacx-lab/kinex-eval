@@ -52,8 +52,11 @@ Native results are saved before export. Export has a separate five-minute limit,
 retains partial archives and records failures in `verifier/artifacts.json`.
 Worker caches, application data and temporary files are excluded from evidence
 archives. Agent sessions and usage are retained separately. The verifier saves
-tools, skills and memos in each episode's `workspace.tar.gz`, with per-file hashes
-in `workspace.json`.
+the workspace inputs, tools, skills, memos and kinex-sim's shipped library and
+programs in each episode's `workspace.tar.gz`. `workspace.json` gives each file's
+hash and origin: `shipped` if it still matches what the episode's owner export
+shipped, `input` for generated inputs, and `agent` for anything the agent wrote or
+changed; `shipped` and `learned` list the first and last.
 
 The staged kinex-sim source persists in `third_party/`; simulator outputs live in
 `.local/simulators/`, task builds in `.local/prepared/`, and evidence in `jobs/`.

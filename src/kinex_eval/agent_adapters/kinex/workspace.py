@@ -4,13 +4,9 @@ import argparse
 import shutil
 from pathlib import Path
 
-from kinex_eval.workspace import current_export
+from kinex_eval.workspace import SHIPPED, current_export
 
 from .instructions import adapt_instruction
-
-# What a kinex-sim rig or configuration ships into the workspace besides its profiles (kinex-sim's
-# catalog.robots.SHIPPED): its function library, saved programs and skills.
-SHIPPED = ("lib", "programs", "skills")
 
 
 def move_resources(source, target):

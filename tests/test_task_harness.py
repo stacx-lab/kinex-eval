@@ -270,7 +270,7 @@ def test_verifier_keeps_spectator_status_separate_from_native_evidence(
         monkeypatch.setattr(verifier, "load_usage", lambda _: values)
     monkeypatch.setattr("sys.argv", argv)
     monkeypatch.setattr(verifier, "stop_agent_processes", lambda: None)
-    monkeypatch.setattr(verifier, "snapshot", lambda *args: None)
+    monkeypatch.setattr(verifier, "snapshot", lambda *args, **kwargs: None)
     operations = []
 
     def command(root, operation, episode):
@@ -312,7 +312,7 @@ def test_artifact_failure_preserves_saved_native_verdict(tmp_path, monkeypatch, 
     monkeypatch.setattr(sys, "argv", ["verify", "1", "--root", str(root), "--out", str(output),
                                       "--config", str(config)])
     monkeypatch.setattr(verifier, "stop_agent_processes", lambda: None)
-    monkeypatch.setattr(verifier, "snapshot", lambda *args: None)
+    monkeypatch.setattr(verifier, "snapshot", lambda *args, **kwargs: None)
     monkeypatch.setattr(verifier, "owner_command", lambda *args: record)
     monkeypatch.setattr(recording, "recording_status", lambda *args, **kwargs: {"complete": True})
 

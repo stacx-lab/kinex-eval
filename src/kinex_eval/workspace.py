@@ -1,11 +1,27 @@
 """Prepare the default coding-agent workspace, independently of the agent adapter."""
 
 import argparse
+import hashlib
 import json
 import shutil
 from pathlib import Path
 
 from .io import read_json
+
+# What a kinex-sim rig or configuration ships into an episode's .kinex/ besides its profiles (kinex-sim's
+# catalog.robots.SHIPPED): its function library, saved programs and skills.
+SHIPPED = ("lib", "programs", "skills")
+
+
+def shipped_files(export):
+    """{workspace path: sha256} of everything an episode export ships under .kinex/<SHIPPED>."""
+    files = {}
+    for name in SHIPPED:
+        root = Path(export) / ".kinex" / name
+        for path in sorted(root.rglob("*")) if root.is_dir() else ():
+            if path.is_file() and not path.is_symlink():
+                files[path.relative_to(export).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return files
 
 
 def current_export(public):
