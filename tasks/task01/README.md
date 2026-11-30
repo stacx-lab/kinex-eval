@@ -2,7 +2,7 @@
 
 The [catalog](catalog/) contains the exact 50 `TARGET_TASKS`, in official group
 and task order, from [RoboCasa `456174f6`](https://github.com/robocasa/robocasa/blob/456174f62b89b8fca99eaaf33949c29fec9cfc2a/robocasa/utils/dataset_registry.py).
-The [manifest](manifest.yaml) pins version `0.14.0-kinex-sim`: five independent
+The [manifest](manifest.yaml) pins version `0.15.0-kinex-sim`: five independent
 seeds **0–4** per task, **250 episodes** in total, using the PandaOmron robot.
 
 | Group | Catalog positions | Tasks | Episodes |
@@ -33,13 +33,18 @@ As in task06, `harness.md` is empty.
 
 ## Robot configuration
 
-Episodes use kinex-sim's default RoboCasa rig, upstream's own observation and
-control interface: the composite controller's `OSC_POSE` arm commanded by flange
-poses (`arm/pose_target`, `arm/pose_state`), the delta torso lift as
-`torso/joint_target`, normalized `base/velocity` with odometry, `gripper/target`
-from -1 to +1, and three 256×256 RGB cameras (`camera_left`, `camera_right`,
-`camera_wrist`). The manifest selects no `environment.configuration`; kinex-sim's
-`basic` configuration (joint targets, RGB-D) is not used.
+Episodes use kinex-sim's default RoboCasa rig on upstream's composite controller.
+The arm takes `arm/move` goals, which step `gripper/tcp` to a pose through
+waypoints that the `OSC_POSE` controller tracks (`arm/pose_state` reports the
+flange). The gripper takes `gripper/grasp` and `gripper/release` goals, judged by
+the measured fingers. The torso lift is `torso/joint_target`, the base is
+normalized `base/velocity` with odometry, and the three cameras (`camera_left`,
+`camera_right`, `camera_wrist`) are 256×256 RGB-D. The workspace ships the rig's
+`kinex.lib.perception` (`triangulate`, and `locate` from depth). The manifest
+selects no `environment.configuration`; kinex-sim's `basic` configuration (joint
+and grip targets on topics) is not used. Since protocol 0.15.0 the default rig
+takes goals and has depth; 0.14.0 used flange pose and grip targets and RGB
+cameras, so results of the two protocols are not one cohort.
 
 Each task uses its official registry horizon, kinex-sim's catalog step limit, **450–4,350 control steps at
 20 Hz**, with stepped execution, native stop-on-success, spectator recording
@@ -78,12 +83,14 @@ learned-policy benchmark:
   uses 50 scenarios per task; this protocol uses five. Fresh seed-0–4 environments
   do not reproduce the official scripts' RNG sequence. The Openpi reference,
   for example, defaults to seed 7 and repeatedly resets one environment.
-- kinex-sim exposes upstream's controllers as ROS targets: absolute flange
-  poses that it converts to OSC_POSE deltas, torso lift, base velocity and gripper
-  commands. Official policies send the per-step deltas directly.
-- kinex-sim exposes the three 256×256 RGB cameras that upstream's evaluation
-  observes, with calibration and robot descriptions, and no depth. Official policy
-  preprocessing differs. Spectator video is evaluator evidence, not an agent camera.
+- kinex-sim exposes upstream's controllers through closed-loop goals: `move`
+  waypoints that it converts to OSC_POSE deltas, `grasp` and `release` of the
+  gripper command, and torso lift and base velocity targets. Official policies
+  send the per-step deltas directly.
+- kinex-sim exposes the three 256×256 cameras that upstream's evaluation
+  observes, with registered depth that official policies do not observe, and
+  calibration and robot descriptions. Official policy preprocessing differs.
+  Spectator video is evaluator evidence, not an agent camera.
 - Kinex uses code/tools and model reasoning with an eight-hour wall limit.
   This does not match a learned policy's inference or training budget.
 
@@ -118,7 +125,7 @@ See [agents](../../docs/agents.md) and [runtime preparation](../../docs/kinex-si
 
 `kinex-eval generate task01 --prepared .local/prepared/task01/prepared.json --sim-config v3` writes
 `generated/task01-v3`, the same 250 episodes on kinex-sim's `v3`: the `basic` rig (joint targets for the arm
-and torso, RGB-D cameras) with library version V3 in the workspace. It uses the prepared images. See
+and torso, grip targets for the gripper, RGB-D cameras) with library version V3 in the workspace. It uses the prepared images. See
 [kinex-sim configurations](../../docs/kinex-sim.md#kinex-sim-configurations).
 
 ## Task list and native horizons
