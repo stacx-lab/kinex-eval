@@ -2,7 +2,7 @@
 # kinex-sim catalog max_steps (the registry's dataset horizon).
 # RoboCasa revision: 456174f62b89b8fca99eaaf33949c29fec9cfc2a
 name: robocasa-benchmark
-version: 0.14.0-kinex-sim
+version: 0.15.0-kinex-sim
 backend: robocasa
 selection: all
 protocol:
@@ -13,8 +13,9 @@ protocol:
   memory_retention: reset
   instruction_source: native
   safety_timeout_sec: 28800
-# kinex-sim's default RoboCasa rig: upstream's OSC_POSE arm (flange pose targets), delta torso,
-# base velocity, gripper target and three 256x256 RGB cameras. Do not select `basic`.
+# kinex-sim's default RoboCasa rig: arm `move` goals tracked by upstream's OSC_POSE, gripper `grasp` and
+# `release` goals, delta torso, base velocity, three 256x256 RGB-D cameras and kinex.lib.perception in the
+# workspace. Do not select `basic`.
 environment:
   stop_on_success: true
   recording: true

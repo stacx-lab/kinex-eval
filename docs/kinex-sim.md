@@ -131,7 +131,8 @@ native simulator boot or task success; validate prepared images separately.
 RoboCasa task01 uses `independent-evaluation-v1`: each configured seed becomes
 a separate single-episode Harbor task. Its initialized native language replaces
 the catalog preview before the first model call, followed by the short RoboCasa
-prompt. Episodes use kinex-sim's default rig: OSC flange-pose
-arm, torso lift, base velocity, gripper target and RGB cameras. The manifest
+prompt. Episodes use kinex-sim's default rig: arm `move` and gripper
+`grasp`/`release` goals on upstream's OSC controller, torso lift, base velocity,
+RGB-D cameras and the rig's shipped `kinex.lib.perception`. The manifest
 supplies the scene split and per-task horizon; the verifier checks the recorded split,
 kitchen IDs and 20 Hz control clock. See [task01](../tasks/task01/README.md).

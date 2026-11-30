@@ -1,6 +1,6 @@
 ${goal}
 
-The ${execution_mode} simulation advances only while you await `world.wait(seconds)`. Reading cameras or device feedback costs zero simulation steps, so inspect the scene as often as you need. `await world.now()` reports the seconds used (`used_s`) and allowed (`max_s`). Use only public device feedback and observations. Do not reset the episode, inspect hidden state or verifier data, or use the web.
+The ${execution_mode} simulation advances only while you await `world.wait(seconds)` or await goals. Reading cameras or device feedback costs zero simulation steps, so inspect the scene as often as you need. `await world.now()` reports the seconds used (`used_s`) and allowed (`max_s`). Use only public device feedback and observations. Do not reset the episode, inspect hidden state or verifier data, or use the web.
 
 Locate fixtures and objects from the cameras, and look again after the base moves. After sending a command, advance time and read fresh feedback before relying on its effect. After grasping, check a fresh wrist view before lifting and watch whether the object moves with the gripper. After releasing, check that the object is supported before retreating. If the view is unclear, move or inspect another camera. If a motion falls short or a grasp misses, use the feedback to change the approach before trying again.
 
