@@ -1,0 +1,3 @@
+id: robotwin-plus/put-object-cabinet-aloha-agilex-camera
+robot: robotwin/robotwin-aloha-agilex
+instruction: "Use one arm to hold the {object_description} and the other to open the bottom cabinet drawer. Set the object down near the center of the drawer interior and release it."

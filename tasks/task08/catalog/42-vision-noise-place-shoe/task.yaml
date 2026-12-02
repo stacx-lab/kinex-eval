@@ -1,0 +1,3 @@
+id: robotwin-plus/place-shoe-aloha-agilex-vision-noise
+robot: robotwin/robotwin-aloha-agilex
+instruction: "place the shoe straight in the center of the mat with its toe pointing left, leaving both grippers open"

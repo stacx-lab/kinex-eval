@@ -1,0 +1,3 @@
+id: robotwin-plus/hanging-mug-aloha-agilex-light
+robot: robotwin/robotwin-aloha-agilex
+instruction: "Use the left arm to pick up and rotate the mug, set it down in the middle of the table, then use the right arm to hang it on the rack. Release the mug with the right gripper open."

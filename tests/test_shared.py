@@ -62,7 +62,8 @@ def test_report_joins_episode_evidence_and_harbor_usage(tmp_path):
 def test_cli_discovers_task_family(capsys):
     assert main(["--repo", str(Path(__file__).resolve().parents[1]), "list"]) == 0
     assert json.loads(capsys.readouterr().out)["families"] == [
-        "task01", "task02", "task03", "task04", "task05", "task06"]
+        "task01", "task02", "task03", "task04", "task05", "task06", "task07",
+        "task08"]
 
 
 @pytest.mark.parametrize("models", [None, {"providers": {"openai": {"models": [{"id": "test", "contextWindow": 1000}]}}}])

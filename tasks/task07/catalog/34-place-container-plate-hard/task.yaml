@@ -1,0 +1,3 @@
+id: robotwin/place-container-plate-aloha-agilex-hard
+robot: robotwin/robotwin-aloha-agilex
+instruction: "place the container in the center of the plate, leaving both grippers open"

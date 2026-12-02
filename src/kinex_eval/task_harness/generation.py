@@ -10,6 +10,7 @@ from string import Template
 import yaml
 
 from kinex_eval.agent_adapters.instructions import SAVED_RESOURCES
+from kinex_eval.extensions import load
 from kinex_eval.io import write_json
 
 from . import RUNTIME_SCHEMA
@@ -22,6 +23,8 @@ from .ros_security import environment
 
 STEP_UNIT = "native control steps"
 # Backend prompts that carry their own control, timing and access guidance in place of harness.md.
+# A launch-selected family's run names its instructions; compose refuses to start without them.
+INSTRUCTIONS_VARIABLE = "${KINEX_EVAL_INSTRUCTIONS:?select kinex-eval run --instructions catalog or native}"
 NATIVE_PROMPTS = {("robodojo", "native_detailed"): "robodojo-native-instruction.md",
                   ("robocasa", "native"): "robocasa-native-instruction.md"}
 
@@ -66,6 +69,8 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
             raise ValueError("Prepared simulator differs from the native RoboDojo instruction revision")
     if not agent_image:
         raise ValueError("Provide a prepared agent image")
+    extension = load(benchmark.extension)
+    extended = {"extension": benchmark.extension} if extension else {}
     native_prompt = NATIVE_PROMPTS.get((benchmark.backend, benchmark.protocol.instruction_source))
     template_name = native_prompt or "ros-episode-instruction.md"
     template = Template((Path(__file__).parent / "templates" / template_name).read_text())
@@ -101,8 +106,8 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
             (directory / "tests").mkdir(parents=True)
             private.mkdir(parents=True)
             episodes = []
-            policy = ("modified" if task["id"] in benchmark.protocol.instruction_overrides
-                      else "original_native")
+            catalog_policy = policy = ("modified" if task["id"] in benchmark.protocol.instruction_overrides
+                                       else "original_native")
             if benchmark.protocol.instruction_source != "catalog":
                 policy = benchmark.protocol.instruction_source
             seeds = [item["seed"] for item in plan]
@@ -157,10 +162,14 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                         "Reconcile retained claims with that result; do not infer a physical "
                         "failure cause from a failed native verdict alone.\n")
                 instruction = MARKER + instruction
-                episodes[-1]["instruction_template"] = {
-                    "policy": policy, "bindings": benchmark.protocol.instruction_bindings.get(task["id"], {}),
-                    "prompt": instruction, **({"self_contained": True} if native_prompt else {}),
-                }
+                language = {"bindings": benchmark.protocol.instruction_bindings.get(task["id"], {}),
+                            "prompt": instruction, **({"self_contained": True} if native_prompt else {})}
+                if policy == "launch":
+                    # Each run chooses: the reviewed goal, bound to the scene, or the native instruction.
+                    episodes[-1]["instruction_templates"] = {"catalog": {"policy": catalog_policy, **language},
+                                                             "native": {"policy": "native", **language}}
+                else:
+                    episodes[-1]["instruction_template"] = {"policy": policy, **language}
                 if policy == "native_with_openrua_supplements":
                     episodes[-1]["instruction_template"]["supplement"] = supplement(
                         benchmark.protocol.evaluation, planned["native_task"])
@@ -180,7 +189,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 test.chmod(0o755)
             write_json(private / "coordinator.json", {
                 "provider": "kinex-sim", "runtime_root": "/opt/kinex-sim", "episodes": episodes,
-                "recording": benchmark.environment.get("recording", False),
+                "recording": benchmark.environment.get("recording", False), **extended,
             })
             (directory / "tests/verify.py").write_text(
                 "from kinex_eval.task_harness.verifier import main\nraise SystemExit(main())\n"
@@ -199,6 +208,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 "instruction_policy": policy,
                 **({"evaluation_source": benchmark.protocol.evaluation["source"]}
                    if benchmark.protocol.version == "openrua-v1" else {}),
+                **extended,
             }
             write_json(directory / "tests/protocol.json", protocol)
             toml = f'''schema_version = "1.4"
@@ -244,7 +254,9 @@ build_timeout_sec = 1800
                 "sim": {"image": spec["image"], "user": "0:0", "pull_policy": "never",
                         "command": command,
                         "environment": {**spec.get("environment", {}), "PYTHONPATH": "/opt/benchmark",
-                                        "PYTHONDONTWRITEBYTECODE": "1"},
+                                        "PYTHONDONTWRITEBYTECODE": "1",
+                                        **({"KINEX_EVAL_INSTRUCTIONS": INSTRUCTIONS_VARIABLE}
+                                           if policy == "launch" else {})},
                         "volumes": ["./sim:/opt/benchmark:ro", "state:/run/kinex-eval"],
                         "shm_size": spec.get("runtime_options", {}).get("shm_size", "8gb"),
                         "healthcheck": {"test": ["CMD", "test", "-S", "/run/kinex-eval/private/control.sock"],
@@ -259,6 +271,8 @@ build_timeout_sec = 1800
                     "schema": "kinex-eval/generated-workspace/1", "path": "/workspace"})
                 compose["services"]["main"]["volumes"].append(
                     "./workspace-ownership.json:/etc/kinex-eval/generated-workspace.json:ro")
+            if extension:
+                extension.configure_task(compose)
             (env / "docker-compose.yaml").write_text(yaml.safe_dump(compose, sort_keys=False))
             (directory / "README.md").write_text(
                 f"# {generated_id}\n\n{len(plan)} episodes, "

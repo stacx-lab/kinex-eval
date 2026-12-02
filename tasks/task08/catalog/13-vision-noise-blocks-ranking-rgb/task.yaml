@@ -1,0 +1,3 @@
+id: robotwin-plus/blocks-ranking-rgb-aloha-agilex-vision-noise
+robot: robotwin/robotwin-aloha-agilex
+instruction: "Place the red, green, and blue blocks in a close horizontal row from left to right, then release them with both grippers open."

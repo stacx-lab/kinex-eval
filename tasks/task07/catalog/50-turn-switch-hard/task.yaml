@@ -1,0 +1,3 @@
+id: robotwin/turn-switch-aloha-agilex-hard
+robot: robotwin/robotwin-aloha-agilex
+instruction: "press the switch fully down"

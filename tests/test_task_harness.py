@@ -38,6 +38,41 @@ def test_catalog_goal_is_bound_before_model_call_without_native_appendix(policy,
         resolve_instruction(spec, public)
 
 
+@pytest.mark.parametrize("bindings,goal,described,expected", [
+    ({}, "Stack the blocks.", {"instruction": "stack blocks"}, "Stack the blocks."),
+    ({"side": "target_side"}, "Turn the bottle to the {side}.",
+     {"instruction": "native", "context": {"target_side": "left"}}, "Turn the bottle to the left."),
+    ({"target": "target"}, "Lift the {target}.", {"instruction": "Lift the red cup."}, "Lift the red cup."),
+])
+def test_catalog_goals_resolve_from_what_kinex_sim_describes(bindings, goal, described, expected):
+    from kinex_eval.task_harness.instructions import MARKER, resolve_instruction
+    from kinex_eval.task_harness.ros_runtime import public_task
+
+    spec = {"task": {"id": "robotwin/example", "instruction": goal},
+            "instruction_template": {"policy": "modified", "bindings": bindings, "prompt": MARKER + goal}}
+    assert resolve_instruction(spec, {"task": public_task(spec, described)})["instruction"] == expected
+    if "context" in described:
+        with pytest.raises(ValueError, match="no scene context"):
+            resolve_instruction(spec, {"task": public_task(spec, {"instruction": "native"})})
+
+
+def test_a_launch_selected_episode_needs_the_runs_instructions(monkeypatch):
+    from kinex_eval.task_harness.ros_runtime import episode_spec
+
+    spec = {"seed": 0, "instruction_templates": {"catalog": {"policy": "modified"}, "native": {"policy": "native"}}}
+    monkeypatch.delenv("KINEX_EVAL_INSTRUCTIONS", raising=False)
+    with pytest.raises(ValueError, match="--instructions catalog or native"):
+        episode_spec(spec)
+    monkeypatch.setenv("KINEX_EVAL_INSTRUCTIONS", "rle")
+    with pytest.raises(ValueError, match="--instructions"):
+        episode_spec(spec)
+    monkeypatch.setenv("KINEX_EVAL_INSTRUCTIONS", "native")
+    chosen = episode_spec(spec)
+    assert chosen["instruction_template"] == {"policy": "native"} and chosen["instructions"] == "native"
+    fixed = {"seed": 0, "instruction_template": {"policy": "native"}}
+    assert episode_spec(fixed) is fixed
+
+
 @pytest.mark.parametrize("bad", ["", "Complete the benchmark task: play Xylophone.",
                                 "Pick up the <target>.", "Put {object} in the bowl."])
 def test_unresolved_or_placeholder_goals_cannot_reach_a_model(bad):

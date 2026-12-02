@@ -1,0 +1,3 @@
+id: robotwin-plus/stack-blocks-three-aloha-agilex-clean
+robot: robotwin/robotwin-aloha-agilex
+instruction: "Build a three-block stack by placing the green block centrally on the red block and the blue block centrally on the green block. Leave both grippers open."

@@ -20,7 +20,7 @@ from .tasksets import discover
 
 def job_config(taskset, *, agent, model, gpu, jobs, name,
                agent_config=None, identifiers=None, endpoint=None, concurrency=1,
-               reasoning_effort=None, service_tier=None):
+               reasoning_effort=None, service_tier=None, instructions=None):
     from harbor.agents.installed.acp_registry import is_acp_registry_shorthand
     from harbor.models.job.config import JobConfig
 
@@ -81,7 +81,16 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
         if options["transport"] != "sse":
             raise ValueError("task06 requires SSE for per-request usage and cost auditing")
         options.update(strict_usage=True, usage_accounting="successful-responses", episode_timeout_sec=10800)
-    if any("instruction_template" in spec for protocol in protocols
+    # A family with instruction_source launch offers both the reviewed goal and the native instruction: each run
+    # names one, and only such tasks accept the choice.
+    choosing = [any("instruction_templates" in spec for spec in protocol.get("episode_specs", []))
+                for protocol in protocols]
+    if instructions is None and any(choosing):
+        raise ValueError("These tasks offer reviewed goals and native instructions: "
+                         "choose with --instructions catalog or native")
+    if instructions is not None and (instructions not in {"catalog", "native"} or not all(choosing)):
+        raise ValueError("--instructions catalog|native applies only to tasks that offer both")
+    if any("instruction_template" in spec or "instruction_templates" in spec for protocol in protocols
            for spec in protocol.get("episode_specs", [])):
         if name_or_path == "codex":
             name_or_path = "kinex_eval.agent_adapters.codex:CodexAgent"
@@ -100,7 +109,8 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
             "agents": [configured], "n_attempts": 1, "n_concurrent_trials": concurrency,
             "retry": {"max_retries": 0}, "environment": {"type": "docker"}}
     validated = JobConfig.model_validate(data)
-    env = {**resolved.host_env, "KINEX_EVAL_GPU": str(gpu)}
+    env = {**resolved.host_env, "KINEX_EVAL_GPU": str(gpu),
+           **({"KINEX_EVAL_INSTRUCTIONS": instructions} if instructions else {})}
     # Credentials are already host-variable references; retain literal auth switches.
     return validated.model_dump(mode="json", exclude_none=True,
                                 context={"redact_sensitive_env": False}), env, resolved.unsets

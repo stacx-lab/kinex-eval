@@ -1,0 +1,3 @@
+id: robotwin-plus/place-bread-skillet-aloha-agilex-vision-noise
+robot: robotwin/robotwin-aloha-agilex
+instruction: "use one arm to keep the skillet lifted clear of the table while the other places the bread in its center"

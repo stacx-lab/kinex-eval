@@ -1,0 +1,3 @@
+id: robotwin/click-bell-aloha-agilex-hard
+robot: robotwin/robotwin-aloha-agilex
+instruction: "click the bell's top center, keeping the gripper on the bell's side closed"

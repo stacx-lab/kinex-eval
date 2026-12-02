@@ -1,0 +1,3 @@
+id: robotwin/lift-pot-aloha-agilex-hard
+robot: robotwin/robotwin-aloha-agilex
+instruction: "Use both arms to grasp the pot by its two handles and lift it well clear of the tabletop, keeping it upright. Keep each gripper centered on its handle while holding the pot up."

@@ -1,0 +1,3 @@
+id: robotwin-plus/beat-block-hammer-aloha-agilex-camera
+robot: robotwin/robotwin-aloha-agilex
+instruction: "pick up the hammer and hit the center of the block"

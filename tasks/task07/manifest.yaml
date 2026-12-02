@@ -1,0 +1,92 @@
+# RoboTwin 2.0 Hard: the 50 evaluation tasks of task03 under upstream's domain-randomized demo_randomized
+# configuration, on kinex-sim's `-hard` catalog entries. Each task's step limit is its kinex-sim catalog
+# max_steps (upstream's evaluation horizon, as in task03). Seed k is upstream evaluation's k-th screened Hard
+# scene (kinex-sim's seeds-demo_randomized.json).
+# Each run chooses its instructions (kinex-eval run --instructions): catalog, the goals reviewed for the earlier
+# rosbridge Hard family with object descriptions and adjust_bottle's arm bound from the public context kinex-sim
+# states, or native, the instruction upstream's evaluation draws from its unseen pool.
+name: robotwin-hard-benchmark
+version: 0.15.0-kinex-sim
+backend: robotwin
+selection: all
+protocol:
+  episodes: 1
+  seeds:
+  - 0
+  safety_timeout_sec: 28800
+  instruction_source: launch
+  instruction_bindings:
+    robotwin/scan-object-aloha-agilex-hard:
+      scanner_description: scanner.description
+      object_description: object.description
+    robotwin/put-object-cabinet-aloha-agilex-hard:
+      object_description: object.description
+    robotwin/adjust-bottle-aloha-agilex-hard:
+      bottle_description: bottle.description
+      side: target_side
+    robotwin/place-a2b-left-aloha-agilex-hard:
+      movable_object_description: objects.A.description
+      reference_object_description: objects.B.description
+    robotwin/place-a2b-right-aloha-agilex-hard:
+      movable_object_description: objects.A.description
+      reference_object_description: objects.B.description
+    robotwin/place-object-basket-aloha-agilex-hard:
+      object_description: object.description
+    robotwin/place-object-scale-aloha-agilex-hard:
+      object_description: object.description
+    robotwin/place-object-stand-aloha-agilex-hard:
+      object_description: object.description
+  instruction_overrides:
+  - robotwin/handover-block-aloha-agilex-hard
+  - robotwin/place-dual-shoes-aloha-agilex-hard
+  - robotwin/put-bottles-dustbin-aloha-agilex-hard
+  - robotwin/scan-object-aloha-agilex-hard
+  - robotwin/stack-bowls-three-aloha-agilex-hard
+  - robotwin/stack-blocks-three-aloha-agilex-hard
+  - robotwin/hanging-mug-aloha-agilex-hard
+  - robotwin/put-object-cabinet-aloha-agilex-hard
+  - robotwin/blocks-ranking-size-aloha-agilex-hard
+  - robotwin/lift-pot-aloha-agilex-hard
+  - robotwin/adjust-bottle-aloha-agilex-hard
+  - robotwin/beat-block-hammer-aloha-agilex-hard
+  - robotwin/blocks-ranking-rgb-aloha-agilex-hard
+  - robotwin/click-alarmclock-aloha-agilex-hard
+  - robotwin/click-bell-aloha-agilex-hard
+  - robotwin/dump-bin-bigbin-aloha-agilex-hard
+  - robotwin/grab-roller-aloha-agilex-hard
+  - robotwin/handover-mic-aloha-agilex-hard
+  - robotwin/move-can-pot-aloha-agilex-hard
+  - robotwin/move-pillbottle-pad-aloha-agilex-hard
+  - robotwin/move-playingcard-away-aloha-agilex-hard
+  - robotwin/move-stapler-pad-aloha-agilex-hard
+  - robotwin/open-laptop-aloha-agilex-hard
+  - robotwin/open-microwave-aloha-agilex-hard
+  - robotwin/pick-diverse-bottles-aloha-agilex-hard
+  - robotwin/pick-dual-bottles-aloha-agilex-hard
+  - robotwin/place-a2b-left-aloha-agilex-hard
+  - robotwin/place-a2b-right-aloha-agilex-hard
+  - robotwin/place-bread-basket-aloha-agilex-hard
+  - robotwin/place-bread-skillet-aloha-agilex-hard
+  - robotwin/place-burger-fries-aloha-agilex-hard
+  - robotwin/place-can-basket-aloha-agilex-hard
+  - robotwin/place-cans-plasticbox-aloha-agilex-hard
+  - robotwin/place-container-plate-aloha-agilex-hard
+  - robotwin/place-empty-cup-aloha-agilex-hard
+  - robotwin/place-fan-aloha-agilex-hard
+  - robotwin/place-mouse-pad-aloha-agilex-hard
+  - robotwin/place-object-basket-aloha-agilex-hard
+  - robotwin/place-object-scale-aloha-agilex-hard
+  - robotwin/place-object-stand-aloha-agilex-hard
+  - robotwin/place-phone-stand-aloha-agilex-hard
+  - robotwin/place-shoe-aloha-agilex-hard
+  - robotwin/press-stapler-aloha-agilex-hard
+  - robotwin/rotate-qrcode-aloha-agilex-hard
+  - robotwin/shake-bottle-aloha-agilex-hard
+  - robotwin/shake-bottle-horizontally-aloha-agilex-hard
+  - robotwin/stack-blocks-two-aloha-agilex-hard
+  - robotwin/stack-bowls-two-aloha-agilex-hard
+  - robotwin/stamp-seal-aloha-agilex-hard
+  - robotwin/turn-switch-aloha-agilex-hard
+environment:
+  stop_on_success: true
+  recording: true

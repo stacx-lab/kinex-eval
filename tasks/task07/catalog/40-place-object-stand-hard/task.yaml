@@ -1,0 +1,3 @@
+id: robotwin/place-object-stand-aloha-agilex-hard
+robot: robotwin/robotwin-aloha-agilex
+instruction: "Set the {object_description} on the center of the display stand, leaving both grippers open."

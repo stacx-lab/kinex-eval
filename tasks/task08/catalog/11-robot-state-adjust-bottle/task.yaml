@@ -1,0 +1,3 @@
+id: robotwin-plus/adjust-bottle-aloha-agilex-robot-state
+robot: robotwin/robotwin-aloha-agilex
+instruction: "Pick up the {bottle_description} head-up and hold it high toward the {side} edge of the table"

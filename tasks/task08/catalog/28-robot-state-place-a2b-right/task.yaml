@@ -1,0 +1,3 @@
+id: robotwin-plus/place-a2b-right-aloha-agilex-robot-state
+robot: robotwin/robotwin-aloha-agilex
+instruction: "place the {movable_object_description} directly to the right of the {reference_object_description}, with a small gap between them and both grippers open"

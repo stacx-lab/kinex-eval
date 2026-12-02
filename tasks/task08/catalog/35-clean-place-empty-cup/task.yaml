@@ -1,0 +1,3 @@
+id: robotwin-plus/place-empty-cup-aloha-agilex-clean
+robot: robotwin/robotwin-aloha-agilex
+instruction: "place the empty cup in the center of the coaster, leaving both grippers open"

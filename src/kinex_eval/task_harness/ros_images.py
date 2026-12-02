@@ -59,9 +59,11 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None, asse
     if any(os.environ.get(key, "").upper() != "YES" for key in licenses):
         raise ValueError("Simulator preparation requires explicit existing license acceptance: "
                          + ", ".join(licenses))
-    # Assets stay with the operator's kinex-sim checkout, not the staged source snapshot.
+    # Assets stay with the operator's kinex-sim checkout, not the staged source snapshot; a simulator variant such
+    # as robotwin-plus shares another simulator's store.
+    namespace = BACKENDS[backend].assets or backend
     assets = Path(os.environ.get("KINEX_SIM_ASSET_ROOT",
-                                Path(asset_project or project) / ".runtime/assets")) / backend
+                                Path(asset_project or project) / ".runtime/assets")) / namespace
     if not assets.is_dir():
         raise ValueError(f"Prepare kinex-sim {backend} assets first; missing {assets}")
     # Isaac Sim, CUDA and Pixi need space beyond both copies of the asset context.
@@ -80,7 +82,7 @@ FROM {base}
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv build-essential ca-certificates git openssl ffmpeg libgl1 libegl1 libglib2.0-0 libsm6 libxext6 libxrender1 libgomp1 libvulkan1 libx11-6 libxi6 libxrandr2 libxcursor1 libxinerama1 libasound2t64 libnss3 libdbus-1-3 libxt6t64 libglu1-mesa && rm -rf /var/lib/apt/lists/*
 COPY uv pixi /usr/local/bin/
 COPY kinex-sim/ /opt/kinex-sim/
-COPY --from=assets / /opt/kinex-sim/.runtime/assets/{backend}/
+COPY --from=assets / /opt/kinex-sim/.runtime/assets/{namespace}/
 ENV UV_LINK_MODE=copy PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 OMNI_KIT_ACCEPT_EULA=YES KINEX_SIM_PROJECT=/opt/kinex-sim NVIDIA_DRIVER_CAPABILITIES=all MUJOCO_GL=egl{accepted}
 WORKDIR /opt/kinex-sim
 RUN uv venv --python /usr/bin/python3 /opt/bootstrap && uv pip install --python /opt/bootstrap/bin/python '/opt/kinex-sim[cli]'

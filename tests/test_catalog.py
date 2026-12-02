@@ -11,7 +11,7 @@ from kinex_eval.task_harness.catalog import catalog, load_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 # task04 predates kinex-sim's catalog step limits and is not maintained.
-FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task05": 10}
+FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task05": 10, "task07": 50, "task08": 400}
 CASA = [
     'close-blender-lid', 'close-fridge', 'close-toaster-oven-door',
     'coffee-setup-mug', 'navigate-kitchen', 'open-cabinet',
@@ -35,11 +35,6 @@ TWIN = ["handover-block", "place-dual-shoes", "put-bottles-dustbin", "scan-objec
         "stack-bowls-three", "stack-blocks-three", "hanging-mug", "put-object-cabinet",
         "blocks-ranking-size", "lift-pot"]
 LIBERO_SUITES = ("libero-10", "libero-spatial", "libero-object", "libero-goal")
-TWIN_SEEDS = {"scan-object": 5, "stack-bowls-three": 12, "lift-pot": 1, "beat-block-hammer": 1,
-              "click-alarmclock": 1, "dump-bin-bigbin": 5, "pick-diverse-bottles": 1,
-              "place-a2b-left": 16, "place-a2b-right": 8, "place-fan": 1, "place-object-scale": 2,
-              "press-stapler": 1, "shake-bottle": 4, "shake-bottle-horizontally": 2,
-              "stack-bowls-two": 6}
 
 
 @pytest.mark.parametrize("name", FAMILIES)
@@ -49,7 +44,8 @@ def test_formal_catalog(name):
     config = family.configuration()
     tasks = load_catalog(family.task_source())
     assert len(tasks) == FAMILIES[name]
-    assert config.version == {"task01": "0.15.0-kinex-sim", "task05": "0.14.0-kinex-sim"}.get(name, "0.13.0-kinex-sim")
+    assert config.version == {"task01": "0.15.0-kinex-sim", "task03": "0.14.0-kinex-sim", "task05": "0.14.0-kinex-sim",
+                              "task07": "0.15.0-kinex-sim", "task08": "0.15.0-kinex-sim"}.get(name, "0.13.0-kinex-sim")
     assert config.protocol.episodes == (5 if name == "task01" else 1)
     assert config.protocol.seeds == ((0, 1, 2, 3, 4) if name == "task01" else (0,))
     assert config.protocol.safety_timeout_sec == 28800
@@ -74,8 +70,21 @@ def test_formal_catalog(name):
         names = [value.removesuffix("-aloha-agilex") for value in names]
         assert names[:len(TWIN)] == TWIN
         assert names[len(TWIN):] == sorted(set(names) - set(TWIN))
-        assert {task_id: config.seeds(task_id)[0] for task_id in tasks} == {
-            f"robotwin/{value}-aloha-agilex": TWIN_SEEDS.get(value, 0) for value in names}
+        # kinex-sim's seed k is upstream evaluation's k-th screened scene: seed 0 is valid for every task.
+        assert not config.protocol.task_seeds
+    elif name == "task07":
+        # Hard is task03's tasks in order under demo_randomized; each run chooses reviewed or native language.
+        assert names == [task_id.split("/", 1)[1] + "-hard" for task_id in load_catalog(load(ROOT, "task03").task_source())]
+        assert not config.protocol.task_seeds and config.protocol.instruction_source == "launch"
+        assert len(config.protocol.instruction_bindings) == 8 and len(config.protocol.instruction_overrides) == 50
+    elif name == "task08":
+        # Plus: task03's tasks under each of the eight configurations; each run chooses its language.
+        twin = {task_id.split("/", 1)[1].removesuffix("-aloha-agilex")
+                for task_id in load_catalog(load(ROOT, "task03").task_source())}
+        assert {value.split("-aloha-agilex-", 1)[0] for value in names} == twin
+        assert not config.protocol.task_seeds and config.backend == "robotwin-plus"
+        assert config.protocol.instruction_source == "launch"
+        assert len(config.protocol.instruction_bindings) == 64 and len(config.protocol.instruction_overrides) == 400
     elif name == "task05":
         assert {task["robot"] for task, _ in tasks.values()} == {"behavior/behavior-r1pro"}
 

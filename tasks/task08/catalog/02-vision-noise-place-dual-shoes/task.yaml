@@ -1,0 +1,3 @@
+id: robotwin-plus/place-dual-shoes-aloha-agilex-vision-noise
+robot: robotwin/robotwin-aloha-agilex
+instruction: "use both arms to pick up the two shoes on the table and put them flat in the shoebox, with the shoe tips pointing to the left and the shoe initially on the left nearer the robot. Leave both grippers open"

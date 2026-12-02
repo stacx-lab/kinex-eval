@@ -82,8 +82,13 @@ def main():
     recording = settings.get("recording", False)
     try:
         record = owner_command(args.root, "finish", args.episode)
-        report.update(validate_episode(record, spec=spec, journal=evidence / "evidence/episode-results.jsonl"),
-                      valid=True)
+        result = validate_episode(record, spec=spec, journal=evidence / "evidence/episode-results.jsonl")
+        if "instruction_templates" in spec:
+            # The run chose the reviewed goal or the native instruction; its result names which.
+            if record.get("instructions") not in spec["instruction_templates"]:
+                raise ValueError("The owner did not record the run's instructions")
+            result["instructions"] = record["instructions"]
+        report.update(result, valid=True)
     except (OSError, ValueError, KeyError, RuntimeError) as exc:
         report["error"] = f"{type(exc).__name__}: {exc}"
     try:

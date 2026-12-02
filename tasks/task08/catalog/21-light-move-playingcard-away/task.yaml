@@ -1,0 +1,3 @@
+id: robotwin-plus/move-playingcard-away-aloha-agilex-light
+robot: robotwin/robotwin-aloha-agilex
+instruction: "pick up the playing-card box and move it farther outward on its starting side, leaving both grippers open."

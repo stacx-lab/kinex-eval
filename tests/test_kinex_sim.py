@@ -25,8 +25,8 @@ from kinex_eval.task_harness.ros_security import create, device_permissions
 ROOT = Path(__file__).resolve().parents[1]
 ROS = Path(os.environ.get("KINEX_SIM_PROJECT", ROOT / "third_party/kinex-sim"))
 # task04 predates kinex-sim's catalog step limits and is not maintained.
-FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task05": 10}
-PERIODS = {"robocasa": .05, "libero": .05, "robotwin": .04, "robodojo": .04, "behavior": 1 / 30}
+FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task05": 10, "task07": 50, "task08": 400}
+PERIODS = {"robocasa": .05, "libero": .05, "robotwin": .04, "robotwin-plus": .04, "robodojo": .04, "behavior": 1 / 30}
 
 
 def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_path, monkeypatch):
@@ -235,6 +235,102 @@ def inventory(tasks, path):
     return {entry["id"]: entry for entry in entries}
 
 
+def test_a_runtime_extension_adds_to_tasks_without_changing_the_native_protocol(tmp_path, monkeypatch):
+    import sys
+    from dataclasses import replace
+    from types import SimpleNamespace
+
+    from kinex_eval.extensions import load
+
+    class Extension:
+        def __init__(self, options):
+            assert options == {"device": "policy"}
+
+        def configure_task(self, compose):
+            compose["services"]["main"]["volumes"].append("/models:/models:ro")
+
+    monkeypatch.setitem(sys.modules, "kinex_eval_extension_test", SimpleNamespace(Adapter=Extension))
+    extension = {"adapter": "kinex_eval_extension_test:Adapter", "options": {"device": "policy"}}
+    assert isinstance(load(extension), Extension)
+    with pytest.raises(ValueError, match="module:Class"):
+        load({"adapter": "kinex_eval_extension_test", "options": {}})
+    family = family_loader.load(ROOT, "task07")
+    original = family.configuration()
+    benchmark = family.configuration().from_dict({**original.as_dict(), "extension": extension}, "robotwin")
+    assert replace(benchmark, extension=None) == original and benchmark.as_dict()["extension"] == extension
+    tasks = catalog(family.task_source(), benchmark)
+    natives = inventory(tasks, tmp_path)
+    deployment = tmp_path / "deployment.json"
+    write_json(deployment, {"schema": "kinex-sim/deployment/1", "backend": "robotwin",
+                           "image": "sha256:" + "1" * 64, "legacy_tree_required": False,
+                           "mounts": [], "benchmark_runtime": RUNTIME_SCHEMA})
+    identifier = "robotwin/handover-block-aloha-agilex-hard"
+    generate(benchmark, family.task_source(), tmp_path, deployment, tmp_path / "tasks",
+             identifiers=[identifier], agent_image="sha256:" + "2" * 64)
+    directory = tmp_path / "tasks/01-handover-block-hard"
+    protocol = json.loads((directory / "tests/protocol.json").read_text())
+    coordinator = json.loads((directory / "environment/sim/coordinator.json").read_text())
+    assert protocol["extension"] == coordinator["extension"] == extension
+    spec, = protocol["episode_specs"]
+    assert (spec["seed"], spec["max_steps"]) == (0, natives[identifier]["max_steps"])
+    # Hard offers the reviewed goal and the native instruction; the run names one and compose requires it.
+    templates = spec["instruction_templates"]
+    assert "instruction_template" not in spec and protocol["instruction_policy"] == "launch"
+    assert (templates["catalog"]["policy"], templates["native"]["policy"]) == ("modified", "native")
+    compose = yaml.safe_load((directory / "environment/docker-compose.yaml").read_text())
+    assert "/models:/models:ro" in compose["services"]["main"]["volumes"]
+    assert compose["services"]["sim"]["environment"]["KINEX_EVAL_INSTRUCTIONS"].startswith(
+        "${KINEX_EVAL_INSTRUCTIONS:?")
+    from kinex_eval.runner import job_config
+    monkeypatch.setenv("OPENAI_API_KEY", "offline-test-key")
+    kwargs = {"agent": "kinex", "model": "openai/test", "endpoint": "openai/api", "gpu": "0",
+              "jobs": tmp_path / "jobs", "name": "offline"}
+    with pytest.raises(ValueError, match="--instructions catalog or native"):
+        job_config(tmp_path / "tasks", **kwargs)
+    _, env, _ = job_config(tmp_path / "tasks", instructions="native", **kwargs)
+    assert env["KINEX_EVAL_INSTRUCTIONS"] == "native"
+    # A family with fixed language takes no choice.
+    fixed = dict(protocol, episode_specs=[{**{k: v for k, v in spec.items() if k != "instruction_templates"},
+                                           "instruction_template": templates["native"]}])
+    write_json(directory / "tests/protocol.json", fixed)
+    with pytest.raises(ValueError, match="only to tasks that offer both"):
+        job_config(tmp_path / "tasks", instructions="catalog", **kwargs)
+
+
+def test_regeneration_retains_the_frozen_extension_and_rejects_another(tmp_path, monkeypatch):
+    import sys
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+
+    from kinex_eval import artifacts, cli, prepare, tasksets
+
+    monkeypatch.setitem(sys.modules, "kinex_eval_extension_test", SimpleNamespace(Adapter=lambda options: options))
+    extension = {"adapter": "kinex_eval_extension_test:Adapter", "options": {"device": "policy"}}
+    family = family_loader.load(ROOT, "task07")
+    benchmark = family.configuration().from_dict({**family.configuration().as_dict(), "extension": extension})
+    receipt = tmp_path / "prepared.json"
+    write_json(receipt, {"provider": "kinex-sim", "benchmark_config": benchmark.as_dict()})
+    seen = []
+    monkeypatch.setattr(prepare, "generate_tasks", lambda root, family, prepared, current, **kwargs: (
+        seen.append(current), {"taskset": str(tmp_path / "tasks")})[1])
+    monkeypatch.setattr(artifacts, "operation_lock", lambda root: nullcontext())
+    monkeypatch.setattr(tasksets, "discover", lambda path: [])
+    args = cli.parser().parse_args(["--repo", str(ROOT), "generate", "task07", "--prepared", str(receipt)])
+    cli.execute(args)
+    assert seen == [benchmark]
+    args.config = ROOT / "tasks/task07/manifest.yaml"
+    with pytest.raises(ValueError, match="extension changed"):
+        cli.execute(args)
+    assert len(seen) == 1
+    # Preparing an extension needs its frozen wheel and an isolated variant, before any image is built.
+    extended = SimpleNamespace(__file__=family.__file__, configuration=lambda config=None: benchmark,
+                               task_source=family.task_source)
+    with pytest.raises(ValueError, match="--extension-wheel"):
+        prepare.prepare(ROOT, extended, ROOT, ROOT, variant="policy")
+    with pytest.raises(ValueError, match="isolated --variant"):
+        prepare.prepare(ROOT, extended, ROOT, ROOT, extension_wheel=tmp_path / "policy.whl")
+
+
 def test_regeneration_preserves_the_prepared_protocol(tmp_path, monkeypatch):
     from contextlib import nullcontext
     from dataclasses import replace
@@ -388,7 +484,8 @@ def test_kinex_sim_requires_the_curated_robot(tmp_path):
 # What each backend resolves at reset, as kinex-sim describes it (RoboCasa's kitchen follows the split).
 INITIALIZATION = {
     "libero": {"init_state_index": 0, "initialization_frames": 5},
-    "robotwin": {"native_seed": 0},
+    "robotwin": {"native_seed": 100003},
+    "robotwin-plus": {"native_seed": 100003},
     "robodojo": {"layout_id": 7, "layouts": 2},
     "behavior": {"instance": 3},
 }
@@ -403,10 +500,10 @@ def described(spec, period, initialization):
                         "run": "native", "task_id": spec["task"]["id"], "source_revision": "a" * 40}}
 
 
-def native_record(tmp_path, name="task02"):
+def native_record(tmp_path, name="task02", task_id=None):
     family = family_loader.load(ROOT, name)
     benchmark = family.configuration()
-    task = catalog(family.task_source(), benchmark)[0][0]
+    task = next(task for task, _ in catalog(family.task_source(), benchmark) if task_id in (None, task["id"]))
     native = task["id"].split("/", 1)[1]
     maximum, period = 600, PERIODS[benchmark.backend]
     spec = {"task": task, "native_task": native, "seed": 0, "max_steps": maximum, "provider": "kinex-sim",
@@ -484,7 +581,7 @@ def test_kinex_sim_rejects_inconsistent_native_outcomes(tmp_path, field, value):
 
 
 @pytest.mark.parametrize(("name", "change"), [
-    ("task02", {"init_state_index": 1}), ("task03", {"native_seed": 100000}), ("task03", {"extra": 1}),
+    ("task02", {"init_state_index": 1}), ("task03", {"native_seed": None}), ("task03", {"extra": 1}),
     ("task05", {"instance": None}), ("task01", {"layout_id": 3}), ("task01", {"split": "target"}),
 ])
 def test_kinex_sim_rejects_a_different_initialization(tmp_path, name, change):
@@ -583,12 +680,15 @@ def test_kinex_sim_companion_catalog_covers_all_selected_tasks(tmp_path):
         # Each task's budget is its kinex-sim catalog step limit, upstream's evaluation horizon.
         limits = [entries[task["id"]]["max_steps"] for task, _ in selected]
         assert (min(limits), max(limits)) == {"task01": (450, 4350), "task02": (600, 600), "task03": (400, 1700),
-                                              "task05": (5868, 39091)}[name]
+                                              "task05": (5868, 39091), "task07": (400, 1700),
+                                              "task08": (400, 1700)}[name]
 
 
-@pytest.mark.parametrize(("family", "policy"), [("task02", "native"), ("task06", "native_detailed")])
+@pytest.mark.parametrize(("family", "policy"), [("task02", "native"), ("task06", "native_detailed"),
+                                                ("task07", "catalog"), ("task08", "native")])
 def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evidence(tmp_path, monkeypatch,
                                                                                     family, policy):
+    import sys
     from types import SimpleNamespace
 
     pytest.importorskip("kinex_sim")
@@ -603,13 +703,29 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
     from kinex_eval.task_harness.instructions import MARKER
     from kinex_eval.workspace import prepare as prepare_workspace
 
-    record, spec, journal = native_record(tmp_path, family)
+    selectable = family in ("task07", "task08")
+    bound = "robotwin/adjust-bottle-aloha-agilex-hard" if policy == "catalog" else None
+    record, spec, journal = native_record(tmp_path, family, bound)
     goal = spec["task"]["instruction"]
-    spec["instruction_template"] = {"policy": policy, "bindings": {}, "prompt": MARKER + goal}
+    bindings = family_loader.load(ROOT, family).configuration().protocol.instruction_bindings.get(bound, {})
+    template = {"bindings": bindings, "prompt": MARKER + goal}
+    if selectable:
+        # A launch-selected episode carries both templates; the run's choice selects one.
+        spec.pop("instruction_template")
+        spec["instruction_templates"] = {"catalog": {"policy": "modified", **template},
+                                         "native": {"policy": "native", **template}}
+        monkeypatch.setenv("KINEX_EVAL_INSTRUCTIONS", policy)
+    else:
+        spec["instruction_template"] = {"policy": policy, **template}
     description = record["description"]
     native = "Complete the specified motion."
     description["instruction"] = native
     expected = native
+    if policy == "catalog":
+        # A reviewed goal binds the public scene facts kinex-sim states beside its instruction.
+        description["context"] = {"assigned_arm": "left", "target_side": "left",
+                                   "bottle": {"name": "bottle", "description": "green bottle with a white cap"}}
+        expected = goal.format(bottle_description="green bottle with a white cap", side="left")
     if policy == "native_detailed":
         revision = family_loader.load(ROOT, family).configuration().protocol.evaluation["source"]["native_instruction_commit"]
         spec["source_identities"] = {"manifest": {"source_revision": revision}}
@@ -637,9 +753,34 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
     monkeypatch.setattr(api, "describe", lambda domain, **_: copy.deepcopy(description))
     monkeypatch.setattr(api, "stop", lambda *_, **__: managed)
     monkeypatch.setattr(api, "judge", lambda *_, **__: record["terminal"])
-    coordinator = Coordinator({"provider": "kinex-sim", "runtime_root": str(ROS),
-                               "episodes": [spec]}, tmp_path / "state")
+    config = {"provider": "kinex-sim", "runtime_root": str(ROS), "episodes": [spec]}
+    signed = []
+    if family == "task07":
+        # A runtime extension's model device joins the episode's public profiles before they are signed.
+        from kinex_eval.task_harness import ros_security
+
+        class Extension:
+            def __init__(self, options):
+                self.name = options["device"]
+
+            def configure_public(self, public, *, domain_id):
+                assert (public / ".kinex/devices/left_arm/profile.yaml").is_file()
+                profile = public / f".kinex/devices/{self.name}/profile.yaml"
+                profile.parent.mkdir()
+                profile.write_text(yaml.safe_dump({"operations": {
+                    "infer": {"endpoint": f"/{self.name}/infer", "transport": "service", "direction": "input"},
+                    "reset": {"endpoint": f"/{self.name}/reset", "transport": "service", "direction": "input"}}}))
+
+        original_create = ros_security.create
+        monkeypatch.setattr(ros_security, "create", lambda private, public, profiles: (
+            signed.append(profiles), original_create(private, public, profiles))[1])
+        monkeypatch.setitem(sys.modules, "kinex_eval_extension_test", SimpleNamespace(Adapter=Extension))
+        config["extension"] = {"adapter": "kinex_eval_extension_test:Adapter", "options": {"device": "policy"}}
+    coordinator = Coordinator(config, tmp_path / "state")
     coordinator.start_next()
+    if family == "task07":
+        assert {"/policy/infer"} <= {operation["endpoint"] for profile in signed[0]
+                                     for operation in profile["operations"].values()}
     workspace = tmp_path / "workspace"
     (workspace / ".kinex/python").mkdir(parents=True)
     (workspace / ".kinex/python/receipt").write_text("prepared")
@@ -662,6 +803,7 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
         assert "configuration" not in calls[0][1]
     result = coordinator.finish(1)
     assert result["valid"] and "max_steps" not in calls[0][1] and calls[0][1]["early_stop"] is True
+    assert result.get("instructions") == (policy if selectable else None)
     retained = coordinator.private / "episode_01/evidence/episode-results.jsonl"
     assert retained.read_bytes() == journal.read_bytes()
     assert (retained.parent / "instruction.json").is_file()

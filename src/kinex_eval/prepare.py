@@ -167,7 +167,8 @@ def load_simulator(root, family, path=None, *, config=None):
 
 
 def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=None, simulator=None,
-            variant=None, kinex_ref=None):
+            variant=None, kinex_ref=None, extension_wheel=None):
+    from .extensions import load
     from .task_harness.catalog import catalog
     from .task_harness.ros_runtime import validate_catalog
 
@@ -178,6 +179,11 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
     if kinex_ref and not variant:
         raise ValueError("--kinex-ref requires --variant to isolate generated tasks and images")
     benchmark = family.configuration(config)
+    extension = load(benchmark.extension)
+    if bool(extension) != bool(extension_wheel):
+        raise ValueError("An extension config requires --extension-wheel; omit both for ordinary jobs")
+    if extension and not variant:
+        raise ValueError("Use an isolated --variant when preparing a runtime extension")
     ownership = f"{family_name}-{variant}" if variant else family_name
     out = Path(out or root / ".local/prepared" / ownership)
     if not catalog(family.task_source(), benchmark, identifiers):
@@ -254,6 +260,27 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
                  "simulator_image": read_json(base["deployment"])["image"],
                  "simulator_revision": base["source_revision"],
                  **{key: base[key] for key in ("source", "catalog")}, **task, **wheels, **agent}
+
+        if extension:
+            # The extension's images add its frozen wheel to the owner and agent images.
+            frozen_wheel = out / "extension" / Path(extension_wheel).name
+            frozen_wheel.parent.mkdir(exist_ok=True)
+            if frozen_wheel.exists() and digest(frozen_wheel) != digest(extension_wheel):
+                raise ValueError("Extension wheel changed; use a new isolated variant")
+            if not frozen_wheel.exists():
+                shutil.copy2(extension_wheel, frozen_wheel)
+            extension_inputs = {"owner_image": read_json(value["deployment"])["image"],
+                                "agent_image": value["agent_image"],
+                                "wheel_sha256": digest(frozen_wheel),
+                                "extension": benchmark.extension}
+            extended = stage(cache, "extension-images", extension_inputs,
+                lambda directory: extension.prepare_images(directory,
+                    deployment=value["deployment"], agent_image=value["agent_image"],
+                    wheel=frozen_wheel, kinex=kinex, tag=prefix, labels=labels),
+                lambda result: image_available(result["agent_image"])
+                    and image_available(read_json(result["deployment"])["image"]))
+            value.update(extended, extension_wheel=str(frozen_wheel),
+                         extension_wheel_sha256=digest(frozen_wheel))
 
         taskset = generate_tasks(root, family, value, benchmark, identifiers=identifiers)
         value.update(taskset, ready=True)

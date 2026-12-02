@@ -1,0 +1,3 @@
+id: robotwin-plus/stack-bowls-two-aloha-agilex-objects-plus
+robot: robotwin/robotwin-aloha-agilex
+instruction: "nest the two bowls on the table, leaving both grippers open"

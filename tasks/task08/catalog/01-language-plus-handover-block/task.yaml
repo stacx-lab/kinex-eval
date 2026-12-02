@@ -1,0 +1,3 @@
+id: robotwin-plus/handover-block-aloha-agilex-language-plus
+robot: robotwin/robotwin-aloha-agilex
+instruction: "use the left arm to grasp the red block on the table, hand it over to the right arm, and set it down in the center of the blue pad. Release it with the right gripper open"

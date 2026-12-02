@@ -14,6 +14,11 @@ task suites with RoboEnv and RoboBridge support are preserved on
 The standard suite contains **192 task definitions across five simulators**.
 An additional [task06](tasks/task06/README.md) evaluates the 42 RoboDojo tasks
 with OpenRUA settings: 252 independent episodes and native per-task budgets.
+[task07](tasks/task07/README.md) runs task03's 50 RoboTwin tasks in upstream's
+domain-randomized Hard configuration and [task08](tasks/task08/README.md) under
+RoboTwin 2.0-Plus's eight perturbation configurations (400 tasks). Each of their runs
+chooses the reviewed goals or the native instructions with
+`kinex-eval run --instructions catalog|native`.
 
 | Simulator | Tasks | Family | Control budget | Frequency |
 |---|---:|---|---:|---:|
@@ -64,7 +69,8 @@ make sim-libero         # kinex-eval prepare-sim task02
 make task02             # kinex-eval prepare task02
 ```
 
-Use `sim-robocasa`/`task01`, `sim-robotwin`/`task03`, `sim-robodojo`/`task04` and
+Use `sim-robocasa`/`task01`, `sim-robotwin`/`task03` (and `task07`), `sim-robotwin-plus`/`task08`,
+`sim-robodojo`/`task04` and
 `sim-behavior`/`task05` for the other simulators. BEHAVIOR requires
 `KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES`. `kinex-eval prepare TASK --ids ID ...`
 generates a subset. Preparation records source and image identities; rebuild the

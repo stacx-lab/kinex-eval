@@ -90,8 +90,15 @@ def resolve_instruction(spec, description):
                 effective += "\n\n" + supplement
     else:
         bindings = template["bindings"]
-        values = (context_values(task["context"], bindings) if "context" in task
-                  else bound_values(goal, task["instruction"], bindings))
+        if not bindings:
+            values = {}
+        elif "context" in task:
+            values = context_values(task["context"], bindings)
+        elif all(path == name for name, path in bindings.items()):
+            # A provider that binds the goal's placeholders by name states the bound goal as its instruction.
+            values = bound_values(goal, task.get("native_instruction"), bindings)
+        else:
+            raise ValueError("The goal binds scene facts, but the simulator stated no scene context")
         for name, value in values.items():
             if not isinstance(value, str) or not value.strip() or any(c in value for c in "{}\n\r"):
                 raise ValueError(f"Invalid public instruction binding: {name}")

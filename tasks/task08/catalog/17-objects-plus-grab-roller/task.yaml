@@ -1,0 +1,3 @@
+id: robotwin-plus/grab-roller-aloha-agilex-objects-plus
+robot: robotwin/robotwin-aloha-agilex
+instruction: "use both grippers to grasp the roller and lift it well clear of the table. Keep both grippers closed while holding it up"

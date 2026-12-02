@@ -47,6 +47,8 @@ def parser():
     prep.add_argument("--config", type=Path)
     prep.add_argument("--ids", nargs="+")
     prep.add_argument("--simulator", type=Path, help="Explicit simulator.json receipt")
+    prep.add_argument("--extension-wheel", type=Path,
+                      help="Frozen wheel of the config's runtime extension, installed in owner and agent images")
     cleaning = commands.add_parser("clean", help="Remove task outputs/images; preserve simulator base and third_party")
     cleaning.add_argument("family")
     cleaning.add_argument("--variant")
@@ -74,6 +76,8 @@ def parser():
     placement.add_argument("--device", nargs="+", help="cpu | cuda:N [cuda:M ...]; default cuda:0")
     placement.add_argument("--gpu", help="Alias for --device cuda:N")
     run.add_argument("--ids", nargs="+")
+    run.add_argument("--instructions", choices=("catalog", "native"),
+                     help="Required for families that offer both: the reviewed goal or the native instruction")
     run.add_argument("--jobs", type=int, default=1, help="Concurrent trials: in total on CPU, per device on a CUDA device pool")
     run.add_argument("-o", "--jobs-dir", type=Path, default=Path("jobs"))
     run.add_argument("--name", "--job-name", default=None)
@@ -111,7 +115,8 @@ def execute(args):
                    reasoning_effort=args.reasoning_effort, service_tier=args.service_tier,
                    gpu=args.gpu or "0", devices=args.device, concurrency=args.jobs, jobs=args.jobs_dir,
                    name=args.name or datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S"),
-                   identifiers=args.ids, dry_run=args.dry_run, extra=getattr(args, "extra", ()))
+                   identifiers=args.ids, dry_run=args.dry_run, extra=getattr(args, "extra", ()),
+                   instructions=args.instructions)
     if args.command == "summarize":
         from .report import summarize
 
@@ -149,7 +154,7 @@ def execute(args):
         kinex = args.kinex if args.kinex.is_absolute() else root / args.kinex
         return prepare(root, family, project, kinex, args.out,
                        config=args.config, identifiers=args.ids, simulator=args.simulator,
-                       variant=args.variant, kinex_ref=args.kinex_ref)
+                       variant=args.variant, kinex_ref=args.kinex_ref, extension_wheel=args.extension_wheel)
     prepared = read_json(args.prepared)
     from .artifacts import operation_lock
     from .prepare import generate_tasks
@@ -158,6 +163,8 @@ def execute(args):
 
     benchmark = (Benchmark.from_dict(prepared["benchmark_config"])
                  if args.config is None else family.configuration(args.config))
+    if benchmark.extension != prepared["benchmark_config"].get("extension"):
+        raise ValueError("Runtime extension changed; prepare a new isolated variant")
     if args.sim_config is None:
         with operation_lock(root):
             result = generate_tasks(root, family, prepared, benchmark, identifiers=args.ids)

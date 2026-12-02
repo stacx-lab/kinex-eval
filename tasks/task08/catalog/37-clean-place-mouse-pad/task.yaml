@@ -1,0 +1,3 @@
+id: robotwin-plus/place-mouse-pad-aloha-agilex-clean
+robot: robotwin/robotwin-aloha-agilex
+instruction: "place the mouse in the center of the colored mat, facing straight, leaving both grippers open"

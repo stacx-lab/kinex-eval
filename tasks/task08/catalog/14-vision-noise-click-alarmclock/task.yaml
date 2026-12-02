@@ -1,0 +1,3 @@
+id: robotwin-plus/click-alarmclock-aloha-agilex-vision-noise
+robot: robotwin/robotwin-aloha-agilex
+instruction: "click the center of the alarm clock's top button, keeping the gripper on the clock's side closed"

@@ -1,0 +1,3 @@
+id: robotwin-plus/open-laptop-aloha-agilex-camera
+robot: robotwin/robotwin-aloha-agilex
+instruction: "open the laptop, keeping the gripper on its opening side near the lid"

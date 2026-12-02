@@ -1,0 +1,3 @@
+id: robotwin-plus/scan-object-aloha-agilex-background-plus
+robot: robotwin/robotwin-aloha-agilex
+instruction: "Pick up the {scanner_description} and the {object_description} with separate arms. Hold the scanner's scanning face close to and directly facing the object's center, keeping both grippers closed around the items."

@@ -1,0 +1,3 @@
+id: robotwin-plus/pick-diverse-bottles-aloha-agilex-language-plus
+robot: robotwin/robotwin-aloha-agilex
+instruction: "simultaneously pick up the two different bottles, one with each arm, and hold them high near the front center of the table, each on its original side"

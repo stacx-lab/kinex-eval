@@ -1,0 +1,3 @@
+id: robotwin-plus/handover-mic-aloha-agilex-clean
+robot: robotwin/robotwin-aloha-agilex
+instruction: "Hand the microphone to the arm opposite its starting side and hold it high on that side. Keep the receiving gripper closed around the microphone and the other gripper open."

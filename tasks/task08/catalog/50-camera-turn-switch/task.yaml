@@ -1,0 +1,3 @@
+id: robotwin-plus/turn-switch-aloha-agilex-camera
+robot: robotwin/robotwin-aloha-agilex
+instruction: "press the switch fully down"

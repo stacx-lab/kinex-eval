@@ -68,6 +68,27 @@ def launch_options(spec, *, recording=None):
                 "record_size": f"{BACKENDS[backend].spectator_width}x720"} if recording else {})}
 
 
+def episode_spec(spec):
+    """The episode with the instruction template its run chose (KINEX_EVAL_INSTRUCTIONS: catalog or native) where
+    its family offers both the reviewed goal and the native instruction."""
+    if "instruction_templates" not in spec:
+        return spec
+    choice = os.environ.get("KINEX_EVAL_INSTRUCTIONS")
+    if choice not in spec["instruction_templates"]:
+        raise ValueError("Select the run's instructions: kinex-eval run --instructions catalog or native")
+    return {**spec, "instruction_template": spec["instruction_templates"][choice], "instructions": choice}
+
+
+def public_task(spec, described):
+    """What an episode's instruction may draw on: the instructions kinex-sim described and the public scene context
+    it states, if any."""
+    task = {"id": spec["task"]["id"], "native_instruction": described.get("instruction", ""),
+            "detailed_instruction": described.get("detailed_instruction")}
+    if "context" in described:
+        task["context"] = described["context"]
+    return task
+
+
 def validate_description(spec, description):
     """The episode kinex-sim describes is the one the spec asks for: its task, seed and catalog task, a stepped
     episode at the backend's control period with the spec's step limit and native termination, the launch's
@@ -112,9 +133,12 @@ def start(coordinator):
     from kinex_sim.catalog.robots import setup
     from kinex_sim.runs.api import describe, launch
 
+    from kinex_eval.extensions import load
+
     from .ros_security import create
 
-    spec = coordinator.config["episodes"][coordinator.index]
+    extension = load(coordinator.config.get("extension"))
+    spec = episode_spec(coordinator.config["episodes"][coordinator.index])
     number = coordinator.index + 1
     project = Path(coordinator.config["runtime_root"])
     public = coordinator.public / f"episode_{number:02d}"
@@ -122,6 +146,9 @@ def start(coordinator):
     selection = spec.get("launch_task", spec["task"]["id"])
     setup(selection, public, seed=spec["seed"], project=project, domain_id=DOMAIN,
           configuration=spec.get("configuration"))
+    if extension:
+        # Extension devices join the episode's profiles before its DDS permissions are signed.
+        extension.configure_public(public, domain_id=DOMAIN)
     profiles = []
     for path in sorted((public / ".kinex/devices").glob("*/profile.yaml")):
         profile = yaml.safe_load(path.read_text())
@@ -152,9 +179,7 @@ def start(coordinator):
         if bool(described["episode"].get("recording")) != bool(recording) or recording and (
                 described["episode"]["recording"].get("sync") is not True):
             raise ValueError("kinex-sim's recording is missing, unexpected, or not synchronous")
-        description = {"task": {"id": spec["task"]["id"], "native_instruction": described.get("instruction", ""),
-                                "detailed_instruction": described.get("detailed_instruction")}}
-        instruction = resolve_instruction(spec, description)
+        instruction = resolve_instruction(spec, {"task": public_task(spec, described)})
         write_json(public / "instruction.json", instruction)
         write_json(Path(record["run_file"]).parent / "instruction.json", instruction)
         self_contained = (instruction["policy"] == "native_detailed"
@@ -184,7 +209,8 @@ def finish(coordinator, number):
     evidence = target / "evidence"
     evidence.mkdir(parents=True)
     report = {"episode": number, "seed": spec["seed"], "session": running.record["id"],
-              "valid": False, "provider": "kinex-sim"}
+              "valid": False, "provider": "kinex-sim",
+              **({"instructions": episode_spec(spec)["instructions"]} if "instruction_templates" in spec else {})}
     try:
         running.close()
         if running.record["state"] != "stopped" or running.record.get("exit_code") != 0:
@@ -225,9 +251,10 @@ def validate_initialization(spec, description):
                 valid = (valid and layout == expected["layout_id"]
                          and all(initialization.get(key) == expected[key]
                                  for key in ("native_eval_seed", "layout_file", "layout_sha256")))
-    elif backend == "robotwin":
-        # Seed substitution is disabled: the native seed is the requested one.
-        valid = initialization == {"native_seed": spec["seed"]}
+    elif backend in ("robotwin", "robotwin-plus"):
+        # Seed k is upstream evaluation's k-th screened scene; kinex-sim names its native seed from its table.
+        native = initialization.get("native_seed")
+        valid = set(initialization) == {"native_seed"} and type(native) is int and native >= 0
     elif backend == "behavior":
         valid = set(initialization) == {"instance"} and type(initialization["instance"]) is int
     elif backend == "robocasa":

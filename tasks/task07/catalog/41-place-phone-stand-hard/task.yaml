@@ -1,0 +1,3 @@
+id: robotwin/place-phone-stand-aloha-agilex-hard
+robot: robotwin/robotwin-aloha-agilex
+instruction: "place the phone on the phone stand, centered against its support, leaving both grippers open"

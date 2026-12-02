@@ -1,27 +1,11 @@
 name: robotwin-benchmark
-version: 0.13.0-kinex-sim
+version: 0.14.0-kinex-sim
 backend: robotwin
 selection: all
 protocol:
   episodes: 1
   seeds:
   - 0
-  task_seeds:
-    robotwin/scan-object-aloha-agilex: [5]
-    robotwin/stack-bowls-three-aloha-agilex: [12]
-    robotwin/lift-pot-aloha-agilex: [1]
-    robotwin/beat-block-hammer-aloha-agilex: [1]
-    robotwin/click-alarmclock-aloha-agilex: [1]
-    robotwin/dump-bin-bigbin-aloha-agilex: [5]
-    robotwin/pick-diverse-bottles-aloha-agilex: [1]
-    robotwin/place-a2b-left-aloha-agilex: [16]
-    robotwin/place-a2b-right-aloha-agilex: [8]
-    robotwin/place-fan-aloha-agilex: [1]
-    robotwin/place-object-scale-aloha-agilex: [2]
-    robotwin/press-stapler-aloha-agilex: [1]
-    robotwin/shake-bottle-aloha-agilex: [4]
-    robotwin/shake-bottle-horizontally-aloha-agilex: [2]
-    robotwin/stack-bowls-two-aloha-agilex: [6]
   safety_timeout_sec: 28800
   instruction_bindings:
     robotwin/adjust-bottle-aloha-agilex:

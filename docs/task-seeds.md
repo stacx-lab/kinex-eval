@@ -8,9 +8,11 @@ the agent or model.
 |---|---:|---|---|---|
 | RoboCasa | 50 | [task01](../tasks/task01/manifest.yaml) | 0–4, separate sessions | Pretrain kitchens, objects and placements from the seed |
 | LIBERO | 40 | [task02](../tasks/task02/manifest.yaml) | 0 for every task | Official initial state 0 |
-| RoboTwin | 50 | [task03](../tasks/task03/manifest.yaml) | 0 except the table below | `setup_demo` for the seed |
+| RoboTwin | 50 | [task03](../tasks/task03/manifest.yaml) | 0 for every task | Upstream evaluation's screened `demo_clean` scene |
 | RoboDojo | 42 | [task04](../tasks/task04/manifest.yaml) | 0 for every task | Saved layout `ids[seed % len(ids)]` |
 | BEHAVIOR | 10 | [task05](../tasks/task05/manifest.yaml) | 0 for every task | Public test instance `301 + seed % 20` |
+| RoboTwin Hard | 50 | [task07](../tasks/task07/manifest.yaml) | 0 for every task | Upstream evaluation's screened `demo_randomized` scene |
+| RoboTwin Plus | 400 | [task08](../tasks/task08/manifest.yaml) | 0 for every task | Upstream Plus evaluation's screened scene for the configuration |
 
 The separate [task06 RoboDojo protocol](../tasks/task06/README.md#evaluation)
 draws two saved layouts per sampling seed (0, 1, 2) from the native evaluation
@@ -25,28 +27,5 @@ automatic substitution; an initialization failure is reported at its seed.
 RoboCasa creates a fresh native environment, agent container, conversation and
 workspace for each task/seed pair. The seeds reproduce this harness's sampling;
 they are not a claim to reproduce the official evaluator's 50-scenario sequence.
-
-## RoboTwin exceptions
-
-Positions refer to the numbered catalog directories. Full task IDs have the form
-`robotwin/NAME-aloha-agilex`.
-
-| Position | Name | Seed |
-|---|---|---:|
-| 04 | scan-object | 5 |
-| 05 | stack-bowls-three | 12 |
-| 10 | lift-pot | 1 |
-| 12 | beat-block-hammer | 1 |
-| 14 | click-alarmclock | 1 |
-| 16 | dump-bin-bigbin | 5 |
-| 25 | pick-diverse-bottles | 1 |
-| 27 | place-a2b-left | 16 |
-| 28 | place-a2b-right | 8 |
-| 36 | place-fan | 1 |
-| 39 | place-object-scale | 2 |
-| 43 | press-stapler | 1 |
-| 45 | shake-bottle | 4 |
-| 46 | shake-bottle-horizontally | 2 |
-| 48 | stack-bowls-two | 6 |
 
 Prepared tasks retain the seeds recorded at preparation.

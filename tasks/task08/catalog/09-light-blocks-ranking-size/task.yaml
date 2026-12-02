@@ -1,0 +1,3 @@
+id: robotwin-plus/blocks-ranking-size-aloha-agilex-light
+robot: robotwin/robotwin-aloha-agilex
+instruction: "move the three randomly colored blocks to the center of the table and arrange them in a close, straight row from largest to smallest, from left to right. Release them with both grippers open"

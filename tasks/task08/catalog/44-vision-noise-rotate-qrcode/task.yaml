@@ -1,0 +1,3 @@
+id: robotwin-plus/rotate-qrcode-aloha-agilex-vision-noise
+robot: robotwin/robotwin-aloha-agilex
+instruction: "Use arm to catch the qrcode board on the table, pick it up, rotate to let the qrcode face towards you, then put it back on the table and release it"

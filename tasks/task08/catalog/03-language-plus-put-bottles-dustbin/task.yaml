@@ -1,0 +1,3 @@
+id: robotwin-plus/put-bottles-dustbin-aloha-agilex-language-plus
+robot: robotwin/robotwin-aloha-agilex
+instruction: "Use the arms to pick up all the task bottles and put them inside the dustbin to the left of the table."

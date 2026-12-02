@@ -1,0 +1,3 @@
+id: robotwin-plus/shake-bottle-horizontally-aloha-agilex-light
+robot: robotwin/robotwin-aloha-agilex
+instruction: "Shake the bottle with proper arm horizontally while holding it well clear of the table"

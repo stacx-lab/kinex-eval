@@ -1,0 +1,3 @@
+id: robotwin-plus/place-cans-plasticbox-aloha-agilex-clean
+robot: robotwin/robotwin-aloha-agilex
+instruction: "simultaneously pick up both cans with separate arms, then place them side by side in the plastic box, leaving both grippers open"

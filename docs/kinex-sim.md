@@ -2,7 +2,16 @@
 
 All families run on [kinex-sim](https://github.com/stacx-lab/kinex-sim) with Kinex's
 ROS device interface: task01 (RoboCasa), task02 (LIBERO), task03 (RoboTwin), task04
-(RoboDojo), task05 (BEHAVIOR) and task06 (RoboDojo with OpenRUA settings).
+(RoboDojo), task05 (BEHAVIOR), task06 (RoboDojo with OpenRUA settings), task07
+(RoboTwin Hard) and task08 (RoboTwin Plus).
+A family with `instruction_source: launch` (task07, task08) offers both its reviewed
+goals and the native instructions: every run names one with `kinex-eval run
+--instructions catalog|native`, which reaches the owner as `KINEX_EVAL_INSTRUCTIONS`
+(its Compose file refuses to start without it), and each verified result names it.
+They need a kinex-sim with RoboTwin's Hard catalog (`-hard` IDs), its `robotwin-plus`
+simulator and descriptions that state RoboTwin's scene `context`, which task03's
+three bound goals also read: preparation fails without the catalogs, and a reviewed
+goal with scene bindings fails before the agent starts without the context.
 kinex-eval owns task language policy, seeds and verification; kinex-sim owns
 simulation, device endpoints, step limits and native verdicts.
 
@@ -36,10 +45,12 @@ exports. The GPT-6 Astra row used a patched `9862b78` checkout. The published
 [per-variant source and image identities](https://huggingface.co/datasets/stacx-lab/kinex-benchmark-robodojo-robocasa/blob/7e50e22b2ccebefed189dbe15b5b741e2f7aab16/v7/robodojo-move-seed0/presentation/sources.json)
 identify the frozen inputs for each model row.
 
-Instruction bindings read their values from the native instruction. The described
+Instruction bindings read their values from the public `context` kinex-sim states
+beside its instructions, such as RoboTwin's object descriptions, or, for a binding
+that names itself, from the native instruction the simulator bound. The described
 `initialization` is checked per backend: LIBERO's initial state and frame count,
-the RoboDojo layout, the RoboTwin native seed (equal to the requested one: no seed
-substitution), the BEHAVIOR public test instance and the RoboCasa kitchen within
+the RoboDojo layout, the RoboTwin native seed (seed k is upstream evaluation's k-th
+screened scene, from kinex-sim's seed table), the BEHAVIOR public test instance and the RoboCasa kitchen within
 the split.
 Preparation fails if Kinex and kinex-sim differ on the `Now`, `Wait` or `Json` services or the `Json` action or if the
 prepared inventory lacks a curated task or robot.

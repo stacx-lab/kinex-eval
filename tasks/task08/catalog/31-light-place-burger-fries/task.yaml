@@ -1,0 +1,3 @@
+id: robotwin-plus/place-burger-fries-aloha-agilex-light
+robot: robotwin/robotwin-aloha-agilex
+instruction: "simultaneously pick up the hamburger and fries with both arms, then place the hamburger in the left section of the tray and the fries in the right section, leaving both grippers open"

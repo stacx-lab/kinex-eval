@@ -1,0 +1,3 @@
+id: robotwin-plus/stack-blocks-two-aloha-agilex-clean
+robot: robotwin/robotwin-aloha-agilex
+instruction: "move the red and green blocks to the center of the table and stack the green block centrally on the red block, leaving both grippers open"

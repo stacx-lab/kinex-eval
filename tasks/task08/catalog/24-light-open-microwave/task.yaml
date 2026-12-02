@@ -1,0 +1,3 @@
+id: robotwin-plus/open-microwave-aloha-agilex-light
+robot: robotwin/robotwin-aloha-agilex
+instruction: "Open the microwave door widely."

@@ -21,6 +21,8 @@ class Protocol:
     version: str = "episodic-learning-v1"
     previous_episode_feedback: bool = False
     memory_retention: str = "retain"
+    # catalog (the reviewed goals), native, native_detailed, or launch: each run chooses catalog or native
+    # (kinex-eval run --instructions), with the reviewed goals' bindings and overrides for catalog.
     instruction_source: str = "catalog"
     evaluation: dict = field(default_factory=dict)
 
@@ -62,8 +64,10 @@ class Protocol:
         if self.version == "independent-evaluation-v1" and (
                 self.previous_episode_feedback or self.memory_retention != "reset"):
             raise ValueError("Independent evaluation requires reset memory and no episode feedback")
-        if self.instruction_source not in {"catalog", "native", "native_detailed"}:
+        if self.instruction_source not in {"catalog", "native", "native_detailed", "launch"}:
             raise ValueError("Unknown instruction_source")
+        if self.instruction_source == "launch" and self.version == "openrua-v1":
+            raise ValueError("OpenRUA fixes its instruction source")
         if self.instruction_source == "native_detailed" and self.version != "openrua-v1":
             raise ValueError("Native detailed instructions require the RoboDojo OpenRUA protocol")
         if self.instruction_source == "native" and (
@@ -85,6 +89,8 @@ class Benchmark:
     selection: str | list[str]
     protocol: Protocol
     environment: dict
+    # An optional runtime extension (kinex_eval.extensions); None for ordinary families.
+    extension: dict | None = None
 
     @classmethod
     def load(cls, path, backend=None):
@@ -92,11 +98,15 @@ class Benchmark:
 
     @classmethod
     def from_dict(cls, data, backend=None):
-        if not isinstance(data, dict) or set(data) != {
+        if not isinstance(data, dict) or set(data) - {"extension"} != {
             "name", "version", "backend", "selection", "protocol", "environment"
         }:
             raise ValueError("Invalid benchmark fields")
         data = dict(data)
+        if data.get("extension") is not None:
+            from kinex_eval.extensions import load
+
+            load(data["extension"])
         backend = backend or data["backend"]
         if (not re.fullmatch(r"[a-z][a-z0-9-]*", data["name"])
                 or data["backend"] != backend or backend not in BACKENDS):
@@ -150,6 +160,8 @@ class Benchmark:
                 value["protocol"].pop(key)
         if self.protocol.instruction_source == "catalog":
             value["protocol"].pop("instruction_source")
+        if self.extension is None:
+            value.pop("extension")
         return value
 
     def seeds(self, task_id):
