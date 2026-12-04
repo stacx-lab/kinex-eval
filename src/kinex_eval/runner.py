@@ -1,5 +1,6 @@
 """Build an explicit Harbor job; Harbor owns scheduling, retries, and cleanup."""
 
+import itertools
 import json
 import os
 import subprocess
@@ -77,10 +78,7 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
         if any(protocol.get("episodes") != 1 for protocol in protocols):
             raise ValueError("Regenerate task06 as independent single-episode trials")
         validate_pricing(options.get("pricing"), resolved.model, options.get("service_tier"))
-        options.setdefault("transport", "sse")
-        if options["transport"] != "sse":
-            raise ValueError("task06 requires SSE for per-request usage and cost auditing")
-        options.update(strict_usage=True, usage_accounting="successful-responses", episode_timeout_sec=10800)
+        options.update(usage_accounting="successful-responses", episode_timeout_sec=10800)
     if any("instruction_template" in spec for protocol in protocols
            for spec in protocol.get("episode_specs", [])):
         if name_or_path == "codex":
@@ -106,8 +104,23 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
                                 context={"redact_sensitive_env": False}), env, resolved.unsets
 
 
-def run(taskset, *, dry_run=False, extra=(), devices=None, **kwargs):
+def run(taskset, *, dry_run=False, extra=(), devices=None, sim=None, **kwargs):
+    """sim: the run's kinex-sim options, {key: [values]} (kinex-eval run --sim-KEY VALUE...), passed through to
+    kinex-sim by the episode's owner. Several values of a key run every combination, each as its own job."""
+    combinations = [dict(zip(sim, values)) for values in itertools.product(*sim.values())] if sim else [{}]
+    if len(combinations) > 1:
+        results = [run(taskset, dry_run=dry_run, extra=extra, devices=devices,
+                       sim={key: [value] for key, value in combination.items()},
+                       **{**kwargs, "name": kwargs["name"] + "".join(
+                           f"-{key.replace('_', '-')}-{value}" for key, value in combination.items()
+                           if len(sim[key]) > 1)})
+                   for combination in combinations]
+        if dry_run:
+            return {"runs": results}
+        return {"returncode": next((r["returncode"] for r in results if r["returncode"]), 0), "runs": results}
     config, variables, unsets = job_config(taskset, **kwargs)
+    if combinations[0]:
+        variables["KINEX_EVAL_SIM"] = json.dumps(combinations[0], sort_keys=True)
     openrua = config["agents"][0]["kwargs"].get("usage_accounting") == "successful-responses"
     if openrua and extra:
         raise ValueError("task06 does not accept Harbor overrides; use the frozen protocol settings")

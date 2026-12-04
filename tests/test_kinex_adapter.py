@@ -18,7 +18,18 @@ import pytest
 from kinex_eval.agent_adapters.kinex.adapter import KinexAgent
 from kinex_eval.agent_adapters.kinex.instructions import adapt_instruction
 from kinex_eval.agent_adapters.request_policy import request_policy
-from kinex_eval.usage import audit_usage, require_complete_usage
+from kinex_eval.usage import require_complete_usage
+
+
+def session_values(directory):
+    """The usage of the one session a launcher run left under directory: Pi's counters, with the launcher's log."""
+    from kinex_eval.agent_adapters.kinex.trace import trace
+    from kinex_eval.usage import session_usage
+
+    session, = (directory / "data/agent/sessions").glob("*/*.jsonl")
+    rows = [json.loads(line) for line in session.read_text().splitlines() if line.strip()]
+    events = [json.loads(line) for line in (directory / "provider-requests.jsonl").read_text().splitlines()]
+    return session_usage(trace(rows), events)
 
 
 @pytest.fixture
@@ -215,8 +226,6 @@ def responses_session(tmp_path, request):
             {
                 "model": "openai/offline-model",
                 "effort": "medium",
-                "transport": "sse",
-                "strict_usage": True,
                 **request_policy(),
             }
         )
@@ -309,7 +318,7 @@ def test_openrua_clean_session_after_http_failure_or_budget_stop(responses_sessi
         deadline = 2
     result, _ = responses_session(sequence, accounting="successful-responses", deadline=deadline)
     assert result.returncode == 0, result.stdout + result.stderr
-    values = audit_usage(tmp_path)
+    values = session_values(tmp_path)
     require_complete_usage(values)
     assert values["input_tokens"] == 10 and values["output_tokens"] == 2
     assert values["session_complete"] is True
@@ -347,14 +356,15 @@ def test_retry_preserves_session_and_completed_tool(
     assert calls[1]["input"] == calls[2]["input"]
     assert len(list((tmp_path / "data/agent/sessions").glob("*/*.jsonl"))) == 1
     assert result.returncode == 0, result.stdout + result.stderr
-    values = audit_usage(tmp_path)
+    values = session_values(tmp_path)
+    assert values["usage_source"] == "pi-normalized" and values["request_attempts"] == 3
     assert values["unresolved_attempts"] == [] and values["input_tokens"] == 20
     assert values["known_input_tokens"] == 20
     assert values["accounting"] == "reported-responses"
     require_complete_usage(values)
     events = [json.loads(line) for line in (tmp_path / "provider-requests.jsonl").read_text().splitlines()]
     normalized = [event["response"]["usage"] for event in events
-                  if event.get("usage_source") == "pi-normalized" and event["event"] == "message.completed"]
+                  if event.get("usage_source") == "pi-normalized" and event["event"] == "response.completed"]
     assert len(normalized) == 2
     assert all(usage["input_tokens_details"] == {"cached_tokens": 0, "cache_write_tokens": 0}
                and usage["output_tokens_details"] == {"reasoning_tokens": 0} for usage in normalized)
@@ -411,21 +421,6 @@ def test_codex_retries_server_errors_50_times(responses_session, recover, failur
     assert (result.returncode == 0) == recover
 
 
-def test_strict_sse_stops_after_a_response_without_terminal_usage(
-    responses_session, tmp_path
-):
-    result, calls = responses_session(
-        [{"tool": "read", "args": {"path": "prompt.txt"}, "missing_usage": True}, {}]
-    )
-    assert result.returncode != 0
-    assert len(calls) == 1
-    values = audit_usage(tmp_path)
-    assert values["unresolved_attempts"]
-    assert values["input_tokens"] is None
-    with pytest.raises(RuntimeError, match="incomplete"):
-        require_complete_usage(values)
-
-
 def test_provider_retry_does_not_block_next_tool_turn(responses_session, tmp_path):
     result, calls = responses_session(
         [
@@ -443,8 +438,8 @@ def test_provider_retry_does_not_block_next_tool_turn(responses_session, tmp_pat
     assert (tmp_path / "tool-executions.txt").read_text().splitlines() == ["executed"]
     assert calls[0]["input"] == calls[1]["input"]
     assert result.returncode == 0, result.stdout + result.stderr
-    assert audit_usage(tmp_path)["input_tokens"] == 20
-    require_complete_usage(audit_usage(tmp_path))
+    assert session_values(tmp_path)["input_tokens"] == 20
+    require_complete_usage(session_values(tmp_path))
 
 
 @pytest.mark.parametrize(

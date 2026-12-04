@@ -8,8 +8,9 @@ import socketserver
 import threading
 from pathlib import Path
 
-from kinex_eval.io import read_json
+from kinex_eval.io import read_json, write_json
 
+from . import sim_options
 from .ros_runtime import finish, start
 
 
@@ -54,7 +55,19 @@ def main():
     parser.add_argument("config", type=Path)
     parser.add_argument("--root", type=Path, default=Path("/run/kinex-eval"))
     args = parser.parse_args()
-    coordinator = Coordinator(read_json(args.config), args.root)
+    config = read_json(args.config)
+    options = sim_options.load()
+    if options:
+        from kinex_sim.catalog import simulator
+
+        if "seed" in options and len(config["episodes"]) != 1:
+            raise ValueError("--sim-seed names one episode's seed; this protocol plans several in one container")
+        backend = config["episodes"][0]["task"]["id"].split("/", 1)[0]
+        scene = simulator(backend, config["runtime_root"])[2].get("scene_options", [])
+        config["episodes"] = [sim_options.apply(spec, options, scene) for spec in config["episodes"]]
+    coordinator = Coordinator(config, args.root)
+    if options:  # the verifier judges the episodes that ran
+        write_json(coordinator.private / "sim.json", {"options": options, "episodes": config["episodes"]})
 
     class Handler(socketserver.StreamRequestHandler):
         def handle(self):

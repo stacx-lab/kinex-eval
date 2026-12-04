@@ -72,24 +72,31 @@ asset size plus 40 GiB. Check the filesystem backing the actual Docker daemon.
 When Docker runs inside a container, launch that outer container with
 `NVIDIA_DRIVER_CAPABILITIES=all`; otherwise EGL simulators may use Mesa.
 
-## kinex-sim configurations
+## kinex-sim options
 
-`environment.configuration` in a manifest selects a kinex-sim configuration for every episode. To evaluate
-another configuration of an already prepared family, such as a library version `v3` (basic's devices with that
-version's `.kinex/lib` and `.kinex/skills`; see kinex-sim's RoboCasa and RoboDojo pages), generate its own
-task set from the same images:
+A run passes kinex-sim's own options through with `--sim-KEY VALUE`; kinex-eval does not interpret them. The
+episode's owner lays them over each generated episode and hands them to kinex-sim, which refuses what it does
+not take:
 
 ```sh
-kinex-eval generate task01 --prepared .local/prepared/task01/prepared.json --sim-config v3
-kinex-eval run generated/task01-v3 -a kinex -m openai/MODEL -e openai/codex --device cuda:0
-kinex-eval clean task01 --variant v3      # removes generated/task01-v3 only
+kinex-eval run task01 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 \
+  --sim-config v10 --sim-seed 20 21 --sim-execution-mode stepped
 ```
 
-`--sim-config NAME` keeps the frozen protocol, writes `generated/FAMILY-NAME` and leaves the prepared receipt
-and `generated/FAMILY` unchanged; it builds no image. kinex-sim exports the configuration's workspace and runs
-it inside the existing simulator image, so generation fails unless that image's kinex-sim declares the
-configuration: after adding configurations to kinex-sim, rebuild once with `prepare-sim` and `prepare`. Each
-episode records its `configuration`; `summarize` reports each configuration as a separate cohort.
+| Option | Goes to |
+|---|---|
+| `--sim-config NAME` | kinex-sim's launch and setup: a configuration its simulator declares, such as a library version (basic's devices with that version's `.kinex/lib` and `.kinex/skills`) |
+| `--sim-seed N` | kinex-sim's launch and setup, as kinex-sim's own seed (RoboDojo: the saved layout). Single-episode protocols only |
+| `--sim-execution-mode stepped\|realtime` | the launch. A realtime world has no step budget: the episode is described and judged without one |
+| a scene option the simulator declares, such as `--sim-split`, `--sim-layout-id`, `--sim-style-id` | the launch's scene |
+| any other `--sim-KEY` | the launch, as option `KEY` |
+
+Several values of a key run every combination, each as its own job named after the values (`NAME-seed-20`).
+Without an option an episode runs as generated: stepped, with the manifest's seeds and `environment`. The
+configuration needs no image of its own, only a simulator image whose kinex-sim declares it. Each episode's
+verifier keeps the options and the episodes they gave in `protocol.json` (`sim`, `episode_specs`), and
+`summarize` reports each configuration as a separate cohort. With a run's seed, RoboDojo's planned layout no
+longer applies: the result records the layout file and hash kinex-sim loaded.
 
 ## Run
 

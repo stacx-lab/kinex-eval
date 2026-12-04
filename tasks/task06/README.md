@@ -93,16 +93,14 @@ Supply this object under `pricing` in a JSON agent config. Thresholds apply to
 each request's inclusive input count; the higher tier applies strictly above
 its threshold. Convert non-USD rates explicitly and document conversion in the
 price source/config. This implementation does not select time-of-day rates.
-task06 selects SSE; the existing raw auditor currently supports OpenAI Responses
-and OpenAI Codex Responses. Other provider protocols require an auditor extension.
+task06 counts usage as Pi reports it in the session, so any provider Kinex's endpoint recipes cover can run it.
 
 ### Library configurations
 
-`kinex-eval generate task06 --prepared .local/prepared/task06/prepared.json --sim-config v12` writes
-`generated/task06-v12`: the same 252 episodes and layouts on kinex-sim's `v12`, the `basic` rig (joint and grip
-targets on topics, no move, grasp or release goals) with library version V12 in the workspace. The prompt is
-the same for every configuration. It uses the prepared images. See
-[kinex-sim configurations](../../docs/kinex-sim.md#kinex-sim-configurations).
+`kinex-eval run task06 ... --sim-config v12` runs the same 252 episodes and layouts on kinex-sim's `v12`, the
+`basic` rig (joint and grip targets on topics, no move, grasp or release goals) with library version V12 in the
+workspace. The prompt is the same for every configuration. It uses the prepared images. See
+[kinex-sim options](../../docs/kinex-sim.md#kinex-sim-options).
 
 ## Results and accounting
 
@@ -114,9 +112,10 @@ counts as an evaluated attempt. Abnormal interruptions, hard timeouts or incompl
 usage/cost records require a fresh session on the same seed/layout.
 
 Each agent directory retains `session.jsonl`, `provider-requests.jsonl`,
-`effective-model.json`, `usage-audit.json` and `cost-audit.json`. Formal accounting includes only successful requests in accepted sessions, including
-successful recovery requests and recorded compaction calls. Failed HTTP/stream
-requests are excluded even if the provider returned usage for them. Input is inclusive of fresh/cache-read/
+`effective-model.json`, `usage-audit.json` and `cost-audit.json`. Usage is Pi's own: the counters of the session's
+messages. Formal accounting includes only successful messages in accepted sessions, including
+successful recovery requests and recorded compaction calls. Messages that ended in an error, an abort or a length
+stop are excluded even if they carry usage. Input is inclusive of fresh/cache-read/
 cache-write tokens; reasoning is already included in output. The cost audit
 records per-request charges, the full price table and hash, coverage, and excluded
 request IDs. Raw logs retain discarded sessions for diagnosis. Formal task totals

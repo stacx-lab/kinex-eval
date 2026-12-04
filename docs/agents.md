@@ -21,6 +21,7 @@ endpoints supported for model-backed evaluation.
 | `kinex` | `openai/api`, `anthropic/api` | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, respectively |
 | `kinex` | `openai/codex` | Run `kinex`, then `/login` and select OpenAI Codex |
 | `kinex` | `kimi/api`, `kimi/api-cn` | `MOONSHOT_API_KEY`; China also accepts `MOONSHOT_CN_API_KEY` |
+| `kinex` | none: any other `provider/model` Pi knows, such as `deepseek/deepseek-flash` | `<PROVIDER>_API_KEY`, as Pi names it (`DEEPSEEK_API_KEY`) |
 
 Kinex infers its endpoint from the model provider when `-e` is omitted.
 Custom `module:Class` adapters retain their own credentials; omit `-e`. `oracle`
@@ -112,9 +113,9 @@ The retained `uncached_input_tokens` field means fresh input plus cache writes.
 Unreported reasoning counts remain unknown.
 
 Claude Code usage includes main and subagent sessions, deduplicated by message ID
-and reconciled against cumulative per-model totals. Kinex retains Pi session
-counters and provider request records; session entries alone do not establish a
-provider response count. Codex reconciles per-response counters with turn totals.
+and reconciled against cumulative per-model totals. Kinex usage is Pi's session
+counters (`usage_source: pi-normalized`); session entries do not establish a
+provider response count, so `response_count` stays null and `usage_message_count` counts messages. Codex reconciles per-response counters with turn totals.
 `cache_write_basis` identifies the source of cache-write counts.
 
 Costs must price fresh input, cache reads, cache writes and output separately for
@@ -166,9 +167,9 @@ native threshold. Model-controlled recording is disabled; optional owner
 recording applies equally to every agent.
 
 For OpenAI, agent JSON accepts `service_tier` values `default`, `fast` or `priority`
-(`fast` maps to `priority`). Pi's payload hook applies the tier and records
-`provider-requests.jsonl` with payload hashes and terminal usage. Raw SSE terminal
-usage is retained for reconciliation with the sealed usage record.
+(`fast` maps to `priority`). Pi's payload hook applies the tier. Usage is Pi's own, the counters of the session's
+messages; kinex-eval does not read the provider's stream itself. `provider-requests.jsonl` is the launcher's log
+of each request's payload hash, effort and tier, how Pi reported it ended, and whether the session finished.
 
 The Kinex adapter records the effective reasoning effort from the latest Pi
 configuration update that specifies it, falling back to the payload's reasoning

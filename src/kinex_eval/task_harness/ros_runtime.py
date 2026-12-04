@@ -57,15 +57,17 @@ def step_limit(entry):
 
 
 def launch_options(spec, *, recording=None):
-    """kinex-sim launch options: a stepped episode, which kinex-sim limits to its catalog task's max_steps, ending
-    at the native evaluator's termination (early_stop); kinex-sim makes a stepped recording synchronous."""
+    """kinex-sim launch options: by default a stepped episode, which kinex-sim limits to its catalog task's
+    max_steps, ending at the native evaluator's termination (early_stop); kinex-sim makes a stepped recording
+    synchronous. A run's own options (sim_options) come last, as they were given."""
     backend = backend_name(spec)
     return {"execution_mode": "stepped", "seed": spec["seed"], "early_stop": True,
-            **({"configuration": spec["configuration"]} if "configuration" in spec else {}),
+            **({"configuration": spec["configuration"]} if spec.get("configuration") is not None else {}),
             **({"scene": spec["scene"]} if spec.get("scene") else {}),
             "domain_id": DOMAIN, "timeout": 1800,
             **({"record": str(recording), "record_type": "mp4",
-                "record_size": f"{BACKENDS[backend].spectator_width}x720"} if recording else {})}
+                "record_size": f"{BACKENDS[backend].spectator_width}x720"} if recording else {}),
+            **spec.get("launch", {})}
 
 
 def validate_description(spec, description):
@@ -77,8 +79,10 @@ def validate_description(spec, description):
         raise ValueError("kinex-sim described no episode; it predates the describe protocol")
     selection = spec.get("launch_task", spec["task"]["id"])
     period = episode.get("period_s")
+    options = launch_options(spec)
     expected = {"task": spec["native_task"], "seed": spec["seed"], "task_id": selection,
-                "execution_mode": "stepped", "max_steps": spec["max_steps"], "early_stop": True,
+                "execution_mode": options["execution_mode"], "max_steps": spec["max_steps"],
+                "early_stop": bool(options["early_stop"]),
                 "configuration": spec.get("configuration"), "scene": spec.get("scene") or {}}
     actual = {"task": description.get("task"), "seed": description.get("seed"),
               **{key: episode.get(key) for key in expected if key not in ("task", "seed")}}
@@ -149,7 +153,9 @@ def start(coordinator):
         described = describe(DOMAIN, project=project)
         write_json(Path(record["run_file"]).parent / DESCRIPTION, described)
         validate_description(spec, described)
-        if bool(described["episode"].get("recording")) != bool(recording) or recording and (
+        # A stepped recording is synchronous; a realtime one cannot hold the world, so its frames may drop.
+        stepped = launch_options(spec)["execution_mode"] == "stepped"
+        if bool(described["episode"].get("recording")) != bool(recording) or recording and stepped and (
                 described["episode"]["recording"].get("sync") is not True):
             raise ValueError("kinex-sim's recording is missing, unexpected, or not synchronous")
         description = {"task": {"id": spec["task"]["id"], "native_instruction": described.get("instruction", ""),
@@ -217,7 +223,7 @@ def validate_initialization(spec, description):
     elif backend == "robodojo":
         layouts, layout = initialization.get("layouts"), initialization.get("layout_id")
         valid = type(layouts) is int and layouts > 0 and type(layout) is int
-        if spec.get("evaluation", {}).get("protocol") == "openrua-v1":
+        if spec.get("evaluation", {}).get("protocol") == "openrua-v1" and not spec.get("seed_from_run"):
             # OpenRUA's sampling seed selects a saved layout without wrapping.
             valid = valid and spec["seed"] < layouts
             expected = spec["evaluation"]
@@ -265,14 +271,14 @@ def validate_episode(record, *, spec, journal):
     if reason == "error" or "error" in result:
         raise ValueError(f"kinex-sim episode ended by a simulator error: {result.get('error')}")
     steps, success, reward = result.get("step"), result.get("success"), result.get("reward")
-    if (type(steps) is not int or not 0 <= steps <= maximum
+    if (type(steps) is not int or steps < 0 or maximum is not None and steps > maximum
             or type(success) is not bool or type(result.get("done")) is not bool
             or type(reward) not in (int, float) or not math.isfinite(reward) or not 0 <= reward <= 1):
         raise ValueError("Invalid kinex-sim native verdict")
     if reason not in {"success", "failure", "max_steps", "timeout", "stopped"}:
         raise ValueError("Invalid kinex-sim termination reason")
     if ((reason == "success" and (not success or not result["done"]))
-            or reason in {"max_steps", "timeout"} and (steps != maximum or not result["done"])
+            or reason in {"max_steps", "timeout"} and (maximum is None or steps != maximum or not result["done"])
             or success and reason not in {"success", "stopped"}
             or reason == "failure" and (success or not result["done"])
             or reason == "stopped" and result["done"]):
