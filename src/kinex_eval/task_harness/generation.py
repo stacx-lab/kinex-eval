@@ -243,8 +243,9 @@ build_timeout_sec = 1800
                          "security_opt": ["no-new-privileges:true"]},
                 "sim": {"image": spec["image"], "user": "0:0", "pull_policy": "never",
                         "command": command,
+                        # KINEX_EVAL_SIM: a run's kinex-sim options (kinex-eval run --sim-KEY VALUE), for the owner.
                         "environment": {**spec.get("environment", {}), "PYTHONPATH": "/opt/benchmark",
-                                        "PYTHONDONTWRITEBYTECODE": "1"},
+                                        "PYTHONDONTWRITEBYTECODE": "1", "KINEX_EVAL_SIM": "${KINEX_EVAL_SIM:-}"},
                         "volumes": ["./sim:/opt/benchmark:ro", "state:/run/kinex-eval"],
                         "shm_size": spec.get("runtime_options", {}).get("shm_size", "8gb"),
                         "healthcheck": {"test": ["CMD", "test", "-S", "/run/kinex-eval/private/control.sock"],

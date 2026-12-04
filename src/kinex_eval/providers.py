@@ -52,6 +52,12 @@ def validate_url(value):
     raise ValueError("API base URL must be http(s), without credentials, query, or fragment")
 
 
+def kinex_key(provider):
+    """The environment variable that holds a Pi provider's API key."""
+    return {"moonshotai": "MOONSHOT_API_KEY", "moonshotai-cn": "MOONSHOT_API_KEY"}.get(
+        provider, provider.upper().replace("-", "_") + "_API_KEY")
+
+
 def resolve(agent, model=None, endpoint=None, *, environ=None):
     env = os.environ if environ is None else environ
     agent = ALIASES.get(agent, agent)
@@ -70,7 +76,15 @@ def resolve(agent, model=None, endpoint=None, *, environ=None):
     result = Resolved(agent, model, endpoint)
     if endpoint is None:
         if agent == "kinex":
-            raise ValueError("Kinex requires an openai, openai-codex, anthropic, moonshotai, or moonshotai-cn model")
+            # Any other provider is Pi's to run: Kinex takes provider/model as it is, with the provider's key,
+            # <PROVIDER>_API_KEY as Pi names it.
+            if not re.fullmatch(r"[a-z0-9][a-z0-9-]*/[^\s]+", model):
+                raise ValueError("Kinex requires a provider/model that Pi knows")
+            key = kinex_key(model.split("/", 1)[0])
+            if not env.get(key):
+                raise ValueError(f"Set {key}")
+            result.agent = "kinex_eval.agent_adapters.kinex.adapter:KinexAgent"
+            result.env[key] = "${" + key + "}"
         return result  # Other Harbor names and module:Class adapters pass through.
     if endpoint not in ENDPOINTS.get(agent, ()):
         raise ValueError(f"Unsupported endpoint {endpoint!r} for {agent}; choices: "

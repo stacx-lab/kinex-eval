@@ -153,8 +153,7 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
     job, _, _ = job_config(output, agent_config=tmp_path / "agent.json", **kwargs)
     assert len(job["tasks"]) == 252 and job["n_attempts"] == 1 and job["retry"]["max_retries"] == 0
     assert job["agents"][0]["kwargs"]["pricing"] == pricing
-    assert job["agents"][0]["kwargs"]["transport"] == "sse"
-    assert job["agents"][0]["kwargs"]["strict_usage"] is True
+    assert not {"transport", "strict_usage"} & set(job["agents"][0]["kwargs"])
     assert job["agents"][0]["kwargs"]["usage_accounting"] == "successful-responses"
     subset, _, _ = job_config(output, agent_config=tmp_path / "agent.json",
                              identifiers=["robodojo/press-by-number"], **kwargs)
@@ -261,36 +260,61 @@ def test_regeneration_preserves_the_prepared_protocol(tmp_path, monkeypatch):
     assert seen[0].protocol.seeds == (7,)
 
 
-def test_a_sim_configuration_generates_its_own_task_set_from_the_prepared_images(tmp_path, monkeypatch):
-    """generate --sim-config NAME renders the frozen protocol with that kinex-sim configuration into
-    generated/FAMILY-NAME and leaves the prepared receipt, and so the default task set, as it was."""
-    from contextlib import nullcontext
+def test_a_runs_sim_options_pass_through_to_the_launch_and_the_checks(tmp_path):
+    """kinex-eval run --sim-KEY VALUE: the owner lays the run's options over each generated episode, the seed and
+    configuration for kinex-sim's launch and setup, a declared scene option into the scene, anything else a launch
+    option under its own name; the description and the verdict are then checked against that episode."""
+    from kinex_eval.task_harness import sim_options
+    from kinex_eval.task_harness.ros_runtime import validate_description
 
-    from kinex_eval import artifacts, cli, prepare, tasksets
+    record, spec, journal = native_record(tmp_path, "task01")
+    assert sim_options.apply(spec, {}) is spec and sim_options.load({}) == {}
+    options = sim_options.load({"KINEX_EVAL_SIM": json.dumps(
+        {"config": "v10", "seed": 21, "layout_id": 3, "execution_mode": "realtime", "early_stop": False})})
+    run = sim_options.apply(spec, options, scene_options=["split", "layout_id", "style_id"])
+    assert (run["seed"], run["configuration"], run["max_steps"]) == (21, "v10", None) and run["seed_from_run"]
+    assert run["scene"] == {**(spec.get("scene") or {}), "layout_id": 3} and spec["seed"] == 0
+    launch = launch_options(run)
+    assert (launch["seed"], launch["configuration"], launch["execution_mode"], launch["early_stop"]) == (
+        21, "v10", "realtime", False)
+    assert launch["scene"] == run["scene"]
+    # A realtime world has no step budget: its episode is described without one, and may run any number of steps.
+    realtime = sim_options.apply(spec, {"execution_mode": "realtime"})
+    description = record["description"]
+    with pytest.raises(ValueError, match="different episode"):
+        validate_description(realtime, description)
+    description["episode"].update(execution_mode="realtime", max_steps=None)
+    assert validate_description(realtime, description) == description["episode"]["initialization"]
+    outcome = record["terminal"]["episodes"][0]
+    outcome.update(step=spec["max_steps"] + 50, time_s=(spec["max_steps"] + 50) * description["episode"]["period_s"],
+                   reason="stopped", done=False)
+    journal.write_text(json.dumps(outcome) + "\n")
+    result = validate_episode(record, spec=realtime, journal=journal)
+    assert result["step_limit"] is None and result["steps"] == spec["max_steps"] + 50
+    with pytest.raises(ValueError, match="different episode"):
+        validate_episode(record, spec=spec, journal=journal)
 
-    family = family_loader.load(ROOT, "task01")
-    receipt = tmp_path / "prepared.json"
-    write_json(receipt, {"provider": "kinex-sim", "artifact_family": "task01",
-                         "benchmark_config": family.configuration().as_dict()})
-    before = receipt.read_text()
-    seen = []
 
-    def generate(root, family, prepared, current, **kwargs):
-        seen.append((current, kwargs))
-        return {"taskset": str(tmp_path / "tasks")}
+def test_sim_arguments_are_split_from_a_runs_and_expand_into_one_job_per_combination(tmp_path):
+    from kinex_eval import cli, runner
 
-    monkeypatch.setattr(prepare, "generate_tasks", generate)
-    monkeypatch.setattr(artifacts, "operation_lock", lambda root: nullcontext())
-    monkeypatch.setattr(tasksets, "discover", lambda path: [])
-    command = ["--repo", str(ROOT), "generate", "task01", "--prepared", str(receipt)]
-    result = cli.execute(cli.parser().parse_args([*command, "--sim-config", "v3"]))
-    (benchmark, options), = seen
-    assert benchmark.environment == {**family.configuration().environment, "configuration": "v3"}
-    assert options["artifact_family"] == "task01-v3" and result["configuration"] == "v3"
-    assert receipt.read_text() == before
-    for name in ("V3", "../v3", "v 3"):
-        with pytest.raises(ValueError, match="lowercase"):
-            cli.execute(cli.parser().parse_args([*command, "--sim-config", name]))
+    rest, sim = cli.sim_arguments(["run", "task01", "--sim-config", "v10", "-a", "kinex", "--sim-seed", "20", "21",
+                                   "--sim-execution-mode=realtime", "--sim-early-stop"])
+    assert rest == ["run", "task01", "-a", "kinex"]
+    assert sim == {"config": ["v10"], "seed": [20, 21], "execution_mode": ["realtime"], "early_stop": [True]}
+    with pytest.raises(ValueError, match="repeated"):
+        cli.sim_arguments(["run", "--sim-seed", "1", "--sim-seed", "2"])
+    tasks = tmp_path / "tasks"
+    (tasks / "01-task").mkdir(parents=True)
+    (tasks / "01-task/task.toml").write_text("[task]\nname = 'kinex-eval/01-task'\n")
+    write_json(tasks / "tasks.json", [{"id": "01-task", "path": "01-task"}])
+    options = dict(agent="oracle", model=None, gpu="0", jobs=tmp_path / "jobs", name="run")
+    plain = runner.run(tasks, dry_run=True, **options)
+    assert "KINEX_EVAL_SIM" not in plain["environment"]
+    preview = runner.run(tasks, dry_run=True, sim=sim, **options)
+    assert [(r["job"]["job_name"], json.loads(r["environment"]["KINEX_EVAL_SIM"])) for r in preview["runs"]] == [
+        (f"run-seed-{seed}", {"config": "v10", "seed": seed, "execution_mode": "realtime", "early_stop": True})
+        for seed in (20, 21)]
 
 
 def test_episodes_launch_the_configuration_the_prepared_simulator_declares(tmp_path):

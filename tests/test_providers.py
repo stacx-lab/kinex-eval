@@ -52,6 +52,17 @@ def test_builtin_endpoint_matrix(agent, endpoint, credential, expected):
         assert "${" + credential + "}" in result.env.values()
 
 
+def test_kinex_runs_any_other_pi_provider_with_its_own_key():
+    result = resolve("kinex", "deepseek/deepseek-flash", environ={"DEEPSEEK_API_KEY": "secret"})
+    assert result.agent == "kinex_eval.agent_adapters.kinex.adapter:KinexAgent"
+    assert (result.model, result.endpoint) == ("deepseek/deepseek-flash", None)
+    assert result.env == {"DEEPSEEK_API_KEY": "${DEEPSEEK_API_KEY}"}
+    with pytest.raises(ValueError, match="Set OPENROUTER_API_KEY"):
+        resolve("kinex", "openrouter/vendor/model", environ={})
+    with pytest.raises(ValueError, match="provider/model"):
+        resolve("kinex", "served-model", environ={})
+
+
 def test_custom_urls_model_aliases_and_auth_isolation():
     codex = resolve("codex", "served-model", environ={
         "OPENAI_API_KEY": "secret", "OPENAI_API_BASE": "http://localhost:8000/v1",

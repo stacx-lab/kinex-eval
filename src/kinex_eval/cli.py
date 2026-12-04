@@ -56,10 +56,10 @@ def parser():
     generation.add_argument("--prepared", type=Path, required=True)
     generation.add_argument("--config", type=Path)
     generation.add_argument("--ids", nargs="+")
-    generation.add_argument("--sim-config", metavar="NAME",
-                            help="kinex-sim configuration, e.g. a library version v3; writes generated/FAMILY-NAME "
-                                 "with the same images and leaves the prepared task set unchanged")
-    run = commands.add_parser("run", epilog="Endpoints: " + "; ".join(
+    run = commands.add_parser("run", epilog=(
+        "kinex-sim options: --sim-KEY VALUE... passes KEY to kinex-sim for each episode, e.g. --sim-config v10, "
+        "--sim-seed 20 21, --sim-execution-mode realtime, or a simulator's scene options such as --sim-layout-id 3; "
+        "several values of a key run every combination. Endpoints: ") + "; ".join(
         f"{agent}: {', '.join(endpoints)}" for agent, endpoints in providers.ENDPOINTS.items()))
     run.add_argument("taskset", type=Path, nargs="+", help="Families, task directories, or prepared directories")
     run.add_argument("-a", "--agent", required=True, action=SingleAgent,
@@ -111,7 +111,8 @@ def execute(args):
                    reasoning_effort=args.reasoning_effort, service_tier=args.service_tier,
                    gpu=args.gpu or "0", devices=args.device, concurrency=args.jobs, jobs=args.jobs_dir,
                    name=args.name or datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S"),
-                   identifiers=args.ids, dry_run=args.dry_run, extra=getattr(args, "extra", ()))
+                   identifiers=args.ids, dry_run=args.dry_run, extra=getattr(args, "extra", ()),
+                   sim=getattr(args, "sim", None))
     if args.command == "summarize":
         from .report import summarize
 
@@ -158,21 +159,39 @@ def execute(args):
 
     benchmark = (Benchmark.from_dict(prepared["benchmark_config"])
                  if args.config is None else family.configuration(args.config))
-    if args.sim_config is None:
-        with operation_lock(root):
-            result = generate_tasks(root, family, prepared, benchmark, identifiers=args.ids)
-            write_json(args.prepared, {**prepared, **result})
-            return {**result, "tasks": discover(result["taskset"])}
-    # Another kinex-sim configuration of the same prepared images: its own task set, owned by FAMILY-NAME.
-    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", args.sim_config):
-        raise ValueError("--sim-config must be a lowercase kinex-sim configuration name")
-    value = benchmark.as_dict()
-    value["environment"] = {**value["environment"], "configuration": args.sim_config}
-    benchmark = Benchmark.from_dict(value, benchmark.backend)
-    artifact = f"{prepared.get('artifact_family', args.family)}-{args.sim_config}"
     with operation_lock(root):
-        result = generate_tasks(root, family, prepared, benchmark, identifiers=args.ids, artifact_family=artifact)
-        return {**result, "configuration": args.sim_config, "tasks": discover(result["taskset"])}
+        result = generate_tasks(root, family, prepared, benchmark, identifiers=args.ids)
+        write_json(args.prepared, {**prepared, **result})
+        return {**result, "tasks": discover(result["taskset"])}
+
+
+def sim_arguments(argv):
+    """Split `--sim-KEY VALUE...` out of a run's arguments: {key: [values]}, the kinex-sim options the run passes
+    through (--sim-config, --sim-seed, --sim-execution-mode, a simulator's scene options such as --sim-layout-id,
+    ...). A key with several values runs every combination; one without a value is true."""
+    rest, options, index = [], {}, 0
+    while index < len(argv):
+        token = argv[index]
+        index += 1
+        if not token.startswith("--sim-"):
+            rest.append(token)
+            continue
+        name, separator, inline = token[6:].partition("=")
+        values = [inline] if separator else []
+        while (not separator and index < len(argv)
+               and (not argv[index].startswith("-") or re.fullmatch(r"-\d+(\.\d+)?", argv[index]))):
+            values.append(argv[index])
+            index += 1
+        if not re.fullmatch(r"[a-z][a-z0-9-]*", name) or name in options:
+            raise ValueError(f"Invalid or repeated kinex-sim option {token}")
+        parsed = []
+        for value in values:
+            try:
+                parsed.append(json.loads(value))
+            except ValueError:
+                parsed.append(value)
+        options[name.replace("-", "_")] = parsed or [True]
+    return rest, options
 
 
 def main(argv=None):
@@ -182,7 +201,14 @@ def main(argv=None):
         index = argv.index("--")
         argv, extra = argv[:index], argv[index + 1:]
     cli = parser()
+    sim = {}
+    if argv[:1] == ["run"]:
+        try:
+            argv, sim = sim_arguments(argv)
+        except ValueError as exc:
+            cli.error(str(exc))
     args = cli.parse_args(argv)
+    args.sim = sim
     if extra and args.command != "run":
         cli.error("Only run accepts Harbor arguments after --")
     if args.command == "run":

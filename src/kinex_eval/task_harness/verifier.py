@@ -73,6 +73,10 @@ def main():
         else:
             shutil.rmtree(entry)
     report = {"episode": args.episode, "planned_episodes": settings["episodes"], "valid": False}
+    effective = args.root / "private/sim.json"
+    if effective.is_file():  # the run's --sim options, as the owner applied them at launch
+        settings = {**settings, "sim": read_json(effective)["options"],
+                    "episode_specs": read_json(effective)["episodes"]}
     spec = settings["episode_specs"][args.episode - 1]
     if version == "independent-evaluation-v1":
         report.update(protocol=version, task_id=spec["task"]["id"], seed=spec["seed"])

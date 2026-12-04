@@ -1,11 +1,15 @@
 """Token accounting with explicit coverage; cache and reasoning are subsets."""
 
 import json
+import re
 from importlib.metadata import version
 from pathlib import Path
 
 from .agent_adapters.request_policy import USAGE_ACCOUNTING
 from .io import read_json, write_json
+
+# A provider's refusal of the credentials, as Pi words a failed request.
+AUTHORIZATION = re.compile(r"\b(401|403)\b|unauthori[sz]ed|invalid.{0,20}api.?key|authentication", re.I)
 
 
 def count(value):
@@ -74,14 +78,19 @@ def aggregate(records, source):
     return result
 
 
-def native_usage(trace):
-    records = []
+def native_usage(trace, *, accounting=None):
+    """Pi's own usage: the counters of the session's messages. With successful-responses accounting, messages
+    that ended in an error, an abort or a length stop are left out."""
+    records, excluded = [], []
     for message in trace.get("messages", []):
         if message.get("stopReason") in {"error", "aborted"} and not any(
                 (message.get("usage") or {}).get(key) for key in ("inputTokens", "outputTokens")):
             continue
         usage = message.get("usage")
         if not usage:
+            continue
+        if accounting == "successful-responses" and message.get("stopReason") in {"error", "aborted", "length"}:
+            excluded.append(message.get("id"))
             continue
         record = {target: count(usage.get(source)) for source, target in (
             ("inputTokens", "input_tokens"), ("outputTokens", "output_tokens"),
@@ -99,15 +108,49 @@ def native_usage(trace):
             ("reasoningReportedOutputTokens", "reasoning_reported_output_tokens", "reasoning_output_tokens", "output_tokens")):
             if source not in usage and record[subset] is not None:
                 record[coverage] = record[base]
+        if message.get("model"):
+            record["model"] = message["model"]
         records.append(record)
     result = aggregate(records, "Kinex native trace")
     if trace.get("usage_source") == "pi-normalized":
         result.update(source="Pi normalized session usage", usage_source="pi-normalized",
                       cache_coverage=trace.get("cache_coverage"),
-                      reasoning_coverage=trace.get("reasoning_coverage"))
+                      reasoning_coverage=trace.get("reasoning_coverage"),
+                      cache_write_basis="pi-normalized-counter")
     # Native messages can combine retries. They do not identify provider responses.
     result["usage_message_count"] = result.pop("response_count")
     result["response_count"] = None
+    # Session entries are identified, so none is counted twice. The audit is complete when every counted message
+    # reports its input, output, cache reads and cache writes.
+    result["response_ids_complete"] = True
+    result["audit_complete"] = bool(records) and all(
+        result[field] is not None for field in ("input_tokens", "output_tokens", "cached_input_tokens",
+                                                "cache_write_input_tokens", "fresh_input_tokens"))
+    if accounting:
+        result["accounting"] = accounting
+    if accounting == "successful-responses":
+        result["excluded_failed_attempts"] = excluded
+    return result
+
+
+def session_usage(trace, events):
+    """A Kinex session's usage, Pi's own (native_usage), with what the launcher's log says of the session: the
+    accounting it ran under, how many requests ended, and whether it finished."""
+    accounting = next((e.get("accounting") for e in events if e.get("event") == "session.started"), None)
+    result = native_usage(trace, accounting=accounting)
+    ended = [e for e in events if e.get("event") in {"response.completed", "response.failed", "response.incomplete"}]
+    result["request_attempts"] = len(ended) if events else None
+    result["unresolved_attempts"] = []
+    if accounting == "successful-responses":
+        # The failed requests, as the launcher saw them end; a failed message without usage leaves no other trace.
+        result["excluded_failed_attempts"] = [e.get("request_id") for e in ended if e["event"] != "response.completed"]
+        result["session_complete"] = any(e.get("event") == "session.completed" for e in events)
+        result["session_end_reason"] = next((e.get("reason") for e in reversed(events)
+                                             if e.get("event") == "session.completed"), None)
+        refused = any(e.get("event") == "response.failed" and AUTHORIZATION.search(e.get("error") or "")
+                      for e in events)
+        result["authorization_failed"] = refused and not result["session_complete"]
+        result["audit_complete"] = result["audit_complete"] and result["session_complete"]
     return result
 
 
@@ -158,70 +201,11 @@ def provider_usage(events, *, accounting=USAGE_ACCOUNTING):
     return result
 
 
-def audited_usage(events):
-    """Reconcile actual HTTP attempts with raw terminal usage, including retries."""
-    authorization_failed = any(e.get("event") == "request.rejected" and e.get("status") in {401, 403}
-                               for e in events)
-    attempt_count = len({e["attempt_id"] for e in events if e.get("event") == "request.started"})
-    successful_only = any(e.get("event") == "audit.started"
-                          and e.get("accounting") == "successful-responses" for e in events)
-    reported_only = any(e.get("event") == "audit.started"
-                        and e.get("accounting") == "reported-responses" for e in events)
-    excluded = set()
-    if successful_only:
-        failed_requests = {e["request_id"] for e in events if e.get("request_id")
-                           and e.get("event") in {"message.failed", "message.incomplete"}}
-        excluded = {e["attempt_id"] for e in events if e.get("attempt_id") and (
-            e.get("event") in {"request.failed", "request.rejected", "response.failed", "response.incomplete"}
-            or e.get("request_id") in failed_requests)}
-        events = [e for e in events if e.get("attempt_id") not in excluded]
-    elif reported_only:
-        failed = {e["attempt_id"] for e in events if e.get("event") in {
-            "request.failed", "response.failed", "response.incomplete"}}
-        # Preserve returned usage even for failed responses. Only failures with
-        # no usage are excluded; old audits retain their original accounting.
-        reported = {e.get("attempt_id") for e in events if e.get("usage_source") == "provider-raw"
-                    and (e.get("response") or {}).get("usage") is not None}
-        excluded = failed - reported
-        events = [e for e in events if e.get("attempt_id") not in excluded]
-    result = provider_usage(events, accounting="successful-responses" if successful_only
-                            else USAGE_ACCOUNTING if reported_only else None)
-    started = {e["attempt_id"] for e in events if e.get("event") == "request.started"}
-    rejected = {e["attempt_id"] for e in events if e.get("event") == "request.rejected"}
-    terminals = {e["attempt_id"] for e in events if e.get("usage_source") == "provider-raw"
-                 and e.get("event") in {"response.completed", "response.failed", "response.incomplete"}}
-    unresolved = started - rejected - terminals
-    unresolved.update(e["attempt_id"] for e in events if e.get("event") == "request.unresolved")
-    if unresolved:
-        # Returned responses provide lower bounds, not totals for all HTTP attempts.
-        for field in ("input_tokens", "output_tokens", "cached_input_tokens",
-                      "cache_write_input_tokens", "reasoning_output_tokens",
-                      "uncached_input_tokens", "cache_hit_rate", "fresh_input_tokens",
-                      "cache_read_input_tokens", "total_tokens"):
-            result[field] = None
-        result["input_breakdown_complete"] = False
-    result.update(usage_source="provider-raw", request_attempts=attempt_count,
-                  rejected_attempts=len(rejected), unresolved_attempts=sorted(unresolved),
-                  audit_complete=bool(started) and not unresolved and terminals | rejected == started
-                  and result["response_ids_complete"])
-    if reported_only:
-        result["accounting"] = "reported-responses"
-        result["unestimated_attempts"] = sorted(excluded)
-    if successful_only:
-        result["excluded_failed_attempts"] = sorted(excluded)
-        result["session_complete"] = any(e.get("event") == "session.completed" for e in events)
-        result["authorization_failed"] = authorization_failed and not result["session_complete"]
-        result["session_end_reason"] = next((e.get("reason") for e in reversed(events)
-                                             if e.get("event") == "session.completed"), None)
-        result["audit_complete"] &= result["session_complete"]
-    return result
-
-
 def require_complete_usage(values):
     fields = ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_input_tokens",
               "fresh_input_tokens", "reasoning_output_tokens")
-    if values and values.get("usage_source") == "claude-native":
-        # Claude can omit thinking counts; input/output/cache still reconcile fully.
+    if values and values.get("usage_source") in {"claude-native", "pi-normalized"}:
+        # Claude and Pi can omit thinking counts; input/output/cache still reconcile fully.
         fields = ("input_tokens", "output_tokens", "cached_input_tokens", "cache_write_input_tokens",
                   "fresh_input_tokens")
     if (not values or not values.get("response_ids_complete")
@@ -355,21 +339,16 @@ def audit_usage(directory):
     directory = Path(directory)
     trace = directory / "trace.json"
     audit = directory / "provider-requests.jsonl"
-    if audit.is_file():
-        rows = [json.loads(line) for line in audit.read_text().splitlines() if line.strip()]
-        if any(row.get("event") == "audit.started" for row in rows):
-            return audited_usage(rows)
-        result = provider_usage(rows)
-        # Pi hooks expose normalized messages, not raw terminal usage, and can
-        # omit SDK-internal compaction messages. The native session covers those.
-        if result.get("usage_source") == "pi-normalized" and trace.is_file():
-            return native_usage(json.loads(trace.read_text()))
-        if result.get("usage_message_count"):
-            return result
-        if result["response_count"]:
-            return result
-    if trace.is_file():
-        return native_usage(json.loads(trace.read_text()))
+    session = directory / "session.jsonl"
+    if trace.is_file() or session.is_file():  # Kinex: Pi's session usage, with the launcher's record of the session
+        rows = ([json.loads(line) for line in audit.read_text().splitlines() if line.strip()]
+                if audit.is_file() else [])
+        if trace.is_file():
+            native = json.loads(trace.read_text())
+        else:
+            from .agent_adapters.kinex.trace import trace as project
+            native = project([json.loads(line) for line in session.read_text().splitlines() if line.strip()])
+        return session_usage(native, rows)
     rows = [json.loads(line) for path in sorted((directory / "sessions").rglob("*.jsonl"))
             for line in path.read_text().splitlines() if line.strip()]
     if (directory / "claude-code.txt").is_file():

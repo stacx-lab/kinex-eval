@@ -2,8 +2,6 @@
 
 import json
 import shutil
-import subprocess
-from pathlib import Path
 
 import pytest
 from harbor.models.agent.context import AgentContext
@@ -14,12 +12,12 @@ from kinex_eval.io import write_json
 from kinex_eval.report import summarize
 from kinex_eval.usage import (
     audit_usage,
-    audited_usage,
     codex_usage,
     load_usage,
     native_usage,
     provider_usage,
     require_complete_usage,
+    session_usage,
 )
 
 
@@ -75,7 +73,7 @@ def test_request_cost_uses_fresh_cache_and_context_tiers_once():
         validate_pricing(pricing, "openai/test", "priority")
 
 
-def test_kinex_seals_raw_request_cost_into_harbor_context_and_report(tmp_path):
+def test_kinex_seals_session_cost_into_harbor_context_and_report(tmp_path):
     from kinex_eval.agent_adapters.kinex.adapter import KinexAgent
     from kinex_eval.agent_adapters.kinex.trace import collect
 
@@ -88,15 +86,10 @@ def test_kinex_seals_raw_request_cost_into_harbor_context_and_report(tmp_path):
         {"type": "message", "id": "a", "message": {"role": "assistant", "content": [],
          "usage": {"input": 10, "output": 5, "cacheRead": 20, "cacheWrite": 0, "reasoning": 2}}}
     ]) + "\n")
-    events = [{"event": "audit.started", "accounting": "reported-responses"},
-              {"event": "request.started", "attempt_id": "a"},
-              {"event": "response.completed", "attempt_id": "a", "usage_source": "provider-raw",
-               "response": {"id": "r1", "model": "test", "service_tier": "default", "usage": {
-                   "input_tokens": 30, "output_tokens": 5,
-                   "input_tokens_details": {"cached_tokens": 20, "cache_write_tokens": 0},
-                   "output_tokens_details": {"reasoning_tokens": 2}}}},
-              {"event": "request.started", "attempt_id": "unreported-failure"},
-              {"event": "request.failed", "attempt_id": "unreported-failure"}]
+    # The launcher's log says what each request was and how it ended; the usage is the session's.
+    events = [{"event": "session.started", "usage_source": "pi-normalized", "accounting": "reported-responses"},
+              {"event": "response.completed", "request_id": "a", "usage_source": "pi-normalized"},
+              {"event": "response.failed", "request_id": "b", "usage_source": "pi-normalized"}]
     (data / "provider-requests.jsonl").write_text("\n".join(json.dumps(e) for e in events) + "\n")
     collect(data, output)
     pricing = {"model": "openai/test", "service_tier": "default", "as_of": "2026-11-18",
@@ -107,8 +100,8 @@ def test_kinex_seals_raw_request_cost_into_harbor_context_and_report(tmp_path):
     sealed = load_usage(output)
     cost = json.loads((output / "cost-audit.json").read_text())
     assert cost["cost_usd"] == context.cost_usd == pytest.approx(.00037)
-    assert cost["complete"] and cost["unestimated_attempts"] == ["unreported-failure"]
-    assert cost["pricing"] == pricing and cost["records"][0]["response_id"] == "r1"
+    assert cost["complete"] and cost["pricing"] == pricing and cost["request_attempts"] == 2
+    assert sealed["usage_source"] == "pi-normalized" and sealed["accounting"] == "reported-responses"
     assert sealed["total_tokens"] == 35 and sealed["audit_complete"]
 
 
@@ -163,43 +156,37 @@ def test_openrua_macro_average_requires_all_tasks_and_unique_episode_keys():
     assert not result()["complete"] and result()["score"] is None
 
 
-def test_successful_response_accounting_excludes_returned_failure_usage(tmp_path):
+def test_successful_response_accounting_excludes_failed_message_usage(tmp_path):
     from kinex_eval.agent_adapters.kinex.adapter import KinexAgent
+    from kinex_eval.agent_adapters.kinex.trace import trace
 
-    raw = {"input_tokens": 30, "output_tokens": 5,
-           "input_tokens_details": {"cached_tokens": 20, "cache_write_tokens": 0},
-           "output_tokens_details": {"reasoning_tokens": 2}}
-    events = [{"event": "audit.started", "accounting": "successful-responses"}]
+    events = [{"event": "session.started", "usage_source": "pi-normalized", "accounting": "successful-responses"}]
     rows = [{"type": "session", "id": "fresh"}]
     for attempt, status in (("failed", "failed"), ("ok", "completed")):
-        events.extend([{"event": "request.started", "attempt_id": attempt},
-                       {"event": f"response.{status}", "attempt_id": attempt,
-                        "usage_source": "provider-raw", "response": {
-                            "id": attempt, "model": "test", "usage": raw}}])
+        events.append({"event": f"response.{status}", "request_id": attempt, "usage_source": "pi-normalized"})
         rows.append({"type": "message", "id": attempt, "message": {
-            "role": "assistant", "stopReason": "error" if status == "failed" else "stop",
+            "role": "assistant", "content": [], "stopReason": "error" if status == "failed" else "stop",
             "usage": {"input": 10, "cacheRead": 20, "cacheWrite": 0, "output": 5, "reasoning": 2}}})
     # Missing session completion is not a usable partial total.
     with pytest.raises(RuntimeError, match="incomplete"):
-        require_complete_usage(audited_usage(events))
-    events.append({"event": "session.completed"})
+        require_complete_usage(session_usage(trace(rows), events))
+    events.append({"event": "session.completed", "reason": "finished"})
     (tmp_path / "provider-requests.jsonl").write_text("\n".join(map(json.dumps, events)))
     (tmp_path / "session.jsonl").write_text("\n".join(map(json.dumps, rows)))
     pricing = {"model": "openai/test", "service_tier": "default", "as_of": "2026-11-18",
                "source": "https://example.org/fixture-only", "tiers": [{"above_input_tokens": 0,
                     "input": 10, "cache_read": 1, "cache_write": 12, "output": 50}]}
+    with pytest.raises(ValueError, match="requires pricing"):
+        KinexAgent(tmp_path, model_name="openai/test", usage_accounting="successful-responses")
     context = AgentContext()
-    values = KinexAgent(tmp_path, model_name="openai/test", pricing=pricing, transport="sse",
-                        strict_usage=True, usage_accounting="successful-responses").populate_context_post_run(context)
+    values = KinexAgent(tmp_path, model_name="openai/test", pricing=pricing,
+                        usage_accounting="successful-responses").populate_context_post_run(context)
     require_complete_usage(values)
-    assert values["excluded_failed_attempts"] == ["failed"]
+    assert values["excluded_failed_attempts"] == ["failed"] and values["request_attempts"] == 2
+    assert values["session_complete"] and values["session_end_reason"] == "finished"
     assert values["total_tokens"] == 35 and values["harbor_mismatches"] == {}
     assert context.n_input_tokens == 30 and context.cost_usd == pytest.approx(.00037)
-    assert values["cost"]["excluded_failed_attempts"] == ["failed"]
-    assert [r["response_id"] for r in values["cost"]["records"]] == ["ok"]
-    events.append({"event": "request.started", "attempt_id": "lost"})
-    with pytest.raises(RuntimeError, match="incomplete"):
-        require_complete_usage(audited_usage(events))
+    assert values["cost"]["excluded_failed_attempts"] == ["failed"] and len(values["cost"]["records"]) == 1
 
 
 def test_provider_usage_deduplicates_responses_and_does_not_add_reasoning():
@@ -222,120 +209,16 @@ def test_provider_usage_deduplicates_responses_and_does_not_add_reasoning():
 
 
 @pytest.mark.parametrize("status,blocked", [(401, True), (403, True), (429, False), (503, False)])
-def test_usage_seals_unrecovered_auth_failure_without_counting_rejected_request(status, blocked):
-    events = [{"event": "audit.started", "accounting": "successful-responses"},
-              {"event": "request.started", "attempt_id": "failure"},
-              {"event": "request.rejected", "attempt_id": "failure", "status": status}]
-    result = audited_usage(events)
+def test_usage_seals_unrecovered_auth_failure_without_counting_the_failed_request(status, blocked):
+    events = [{"event": "session.started", "usage_source": "pi-normalized", "accounting": "successful-responses"},
+              {"event": "response.failed", "request_id": "failure", "usage_source": "pi-normalized",
+               "error": f"{status} status code (no body)"}]
+    result = session_usage({"usage_source": "pi-normalized", "messages": []}, events)
     assert result["authorization_failed"] is blocked
-    assert result["excluded_failed_attempts"] == ["failure"] and not result["usage_records"]
+    assert result["request_attempts"] == 1 and not result["usage_records"]
     assert result["total_tokens"] is None and not result["audit_complete"]
     events.append({"event": "session.completed"})
-    assert not audited_usage(events)["authorization_failed"]
-
-
-@pytest.mark.parametrize("cache_write", [0, 30, None])
-def test_raw_sse_audit_preserves_bytes_zero_usage_and_http_attempts(tmp_path, cache_write):
-    node = shutil.which("node")
-    if not node:
-        pytest.skip("requires Node")
-    module = Path(__file__).resolve().parents[1] / "src/kinex_eval/agent_adapters/kinex/run.mjs"
-    script = r'''
-import assert from 'node:assert/strict';
-import { auditFetch } from MODULE;
-const events = [{event: 'audit.started'}], attempts = [];
-const raw = {type: 'response.completed', response: {id: 'r1', status: 'completed', usage: {
-  input_tokens: 100, output_tokens: 8, input_tokens_details: {cached_tokens: 0, cache_write_tokens: 0},
-  output_tokens_details: {reasoning_tokens: 0}}}};
-const cacheWrite = CACHE_WRITE;
-if (cacheWrite === null) delete raw.response.usage.input_tokens_details.cache_write_tokens;
-else raw.response.usage.input_tokens_details.cache_write_tokens = cacheWrite;
-const text = 'data: '+JSON.stringify({type: 'response.created', response: {id: 'r1'}})+'\r\n\r\n'
-  + 'data: '+JSON.stringify(raw)+'\r\n\r\ndata: [DONE]\r\n\r\n';
-const bytes = new TextEncoder().encode(text);
-const fetch = auditFetch(async () => new Response(new ReadableStream({start(controller) {
-  for (let i=0; i<bytes.length; i+=7) controller.enqueue(bytes.slice(i,i+7));
-  controller.close();
-}})), async event => events.push(event), 'request', attempts);
-assert.equal(await (await fetch('http://fixture')).text(), text);
-assert.equal(attempts[0].terminal, cacheWrite !== null);
-const reject = auditFetch(async () => new Response('', {status: 429}),
-  async event => events.push(event), 'retry-request', attempts);
-await reject('http://fixture');
-assert.equal(attempts[1].rejected, true);
-console.log(JSON.stringify(events));
-'''.replace("MODULE", json.dumps(module.as_uri())).replace("CACHE_WRITE", json.dumps(cache_write))
-    result = subprocess.run([node, "--input-type=module", "-e", script],
-                            check=True, text=True, capture_output=True)
-    events = json.loads(result.stdout)
-    values = audited_usage(events)
-    if cache_write is None:
-        with pytest.raises(RuntimeError, match="incomplete"):
-            require_complete_usage(values)
-        assert values["fresh_input_tokens"] is None
-    else:
-        require_complete_usage(values)
-        assert values["fresh_input_tokens"] == 100 - cache_write
-    assert values["cache_write_input_tokens"] == cache_write
-    assert values["request_attempts"] == 2 and values["rejected_attempts"] == 1
-    assert values["input_tokens"] == 100 and values["cached_input_tokens"] == 0
-    assert values["reasoning_output_tokens"] == 0
-    # Coverage audit uses raw evidence, including explicit zero counters.
-    (tmp_path / "provider-requests.jsonl").write_text(
-        "\n".join(json.dumps(e) for e in events))
-    (tmp_path / "trace.json").write_text(json.dumps({"messages": []}))
-    assert audit_usage(tmp_path) == values
-
-
-def test_raw_usage_gate_rejects_unresolved_retries_and_missing_terminal_usage():
-    terminal = {"event": "response.completed", "attempt_id": "ok", "usage_source": "provider-raw",
-                "response": {"id": "r1", "usage": {"input_tokens": 10, "output_tokens": 2,
-                    "input_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0},
-                    "output_tokens_details": {"reasoning_tokens": 0}}}}
-    events = [{"event": "request.started", "attempt_id": "ok"}, terminal, terminal]
-    values = audited_usage(events)
-    require_complete_usage(values)
-    assert values["response_count"] == 1 and values["input_tokens"] == 10
-    events.append({"event": "request.started", "attempt_id": "dropped"})
-    partial = audited_usage(events)
-    assert partial["input_tokens"] is None and partial["cache_hit_rate"] is None
-    assert partial["known_input_tokens"] == 10
-    with pytest.raises(RuntimeError, match="incomplete"):
-        require_complete_usage(audited_usage(events))
-    events.append({"event": "response.failed", "attempt_id": "dropped",
-                   "usage_source": "provider-raw", "response": {"id": "r2", "usage": None}})
-    values = audited_usage(events)
-    assert values["input_tokens"] is None and values["known_input_tokens"] == 10
-    with pytest.raises(RuntimeError, match="incomplete"):
-        require_complete_usage(values)
-
-
-def test_reported_usage_excludes_failed_requests_but_keeps_returned_usage():
-    terminal = {"event": "response.completed", "attempt_id": "ok", "usage_source": "provider-raw",
-                "response": {"id": "r1", "usage": {"input_tokens": 10, "output_tokens": 2,
-                    "input_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0},
-                    "output_tokens_details": {"reasoning_tokens": 0}}}}
-    events = [{"event": "audit.started", "accounting": "reported-responses"},
-              {"event": "request.started", "attempt_id": "ok"}, terminal, terminal,
-              {"event": "request.started", "attempt_id": "failed"},
-              {"event": "request.unresolved", "attempt_id": "failed", "status": 500},
-              {"event": "request.failed", "attempt_id": "failed"}]
-    values = audited_usage(events)
-    require_complete_usage(values)
-    assert values["input_tokens"] == 10 and values["output_tokens"] == 2
-    assert values["request_attempts"] == 2 and values["unresolved_attempts"] == []
-    assert values["accounting"] == "reported-responses"
-    # SSE failures without usage are also excluded.
-    events.append({"event": "response.failed", "attempt_id": "failed",
-                   "usage_source": "provider-raw", "response": {"id": "r2", "usage": None}})
-    assert audited_usage(events) == values
-    # An unsuccessful response that did report usage remains in the totals.
-    events.extend([{"event": "request.started", "attempt_id": "reported-failure"},
-                   {**terminal, "event": "response.failed", "attempt_id": "reported-failure",
-                    "response": {**terminal["response"], "id": "r3"}}])
-    values = audited_usage(events)
-    require_complete_usage(values)
-    assert values["input_tokens"] == 20 and values["output_tokens"] == 4
+    assert not session_usage({"usage_source": "pi-normalized", "messages": []}, events)["authorization_failed"]
 
 
 def test_codex_gate_accepts_recovered_errors_but_rejects_failed_turns_and_mismatched_usage(tmp_path):

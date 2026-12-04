@@ -123,10 +123,9 @@ See [agents](../../docs/agents.md) and [runtime preparation](../../docs/kinex-si
 
 ## Library configurations
 
-`kinex-eval generate task01 --prepared .local/prepared/task01/prepared.json --sim-config v3` writes
-`generated/task01-v3`, the same 250 episodes on kinex-sim's `v3`: the `basic` rig (joint targets for the arm
-and torso, grip targets for the gripper, RGB-D cameras) with library version V3 in the workspace. It uses the prepared images. See
-[kinex-sim configurations](../../docs/kinex-sim.md#kinex-sim-configurations).
+`kinex-eval run task01 ... --sim-config v3` runs the same episodes on kinex-sim's `v3`: the `basic` rig (joint
+targets for the arm and torso, grip targets for the gripper, RGB-D cameras) with library version V3 in the
+workspace. It uses the prepared images. See [kinex-sim options](../../docs/kinex-sim.md#kinex-sim-options).
 
 ## Task list and native horizons
 

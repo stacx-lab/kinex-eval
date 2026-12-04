@@ -25,8 +25,8 @@ class KinexAgent(BaseAgent):
         return options
 
     def __init__(self, logs_dir, model_name=None, *, effort=None, reasoning_effort=None, models=None,
-                 subscription=False, service_tier=None, max_steps=None, transport=None,
-                 strict_usage=False, pricing=None, usage_accounting="reported-responses",
+                 subscription=False, service_tier=None, max_steps=None, pricing=None,
+                 usage_accounting="reported-responses",
                  episode_timeout_sec=None, **kwargs):
         super().__init__(logs_dir=logs_dir, model_name=model_name, **kwargs)
         if not model_name:
@@ -50,15 +50,10 @@ class KinexAgent(BaseAgent):
         self.pricing = (validate_pricing(pricing, model_name,
                                         "priority" if service_tier == "fast" else service_tier)
                         if pricing is not None else None)
-        if transport not in (None, "sse", "auto") or type(strict_usage) is not bool:
-            raise ValueError("Invalid transport or strict_usage setting")
-        if strict_usage and transport != "sse":
-            raise ValueError("Strict usage requires SSE")
-        self.transport, self.strict_usage = transport, strict_usage
         if usage_accounting not in {"reported-responses", "successful-responses"}:
             raise ValueError("Unsupported usage accounting")
-        if usage_accounting == "successful-responses" and not (strict_usage and self.pricing):
-            raise ValueError("Successful-response accounting requires strict usage and pricing")
+        if usage_accounting == "successful-responses" and not self.pricing:
+            raise ValueError("Successful-response accounting requires pricing")
         self.usage_accounting = usage_accounting
         if episode_timeout_sec is not None and (type(episode_timeout_sec) is not int or episode_timeout_sec <= 0):
             raise ValueError("episode_timeout_sec must be a positive integer")
@@ -120,9 +115,9 @@ class KinexAgent(BaseAgent):
         remote_config = f"/tmp/kinex-{run_id}.json"
         await environment.upload_file(Path(__file__).with_name("run.mjs"), launcher)
         command = ["node", launcher, self.runtime, remote_config, remote]
-        key = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY",
-               "moonshotai": "MOONSHOT_API_KEY", "moonshotai-cn": "MOONSHOT_API_KEY"}.get(
-                   self.model_name.split("/", 1)[0])
+        from kinex_eval.providers import kinex_key
+
+        key = kinex_key(self.model_name.split("/", 1)[0])
         credentials = {key: value} if key and (value := self._get_env(key)) else {}
         endpoint = {"openai": "OPENAI_BASE_URL", "anthropic": "ANTHROPIC_BASE_URL",
                     "moonshotai": "MOONSHOT_BASE_URL", "moonshotai-cn": "MOONSHOT_CN_BASE_URL"}.get(
@@ -152,7 +147,6 @@ class KinexAgent(BaseAgent):
             "model": self.model_name, "effort": self.effort, "service_tier": tier,
             "fresh_session": True, "max_steps": None,
             "model_recording": False, "compaction": "native",
-            "transport": self.transport, "strict_usage": self.strict_usage,
             "pricing": self.pricing,
             **request_policy(),
             "usage_accounting": self.usage_accounting,
@@ -229,7 +223,7 @@ class KinexAgent(BaseAgent):
                         f"rm -rf /tmp/kinex-{run_id} {remote} {launcher} {remote_config}", timeout_sec=10)
         if not receipt["complete"]:
             raise RuntimeError("Kinex session collection failed; temporary session data was retained")
-        if self.strict_usage:
+        if self.usage_accounting == "successful-responses":
             require_complete_usage(values)
             if self.pricing and not values["cost"]["complete"]:
                 raise RuntimeError("Request costs are incomplete; rerun this session")

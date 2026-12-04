@@ -20,74 +20,13 @@ export function imageInputs(payload) {
   });
 }
 
-// Observe the bytes delivered to Pi without storing prompts, images or credentials.
-// Pi also uses the agent's stream function for compaction and branch summaries.
-export function auditFetch(fetch, emit, request, attempts) {
+// Codex can discard the HTTP status when it parses an opaque error body. Keep a server error's status in the
+// error, so that Pi's own bounded retry recognizes it.
+export function statusFetch(fetch) {
   return async (...args) => {
-    const attempt = { id: randomUUID(), terminal: false, rejected: false };
-    attempts.push(attempt);
-    const record = event => emit({ request_id: request, attempt_id: attempt.id, ...event });
-    await record({ event: 'request.started', observation: 'http-fetch' });
-    let response;
-    try { response = await fetch(...args); }
-    catch (error) {
-      await record({ event: 'request.unresolved', reason: 'fetch_failed', error_type: error.name });
-      throw error;
-    }
-    if (!response.ok) {
-      // An HTTP rejection has no accepted streamed response. Server errors remain uncertain.
-      attempt.rejected = response.status >= 400 && response.status < 500;
-      await record({ event: attempt.rejected ? 'request.rejected' : 'request.unresolved',
-        status: response.status });
-      // Codex can discard the HTTP status when parsing an opaque error body.
-      // Keep it in the error so Pi's existing bounded retry can recognize 5xx.
-      if (response.status >= 500) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
-      }
-      return response;
-    }
-    if (!response.body) {
-      await record({ event: 'request.unresolved', reason: 'missing_response_body' });
-      return response;
-    }
-    const decoder = new TextDecoder();
-    let buffer = '';
-    const parse = async final => {
-      if (final) buffer += '\n\n';
-      let boundary;
-      while ((boundary = /\r?\n\r?\n/.exec(buffer))) {
-        const frame = buffer.slice(0, boundary.index);
-        buffer = buffer.slice(boundary.index + boundary[0].length);
-        const data = frame.split(/\r?\n/).filter(line => line.startsWith('data:'))
-          .map(line => line.slice(5).trimStart()).join('\n');
-        if (!data || data === '[DONE]') continue;
-        const event = JSON.parse(data);
-        const value = event.response;
-        if (event.type === 'response.created' && value?.id) {
-          await record({ event: 'response.created', response: { id: value.id } });
-        }
-        if (!['response.completed', 'response.done', 'response.incomplete', 'response.failed'].includes(event.type)) continue;
-        await record({ event: event.type === 'response.done' ? 'response.completed' : event.type,
-          usage_source: 'provider-raw', observation: 'http-sse', response: {
-            id: value?.id ?? null, model: value?.model ?? null, status: value?.status ?? null,
-            service_tier: value?.service_tier ?? null, usage: value?.usage ?? null } });
-        attempt.terminal = Boolean(value?.id && count(value?.usage?.input_tokens) !== null
-          && count(value?.usage?.output_tokens) !== null
-          && count(value?.usage?.input_tokens_details?.cached_tokens) !== null
-          && count(value?.usage?.input_tokens_details?.cache_write_tokens) !== null
-          && count(value?.usage?.output_tokens_details?.reasoning_tokens) !== null);
-      }
-    };
-    const body = response.body.pipeThrough(new TransformStream({
-      async transform(chunk, controller) {
-        buffer += decoder.decode(chunk, { stream: true });
-        await parse(false);
-        controller.enqueue(chunk);
-      },
-      async flush() { buffer += decoder.decode(); await parse(true); },
-    }));
-    return new Response(body, { status: response.status, statusText: response.statusText,
-      headers: response.headers });
+    const response = await fetch(...args);
+    if (response.status >= 500) throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+    return response;
   };
 }
 
@@ -107,8 +46,6 @@ async function main() {
   const [runtime, configuration, promptFile] = process.argv.slice(2);
   if (!runtime || !configuration || !promptFile) throw new Error('Expected runtime, configuration and prompt file');
   const config = JSON.parse(await readFile(configuration, 'utf8'));
-  if (config.transport != null && !['sse', 'auto'].includes(config.transport)) throw new Error('Invalid transport');
-  if (config.strict_usage && config.transport !== 'sse') throw new Error('Strict usage requires SSE');
   const tier = config.service_tier;
   if (tier != null && !['default', 'priority'].includes(tier)) throw new Error('Invalid service tier');
   const pi = path.join(runtime, 'node_modules/@earendil-works/pi-coding-agent');
@@ -136,21 +73,18 @@ async function main() {
     timestamp: new Date().toISOString(), sequence: ++sequence, ...event }) + '\n', { mode: 0o600 });
   const agent = app.host.session.agent;
   const stream = agent.streamFunction;
-  if (config.transport === 'sse') await emit({ event: 'audit.started', usage_source: 'provider-raw',
-    transport: 'sse', accounting: config.usage_accounting, max_request_retries: config.max_request_retries });
+  // Usage is Pi's own: the session holds every message's counters. This log only says what each request was
+  // (payload hash, effort, tier), how it ended and whether the session finished.
+  await emit({ event: 'session.started', usage_source: 'pi-normalized', accounting: config.usage_accounting ?? null,
+    max_request_retries: config.max_request_retries });
   agent.streamFunction = async (model, context, options = {}) => {
     if (deadlineReached) throw new Error('Episode wall-time budget exhausted');
     await Promise.all(pending.splice(0));
-    if (config.strict_usage && auditErrors.length) throw auditErrors[0];
     const request = randomUUID();
-    const attempts = [];
     let preparedCount = 0;
-    if (config.transport === 'sse' && !['openai-responses', 'openai-codex-responses'].includes(model.api)) {
-      throw new Error('Raw usage audit requires an OpenAI Responses provider');
-    }
     const result = await stream(model, context, { ...options,
-      ...(config.transport ? { transport: config.transport } : {}),
-      ...(config.transport === 'sse' ? { fetch: auditFetch(options.fetch ?? globalThis.fetch, emit, request, attempts) } : {}),
+      ...(['openai-responses', 'openai-codex-responses'].includes(model.api)
+        ? { fetch: statusFetch(options.fetch ?? globalThis.fetch) } : {}),
       onPayload: async (payload, ...args) => {
       let effective = await options.onPayload?.(payload, ...args) ?? payload;
       if (tier != null) {
@@ -173,27 +107,16 @@ async function main() {
     pending.push(result.result().then(async message => {
       lastStopReason = message.stopReason;
       await emit({
-      event: `${config.transport === 'sse' ? 'message' : 'response'}.${message.stopReason === 'error' ? 'failed' : ['aborted', 'length'].includes(message.stopReason) ? 'incomplete' : 'completed'}`,
+      event: `response.${message.stopReason === 'error' ? 'failed' : ['aborted', 'length'].includes(message.stopReason) ? 'incomplete' : 'completed'}`,
       request_id: request, prepared_count: preparedCount, observation: 'pi-stream-result',
       usage_source: 'pi-normalized', cache_coverage: 'normalized-values',
       reasoning_coverage: 'normalized-values',
       response: { id: message.responseId ?? null, model: message.responseModel ?? message.model,
         provider: message.provider, status: message.stopReason, usage: usage(message) },
+      error: typeof message.errorMessage === 'string' ? message.errorMessage.slice(0, 300) : null,
       });
-      if (config.transport === 'sse') {
-        const unresolved = attempts.filter(attempt => !attempt.terminal && !attempt.rejected);
-        const failed = ['error', 'aborted'].includes(message.stopReason) || attempts.at(-1)?.terminal;
-        for (const attempt of unresolved) await emit({ event: failed ? 'request.failed' : 'request.unresolved',
-          request_id: request, attempt_id: attempt.id, reason: 'terminal_usage_missing' });
-        // Failed requests without usage are outside the accounting scope. A
-        // successful response must still supply its own authoritative usage.
-        if ((!attempts.length || unresolved.length) && !failed) {
-          throw new Error('Provider usage incomplete');
-        }
-      }
     }).catch(error => {
       auditErrors.push(error);
-      if (config.strict_usage) void app.host.session.abort();
     }));
     return result;
   };
