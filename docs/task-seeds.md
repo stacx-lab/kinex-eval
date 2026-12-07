@@ -1,21 +1,21 @@
 # Fixed evaluation seeds
 
-Each family uses fixed seeds. RoboCasa has five independent episodes per task;
-the other standard families have one. Seed selection depends on the task, not
-the agent or model.
+Each family uses fixed seeds. RoboCasa has five independent episodes per task and
+RoboDojo two, one per sampled layout; the other families have one. Seed selection
+depends on the task, not the model.
 
 | Simulator | Tasks | Family | Seeds | Native initialization |
 |---|---:|---|---|---|
 | RoboCasa | 50 | [task01](../tasks/task01/manifest.yaml) | 0–4, separate sessions | Pretrain kitchens, objects and placements from the seed |
 | LIBERO | 40 | [task02](../tasks/task02/manifest.yaml) | 0 for every task | Official initial state 0 |
 | RoboTwin | 50 | [task03](../tasks/task03/manifest.yaml) | 0 except the table below | `setup_demo` for the seed |
-| RoboDojo | 42 | [task04](../tasks/task04/manifest.yaml) | 0 for every task | Saved layout `ids[seed % len(ids)]` |
+| RoboDojo | 42 | [task04](../tasks/task04/manifest.yaml) | Sampling seed 0, two layouts, separate sessions | Saved evaluation layouts drawn without replacement |
 | BEHAVIOR | 10 | [task05](../tasks/task05/manifest.yaml) | 0 for every task | Public test instance `301 + seed % 20` |
 
-The separate [task06 RoboDojo protocol](../tasks/task06/README.md#evaluation)
-draws two saved layouts per sampling seed (0, 1, 2) from the native evaluation
-seed-0 bank. The owner passes the selected layout index to kinex-sim and checks
-the loaded filename and SHA-256 against the frozen layout manifest.
+The [RoboDojo protocol](../tasks/task04/README.md#episodes) draws two saved layouts
+per sampling seed from the native evaluation seed-0 bank. The owner passes the
+selected layout index to Kinex-Sim as its seed and checks the loaded filename and
+SHA-256 against the frozen layout manifest.
 
 The manifests' `protocol.seeds` and `protocol.task_seeds` define the effective
 seeds. Task generation writes them into the private episode configuration and

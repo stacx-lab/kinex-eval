@@ -12,7 +12,7 @@ from kinex_eval import prepare as preparation
 from kinex_eval import vendor
 from kinex_eval.cli import parser
 from kinex_eval.io import read_json, write_json
-from kinex_eval.task_harness import RUNTIME_SCHEMA, ros_images
+from kinex_eval.task_harness import RUNTIME_SCHEMA, sim_images
 
 INTERFACES = ("srv/Now.srv", "srv/Wait.srv", "srv/Json.srv", "action/Json.action")
 
@@ -125,7 +125,7 @@ def pipeline(tmp_path, monkeypatch, family):
         calls.append(["build-simulator"])
         assert kwargs["project"] == root / "third_party/kinex-sim"
         assert kwargs["asset_project"] == project
-        write_json(directory / "deployment.json", {"image": "sha256:sim", "mounts": []})
+        write_json(directory / "deployment.json", {"image": "sha256:sim"})
         tasks = [{"id": task["id"], "robot": task["robot"], "native_task": "Fixture", "max_steps": 600}
                  for task, _ in catalog(family.task_source(), family.configuration())]
         write_json(directory / "source/tasks.json", tasks)
@@ -137,7 +137,7 @@ def pipeline(tmp_path, monkeypatch, family):
         calls.append(["build-task"])
         assert read_json(kwargs["deployment"])["image"] == "sha256:sim"
         assert Path(kwargs["sdk_wheel"]).name.startswith("kinex_sim-")
-        write_json(directory / "deployment.json", {"image": "sha256:task", "mounts": []})
+        write_json(directory / "deployment.json", {"image": "sha256:task"})
         return {"deployment": str(directory / "deployment.json")}
 
     def agent(directory, **kwargs):
@@ -160,7 +160,7 @@ def pipeline(tmp_path, monkeypatch, family):
 
     monkeypatch.setattr(preparation, "command", command)
     monkeypatch.setattr(preparation, "prepare_agent", agent)
-    monkeypatch.setattr(ros_images, "prepare_simulator", simulator)
+    monkeypatch.setattr(sim_images, "prepare_simulator", simulator)
     module = SimpleNamespace(__file__=str(task / "build.py"), configuration=family.configuration,
                              task_source=family.task_source, prepare_task_image=task_image,
                              generate=generate)
@@ -390,12 +390,12 @@ def test_kinex_sim_simulator_image_uses_backend_base_and_operator_assets(tmp_pat
     uv = tmp_path / "uv"
     uv.write_text("fixture")
     monkeypatch.setenv("KINEX_SIM_ASSET_ROOT", str(assets))
-    monkeypatch.setattr(ros_images.shutil, "which", lambda _: str(uv))
-    monkeypatch.setattr(ros_images, "require_build_space", lambda *args, **kwargs: None)
+    monkeypatch.setattr(sim_images.shutil, "which", lambda _: str(uv))
+    monkeypatch.setattr(sim_images, "require_build_space", lambda *args, **kwargs: None)
     if backend == "behavior":
         monkeypatch.delenv("KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE", raising=False)
         with pytest.raises(ValueError, match="explicit existing license acceptance"):
-            ros_images.prepare_simulator(tmp_path / "refused", backend=backend, project=project,
+            sim_images.prepare_simulator(tmp_path / "refused", backend=backend, project=project,
                                          uv=uv, tag="fixture")
         assert not (tmp_path / "refused").exists()
         monkeypatch.setenv("KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE", "YES")
@@ -406,9 +406,9 @@ def test_kinex_sim_simulator_image_uses_backend_base_and_operator_assets(tmp_pat
         calls.append(argv)
         Path(argv[argv.index("--iidfile") + 1]).write_text("sha256:" + "a" * 64)
 
-    monkeypatch.setattr(ros_images, "command", command)
+    monkeypatch.setattr(sim_images, "command", command)
     output = tmp_path / "output"
-    value = ros_images.prepare_simulator(output, backend=backend, project=project, uv=uv, tag="fixture")
+    value = sim_images.prepare_simulator(output, backend=backend, project=project, uv=uv, tag="fixture")
     recipe = (output / "context/Dockerfile").read_text()
     isaac = backend != "libero"
     assert recipe.startswith("# syntax=docker/dockerfile:1\nFROM " + (
@@ -423,7 +423,7 @@ def test_kinex_sim_simulator_image_uses_backend_base_and_operator_assets(tmp_pat
         }]
     assert read_json(Path(value["source"]) / "tasks.json") == [expected]
     deployment = read_json(value["deployment"])
-    assert deployment["schema"] == "kinex-sim/deployment/1" and deployment["mounts"] == []
+    assert deployment["schema"] == "kinex-sim/deployment/1" and "mounts" not in deployment
 
 
 @pytest.mark.parametrize("relative", ["package-lock.json", "packages/core/package.json",
@@ -488,8 +488,8 @@ def test_kinex_image_staging_follows_companion_link_without_copying_user_state(t
     assert read_json(tmp_path / "metadata/kinex/installation.json")["identity"] != before
     for name in vendor.KINEX_METADATA:
         (source / name).unlink()
-    stage_kinex(link, tmp_path / "historical", uv=binary)
-    assert not (tmp_path / "historical/kinex/LICENSE").exists()
+    stage_kinex(link, tmp_path / "without-metadata", uv=binary)
+    assert not (tmp_path / "without-metadata/kinex/LICENSE").exists()
     (source / "packages/core/fixture.py").write_text("updated local edit")
     stage_kinex(link, tmp_path / "updated", uv=binary)
     assert read_json(tmp_path / "updated/kinex/installation.json")["identity"] != before
@@ -527,7 +527,8 @@ def test_wheel_build_excludes_deleted_modules_from_old_build_tree(tmp_path, monk
 def test_distributions_include_tasks_and_runtime_without_local_tools(tmp_path):
     root = Path(__file__).resolve().parents[1]
     source = tmp_path / "source"
-    names = ["pyproject.toml", "MANIFEST.in", "Makefile", "README.md", "src", "docs", "tests"]
+    names = ["pyproject.toml", "VERSION", "LICENSE", "THIRD_PARTY_NOTICES.txt", "MANIFEST.in", "Makefile",
+             "README.md", "src", "docs", "tests"]
     for pattern in ("tasks/task*/README.md", "tasks/task*/__init__.py", "tasks/task*/build.py",
                     "tasks/task*/manifest.yaml", "tasks/task*/catalog/*/task.yaml"):
         names.extend(str(path.relative_to(root)) for path in root.glob(pattern))
@@ -552,7 +553,8 @@ def test_distributions_include_tasks_and_runtime_without_local_tools(tmp_path):
         "tasks/task*/catalog/*/task.yaml", "tasks/task*/manifest.yaml", "tasks/task*/build.py",
         "tasks/task*/__init__.py", "tasks/task*/README.md", "docs/*.md", "tests/*.py")
         for path in root.glob(pattern)}
-    assert required | {"Makefile", "MANIFEST.in", "README.md", "pyproject.toml"} <= members
+    assert required | {"Makefile", "MANIFEST.in", "README.md", "pyproject.toml", "VERSION", "LICENSE",
+                       "THIRD_PARTY_NOTICES.txt"} <= members
     assert not set(local_files) & members
     with zipfile.ZipFile(next(output.glob("*.whl"))) as wheel:
         installed = set(wheel.namelist())
@@ -620,7 +622,7 @@ def test_task_image_uses_named_base_and_installs_only_small_task_inputs(tmp_path
 
     image = import_module("kinex_eval.task_harness.images")
     deployment = tmp_path / "base.json"
-    write_json(deployment, {"image": "sha256:base", "mounts": [], "backend": "robocasa"})
+    write_json(deployment, {"image": "sha256:base", "backend": "robocasa"})
     sdk, bench = tmp_path / "sdk.whl", tmp_path / "bench.whl"
     sdk.write_bytes(b"sdk")
     bench.write_bytes(b"benchmark")
@@ -679,7 +681,7 @@ def test_shared_simulator_recipe_changes_invalidate_cached_image(pipeline, monke
     recipe = p.root / "src/shared-image.py"
     recipe.parent.mkdir()
     recipe.write_text("recipe = 1\n")
-    monkeypatch.setattr(ros_images, "SIMULATOR_INPUTS", ("src/shared-image.py",))
+    monkeypatch.setattr(sim_images, "SIMULATOR_INPUTS", ("src/shared-image.py",))
     preparation.prepare_simulator(p.root, p.family, p.project)
     preparation.prepare_simulator(p.root, p.family, p.project)
     assert p.calls.count(["build-simulator"]) == 1

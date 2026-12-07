@@ -41,12 +41,10 @@ def catalog(source, benchmark, identifiers=None):
 
 
 def deployment(path, backend):
-    """Require a self-contained simulator image, without host runtime depots."""
+    """A prepared simulator deployment: its backend and the immutable image that contains its runtime."""
     data = read_json(path)
     if data.get("schema") != "kinex-sim/deployment/1" or data.get("backend") != backend:
         raise ValueError("Deployment backend/schema mismatch")
-    if data.get("legacy_tree_required") is not False or data.get("mounts"):
-        raise ValueError("Deployment must be independent of its source checkout")
     if not re.fullmatch(r"(?:sha256:|[^\s]+@sha256:)[a-f0-9]{64}", data.get("image", "")):
         raise ValueError("Deployment image must be an immutable image ID or digest")
     return data

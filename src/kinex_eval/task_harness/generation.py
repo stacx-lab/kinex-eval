@@ -16,9 +16,10 @@ from . import RUNTIME_SCHEMA
 from .backends import BACKENDS
 from .catalog import deployment
 from .instructions import MARKER
-from .openrua import episode_plan, supplement
-from .ros_runtime import ACCESS, launch_options, step_limit, validate_catalog
+from .robodojo import PROTOCOL as ROBODOJO
+from .robodojo import episode_plan
 from .ros_security import environment
+from .sim_runtime import ACCESS, launch_options, step_limit, validate_catalog
 
 STEP_UNIT = "native control steps"
 # Backend prompts that carry their own control, timing and access guidance in place of harness.md.
@@ -60,21 +61,22 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
     if spec.get("benchmark_runtime") != RUNTIME_SCHEMA:
         raise ValueError("Prepared images predate the shared task runtime; rerun kinex-eval prepare for this family")
     if detailed:
-        expected = benchmark.protocol.evaluation["source"]["native_instruction_commit"]
+        expected = benchmark.protocol.evaluation["source"]["native_revision"]
         actual = spec.get("source_identities", {}).get("manifest", {}).get("source_revision")
         if actual != expected:
-            raise ValueError("Prepared simulator differs from the native RoboDojo instruction revision")
+            raise ValueError(f"The prepared simulator runs RoboDojo {actual}, not the protocol's {expected}; "
+                             "rerun prepare-sim with the pinned kinex-sim")
     if not agent_image:
         raise ValueError("Provide a prepared agent image")
     native_prompt = NATIVE_PROMPTS.get((benchmark.backend, benchmark.protocol.instruction_source))
-    template_name = native_prompt or "ros-episode-instruction.md"
+    template_name = native_prompt or "episode-instruction.md"
     template = Template((Path(__file__).parent / "templates" / template_name).read_text())
     backend = BACKENDS[benchmark.backend]
     tasks = []
     sessions = []
     for task, source_path in selected:
         plan = episode_plan(benchmark, task, natives)
-        if benchmark.protocol.version == "openrua-v1":
+        if benchmark.protocol.version == ROBODOJO:
             for episode in plan:
                 evaluation = episode["evaluation"]
                 suffix = f"-seed-{evaluation['trial_seed']}-layout-{evaluation['layout_slot']}"
@@ -87,7 +89,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".generate-", dir=out.parent) as temporary:
         root = Path(temporary)
-        if benchmark.protocol.version == "openrua-v1":
+        if benchmark.protocol.version == ROBODOJO:
             write_json(root / "layout-manifest.json", {
                 "schema": "kinex-eval/seeded-layouts/1",
                 "episodes": [episode for _, _, plan, _ in sessions for episode in plan],
@@ -112,9 +114,9 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 raise ValueError(f"{task['id']}'s episodes have different kinex-sim step limits")
             maximum, = limits
             # Kinex stops at the protocol deadline; allow only accounting/export
-            # cleanup before Harbor's hard cancellation of an OpenRUA session.
+            # cleanup before Harbor's hard cancellation of a RoboDojo session.
             agent_timeout = benchmark.protocol.safety_timeout_sec + (
-                60 if benchmark.protocol.version == "openrua-v1" else 0)
+                60 if benchmark.protocol.version == ROBODOJO else 0)
             for index, planned in enumerate(plan, 1):
                 episode = f"episode_{index:02d}"
                 episodes.append({"task": task, **planned,
@@ -142,13 +144,6 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 if benchmark.protocol.version == "independent-evaluation-v1":
                     instruction = instruction.replace("Reuse your saved tools, skills, and memos.",
                         "This is an independent evaluation episode with a fresh workspace and conversation.")
-                if benchmark.protocol.version == "openrua-v1" and not detailed:
-                    policy = "native_with_openrua_supplements"
-                    instruction = instruction.replace("Reuse your saved tools, skills, and memos.",
-                                                       "This is an independent evaluation episode.")
-                    instruction += ("\nUse only RGB images, camera calibration, robot proprioception and "
-                                    "robot descriptions. Do not access depth, object CAD assets, hidden "
-                                    "scene state, verifier information or external web resources.\n")
                 if benchmark.protocol.previous_episode_feedback and index > 1:
                     instruction += ("\n## Previous episode feedback\n\n"
                         "Before acting, read the owner-verified result at "
@@ -161,12 +156,6 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                     "policy": policy, "bindings": benchmark.protocol.instruction_bindings.get(task["id"], {}),
                     "prompt": instruction, **({"self_contained": True} if native_prompt else {}),
                 }
-                if policy == "native_with_openrua_supplements":
-                    episodes[-1]["instruction_template"]["supplement"] = supplement(
-                        benchmark.protocol.evaluation, planned["native_task"])
-                    reference = benchmark.protocol.evaluation["tasks"][task["id"]].get("reference_instruction")
-                    if reference:
-                        episodes[-1]["instruction_template"]["reference_instruction"] = reference
                 (step / "instruction.md").write_text(instruction)
                 (step / "workdir/instruction.md").write_text(instruction)
                 setup = step / "workdir/setup.sh"
@@ -198,7 +187,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 "memory_retention": benchmark.protocol.memory_retention,
                 "instruction_policy": policy,
                 **({"evaluation_source": benchmark.protocol.evaluation["source"]}
-                   if benchmark.protocol.version == "openrua-v1" else {}),
+                   if benchmark.protocol.version == ROBODOJO else {}),
             }
             write_json(directory / "tests/protocol.json", protocol)
             toml = f'''schema_version = "1.4"

@@ -1,3 +1,3 @@
 id: robodojo/pour-by-language
 robot: robodojo/robodojo-arx-x5
-instruction: "Pour the liquid from the first {bottle_color_0} bottle into the first {bowl_color_3} bowl, from the second {bottle_color_1} bottle into the second {bowl_color_4} bowl, and from the third {bottle_color_2} bottle into the third {bowl_color_5} bowl. Then reset the robot arm."
+instruction: "Pour the liquid from each bottle into the bowl of the given color, then reset the robot arm."

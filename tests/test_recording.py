@@ -37,7 +37,7 @@ def test_recording_completeness_is_separate_from_reward(tmp_path):
     directory = tmp_path / "recording"
     directory.mkdir()
     (directory / "recording.json").write_text(json.dumps({
-        "schema": "rosbridge/recording/1", "state": "complete",
+        "schema": "kinex-sim/recording/1", "state": "complete",
         "views": {"front": {"received": 1, "segments": [{"file": "front.mp4", "frames": 1}]}}}))
     report = module.recording_status(tmp_path)
     assert report["complete"] is False and "segment" in report["error"]

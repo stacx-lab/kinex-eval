@@ -1,4 +1,4 @@
-"""Stage kinex-sim and Kinex sources locally without copying native depots or user state."""
+"""Stage kinex-sim and Kinex sources locally without copying simulator assets or user state."""
 
 import shutil
 import subprocess

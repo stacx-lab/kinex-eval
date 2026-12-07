@@ -1,45 +1,33 @@
-# kinex-eval
+# Notes for coding agents
 
-`kinex_eval` owns benchmark protocols, Harbor generation, agent workspaces,
-verification, and reporting. kinex-sim owns simulation, public interface facts,
-and native verdicts. Do not reintroduce RoboEnv or RoboBridge dependencies.
+Kinex-Eval evaluates [Kinex](https://github.com/stacx-lab/kinex) on the simulators of
+[Kinex-Sim](https://github.com/stacx-lab/kinex-sim). Start with [README.md](README.md) and
+[Execution and evidence](docs/architecture.md); each task family has its README under `tasks/`.
 
-The Kinex companion is `stacx-lab/kinex`: Pi-powered standalone plus `@kinex/core`
-and the native host adapters. Target its current build, CLI and Pi session/auth
-contracts. `kinex-legacy` is historical and is not a supported runtime fallback.
-
-Keep each task's manifest, curated catalog, build entry point and README under
-`tasks/taskNN/`. All families use `src/kinex_eval/task_harness/` for shared
-configuration, generation, images, coordinator and verifier; declare necessary
-backend differences explicitly, without duplicating harnesses. Native control
-and success remain in kinex-sim for task01–06; a simulator without a kinex-sim
-integration has no family here. Harbor agent adapters and their image support live
-in `src/kinex_eval/agent_adapters/`; Kinex-specific modules belong in its `kinex/`
-subpackage. `family_loader.py` loads the family build hooks; shared CLI, I/O and
-workspace setup live directly under `src/kinex_eval/`. Generated Harbor tasks,
-deployments, credentials, and experiment output are local artifacts.
-
-Commit only the benchmark runtime, task definitions, concise usage documentation,
-and tests needed to protect those contracts. Keep campaign review/publication
-tools, experiment plans, one-off configs, and their tests local and untracked.
-Shared runtime utilities belong in `src/kinex_eval/`, not duplicated task harnesses.
-Local skills live under ignored `.agents/`; review tools under `tasks/taskNN/dev/`;
-one-off selection/configuration evidence and tool tests under `.local/`.
-Tracked tests must not import ignored helpers. Preserve local tools and evidence.
-Read each live manifest: episode counts, native limits and instance selection are
-backend-specific; historical run settings are not current defaults.
-
-Publish new benchmark Spaces, datasets and result updates under the Hugging Face
-organization `stacx-lab`. RoboDojo and RoboCasa have separate Spaces and share
-one dataset. Publish only when requested and record the destination revisions.
-See [publication destinations](docs/task-budgets.md#publication) for the live
-repositories and historical protocol archives.
-
-All harnesses receive the same public environment facts. kinex-sim exports ROS
-device profiles and retains native grading. Its runtime must provide the embedding
-API documented in docs/kinex-sim.md.
-Never include owner observations, hidden seeds, or verifier code in agent inputs.
-Only owner evidence determines simulation scores; agent files are untrusted.
-
-Run `make test` and `make lint`. GPU and paid-model runs are separate validation
-steps; report them independently of CPU tests and task-format validation.
+- **Three codebases:** Kinex is the only agent and Kinex-Sim the only simulator provider. Kinex-Eval owns
+  protocols, Harbor generation, the Kinex adapter and workspaces, verification and reports; Kinex-Sim owns
+  simulation, device profiles, step limits and native verdicts. Do not add other simulation runtimes or agent
+  adapters.
+- **Pinned companions:** target the Kinex and Kinex-Sim releases the README pins (v1.2.0), with their build,
+  CLI, Pi session and auth contracts and Kinex-Sim's embedding API ([Kinex with Kinex-Sim](docs/kinex-sim.md)).
+  Update the pins, the release workflow and the code that needs them together.
+- **Task families:** each family keeps its manifest, curated catalog, build entry point and README under
+  `tasks/taskNN/`, and all of them share `src/kinex_eval/task_harness/` for configuration, generation, images,
+  coordinator and verifier; declare backend differences there, without duplicating harnesses. A simulator
+  without a Kinex-Sim integration has no family. Manifests define episode counts, seeds and instance
+  selection; Kinex-Sim's catalog defines step limits.
+- **Evidence:** every harness receives the same public environment facts. Never put owner observations,
+  hidden seeds or verifier code in agent inputs; only owner evidence determines scores, and agent files are
+  untrusted.
+- **Repository contents:** commit the runtime, task definitions, concise documentation and the tests that
+  protect their contracts. Generated tasks, deployments, credentials, experiment configs and results stay
+  local; `.local/`, `generated/`, `jobs/` and `tasks/taskNN/dev/` are ignored, and tracked tests must not
+  import from them.
+- **Publication:** results go to the `kinex-benchmark` Space and `kinex-traces` dataset under the Hugging Face
+  organization `stacx-lab`, only when requested, with the destination revisions recorded
+  ([publication](docs/task-budgets.md#publication)).
+- **Checks:** run `make test` and `make lint` with the sibling checkouts (see the README's Contributing).
+  Simulator boot, GPU and model-backed runs are separate validation; report them apart from CPU tests.
+- **Releases:** `VERSION` is the only place the version is written. Pushing tag `vX.Y.Z` that matches it runs
+  [the release workflow](.github/workflows/release.yml), which tests against the pinned companions and
+  publishes the GitHub release.

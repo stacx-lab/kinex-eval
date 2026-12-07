@@ -24,16 +24,16 @@ the agent before its first model call. Catalog instructions are previews only;
 missing or unresolved native language fails initialization instead of falling
 back to a rewritten goal.
 
-The prompt follows the RoboDojo native-instruction form (task06), adapted to the
+The prompt follows the RoboDojo native-instruction form ([task04](../task04/README.md)), adapted to the
 mobile manipulator: the native goal, then the
 [RoboCasa prompt template](../../src/kinex_eval/task_harness/templates/robocasa-native-instruction.md).
-It keeps task06's stepped timing, budget, access and completion guidance, with
+It keeps task04's stepped timing, budget, access and completion guidance, with
 brief mobile-manipulation checks; Kinex's device profiles describe the robot.
-As in task06, `harness.md` is empty.
+As in task04, `harness.md` is empty.
 
 ## Robot configuration
 
-Episodes use kinex-sim's default RoboCasa rig on upstream's composite controller.
+Episodes use Kinex-Sim's `goals` configuration of the RoboCasa rig on upstream's composite controller.
 The arm takes `arm/move` goals, which step `gripper/tcp` to a pose through
 waypoints that the `OSC_POSE` controller tracks (`arm/pose_state` reports the
 flange). The gripper takes `gripper/grasp` and `gripper/release` goals, judged by
@@ -41,12 +41,12 @@ the measured fingers. The torso lift is `torso/joint_target`, the base is
 normalized `base/velocity` with odometry, and the three cameras (`camera_left`,
 `camera_right`, `camera_wrist`) are 256×256 RGB-D. The workspace ships the rig's
 `kinex.lib.perception` (`triangulate`, and `locate` from depth). The manifest
-selects no `environment.configuration`; kinex-sim's `basic` configuration (joint
-and grip targets on topics) is not used. Since protocol 0.15.0 the default rig
-takes goals and has depth; 0.14.0 used flange pose and grip targets and RGB
-cameras, so results of the two protocols are not one cohort.
+selects it as `environment.configuration: goals`; Kinex-Sim's default, `basic` (joint
+and grip targets on topics), is not this protocol. Protocol 0.15.0 takes goals and has
+depth; 0.14.0 used flange pose and grip targets and RGB cameras, so results of the two
+protocols are not one cohort.
 
-Each task uses its official registry horizon, kinex-sim's catalog step limit, **450–4,350 control steps at
+Each task uses its official registry horizon, Kinex-Sim's catalog step limit, **450–4,350 control steps at
 20 Hz**, with stepped execution, native stop-on-success, spectator recording
 and an **eight-hour agent wall limit per episode**. Idle reasoning does not
 advance physics. The v1.0.1 horizon increase is already included in the pinned
@@ -76,18 +76,18 @@ Five seeds do not guarantee five distinct layout/style pairs.
 
 Alignment covers task membership, per-task horizons, native task language,
 PandaOmron, scene sampling within the selected pool and native binary success.
-This is a **Kinex + kinex-sim evaluation**, not a reproduction of the official
+This is a **Kinex + Kinex-Sim evaluation**, not a reproduction of the official
 learned-policy benchmark:
 
 - [Official evaluation](https://robocasa.ai/docs/build/html/benchmarking/benchmarking_overview.html)
   uses 50 scenarios per task; this protocol uses five. Fresh seed-0–4 environments
   do not reproduce the official scripts' RNG sequence. The Openpi reference,
   for example, defaults to seed 7 and repeatedly resets one environment.
-- kinex-sim exposes upstream's controllers through closed-loop goals: `move`
+- Kinex-Sim exposes upstream's controllers through closed-loop goals: `move`
   waypoints that it converts to OSC_POSE deltas, `grasp` and `release` of the
   gripper command, and torso lift and base velocity targets. Official policies
   send the per-step deltas directly.
-- kinex-sim exposes the three 256×256 cameras that upstream's evaluation
+- Kinex-Sim exposes the three 256×256 cameras that upstream's evaluation
   observes, with registered depth that official policies do not observe, and
   calibration and robot descriptions. Official policy preprocessing differs.
   Spectator video is evaluator evidence, not an agent camera.
@@ -109,23 +109,23 @@ kinex-sim prepare robocasa
 make sim-robocasa
 make task01
 kinex-eval list task01
-kinex-eval run task01 -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
+kinex-eval run task01 -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
 Generation produces directories such as `01-close-blender-lid-seed-0` through
 `50-weigh-ingredients-seed-4`. Rebuild affected images and regenerate task01
-after updating the harness; old ten-task packages are not this protocol.
+after updating the harness.
 Before a paid run, freeze the model, endpoint, reasoning effort, service tier,
 request limits, effective source and image identities, and worker allocation.
 Perform a native smoke test and inspect initialized language, scene evidence,
 termination and recordings. CPU contract tests do not establish native success.
-See [agents](../../docs/agents.md) and [runtime preparation](../../docs/kinex-sim.md).
+See [models](../../docs/models.md) and [runtime preparation](../../docs/kinex-sim.md).
 
 ## Library configurations
 
-`kinex-eval run task01 ... --sim-config v3` runs the same episodes on kinex-sim's `v3`: the `basic` rig (joint
-targets for the arm and torso, grip targets for the gripper, RGB-D cameras) with library version V3 in the
-workspace. It uses the prepared images. See [kinex-sim options](../../docs/kinex-sim.md#kinex-sim-options).
+`kinex-eval run task01 ... --sim-config v10` runs the same episodes on Kinex-Sim's `v10`: the `basic` rig (joint
+targets for the arm and torso, grip targets for the gripper, RGB-D cameras) with library version V10 in the
+workspace. It uses the prepared images. See [Kinex-Sim options](../../docs/kinex-sim.md#kinex-sim-options).
 
 ## Task list and native horizons
 

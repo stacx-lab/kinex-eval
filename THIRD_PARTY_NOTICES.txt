@@ -1,0 +1,106 @@
+Third-party notices for Kinex-Eval
+
+Kinex-Eval is licensed under the Apache License, Version 2.0 (see LICENSE). This file lists the
+third-party works that this repository contains portions of, and the works that preparation and
+runs download or build, which are not part of this repository.
+
+
+1. Works this repository contains portions of
+==============================================
+
+The task families under tasks/ list upstream benchmarks' task names, task selections and native
+instructions: each family's manifest and its catalog (tasks/<family>/catalog/*/task.yaml). The
+documentation under docs/ cites upstream's evaluation horizons and episode statistics.
+
+RoboCasa
+https://github.com/robocasa/robocasa at 456174f62b89b8fca99eaaf33949c29fec9cfc2a
+MIT License, Copyright (c) 2026 the RoboCasa Team
+  tasks/task01 lists the 50 TARGET_TASKS of robocasa/utils/dataset_registry.py and their task
+  horizons.
+
+LIBERO
+https://github.com/Lifelong-Robot-Learning/LIBERO at 8f1084e3132a39270c3a13ebe37270a43ece2a01
+MIT License, Copyright (c) 2023 Lifelong Robot Learning
+  tasks/task02 lists the 40 tasks of the libero_10, libero_spatial, libero_object and libero_goal
+  suites and their language instructions.
+
+RoboTwin 2.0
+https://github.com/RoboTwin-Platform/RoboTwin at ea8b21121ebb3cd201ff5b3fe361944ac94eda3f
+MIT License, Copyright (c) 2025 Tianxing Chen (陈天行)
+  tasks/task03 lists the 50 tasks of env_cfg/eval/all_tasks.yml and their instructions;
+  docs/task-budgets.md cites their step limits.
+
+RoboDojo
+https://github.com/RoboDojo-Benchmark/RoboDojo at a2bf7a7e640eea2d9df9e8d8b967c809d079ad13
+MIT License, Copyright (c) 2026 RoboDojo Contributors
+  tasks/task04 lists the 42 simulation tasks, their dimensions as
+  https://robodojo-benchmark.com/doc/sim-tasks/ assigns them, and the native short instructions of
+  task/RoboDojo/tasks/*.py as catalog previews.
+
+BEHAVIOR-1K
+https://github.com/StanfordVL/BEHAVIOR-1K at a8247a8cc1633fe1ca0cc66aa07243d46c64f155
+MIT License, Copyright (c) 2023 Stanford Vision and Learning Group
+  tasks/task05 lists ten BEHAVIOR activities. docs/task-budgets.md cites their mean human episode
+  lengths from the challenge task-instance archive
+  (https://huggingface.co/datasets/behavior-1k/zipped-datasets at
+  9f0d57d465726976ed98138d3f8b8ca3e2186775).
+
+BenchMend
+https://tianqi-zh.github.io/BenchMend/
+  Reviewed revisions of LIBERO and RoboTwin task instructions, published in the BenchMend gallery
+  (https://huggingface.co/spaces/benchmend/gallery). The catalogs of tasks/task02 and tasks/task03
+  use them for the tasks their manifests list under instruction_overrides.
+
+
+License texts
+-------------
+
+MIT License (RoboCasa, LIBERO, RoboTwin 2.0, RoboDojo and BEHAVIOR-1K, each under its copyright
+notice above)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+2. Works downloaded or built during preparation and runs
+=========================================================
+
+`kinex-eval prepare-sim` builds a simulator image from a Kinex-Sim checkout, and `kinex-eval
+prepare` builds the task and agent images from it and from a Kinex checkout. Preparation and runs
+install the Python dependencies below and pull the base images below. None of it is part of this
+repository, the images are built locally and not distributed, and each work keeps its own license
+and terms. The licenses named here are those of the works at the time of writing; read their own
+files before use.
+
+  Kinex               https://github.com/stacx-lab/kinex               Apache-2.0
+  Kinex-Sim           https://github.com/stacx-lab/kinex-sim           Apache-2.0
+  Harbor              https://github.com/harbor-framework/harbor      Apache-2.0
+  PyYAML              https://github.com/yaml/pyyaml                   MIT
+  uv                  https://github.com/astral-sh/uv                  Apache-2.0 OR MIT
+  Pixi                https://github.com/prefix-dev/pixi               BSD-3-Clause
+  Node.js             https://nodejs.org                               MIT
+
+- Kinex and Kinex-Sim list their own third-party works in their THIRD_PARTY_NOTICES.txt. The
+  simulators, their dependencies and their assets that Kinex-Sim prepares keep their own licenses
+  and terms, among them the BEHAVIOR Data Bundle End User License Agreement and NVIDIA's Isaac Sim
+  license agreement.
+- The images build on the ubuntu:24.04, node (bookworm-slim) and, for Isaac Sim simulators,
+  nvidia/cuda base images, with packages installed from their distributions, each under its own
+  license. The nvidia/cuda images are under the NVIDIA software license agreements they include
+  (https://docs.nvidia.com/cuda/eula/).
+- Model requests that Kinex makes during a run are subject to the model provider's terms.

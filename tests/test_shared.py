@@ -10,7 +10,7 @@ from kinex_eval.agent_adapters.instructions import SAVED_RESOURCES
 from kinex_eval.cli import main
 from kinex_eval.io import write_json
 from kinex_eval.report import summarize
-from kinex_eval.task_harness.ros_runtime import ACCESS
+from kinex_eval.task_harness.sim_runtime import ACCESS
 from kinex_eval.workspace import prepare
 
 
@@ -39,7 +39,7 @@ def test_kinex_native_defaults_and_effort_alias(tmp_path):
 def test_report_joins_episode_evidence_and_harbor_usage(tmp_path):
     trial = tmp_path / "job/trial"
     write_json(trial / "result.json", {
-        "trial_name": "test", "task_name": "task", "agent_info": {"name": "codex"},
+        "trial_name": "test", "task_name": "task", "agent_info": {"name": "kinex"},
         "verifier_result": {"rewards": {"reward": 0.2}},
         "step_results": [{"step_name": "episode_01", "agent_result": {
             "n_input_tokens": 42, "n_output_tokens": 7, "cost_usd": None},
@@ -62,7 +62,7 @@ def test_report_joins_episode_evidence_and_harbor_usage(tmp_path):
 def test_cli_discovers_task_family(capsys):
     assert main(["--repo", str(Path(__file__).resolve().parents[1]), "list"]) == 0
     assert json.loads(capsys.readouterr().out)["families"] == [
-        "task01", "task02", "task03", "task04", "task05", "task06"]
+        "task01", "task02", "task03", "task04", "task05"]
 
 
 @pytest.mark.parametrize("models", [None, {"providers": {"openai": {"models": [{"id": "test", "contextWindow": 1000}]}}}])
@@ -176,19 +176,19 @@ def test_family_loading_is_scoped_to_repository(tmp_path):
     assert load(tmp_path / "first", "task01") is first
 
 
-@pytest.mark.parametrize("extra", [
-    {"mounts": [{"source": "missing-host-depot", "target": "/opt/kinex-sim/.runtime/assets"}]},
-    {"legacy_tree_required": True},
+@pytest.mark.parametrize("extra,error", [
+    ({"image": "kinex-sim-robocasa:latest"}, "immutable image"),
+    ({"backend": "libero"}, "mismatch"),
+    ({"schema": "other/deployment/1"}, "mismatch"),
 ])
-def test_deployment_requires_image_contained_runtime(tmp_path, extra):
+def test_deployment_requires_an_immutable_image_of_its_backend(tmp_path, extra, error):
     from kinex_eval.task_harness.catalog import deployment
 
     path = tmp_path / "deployment.json"
-    write_json(path, {"schema": "kinex-sim/deployment/1", "backend": "robocasa", "mounts": [],
-                      "legacy_tree_required": False, "image": "sha256:" + "a" * 64})
+    write_json(path, {"schema": "kinex-sim/deployment/1", "backend": "robocasa", "image": "sha256:" + "a" * 64})
     assert deployment(path, "robocasa")["backend"] == "robocasa"
     write_json(path, {**json.loads(path.read_text()), **extra})
-    with pytest.raises(ValueError, match="independent of its source checkout"):
+    with pytest.raises(ValueError, match=error):
         deployment(path, "robocasa")
 
 
@@ -287,7 +287,7 @@ def test_default_workspace_does_not_invoke_kinex_hook(tmp_path):
 
 
 @pytest.mark.parametrize("recovers,authorization_failed", [(True, False), (False, False), (False, True)])
-def test_openrua_session_recovery_preserves_logs_and_does_not_retry_valid_task_failure(
+def test_session_recovery_preserves_logs_and_does_not_retry_valid_task_failure(
         tmp_path, monkeypatch, recovers, authorization_failed):
     from kinex_eval import runner
 
@@ -317,7 +317,7 @@ def test_openrua_session_recovery_preserves_logs_and_does_not_retry_valid_task_f
         return {"jobs": str(destination), "returncode": 0}
 
     monkeypatch.setattr(runner, "_launch", launch)
-    result = runner._launch_openrua({"tasks": [{"path": "/generated/broken"}, {"path": "/generated/valid"}],
+    result = runner._launch_with_recovery({"tasks": [{"path": "/generated/broken"}, {"path": "/generated/valid"}],
                                     "job_name": "offline", "jobs_dir": str(tmp_path)}, {}, (), ())
     assert all(config["tasks"] == [{"path": "/generated/broken"}] for config in calls[1:])
     assert len(calls) == (1 if authorization_failed else 2 if recovers else 4)
@@ -328,7 +328,7 @@ def test_openrua_session_recovery_preserves_logs_and_does_not_retry_valid_task_f
     assert result["blocked"] == ("provider_authentication" if authorization_failed else None)
 
 
-def test_openrua_pool_assigns_next_episode_to_available_gpu(tmp_path, monkeypatch):
+def test_episode_pool_assigns_next_episode_to_available_gpu(tmp_path, monkeypatch):
     from threading import Event
 
     from kinex_eval import runner
@@ -346,15 +346,15 @@ def test_openrua_pool_assigns_next_episode_to_available_gpu(tmp_path, monkeypatc
             released.set()
         return {"returncode": 0, "name": config["job_name"]}
 
-    monkeypatch.setattr(runner, "_launch_openrua", launch)
+    monkeypatch.setattr(runner, "_launch_with_recovery", launch)
     config = {"tasks": [{"path": task} for task in ("slow", "fast", "last")],
               "job_name": "pool", "jobs_dir": str(tmp_path)}
-    result = runner._openrua_pool(config, {}, (), (), ["cuda:2", "cuda:5"])
+    result = runner._episode_pool(config, {}, (), (), ["cuda:2", "cuda:5"])
     assert assignments["fast"] == assignments["last"] != assignments["slow"]
     assert len({r["name"] for r in result["runs"]}) == 3 and result["returncode"] == 0
 
 
-def test_openrua_pool_runs_slots_per_device(tmp_path, monkeypatch):
+def test_episode_pool_runs_slots_per_device(tmp_path, monkeypatch):
     from threading import Barrier
 
     from kinex_eval import runner
@@ -367,19 +367,19 @@ def test_openrua_pool_runs_slots_per_device(tmp_path, monkeypatch):
         together.wait()  # all four episodes run at once: two slots on each of two devices
         return {"returncode": 0, "name": config["job_name"]}
 
-    monkeypatch.setattr(runner, "_launch_openrua", launch)
+    monkeypatch.setattr(runner, "_launch_with_recovery", launch)
     config = {"tasks": [{"path": str(i)} for i in range(4)], "job_name": "slots", "jobs_dir": str(tmp_path)}
-    result = runner._openrua_pool(config, {}, (), (), ["cuda:2", "cuda:5"], slots=2)
+    result = runner._episode_pool(config, {}, (), (), ["cuda:2", "cuda:5"], slots=2)
     assert sorted(devices) == ["2", "2", "5", "5"] and result["returncode"] == 0
 
 
-def test_openrua_pool_stops_new_episodes_on_auth_failure(tmp_path, monkeypatch):
+def test_episode_pool_stops_new_episodes_on_auth_failure(tmp_path, monkeypatch):
     from kinex_eval import runner
 
-    monkeypatch.setattr(runner, "_launch_openrua", lambda *args: {
+    monkeypatch.setattr(runner, "_launch_with_recovery", lambda *args: {
         "returncode": 1, "blocked": "provider_authentication"})
     config = {"tasks": [{"path": str(i)} for i in range(3)],
               "job_name": "auth", "jobs_dir": str(tmp_path)}
-    result = runner._openrua_pool(config, {}, (), (), ["cuda:4"])
+    result = runner._episode_pool(config, {}, (), (), ["cuda:4"])
     assert len(result["runs"]) == 1 and len(result["pending"]) == 2
     assert result["returncode"] == 1

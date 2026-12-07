@@ -297,7 +297,7 @@ def responses_session(tmp_path, request):
     return run
 
 
-def test_astra_high_uses_native_model_catalog_with_offline_endpoint(responses_session, tmp_path):
+def test_high_effort_uses_native_model_catalog_with_offline_endpoint(responses_session, tmp_path):
     result, calls = responses_session([{}], model="openai/gpt-6-astra", effort="high")
     assert result.returncode == 0, result.stderr
     assert len(calls) == 1
@@ -310,7 +310,7 @@ def test_astra_high_uses_native_model_catalog_with_offline_endpoint(responses_se
 
 
 @pytest.mark.parametrize("ending", ["finished", "wall_time_limit"])
-def test_openrua_clean_session_after_http_failure_or_budget_stop(responses_session, tmp_path, ending):
+def test_robodojo_clean_session_after_http_failure_or_budget_stop(responses_session, tmp_path, ending):
     sequence = [{"status": 503, "error": "service unavailable"}, {}]
     deadline = None
     if ending == "wall_time_limit":

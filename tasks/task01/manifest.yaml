@@ -13,11 +13,12 @@ protocol:
   memory_retention: reset
   instruction_source: native
   safety_timeout_sec: 28800
-# kinex-sim's default RoboCasa rig: arm `move` goals tracked by upstream's OSC_POSE, gripper `grasp` and
-# `release` goals, delta torso, base velocity, three 256x256 RGB-D cameras and kinex.lib.perception in the
-# workspace. Do not select `basic`.
+# kinex-sim's goals configuration of the RoboCasa rig: arm `move` goals tracked by upstream's OSC_POSE, gripper
+# `grasp` and `release` goals, delta torso, base velocity, three 256x256 RGB-D cameras and kinex.lib.perception
+# in the workspace. kinex-sim's default, `basic`, is not this protocol.
 environment:
   stop_on_success: true
   recording: true
+  configuration: goals
   scene:
     split: pretrain

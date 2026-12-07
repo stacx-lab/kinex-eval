@@ -1,3 +1,3 @@
 id: robodojo/make-toast
 robot: robodojo/robodojo-arx-x5
-instruction: "Pick up two slices of bread, place them into the toaster, and press the lever down. Return both arms to their starting poses."
+instruction: "Pick up two slices of bread, place them into the toaster, and press the lever down."

@@ -158,33 +158,6 @@ def test_agent_instruction_uses_current_owner_export_and_preserves_plain_tasks()
         asyncio.run(agent_instruction(MARKER + "A different task", env))
 
 
-def test_codex_resolves_instruction_before_stock_run(tmp_path, monkeypatch):
-    import asyncio
-    from types import SimpleNamespace
-
-    from harbor.agents.installed.codex import Codex
-
-    from kinex_eval.agent_adapters.codex import CodexAgent
-    from kinex_eval.task_harness.instructions import MARKER
-
-    calls = []
-
-    async def stock_run(self, instruction, environment, context):
-        calls.append(instruction)
-
-    class Environment:
-        async def exec(self, *args, **kwargs):
-            return SimpleNamespace(return_code=0, stdout=json.dumps({
-                "prompt_template": MARKER + "Pick {object}",
-                "prompt": "Pick the green bottle."}))
-
-    monkeypatch.setattr(Codex, "run", stock_run)
-    agent = CodexAgent(tmp_path, model_name="openai/test")
-    asyncio.run(agent.run(MARKER + "Pick {object}", Environment(), SimpleNamespace()))
-    assert calls == ["Pick the green bottle."]
-    assert agent.name() == "codex"
-
-
 def prepared_inventory(family, path):
     """A prepared kinex-sim inventory naming each curated task's native task and its catalog step limit."""
     entries = [{"id": task["id"], "robot": task["robot"], "native_task": task["id"].split("/", 1)[1],
@@ -196,7 +169,8 @@ def prepared_inventory(family, path):
 
 def deployment(path, backend, runtime=RUNTIME_SCHEMA):
     write_json(path, {"schema": "kinex-sim/deployment/1", "benchmark_runtime": runtime, "backend": backend,
-                      "image": "sha256:" + "a" * 64, "legacy_tree_required": False, "mounts": []})
+                      "image": "sha256:" + "a" * 64,
+                      "source_identities": {"manifest": {"configurations": {"basic": {}, "goals": {}}}}})
     return path
 
 
@@ -352,11 +326,6 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         family, tmp_path, monkeypatch, seeds, selection):
     from kinex_eval.runner import job_config
 
-    # This test covers generated task isolation and Harbor serialization;
-    # request-policy capability is exercised in test_providers.py.
-    monkeypatch.setattr("kinex_eval.runner.configure_request_policy",
-                        lambda agent, options, **kwargs: options)
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     benchmark = family.configuration()
     if seeds is not None:
@@ -390,7 +359,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         for index, spec in enumerate(owner["episodes"], 1):
             assert spec["max_steps"] == limit and spec["seed"] == int(seed)
             assert spec["instruction_template"]["self_contained"]
-            assert "configuration" not in spec
+            assert spec["configuration"] == "goals"
     task = out / generated_tasks[0]["path"]
     assert task.name == f"01-close-blender-lid-seed-{benchmark.protocol.seeds[0]}"
     for index in range(1, 2):
@@ -424,22 +393,17 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     assert compose["services"]["main"]["image"] == loaded.config.environment.docker_image
     assert not (task / "environment/Dockerfile").exists()
     assert "kinex_eval.task_harness.verifier" in (task / "tests/verify.py").read_text()
-    config, env, _ = job_config(out, agent="claude-code", model="provider/test",
-                                gpu="2", jobs=tmp_path / "jobs", name="test")
+    config, env, _ = job_config(out, model="openai/test", gpu="2", jobs=tmp_path / "jobs", name="test")
     assert config["tasks"][0]["path"] == str(task)
-    assert config["agents"][0]["import_path"] == "kinex_eval.agent_adapters.claude_code:ClaudeCodeAgent"
+    assert config["agents"][0]["import_path"] == "kinex_eval.agent_adapters.kinex.adapter:KinexAgent"
     assert env["KINEX_EVAL_GPU"] == "2"
-    selected, _, _ = job_config(out, agent="claude-code", model="provider/test",
-                                gpu="2", jobs=tmp_path / "jobs", name="selected",
+    selected, _, _ = job_config(out, model="openai/test", gpu="2", jobs=tmp_path / "jobs", name="selected",
                                 identifiers=["robocasa/close-blender-lid"])
     assert [item["path"] for item in selected["tasks"]] == [
         str(out / f"01-close-blender-lid-seed-{seed}") for seed in benchmark.protocol.seeds]
     with pytest.raises(ValueError, match="Selected task IDs"):
-        job_config(out, agent="claude-code", model="provider/test",
-                   gpu="2", jobs=tmp_path / "jobs", name="missing", identifiers=["missing"])
-    job, _, _ = job_config(out, agent="kinex", model="openai/test",
-                           gpu="2", jobs=tmp_path / "jobs", name="test")
-    assert job["tasks"] == config["tasks"]
+        job_config(out, model="openai/test", gpu="2", jobs=tmp_path / "jobs", name="missing",
+                   identifiers=["missing"])
     with pytest.raises(ValueError, match="Output exists"):
         family.generate(family.configuration(), "unused", "unused", "unused", out,
                         agent_image="sha256:" + "b" * 64)

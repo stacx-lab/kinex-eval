@@ -1,114 +1,149 @@
+# 42 RoboDojo tasks, 2 saved layouts per sampling seed. Each task's step limit is its kinex-sim catalog
+# max_steps, RoboDojo's native step_lim. RoboDojo revision: a2bf7a7e640eea2d9df9e8d8b967c809d079ad13
+# (kinex-sim v1.2.0). No configuration is selected: kinex-sim's basic rig, joint and grip targets with RGB cameras.
 name: robodojo-benchmark
-version: 0.13.0-kinex-sim
+version: 0.14.0-kinex-sim
 backend: robodojo
 selection: all
 protocol:
-  episodes: 1
+  version: robodojo-v1
+  instruction_source: native_detailed
+  episodes: 2
   seeds:
   - 0
-  safety_timeout_sec: 28800
-  task_step_limits:
-    robodojo/make-toast: 1875
-    robodojo/classify-objects-by-language: 1875
-    robodojo/store-laptop-and-headphones: 1875
-    robodojo/cover-blocks: 1875
-    robodojo/play-xylophone: 1875
-    robodojo/store-tools-in-toolbox: 1875
-    robodojo/insert-tubes: 1875
-    robodojo/deposit-coin: 1875
-    robodojo/fasten-screws: 1875
-    robodojo/play-stacking-toy: 1875
-    robodojo/align-blocks: 1875
-    robodojo/arrange-largest-number: 1875
-    robodojo/build-tower: 1875
-    robodojo/classify-objects: 1875
-    robodojo/fill-egg-holder: 1875
-    robodojo/fill-pen-holder: 1875
-    robodojo/fold-clothes: 1875
-    robodojo/general-pickup: 1875
-    robodojo/hang-mugs: 1875
-    robodojo/imitate-sorting-sequence: 1875
-    robodojo/insert-key: 1875
-    robodojo/make-kong: 1875
-    robodojo/match-and-pick-from-conveyor: 1875
-    robodojo/organize-table: 1875
-    robodojo/pack-objects-into-box: 1875
-    robodojo/pick-from-conveyor-by-image: 1875
-    robodojo/play-tic-tac-toe: 1875
-    robodojo/plug-in-charger: 1875
-    robodojo/pour-balls-into-vase: 1875
-    robodojo/pour-by-language: 1875
-    robodojo/pour-liquid-into-cup: 1875
-    robodojo/press-by-number: 1875
-    robodojo/push-t: 1875
-    robodojo/put-bottles-into-dustbin: 1875
-    robodojo/solve-equation: 1875
-    robodojo/sort-nesting-dolls-by-size: 1875
-    robodojo/stack-blocks: 1875
-    robodojo/stack-blocks-by-language: 1875
-    robodojo/stack-bowls: 1875
-    robodojo/swap-t: 1875
-    robodojo/swap-blocks: 1875
-    robodojo/sweep-blocks: 1875
-  instruction_overrides:
-  - robodojo/make-toast
-  - robodojo/store-laptop-and-headphones
-  - robodojo/cover-blocks
-  - robodojo/store-tools-in-toolbox
-  - robodojo/insert-tubes
-  - robodojo/deposit-coin
-  - robodojo/fasten-screws
-  - robodojo/play-stacking-toy
-  - robodojo/align-blocks
-  - robodojo/arrange-largest-number
-  - robodojo/build-tower
-  - robodojo/classify-objects
-  - robodojo/fill-egg-holder
-  - robodojo/fill-pen-holder
-  - robodojo/fold-clothes
-  - robodojo/hang-mugs
-  - robodojo/imitate-sorting-sequence
-  - robodojo/insert-key
-  - robodojo/make-kong
-  - robodojo/match-and-pick-from-conveyor
-  - robodojo/organize-table
-  - robodojo/pack-objects-into-box
-  - robodojo/pick-from-conveyor-by-image
-  - robodojo/play-tic-tac-toe
-  - robodojo/plug-in-charger
-  - robodojo/pour-balls-into-vase
-  - robodojo/pour-liquid-into-cup
-  - robodojo/press-by-number
-  - robodojo/push-t
-  - robodojo/put-bottles-into-dustbin
-  - robodojo/solve-equation
-  - robodojo/sort-nesting-dolls-by-size
-  - robodojo/stack-blocks
-  - robodojo/stack-blocks-by-language
-  - robodojo/stack-bowls
-  - robodojo/swap-t
-  - robodojo/swap-blocks
-  - robodojo/sweep-blocks
-  instruction_bindings:
-    robodojo/classify-objects-by-language:
-      cat0: cat0
-      cat1: cat1
-      cat2: cat2
-    robodojo/general-pickup:
-      target: target
-    robodojo/pour-by-language:
-      bottle_color_0: bottle_color_0
-      bottle_color_1: bottle_color_1
-      bottle_color_2: bottle_color_2
-      bowl_color_3: bowl_color_3
-      bowl_color_4: bowl_color_4
-      bowl_color_5: bowl_color_5
-    robodojo/stack-blocks-by-language:
-      color_0: color_0
-      color_1: color_1
-      color_2: color_2
+  safety_timeout_sec: 10800
+  memory_retention: reset
+  evaluation:
+    tasks:
+      robodojo/make-toast:
+        native_task: make_toast
+        dimension: generalization
+      robodojo/classify-objects-by-language:
+        native_task: classify_objects_by_language
+        dimension: open
+      robodojo/store-laptop-and-headphones:
+        native_task: store_laptop_and_headphones
+        dimension: generalization
+      robodojo/cover-blocks:
+        native_task: cover_blocks
+        dimension: memory
+      robodojo/play-xylophone:
+        native_task: play_Xylophone
+        dimension: precision
+      robodojo/store-tools-in-toolbox:
+        native_task: store_tools_in_toolbox
+        dimension: open
+      robodojo/insert-tubes:
+        native_task: insert_tubes
+        dimension: precision
+      robodojo/deposit-coin:
+        native_task: deposit_coin
+        dimension: precision
+      robodojo/fasten-screws:
+        native_task: fasten_screws
+        dimension: precision
+      robodojo/play-stacking-toy:
+        native_task: play_stacking_toy
+        dimension: long_horizon
+      robodojo/align-blocks:
+        native_task: align_blocks
+        dimension: open
+      robodojo/arrange-largest-number:
+        native_task: arrange_largest_number
+        dimension: generalization
+      robodojo/build-tower:
+        native_task: build_tower
+        dimension: precision
+      robodojo/classify-objects:
+        native_task: classify_objects
+        dimension: long_horizon
+      robodojo/fill-egg-holder:
+        native_task: fill_egg_holder
+        dimension: long_horizon
+      robodojo/fill-pen-holder:
+        native_task: fill_pen_holder
+        dimension: long_horizon
+      robodojo/fold-clothes:
+        native_task: fold_clothes
+        dimension: generalization
+      robodojo/general-pickup:
+        native_task: general_pickup
+        dimension: open
+      robodojo/hang-mugs:
+        native_task: hang_mugs
+        dimension: generalization
+      robodojo/imitate-sorting-sequence:
+        native_task: imitate_sorting_sequence
+        dimension: memory
+      robodojo/insert-key:
+        native_task: insert_key
+        dimension: precision
+      robodojo/make-kong:
+        native_task: make_kong
+        dimension: long_horizon
+      robodojo/match-and-pick-from-conveyor:
+        native_task: match_and_pick_from_conveyor
+        dimension: memory
+      robodojo/organize-table:
+        native_task: organize_table
+        dimension: long_horizon
+      robodojo/pack-objects-into-box:
+        native_task: pack_objects_into_box
+        dimension: generalization
+      robodojo/pick-from-conveyor-by-image:
+        native_task: pick_from_conveyor_by_image
+        dimension: open
+      robodojo/play-tic-tac-toe:
+        native_task: play_tic_tac_toe
+        dimension: long_horizon
+      robodojo/plug-in-charger:
+        native_task: plug_in_charger
+        dimension: precision
+      robodojo/pour-balls-into-vase:
+        native_task: pour_balls_into_vase
+        dimension: precision
+      robodojo/pour-by-language:
+        native_task: pour_by_language
+        dimension: open
+      robodojo/pour-liquid-into-cup:
+        native_task: pour_liquid_into_cup
+        dimension: generalization
+      robodojo/press-by-number:
+        native_task: press_by_number
+        dimension: memory
+      robodojo/push-t:
+        native_task: push_T
+        dimension: generalization
+      robodojo/put-bottles-into-dustbin:
+        native_task: put_bottles_into_dustbin
+        dimension: long_horizon
+      robodojo/solve-equation:
+        native_task: solve_equation
+        dimension: open
+      robodojo/sort-nesting-dolls-by-size:
+        native_task: sort_nesting_dolls_by_size
+        dimension: generalization
+      robodojo/stack-blocks:
+        native_task: stack_blocks
+        dimension: generalization
+      robodojo/stack-blocks-by-language:
+        native_task: stack_blocks_by_language
+        dimension: open
+      robodojo/stack-bowls:
+        native_task: stack_bowls
+        dimension: generalization
+      robodojo/swap-t:
+        native_task: swap_T
+        dimension: memory
+      robodojo/swap-blocks:
+        native_task: swap_blocks
+        dimension: memory
+      robodojo/sweep-blocks:
+        native_task: sweep_blocks
+        dimension: generalization
+    source:
+      native_revision: a2bf7a7e640eea2d9df9e8d8b967c809d079ad13
+      dimensions: https://robodojo-benchmark.com/doc/sim-tasks/
 environment:
-  configuration: basic
-  max_steps: 1875
   stop_on_success: true
   recording: true

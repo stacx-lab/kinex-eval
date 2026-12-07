@@ -13,16 +13,15 @@ from threading import Event
 
 import yaml
 
-from .agent_adapters.request_policy import configure as configure_request_policy
 from .io import read_json, write_json
-from .providers import resolve
+from .providers import AGENT, resolve
+from .task_harness.robodojo import PROTOCOL as ROBODOJO
 from .tasksets import discover
 
 
-def job_config(taskset, *, agent, model, gpu, jobs, name,
+def job_config(taskset, *, model, gpu, jobs, name,
                agent_config=None, identifiers=None, endpoint=None, concurrency=1,
                reasoning_effort=None, service_tier=None):
-    from harbor.agents.installed.acp_registry import is_acp_registry_shorthand
     from harbor.models.job.config import JobConfig
 
     targets = taskset if isinstance(taskset, (list, tuple)) else [taskset]
@@ -40,65 +39,42 @@ def job_config(taskset, *, agent, model, gpu, jobs, name,
     options = read_json(agent_config) if agent_config else {}
     if not isinstance(options, dict):
         raise ValueError("Agent configuration must be a JSON object of Harbor kwargs")
-    resolved = resolve(agent, model, endpoint)
+    resolved = resolve(model, endpoint)
     if reasoning_effort is not None:
         options["reasoning_effort"] = reasoning_effort
-        if resolved.agent == "kinex_eval.agent_adapters.kinex.adapter:KinexAgent":
-            options.pop("effort", None)
+        options.pop("effort", None)
     if service_tier is not None:
         if (service_tier not in {"default", "priority"}
                 or resolved.endpoint not in {"openai/api", "openai/codex"}):
-            raise ValueError("--service-tier requires a Codex or Kinex OpenAI endpoint")
-        if resolved.agent == "codex":
-            native = options.get("config", {})
-            if not isinstance(native, dict) or not isinstance(native.get("features", {}), dict):
-                raise ValueError("Codex config and config.features must be JSON objects")
-            options["config"] = {**native, "service_tier": service_tier,
-                                 "features": {**native.get("features", {}),
-                                              "fast_mode": service_tier == "priority"}}
-        elif resolved.agent == "kinex_eval.agent_adapters.kinex.adapter:KinexAgent":
-            options["service_tier"] = service_tier
-        else:
-            raise ValueError("--service-tier is supported only by Codex and Kinex")
-    name_or_path = resolved.agent
-    if name_or_path == "claude-code":
-        name_or_path = "kinex_eval.agent_adapters.claude_code:ClaudeCodeAgent"
-    options = configure_request_policy(name_or_path, {**resolved.kwargs, **options},
-                                       base_url=resolved.env.get("OPENAI_BASE_URL"))
+            raise ValueError("--service-tier requires an OpenAI endpoint")
+        options["service_tier"] = service_tier
+    options = {**resolved.kwargs, **options}
     protocols = [read_json(path) if path.is_file() else {} for task in tasks
                  for path in [Path(task["path"]) / "tests/protocol.json"]]
-    openrua = any(protocol.get("version") == "openrua-v1" for protocol in protocols)
-    if openrua:
+    robodojo = any(protocol.get("version") == ROBODOJO for protocol in protocols)
+    if robodojo:
         from .pricing import validate_pricing
 
-        if name_or_path != "kinex_eval.agent_adapters.kinex.adapter:KinexAgent":
-            raise ValueError("task06 currently evaluates Kinex")
-        if any(protocol.get("version") != "openrua-v1" for protocol in protocols):
-            raise ValueError("Run task06 separately from other protocols")
+        if any(protocol.get("version") != ROBODOJO for protocol in protocols):
+            raise ValueError("Run task04 separately from other protocols")
         if any(protocol.get("episodes") != 1 for protocol in protocols):
-            raise ValueError("Regenerate task06 as independent single-episode trials")
+            raise ValueError("Regenerate task04 as independent single-episode trials")
         validate_pricing(options.get("pricing"), resolved.model, options.get("service_tier"))
-        options.update(usage_accounting="successful-responses", episode_timeout_sec=10800)
-    if any("instruction_template" in spec for protocol in protocols
-           for spec in protocol.get("episode_specs", [])):
-        if name_or_path == "codex":
-            name_or_path = "kinex_eval.agent_adapters.codex:CodexAgent"
-        elif name_or_path not in {"kinex_eval.agent_adapters.kinex.adapter:KinexAgent",
-                                  "kinex_eval.agent_adapters.claude_code:ClaudeCodeAgent"}:
-            raise ValueError("Episode instruction templates require Codex, Claude Code or Kinex")
-    custom = ":" in name_or_path and not is_acp_registry_shorthand(name_or_path)
+        timeouts = {protocol["safety_timeout_sec"] for protocol in protocols}
+        if len(timeouts) != 1:
+            raise ValueError("task04 episodes must share one wall-time budget")
+        options.update(usage_accounting="successful-responses", episode_timeout_sec=timeouts.pop())
     # Harbor supplies extra_env from AgentConfig.env. Leaving it in kwargs
     # passes the constructor argument twice, before the agent can start.
     agent_env = {**options.pop("extra_env", {}), **resolved.env}
-    configured = {"import_path" if custom else "name": name_or_path,
-                  "model_name": resolved.model, "kwargs": options,
+    configured = {"import_path": AGENT, "model_name": resolved.model, "kwargs": options,
                   "env": agent_env, "resume_trajectory": False}
     data = {"job_name": name, "jobs_dir": str(Path(jobs).resolve()),
             "tasks": [{"path": t["path"]} for t in tasks],
             "agents": [configured], "n_attempts": 1, "n_concurrent_trials": concurrency,
             "retry": {"max_retries": 0}, "environment": {"type": "docker"}}
     validated = JobConfig.model_validate(data)
-    env = {**resolved.host_env, "KINEX_EVAL_GPU": str(gpu)}
+    env = {"KINEX_EVAL_GPU": str(gpu)}
     # Credentials are already host-variable references; retain literal auth switches.
     return validated.model_dump(mode="json", exclude_none=True,
                                 context={"redact_sensitive_env": False}), env, resolved.unsets
@@ -121,9 +97,9 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, sim=None, **kwargs):
     config, variables, unsets = job_config(taskset, **kwargs)
     if combinations[0]:
         variables["KINEX_EVAL_SIM"] = json.dumps(combinations[0], sort_keys=True)
-    openrua = config["agents"][0]["kwargs"].get("usage_accounting") == "successful-responses"
-    if openrua and extra:
-        raise ValueError("task06 does not accept Harbor overrides; use the frozen protocol settings")
+    robodojo = config["agents"][0]["kwargs"].get("usage_accounting") == "successful-responses"
+    if robodojo and extra:
+        raise ValueError("task04 does not accept Harbor overrides; use the frozen protocol settings")
     selected = devices or [f"cuda:{variables['KINEX_EVAL_GPU']}"]
     if len(set(selected)) != len(selected):
         raise ValueError("Duplicate devices")
@@ -141,8 +117,8 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, sim=None, **kwargs):
                        for s in services.values()):
                     raise ValueError(f"{task['path']} requires a GPU; use --device cuda:N")
     slots = config["n_concurrent_trials"]
-    if openrua and (len(selected) > 1 or slots > 1):
-        return _openrua_pool(config, variables, unsets, extra, selected, slots=slots, dry_run=dry_run)
+    if robodojo and (len(selected) > 1 or slots > 1):
+        return _episode_pool(config, variables, unsets, extra, selected, slots=slots, dry_run=dry_run)
     plans = []
     for index, device in enumerate(selected):
         tasks = config["tasks"][index::len(selected)]
@@ -154,7 +130,7 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, sim=None, **kwargs):
         plans.append((shard, {**variables, "KINEX_EVAL_GPU": "" if device == "cpu" else device[5:]}))
     if dry_run:
         previews = [_launch(config, env, unsets, extra, dry_run=True) for config, env in plans]
-        if openrua:
+        if robodojo:
             for preview in previews:
                 preview["session_recovery"] = {"max_reruns": 3, "fresh_containers": True,
                                                "preserve_failed_sessions": True}
@@ -163,13 +139,13 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, sim=None, **kwargs):
         if (Path(config["jobs_dir"]) / config["job_name"]).exists():
             raise ValueError("Job exists; choose another name to preserve its evidence")
     with ThreadPoolExecutor(max_workers=len(plans)) as pool:
-        launch = _launch_openrua if openrua else _launch
+        launch = _launch_with_recovery if robodojo else _launch
         results = list(pool.map(lambda plan: launch(*plan, unsets, extra), plans))
     return results[0] if len(results) == 1 else {
         "returncode": next((r["returncode"] for r in results if r["returncode"]), 0), "runs": results}
 
 
-def _openrua_pool(config, variables, unsets, extra, devices, *, slots=1, dry_run=False):
+def _episode_pool(config, variables, unsets, extra, devices, *, slots=1, dry_run=False):
     """Claim independent episodes as workers finish, without fixed GPU shards; each device runs `slots` workers."""
     jobs = [{**config, "tasks": [task], "n_concurrent_trials": 1,
              "job_name": f"{config['job_name']}-episode-{index:04d}"}
@@ -193,7 +169,7 @@ def _openrua_pool(config, variables, unsets, extra, devices, *, slots=1, dry_run
                 job = pending.get_nowait()
             except Empty:
                 return results
-            result = _launch_openrua(job, {**variables, "KINEX_EVAL_GPU": device[5:]}, unsets, extra)
+            result = _launch_with_recovery(job, {**variables, "KINEX_EVAL_GPU": device[5:]}, unsets, extra)
             results.append({**result, "device": device})
             if result.get("blocked"):
                 stopped.set()
@@ -206,9 +182,9 @@ def _openrua_pool(config, variables, unsets, extra, devices, *, slots=1, dry_run
             "runs": results, "pending": [job["tasks"][0] for job in pending.queue]}
 
 
-def _launch_openrua(config, variables, unsets, extra):
+def _launch_with_recovery(config, variables, unsets, extra):
     """Rerun incomplete sessions without Harbor's destructive trial retry cleanup."""
-    from .openrua_report import accepted_trial
+    from .robodojo_report import accepted_trial
     from .usage import load_usage
 
     pending, runs, blocked = list(config["tasks"]), [], None

@@ -9,25 +9,24 @@ Model turns, tool calls and physics substeps are counted separately.
 | RoboCasa | 50 | 450–4,350 | 20 Hz |
 | LIBERO | 40 | 600 | 20 Hz |
 | RoboTwin | 50 | 400–1,700 | 25 Hz |
-| RoboDojo | 42 | 1,875 (task04, unmaintained) | 25 Hz |
+| RoboDojo | 42 | 200–1,900 | 25 Hz |
 | BEHAVIOR | 10 | 5,868–39,091 | 30 Hz |
 
-Each row shows the native limit that kinex-sim enforces. task04's uniform 1,875-step
-budget differs from RoboDojo's native limits, which kinex-sim's catalog states; it
-predates catalog limits and does not prepare. LIBERO's five
+Each row shows the native limit that Kinex-Sim enforces. LIBERO's five
 initialization intervals are outside its budget.
 
-RoboCasa uses five independent episodes per task with seeds **0–4**. The other
-standard families use one episode per task, default seed **0** with per-task
-exceptions in the manifests. All use stepped execution, stop on native success,
-spectator recording and an **eight-hour** agent wall limit. LIBERO uses
+RoboCasa uses five independent episodes per task with seeds **0–4**, and RoboDojo
+two, on saved layouts that sampling seed **0** draws. The other families use one
+episode per task, default seed **0** with per-task exceptions in the manifests. All
+use stepped execution, stop on native success and spectator recording, with an
+**eight-hour** agent wall limit (**three hours** for RoboDojo). LIBERO uses
 initial-state index **0**; a BEHAVIOR seed selects a public test instance.
 See [fixed evaluation seeds](task-seeds.md).
 
-Limits are kinex-sim's: each catalog task's `max_steps` in
+Limits are Kinex-Sim's: each catalog task's `max_steps` in
 `simulators/<sim>/tasks.toml`, which `kinex-sim tasks list --json` lists. Manifests state
 none. Preparation copies the catalog and includes the effective limits in the task package
-and agent instructions; kinex-sim enforces them and `kinex-sim describe` reports them. The sections below describe each budget's basis;
+and agent instructions; Kinex-Sim enforces them and `kinex-sim describe` reports them. The sections below describe each budget's basis;
 matching a horizon alone does not reproduce an upstream evaluation's controller,
 observations, seeds, instances or trial count.
 
@@ -38,18 +37,15 @@ The 50 official evaluation tasks use their per-task registry horizons at
 **450–4,350 control steps at 20 Hz**, or **22.5–217.5 seconds** of simulation.
 These are the values returned by upstream `get_task_horizon`; do not multiply
 them by 1.5 again. See the [task list and protocol](../tasks/task01/README.md).
-The former ten-task, uniform 6,000-step setting remains a different protocol.
 
 ## LIBERO
 
 Use the original [LIBERO evaluation configuration at `8f1084e`](https://github.com/Lifelong-Robot-Learning/LIBERO/blob/8f1084e3132a39270c3a13ebe37270a43ece2a01/libero/configs/eval/default.yaml),
 which specifies 600 action steps, as the horizon reference for all four suites.
 
-Each task has **600 control steps at 20 Hz**. kinex-sim starts from official
+Each task has **600 control steps at 20 Hz**. Kinex-Sim starts from official
 initial state 0 and holds the initial pose for five native initialization
 intervals before the agent's budget begins; the verifier checks that record.
-Results under earlier RoboEnv protocols counted those five steps in a 605-step
-runtime limit and retain that convention.
 
 ## RoboTwin
 
@@ -59,7 +55,7 @@ Each task uses its upstream limit `H` as the benchmark control-step limit:
 **`max_steps = H`**.
 
 The native evaluator counts policy actions, each of which can execute a variable
-number of 250 Hz physics substeps through trajectory interpolation. kinex-sim
+number of 250 Hz physics substeps through trajectory interpolation. Kinex-Sim
 counts one control step per ten physics substeps: 0.04 seconds at 25 Hz. The
 benchmark limits therefore allow **16–68 seconds** of simulation time. The same
 numeric limit does not imply the same duration as native policy actions.
@@ -83,23 +79,19 @@ Positions cover all 50 tasks; names are in the [manifest](../tasks/task03/manife
 
 ## RoboDojo
 
-Each task has **1,875 control steps at 25 Hz**, corresponding to **75 seconds**
-of simulation time. The ARX X5 configuration in `env_cfg/arx_x5.yml` sets
-`observation.collect_freq: 25`. This benchmark budget differs from the upstream
-per-task limits.
-
-The separate [task06 OpenRUA protocol](../tasks/task06/README.md) uses the native
-per-task `step_lim`: **200–1,900 steps at 25 Hz**, or 8–76 seconds of simulation.
-One counted action runs ten 250 Hz physics substeps. This alignment and all
-54 base/variant budgets were verified offline against the two pinned native
-source revisions; task06 adds no startup frequency or native-budget checks.
+Each task uses its native `step_lim` (`task/RoboDojo/tasks/<task>.py` at
+[RoboDojo `a2bf7a7e`](https://github.com/RoboDojo-Benchmark/RoboDojo/tree/a2bf7a7e640eea2d9df9e8d8b967c809d079ad13)):
+**200–1,900 control steps at 25 Hz**, or 8–76 seconds of simulation. The ARX X5
+configuration in `env_cfg/arx_x5.yml` sets `observation.collect_freq: 25`, and one
+counted action runs ten 250 Hz physics substeps. Each `*_random` variant has its base
+task's limit. See the [RoboDojo protocol](../tasks/task04/README.md).
 
 ## BEHAVIOR
 
 The [official evaluator at `a8247a8`](https://github.com/StanfordVL/BEHAVIOR-1K/blob/a8247a8cc1633fe1ca0cc66aa07243d46c64f155/OmniGibson/omnigibson/eval/evaluator.py)
 uses **`int(1.5 * mean_human_episode_length)`** as its `Timeout`. The `Timeout` checks
 the step count before counting the step, so an episode ends on the step after it: the
-control-step budget, kinex-sim's catalog `max_steps`, is the timeout plus one. Since
+control-step budget, Kinex-Sim's catalog `max_steps`, is the timeout plus one. Since
 `0.14.0-kinex-sim` task05 counts that last step; earlier results used the timeout itself.
 
 | Position | Activity | Mean human length (control steps) | Timeout | Control budget (control steps) |
@@ -119,9 +111,8 @@ Statistics provenance: [challenge task-instance archive at
 `9f0d57d`](https://huggingface.co/datasets/behavior-1k/zipped-datasets/blob/9f0d57d465726976ed98138d3f8b8ca3e2186775/2026-challenge-task-instances.zip),
 extracted `metadata/task.jsonl`, SHA-256
 `7dbb5f7f00a2e06c693dfbb3045e5c28e627b6179e775f1ad93ca4b61f08e6dc`.
-kinex-sim loads public test instance `301 + seed % 20`, as the evaluator's
-`load_batch` does; seed 0 selects instance 301. Results under earlier RoboEnv
-protocols used released training instance 0 and are a different setting.
+Kinex-Sim loads public test instance `301 + seed % 20`, as the evaluator's
+`load_batch` does; seed 0 selects instance 301.
 
 ## Episode completion
 
@@ -132,16 +123,9 @@ native outcomes, execution errors, evidence validity, usage and recording status
 
 ## Publication
 
-Publish new benchmark Spaces, datasets and result updates under
-[stacx-lab](https://huggingface.co/stacx-lab). The
-[RoboDojo Space](https://huggingface.co/spaces/stacx-lab/kinex-benchmark-robodojo-robocasa)
-and [RoboCasa Space](https://huggingface.co/spaces/stacx-lab/kinex-benchmark-robocasa)
-use the same [dataset](https://huggingface.co/datasets/stacx-lab/kinex-benchmark-robodojo-robocasa).
-Each Space pins the revisions for its own protocol.
-
-Historical `0.10.3-native-steps` results are archived in the
-[Native Control Budget Space](https://huggingface.co/spaces/RLE-Bench/kinex-benchmark-native-control-budget)
-and its [dataset](https://huggingface.co/datasets/RLE-Bench/kinex-benchmark-native-control-budget).
+Results are published in the [Kinex Benchmark](https://huggingface.co/spaces/stacx-lab/kinex-benchmark)
+under [stacx-lab](https://huggingface.co/stacx-lab); its episodes, recordings and sessions are in the
+[kinex-traces](https://huggingface.co/datasets/stacx-lab/kinex-traces) dataset, at the revision the Space pins.
 
 Each result records its effective protocol, task selection, seeds and instances,
 source and image identities, and control budgets. Native verdicts, evidence,

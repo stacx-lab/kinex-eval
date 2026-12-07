@@ -71,7 +71,7 @@ def resolve_instruction(spec, description):
         raise ValueError("Invalid instruction prompt template")
 
     policy = template["policy"]
-    if policy in {"native", "native_detailed", "native_with_openrua_supplements"}:
+    if policy in {"native", "native_detailed"}:
         native = validate_instruction(task.get("native_instruction"), resolved=True)
         evidence = {"source": "native", "native_instruction": native}
         effective = native
@@ -79,15 +79,6 @@ def resolve_instruction(spec, description):
             detail = validate_instruction(task.get("detailed_instruction"), resolved=True)
             evidence["detailed_instruction"] = detail
             effective += "\n\n" + detail
-        elif policy == "native_with_openrua_supplements":
-            reference = template.get("reference_instruction")
-            supplement = template["supplement"]
-            evidence.update(reference_instruction=reference, supplement=supplement)
-            if reference:
-                effective = validate_instruction(reference, resolved=True)
-                evidence["source"] = "openrua_native_reference"
-            if supplement:
-                effective += "\n\n" + supplement
     else:
         bindings = template["bindings"]
         values = (context_values(task["context"], bindings) if "context" in task

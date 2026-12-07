@@ -10,8 +10,7 @@ from kinex_eval.io import write_json
 from kinex_eval.task_harness.catalog import catalog, load_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
-# task04 predates kinex-sim's catalog step limits and is not maintained.
-FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task05": 10}
+FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task04": 42, "task05": 10}
 CASA = [
     'close-blender-lid', 'close-fridge', 'close-toaster-oven-door',
     'coffee-setup-mug', 'navigate-kitchen', 'open-cabinet',
@@ -49,14 +48,16 @@ def test_formal_catalog(name):
     config = family.configuration()
     tasks = load_catalog(family.task_source())
     assert len(tasks) == FAMILIES[name]
-    assert config.version == {"task01": "0.15.0-kinex-sim", "task05": "0.14.0-kinex-sim"}.get(name, "0.13.0-kinex-sim")
-    assert config.protocol.episodes == (5 if name == "task01" else 1)
+    assert config.version == {"task01": "0.15.0-kinex-sim", "task04": "0.14.0-kinex-sim",
+                              "task05": "0.14.0-kinex-sim"}.get(name, "0.13.0-kinex-sim")
+    # task04 samples two saved layouts per seed.
+    assert config.protocol.episodes == {"task01": 5, "task04": 2}.get(name, 1)
     assert config.protocol.seeds == ((0, 1, 2, 3, 4) if name == "task01" else (0,))
-    assert config.protocol.safety_timeout_sec == 28800
+    assert config.protocol.safety_timeout_sec == (10800 if name == "task04" else 28800)
     scene = config.environment.get("scene")
     assert scene == ({"split": "pretrain"} if name == "task01" else None)
     assert config.environment == {"stop_on_success": True, "recording": True,
-                                  **({"scene": scene} if name == "task01" else {})}
+                                  **({"configuration": "goals", "scene": scene} if name == "task01" else {})}
     assert all(set(task) == {"id", "robot", "instruction"} for task, _ in tasks.values())
     selected = [task["id"] for task, _ in catalog(family.task_source(), config)]
     assert config.selection == "all" and selected == list(tasks)
@@ -76,6 +77,11 @@ def test_formal_catalog(name):
         assert names[len(TWIN):] == sorted(set(names) - set(TWIN))
         assert {task_id: config.seeds(task_id)[0] for task_id in tasks} == {
             f"robotwin/{value}-aloha-agilex": TWIN_SEEDS.get(value, 0) for value in names}
+    elif name == "task04":
+        assert config.protocol.version == "robodojo-v1"
+        assert config.protocol.instruction_source == "native_detailed"
+        assert {task["robot"] for task, _ in tasks.values()} == {"robodojo/robodojo-arx-x5"}
+        assert list(config.protocol.evaluation["tasks"]) == list(tasks)
     elif name == "task05":
         assert {task["robot"] for task, _ in tasks.values()} == {"behavior/behavior-r1pro"}
 

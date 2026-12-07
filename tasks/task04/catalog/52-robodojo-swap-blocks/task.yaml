@@ -1,3 +1,3 @@
 id: robodojo/swap-blocks
 robot: robodojo/robodojo-arx-x5
-instruction: "Swap the two blocks using the empty mat, pressing the button after each move. Return both arms to their starting poses."
+instruction: "Swap the two blocks using the empty mat, pressing the button after each move."

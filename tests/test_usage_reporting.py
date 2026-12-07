@@ -7,15 +7,13 @@ import pytest
 from harbor.models.agent.context import AgentContext
 
 from kinex_eval.activity import trace_activity
-from kinex_eval.agent_adapters.codex import CodexAgent
 from kinex_eval.io import write_json
 from kinex_eval.report import summarize
 from kinex_eval.usage import (
+    aggregate,
     audit_usage,
-    codex_usage,
     load_usage,
     native_usage,
-    provider_usage,
     require_complete_usage,
     session_usage,
 )
@@ -105,17 +103,19 @@ def test_kinex_seals_session_cost_into_harbor_context_and_report(tmp_path):
     assert sealed["total_tokens"] == 35 and sealed["audit_complete"]
 
 
-def test_openrua_macro_average_requires_all_tasks_and_unique_episode_keys():
-    from kinex_eval.openrua_report import USAGE_FIELDS, summarize_openrua
-    from kinex_eval.task_harness.openrua import DIMENSIONS
+@pytest.mark.parametrize("seeds", [[0], [0, 1, 2]])
+def test_robodojo_macro_average_requires_all_tasks_and_unique_episode_keys(seeds):
+    from kinex_eval.robodojo_report import USAGE_FIELDS, summarize_robodojo
+    from kinex_eval.task_harness.robodojo import DIMENSIONS
 
     rows = []
     for dimension, count in DIMENSIONS.items():
         for task in range(count):
-            for seed in range(3):
+            for seed in seeds:
                 for slot in range(2):
-                    rows.append({"evaluation": {"protocol": "openrua-v1", "dimension": dimension,
-                                 "task_id": f"{dimension}-{task}", "trial_seed": seed, "layout_slot": slot},
+                    rows.append({"evaluation": {"protocol": "robodojo-v1", "dimension": dimension,
+                                 "task_id": f"{dimension}-{task}", "trial_seed": seed, "layout_slot": slot,
+                                 "sampling_seeds": seeds},
                                  "evidence_valid": True, "score": 100 if dimension == "generalization" else 0,
                                  "success": dimension == "generalization",
                                  "native_task": f"{dimension}-{task}",
@@ -128,8 +128,9 @@ def test_openrua_macro_average_requires_all_tasks_and_unique_episode_keys():
                                      "fresh_input_tokens": 1, "reasoning_output_tokens": 0,
                                      "session_complete": True, "cost_usd": 1, "cost": {"complete": True}}})
     def result():
-        return summarize_openrua([{"agent": {"name": "kinex"}, "episodes": rows}])[0]
+        return summarize_robodojo([{"agent": {"name": "kinex"}, "episodes": rows}])[0]
     assert result()["complete"] and result()["score"] == result()["sr"] == 20
+    assert result()["expected_episodes"] == 84 * len(seeds)
     rows[0]["usage_details"]["audit_complete"] = False
     assert not result()["complete"] and result()["resources"] is None
     rows[0]["usage_details"]["audit_complete"] = True
@@ -146,7 +147,7 @@ def test_openrua_macro_average_requires_all_tasks_and_unique_episode_keys():
     rows[0]["execution"] = {"status": "finished", "reason": None}
     rows.append(discarded)
     assert result()["complete"] and result()["excluded_sessions"] == 1
-    assert result()["resources"]["n_total_tokens"]["total"] == 252
+    assert result()["resources"]["n_total_tokens"]["total"] == 84 * len(seeds)
     assert "known_total" not in json.dumps(result())
     rows.pop()
     rows.append(rows[0])
@@ -189,25 +190,6 @@ def test_successful_response_accounting_excludes_failed_message_usage(tmp_path):
     assert values["cost"]["excluded_failed_attempts"] == ["failed"] and len(values["cost"]["records"]) == 1
 
 
-def test_provider_usage_deduplicates_responses_and_does_not_add_reasoning():
-    response = {"id": "r1", "usage": {"input_tokens": 100, "output_tokens": 25,
-                "input_tokens_details": {"cached_tokens": 75, "cache_write_tokens": 0},
-                "output_tokens_details": {"reasoning_tokens": 10}}}
-    event = {"event": "response.completed", "response": response}
-    result = provider_usage([event, event, {"event": "request.sent"}])
-    assert result["response_count"] == 1 and result["response_ids_complete"]
-    assert result["input_tokens"] == 100 and result["output_tokens"] == 25
-    assert result["reasoning_output_tokens"] == 10
-    assert result["uncached_input_tokens"] == 25
-    assert result["cost_usd"] is None
-    response["usage"]["input_tokens_details"] = {"cached_tokens": 0, "cache_write_tokens": 0}
-    response["usage"]["output_tokens_details"] = {"reasoning_tokens": 0}
-    zero = provider_usage([event])
-    assert zero["cached_input_tokens"] == zero["reasoning_output_tokens"] == 0
-    assert zero["cache_reported_input_tokens"] == 100
-    assert zero["reasoning_reported_output_tokens"] == 25
-
-
 @pytest.mark.parametrize("status,blocked", [(401, True), (403, True), (429, False), (503, False)])
 def test_usage_seals_unrecovered_auth_failure_without_counting_the_failed_request(status, blocked):
     events = [{"event": "session.started", "usage_source": "pi-normalized", "accounting": "successful-responses"},
@@ -219,49 +201,6 @@ def test_usage_seals_unrecovered_auth_failure_without_counting_the_failed_reques
     assert result["total_tokens"] is None and not result["audit_complete"]
     events.append({"event": "session.completed"})
     assert not session_usage({"usage_source": "pi-normalized", "messages": []}, events)["authorization_failed"]
-
-
-def test_codex_gate_accepts_recovered_errors_but_rejects_failed_turns_and_mismatched_usage(tmp_path):
-    values = {"input_tokens": 100, "cached_input_tokens": 80, "output_tokens": 8,
-              "reasoning_output_tokens": 0, "cache_write_input_tokens": 0}
-    sessions = tmp_path / "sessions"
-    sessions.mkdir()
-    row = {"type": "token_usage_record", "payload": {"response_id": "r1", "usage": values}}
-    (sessions / "session.jsonl").write_text(json.dumps(row) + "\n")
-    output = tmp_path / "codex.txt"
-    terminal = json.dumps({"type": "turn.completed", "usage": values}) + "\n"
-    output.write_text(terminal)
-    require_complete_usage(audit_usage(tmp_path))
-    output.write_text(json.dumps({"type": "error", "message": "stream disconnected"}) + "\n" + terminal)
-    recovered = audit_usage(tmp_path)
-    assert recovered["accounting"] == "reported-responses"
-    assert recovered["input_tokens"] == 100 and recovered["response_count"] == 1
-    require_complete_usage(recovered)
-    output.write_text(terminal + json.dumps({"type": "turn.failed", "error": {"message": "capacity"}}))
-    with pytest.raises(RuntimeError, match="incomplete"):
-        require_complete_usage(audit_usage(tmp_path))
-    output.write_text(json.dumps({"type": "turn.completed", "usage": {
-        **values, "cache_write_input_tokens": 1}}))
-    with pytest.raises(RuntimeError, match="incomplete"):
-        require_complete_usage(audit_usage(tmp_path))
-    output.write_text(json.dumps({"type": "turn.completed", "usage": {**values, "input_tokens": 101}}))
-    with pytest.raises(RuntimeError, match="incomplete"):
-        require_complete_usage(audit_usage(tmp_path))
-
-
-def test_any_provider_excludes_unreported_failures_and_keeps_reported_failed_usage():
-    good = {"event": "response.completed", "response": {"id": "ok", "usage": {
-        "input_tokens": 10, "output_tokens": 2,
-        "input_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0},
-        "output_tokens_details": {"reasoning_tokens": 0}}}}
-    failed = {"event": "response.failed", "response": {"id": "failed", "usage": None}}
-    result = provider_usage([failed, good])
-    assert result["input_tokens"] == 10 and result["response_count"] == 1
-    assert result["accounting"] == "reported-responses"
-    failed['response']['usage'] = good['response']['usage']
-    assert provider_usage([failed, good])["input_tokens"] == 20
-    good['response']['usage'] = None
-    assert provider_usage([failed, good])["input_tokens"] is None
 
 
 def test_activity_separates_nested_tools_rpc_attempts_and_missing_instrumentation():
@@ -282,127 +221,46 @@ def test_activity_separates_nested_tools_rpc_attempts_and_missing_instrumentatio
     assert result["python_device_rpc_attempts"] == {"read": 6, "write": 3, "stop": 1}
 
 
-def test_codex_counts_unique_response_usage_not_cumulative_token_events():
-    row = {"type": "token_usage_record", "payload": {"response_id": "response1", "usage": {
-        "input_tokens": 100, "output_tokens": 8, "cached_input_tokens": 75,
-        "cache_write_input_tokens": 0, "reasoning_output_tokens": 3},
-        "thread_token_usage": {"input_tokens": 999999}}}
-    cumulative = {"type": "event_msg", "payload": {"type": "token_count",
-        "info": {"total_token_usage": {"input_tokens": 999999}}}}
-    result = codex_usage([row, cumulative, row])
-    assert result["response_count"] == 1
-    assert result["input_tokens"] == 100
-    assert result["cached_input_tokens"] == 75
-    assert result["output_tokens"] == 8 and result["reasoning_output_tokens"] == 3
-    assert result["cache_write_input_tokens"] == 0
-
-
 def test_fresh_input_is_partial_when_write_coverage_is_missing():
-    terminal = {"event": "response.completed", "response": {"id": "one", "usage": {
-        "input_tokens": 10000, "output_tokens": 100,
-        "input_tokens_details": {"cached_tokens": 6000, "cache_write_tokens": 3000}}}}
-    full = provider_usage([terminal])
+    full_record = {"input_tokens": 10000, "output_tokens": 100, "cached_input_tokens": 6000,
+                   "cache_write_input_tokens": 3000, "cache_reported_input_tokens": 10000,
+                   "cache_write_reported_input_tokens": 10000}
+    full = aggregate([full_record], "fixture")
     assert full["fresh_input_tokens"] == 1000
     assert full["uncached_input_tokens"] == 4000
     assert full["total_tokens"] == 10100
-    missing = {"event": "response.completed", "response": {"id": "two", "usage": {
-        "input_tokens": 5000, "output_tokens": 20, "input_tokens_details": {"cached_tokens": 2000}}}}
-    partial = provider_usage([terminal, missing])
+    missing = {"input_tokens": 5000, "output_tokens": 20, "cached_input_tokens": 2000,
+               "cache_reported_input_tokens": 5000}
+    partial = aggregate([full_record, missing], "fixture")
     assert partial["input_tokens"] == 15000
     assert partial["fresh_input_tokens"] is partial["cache_write_input_tokens"] is None
     assert partial["known_fresh_input_tokens"] == 1000
     assert partial["known_cache_write_input_tokens"] == 3000
     assert not partial["input_breakdown_complete"]
-    terminal["response"]["usage"]["input_tokens_details"]["cache_write_tokens"] = 5000
     with pytest.raises(ValueError, match="exceed"):
-        provider_usage([terminal])
-
-
-@pytest.mark.parametrize("cached", [0, 50])
-def test_codex_metadata_and_report_preserve_four_token_categories(tmp_path, cached):
-    trial = tmp_path / "job/trial"
-    directory = trial / "steps/episode_01/agent"
-    values = {"input_tokens": 100, "output_tokens": 8, "cached_input_tokens": cached,
-              "cache_write_input_tokens": 30, "reasoning_output_tokens": 3}
-    (directory / "sessions/2026/10/14").mkdir(parents=True)
-    rows = [
-        {"type": "response_item", "payload": {"type": "message", "role": "user",
-            "content": [{"type": "input_text", "text": "fixture"}]}},
-        {"type": "token_usage_record", "payload": {"response_id": "r1", "usage": values}},
-        {"type": "event_msg", "payload": {"type": "token_count", "info": {
-            "total_token_usage": values, "last_token_usage": values}}},
-    ]
-    (directory / "sessions/2026/10/14/session.jsonl").write_text("\n".join(json.dumps(row) for row in rows))
-    (directory / "codex.txt").write_text(json.dumps({"type": "turn.completed", "usage": values}))
-    context = AgentContext()
-    CodexAgent(directory, model_name="openai/gpt-6-astra").populate_context_post_run(context)
-    assert context.metadata["token_usage"]["fresh_input_tokens"] == 70 - cached
-    assert json.loads((directory / "usage-audit.json").read_text()) == context.metadata["token_usage"]
-    assert context.n_input_tokens == 100 and context.cost_usd is None
-    require_complete_usage(load_usage(directory))
-    # Reports read the sealed adapter record even when raw evidence is unavailable.
-    (directory / "sessions/2026/10/14/session.jsonl").unlink()
-    (directory / "codex.txt").write_text("not JSON")
-    write_json(trial / "result.json", {"trial_name": "test", "task_name": "task",
-        "agent_info": {"name": "codex"}, "step_results": [{"step_name": "episode_01"}]})
-    episode = summarize(tmp_path / "job")["trials"][0]["episodes"][0]
-    counts = episode["usage"]
-    assert [counts[k] for k in ("n_fresh_input_tokens", "n_cache_read_tokens",
-                               "n_cache_write_tokens", "n_output_tokens")] == [70 - cached, cached, 30, 8]
-
-
-@pytest.mark.parametrize("linked", [False, True])
-def test_codex_compaction_requires_identity_and_cumulative_reconciliation(tmp_path, linked):
-    values = {"input_tokens": 100, "output_tokens": 8, "cached_input_tokens": 50,
-              "cache_write_input_tokens": 30, "reasoning_output_tokens": 3}
-    cumulative = {key: value * 2 for key, value in values.items()}
-    records = [{"response_id": key, "usage": values, "turn_id": "turn1",
-                "turn_token_usage": cumulative} for key in ("ordinary", "compaction")]
-    rows = [
-        {"type": "response_item", "payload": {"type": "message", "role": "user",
-            "content": [{"type": "input_text", "text": "fixture"}]}},
-        *[{"type": "token_usage_record", "payload": record} for record in records],
-        {"type": "compacted", "payload": {"compaction_response_id": "compaction",
-             "latest_token_usage_record": records[-1] if linked else {}}},
-        {"type": "event_msg", "payload": {"type": "token_count", "info": {
-            "total_token_usage": cumulative, "last_token_usage": values}}},
-    ]
-    session = tmp_path / "sessions/2026/10/14/session.jsonl"
-    session.parent.mkdir(parents=True)
-    session.write_text("\n".join(json.dumps(row) for row in rows))
-    (tmp_path / "codex.txt").write_text(json.dumps({"type": "turn.completed", "usage": values}))
-    context = AgentContext()
-    CodexAgent(tmp_path, model_name="openai/gpt-6-astra").populate_context_post_run(context)
-    usage = load_usage(tmp_path)
-    assert context.n_input_tokens == 200
-    assert usage["audit_complete"] == linked
-    if linked:
-        require_complete_usage(usage)
-        assert usage["compaction_response_count"] == 1
-    else:
-        with pytest.raises(RuntimeError, match="incomplete"):
-            require_complete_usage(usage)
+        aggregate([{**full_record, "cache_write_input_tokens": 5000}], "fixture")
 
 
 @pytest.mark.parametrize("harbor_input", [None, 101])
-def test_missing_or_conflicting_harbor_metrics_cannot_fall_back_to_raw_counters(tmp_path, harbor_input):
-    values = {"input_tokens": 100, "output_tokens": 8, "cached_input_tokens": 50,
-              "cache_write_input_tokens": 30, "reasoning_output_tokens": 3}
-    session = tmp_path / "sessions/2026/10/14/session.jsonl"
-    session.parent.mkdir(parents=True)
-    rows = [{"type": "token_usage_record", "payload": {"response_id": "r1", "usage": values}}]
-    if harbor_input is not None:
-        rows.extend([
-            {"type": "response_item", "payload": {"type": "message", "role": "user",
-                "content": [{"type": "input_text", "text": "fixture"}]}},
-            {"type": "event_msg", "payload": {"type": "token_count", "info": {
-                "total_token_usage": {**values, "input_tokens": harbor_input}}}},
-        ])
-    session.write_text("\n".join(json.dumps(row) for row in rows))
-    (tmp_path / "codex.txt").write_text(json.dumps({"type": "turn.completed", "usage": values}))
+def test_missing_or_conflicting_harbor_metrics_cannot_fall_back_to_raw_counters(tmp_path, monkeypatch,
+                                                                                harbor_input):
+    from kinex_eval.agent_adapters.kinex import adapter
+
+    rows = [{"type": "session", "id": "fresh"},
+            {"type": "message", "id": "a", "message": {"role": "assistant", "content": [],
+             "usage": {"input": 50, "output": 8, "cacheRead": 30, "cacheWrite": 20, "reasoning": 3}}}]
+    (tmp_path / "session.jsonl").write_text("\n".join(map(json.dumps, rows)) + "\n")
+    original = adapter.trajectory
+
+    def converted(*args, **kwargs):
+        result = original(*args, **kwargs)
+        result.final_metrics.total_prompt_tokens = harbor_input
+        return result
+
+    monkeypatch.setattr(adapter, "trajectory", converted)
     assert load_usage(tmp_path) is None
     context = AgentContext()
-    CodexAgent(tmp_path, model_name="openai/gpt-6-astra").populate_context_post_run(context)
+    adapter.KinexAgent(tmp_path, model_name="openai/test").populate_context_post_run(context)
     sealed = load_usage(tmp_path)
     assert context.n_input_tokens is None and sealed["known_input_tokens"] == 100
     assert sealed["harbor_mismatches"]["input_tokens"] == {"harbor": harbor_input, "native": 100}
@@ -583,9 +441,6 @@ def test_pi_collection_keeps_native_evidence_and_normalized_audit_distinct(tmp_p
     collect(data, output)
     assert (output / "session.jsonl").read_bytes() == native.encode()
     assert (output / "provider-requests.jsonl").read_bytes() == audit.encode()
-    audited = provider_usage([event])
-    assert audited["source"] == "Pi normalized terminal message usage"
-    assert audited["response_count"] is None and audited["usage_message_count"] == 1
     values = audit_usage(output)
     assert values["source"] == "Pi normalized session usage"
     assert values["response_count"] is None and values["usage_message_count"] == 2

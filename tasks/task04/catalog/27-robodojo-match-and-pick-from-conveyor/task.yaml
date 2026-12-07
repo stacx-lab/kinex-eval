@@ -1,3 +1,3 @@
 id: robodojo/match-and-pick-from-conveyor
 robot: robodojo/robodojo-arx-x5
-instruction: "Remember the first object on the conveyor, then pick up the matching object when it appears again and lift it well above its starting height."
+instruction: "Remember the first object on the conveyor, then pick the matching object when it appears again."

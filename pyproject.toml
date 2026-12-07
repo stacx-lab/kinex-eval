@@ -4,10 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kinex-eval"
-version = "0.1.0"
-description = "Robotics engineering evaluation for coding agents"
+dynamic = ["version"]
+description = "Reproducible evaluation of Kinex on public robotics benchmarks"
 readme = "README.md"
 requires-python = ">=3.12"
+license = { text = "Apache-2.0" }
 dependencies = ["PyYAML==6.0.3"]
 
 [project.optional-dependencies]
@@ -16,6 +17,10 @@ harbor = ["harbor==0.22.0"]
 
 [project.scripts]
 kinex-eval = "kinex_eval.cli:main"
+
+# VERSION is the only place the version is written.
+[tool.setuptools.dynamic]
+version = { file = "VERSION" }
 
 [tool.setuptools]
 include-package-data = false

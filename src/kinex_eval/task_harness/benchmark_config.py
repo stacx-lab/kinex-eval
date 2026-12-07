@@ -33,7 +33,8 @@ class Protocol:
         ):
             raise ValueError("task_seeds must map native task IDs to seed lists")
         for values in (self.seeds, *self.task_seeds.values()):
-            expected = 3 if self.version == "openrua-v1" else self.episodes
+            # A RoboDojo seed samples two saved layouts, so it plans two episodes.
+            expected = self.episodes // 2 if self.version == "robodojo-v1" else self.episodes
             if (len(values) != expected or len(set(values)) != expected
                     or any(type(v) is not int or v < 0 for v in values)):
                 raise ValueError("Provide one distinct nonnegative seed per episode")
@@ -51,7 +52,7 @@ class Protocol:
             for task, bindings in self.instruction_bindings.items()
         ):
             raise ValueError("instruction_bindings must map task IDs to public context fields")
-        if self.version not in {"episodic-learning-v1", "episodic-learning-v2", "openrua-v1",
+        if self.version not in {"episodic-learning-v1", "episodic-learning-v2", "robodojo-v1",
                                 "independent-evaluation-v1"}:
             raise ValueError("Unknown learning protocol version")
         if type(self.previous_episode_feedback) is not bool or self.memory_retention not in {"retain", "reset"}:
@@ -64,17 +65,16 @@ class Protocol:
             raise ValueError("Independent evaluation requires reset memory and no episode feedback")
         if self.instruction_source not in {"catalog", "native", "native_detailed"}:
             raise ValueError("Unknown instruction_source")
-        if self.instruction_source == "native_detailed" and self.version != "openrua-v1":
-            raise ValueError("Native detailed instructions require the RoboDojo OpenRUA protocol")
-        if self.instruction_source == "native" and (
-                self.instruction_overrides or self.instruction_bindings or self.version == "openrua-v1"):
-            raise ValueError("Native instructions cannot use catalog overrides or supplements")
-        if self.version == "openrua-v1":
-            from .openrua import validate_protocol
+        if self.instruction_source == "native_detailed" and self.version != "robodojo-v1":
+            raise ValueError("Native detailed instructions require the RoboDojo protocol")
+        if self.instruction_source == "native" and (self.instruction_overrides or self.instruction_bindings):
+            raise ValueError("Native instructions cannot use catalog overrides or bindings")
+        if self.version == "robodojo-v1":
+            from .robodojo import validate_protocol
 
             validate_protocol(self)
         elif self.evaluation:
-            raise ValueError("evaluation settings require openrua-v1")
+            raise ValueError("evaluation settings require robodojo-v1")
 
 
 @dataclass(frozen=True)
@@ -108,8 +108,6 @@ class Benchmark:
         for name in ("seeds", "instruction_overrides"):
             raw[name] = tuple(raw.get(name, ()))
         data["protocol"] = Protocol(**raw)
-        if backend == "libero" and data["protocol"].version == "episodic-learning-v2" and data["version"] == "0.2.0":
-            raise ValueError("The new learning protocol requires a new benchmark version")
         env = data["environment"]
         # Step limits are kinex-sim's: each catalog task's max_steps, upstream's evaluation horizon.
         if (not isinstance(env, dict) or set(env) - {"recording", "required_recording_views", "scene", "configuration"}

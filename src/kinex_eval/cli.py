@@ -1,4 +1,4 @@
-"""Prepare, run and report kinex-sim robotics benchmarks."""
+"""Prepare, run and report Kinex evaluations on kinex-sim benchmarks."""
 
 import argparse
 import importlib.metadata
@@ -12,13 +12,6 @@ from pathlib import Path
 
 from . import family_loader, providers
 from .io import read_json, write_json
-
-
-class SingleAgent(argparse.Action):
-    def __call__(self, parser, namespace, values, option_string=None):
-        if getattr(namespace, self.dest, None) is not None:
-            parser.error("Specify -a/--agent only once")
-        setattr(namespace, self.dest, values)
 
 
 def parser():
@@ -59,17 +52,15 @@ def parser():
     run = commands.add_parser("run", epilog=(
         "kinex-sim options: --sim-KEY VALUE... passes KEY to kinex-sim for each episode, e.g. --sim-config v10, "
         "--sim-seed 20 21, --sim-execution-mode realtime, or a simulator's scene options such as --sim-layout-id 3; "
-        "several values of a key run every combination. Endpoints: ") + "; ".join(
-        f"{agent}: {', '.join(endpoints)}" for agent, endpoints in providers.ENDPOINTS.items()))
+        "several values of a key run every combination. Endpoints: ") + ", ".join(providers.ENDPOINTS)
+        + "; or none, for any other provider/model Pi knows.")
     run.add_argument("taskset", type=Path, nargs="+", help="Families, task directories, or prepared directories")
-    run.add_argument("-a", "--agent", required=True, action=SingleAgent,
-                     help="kinex, cc, codex, agy, grok, oracle, or another Harbor name/module:Class")
-    run.add_argument("-m", "--model", help="provider/model; optional for oracle")
-    run.add_argument("-e", "--endpoint", help="Model endpoint and credentials, e.g. kimi/kimi-code")
+    run.add_argument("-m", "--model", required=True, help="provider/model")
+    run.add_argument("-e", "--endpoint", help="Model endpoint and credentials, e.g. openai/codex")
     run.add_argument("--agent-config", type=Path)
     run.add_argument("--reasoning-effort", help="Override the agent's reasoning effort")
     run.add_argument("--service-tier", choices=("default", "priority"),
-                     help="OpenAI service tier for Codex or Kinex; default disables Codex fast mode")
+                     help="OpenAI service tier; priority is OpenAI's fast mode")
     placement = run.add_mutually_exclusive_group()
     placement.add_argument("--device", nargs="+", help="cpu | cuda:N [cuda:M ...]; default cuda:0")
     placement.add_argument("--gpu", help="Alias for --device cuda:N")
@@ -106,7 +97,7 @@ def execute(args):
 
         root = family_loader.repository(args.repo)
         taskset = [resolve_target(root, target) for target in args.taskset]
-        return run(taskset, agent=args.agent, model=args.model,
+        return run(taskset, model=args.model,
                    agent_config=args.agent_config, endpoint=args.endpoint,
                    reasoning_effort=args.reasoning_effort, service_tier=args.service_tier,
                    gpu=args.gpu or "0", devices=args.device, concurrency=args.jobs, jobs=args.jobs_dir,
@@ -211,12 +202,9 @@ def main(argv=None):
     args.sim = sim
     if extra and args.command != "run":
         cli.error("Only run accepts Harbor arguments after --")
-    if args.command == "run":
-        agent_parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
-        agent_parser.add_argument("-a", "--agent", action=SingleAgent)
-        agent_parser.parse_known_args(extra, namespace=argparse.Namespace(agent=args.agent))
-        if any(arg == "--agent-import-path" or arg.startswith("--agent-import-path=") for arg in extra):
-            cli.error("Specify the agent once with -a before --")
+    if args.command == "run" and any(arg.split("=", 1)[0] in {"-a", "--agent", "--agent-import-path"}
+                                     or arg.startswith("-a") and not arg.startswith("--") for arg in extra):
+        cli.error("kinex-eval runs Kinex; Harbor arguments after -- cannot select another agent")
     args.extra = extra
     try:
         result = execute(args)

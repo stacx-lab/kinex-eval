@@ -1,1 +1,1 @@
-"""Harbor agent adapters and their shared image and instruction support."""
+"""The Kinex Harbor adapter and its shared image, instruction and request-policy support."""

@@ -7,8 +7,8 @@ from pathlib import Path
 
 from .activity import load_activity
 from .io import read_json, write_json
-from .openrua_report import summarize_openrua
-from .usage import claude_events, load_usage
+from .robodojo_report import summarize_robodojo
+from .usage import load_usage
 
 
 def duration(timing):
@@ -20,12 +20,6 @@ def duration(timing):
 
 def execution_status(step, directory):
     exception = step.get("exception_info")
-    errors = [e for e in claude_events(directory / "agent")
-              if e.get("type") == "result" and e.get("is_error")]
-    if errors:
-        status = errors[-1].get("api_error_status")
-        return {"status": "interrupted", "reason": "provider_rate_limit" if status == 429
-                else "provider_error" if status else "process_error"}
     if not exception:
         return {"status": "finished" if (step.get("agent_execution") or {}).get("finished_at")
                 else "unknown", "reason": None}
@@ -178,9 +172,9 @@ def summarize(jobs, out=None):
                     if valid and not duplicated else None,
                 "denominator": "Observed valid independent episodes; incomplete cohorts are partial results.",
             })
-    openrua = summarize_openrua(trials)
-    if openrua:
-        report["openrua"] = openrua
+    robodojo = summarize_robodojo(trials)
+    if robodojo:
+        report["robodojo"] = robodojo
     destination = Path(out or jobs)
     write_json(destination / "summary.json", report)
     lines = ["# Evaluation report", "", f"Valid trials: {report['valid_trials']}/{len(trials)}", "",
@@ -198,14 +192,14 @@ def summarize(jobs, out=None):
             lines.append(f"| {(group['agent'] or {}).get('name', 'unknown')} | "
                          f"{group['sim_configuration'] or 'standard'} | {group['distinct_tasks']} | "
                          f"{group['valid']}/{group['observed']} | {group['success_rate']} |")
-    if openrua:
-        lines.extend(["", "## OpenRUA settings", "",
+    if robodojo:
+        lines.extend(["", "## RoboDojo", "",
                       "SR and Score are task means, then unweighted means over the five dimensions. "
                       "Incomplete or duplicated cohorts remain unscored. Interrupted sessions must be rerun. "
                       "Resource totals require complete usage and exclude failed requests and discarded sessions.", "",
                       "| Agent | Configuration | Dimension | Complete tasks | SR (%) | Score |",
                       "|---|---|---|---:|---:|---:|"])
-        for group in openrua:
+        for group in robodojo:
             for dimension in group["dimensions"]:
                 lines.append(f"| {(group['agent'] or {}).get('name', 'unknown')} | "
                              f"{group.get('sim_configuration') or 'standard'} | {dimension['dimension']} | "
