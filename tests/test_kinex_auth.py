@@ -19,9 +19,8 @@ REFRESHED = {**ORIGINAL, "access": "new-private-access", "refresh": "new-private
 
 
 def test_subscription_endpoint_uses_native_login_without_api_key():
-    result = resolve("kinex", "openai/gpt-6-astra", "openai/codex", environ={
+    result = resolve("openai/gpt-6-astra", "openai/codex", environ={
         "KINEX_DATA_DIR": "/host/kinex", "OPENAI_API_KEY": "ignored"})
-    assert result.agent == "kinex_eval.agent_adapters.kinex.adapter:KinexAgent"
     assert result.model == "openai-codex/gpt-6-astra"
     assert result.kwargs == {"subscription": True}
     assert result.env == {"KINEX_DATA_DIR": "/host/kinex"}

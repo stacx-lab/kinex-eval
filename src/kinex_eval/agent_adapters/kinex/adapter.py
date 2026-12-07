@@ -18,12 +18,6 @@ from .trace import trajectory
 
 
 class KinexAgent(BaseAgent):
-    @staticmethod
-    def configure_request_policy(options, policy):
-        if policy != request_policy():
-            raise ValueError("Unsupported benchmark request policy")
-        return options
-
     def __init__(self, logs_dir, model_name=None, *, effort=None, reasoning_effort=None, models=None,
                  subscription=False, service_tier=None, max_steps=None, pricing=None,
                  usage_accounting="reported-responses",

@@ -19,61 +19,64 @@ from kinex_eval.io import write_json
 from kinex_eval.task_harness import RUNTIME_SCHEMA
 from kinex_eval.task_harness.catalog import catalog
 from kinex_eval.task_harness.generation import generate
-from kinex_eval.task_harness.ros_runtime import launch_options, validate_catalog, validate_episode
 from kinex_eval.task_harness.ros_security import create, device_permissions
+from kinex_eval.task_harness.sim_runtime import launch_options, validate_catalog, validate_episode
 
 ROOT = Path(__file__).resolve().parents[1]
 ROS = Path(os.environ.get("KINEX_SIM_PROJECT", ROOT / "third_party/kinex-sim"))
-# task04 predates kinex-sim's catalog step limits and is not maintained.
+# task04's RoboDojo protocol samples saved layouts per seed; its own tests below cover it.
 FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task05": 10}
 PERIODS = {"robocasa": .05, "libero": .05, "robotwin": .04, "robodojo": .04, "behavior": 1 / 30}
 
 
-def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_path, monkeypatch):
+def test_robodojo_generates_independent_paired_episodes_with_native_budgets(tmp_path, monkeypatch):
     from collections import Counter
 
     from kinex_eval.task_harness.benchmark_config import Benchmark
     from kinex_eval.task_harness.instructions import resolve_instruction
-    from kinex_eval.task_harness.openrua import DIMENSIONS
+    from kinex_eval.task_harness.robodojo import DIMENSIONS
 
-    family = family_loader.load(ROOT, "task06")
+    family = family_loader.load(ROOT, "task04")
     config = family.configuration()
     assert Benchmark.from_dict(config.as_dict()) == config
     unpinned = config.as_dict()
-    del unpinned["protocol"]["evaluation"]["source"]["native_instruction_commit"]
-    with pytest.raises(ValueError, match="native_instruction_commit"):
+    del unpinned["protocol"]["evaluation"]["source"]["native_revision"]
+    with pytest.raises(ValueError, match="native_revision"):
         Benchmark.from_dict(unpinned)
-    assert config.protocol.seeds == (0, 1, 2)
+    assert config.protocol.seeds == (0,) and config.protocol.episodes == 2
     assert config.protocol.memory_retention == "reset" and not config.protocol.previous_episode_feedback
+    assert "configuration" not in config.environment
     entries = tomllib.loads((ROS / "simulators/robodojo/tasks.toml").read_text())["tasks"]
     import hashlib
 
-    from kinex_eval.task_harness.openrua import episode_plan
+    from kinex_eval.task_harness.robodojo import episode_plan
 
     for entry in entries:
         entry["saved_layouts"] = [{"layout_id": i, "layout_file": f"{entry['native_task']}_{i}.json",
             "layout_sha256": hashlib.sha256(f"{entry['native_task']}:{i}".encode()).hexdigest()}
             for i in range(55)]
     write_json(tmp_path / "tasks.json", entries)
+    revision = config.protocol.evaluation["source"]["native_revision"]
+    # The pinned RoboDojo revision is the one the companion kinex-sim prepares.
+    assert tomllib.loads((ROS / "simulators/robodojo/simulator.toml").read_text())["source_revision"] == revision
     deployment = {"schema": "kinex-sim/deployment/1", "backend": "robodojo",
-               "image": "sha256:" + "1" * 64, "legacy_tree_required": False, "mounts": [],
-               "benchmark_runtime": RUNTIME_SCHEMA, "source_identities": {"manifest": {
-                   "source_revision": config.protocol.evaluation["source"]["native_instruction_commit"]}}}
+               "image": "sha256:" + "1" * 64,
+               "benchmark_runtime": RUNTIME_SCHEMA, "source_identities": {"manifest": {"source_revision": revision}}}
     write_json(tmp_path / "deployment.json", {**deployment, "benchmark_runtime": "kinex-eval/task-harness/10"})
     output = tmp_path / "generated"
     with pytest.raises(ValueError, match="predate"):
         generate(config, family.task_source(), tmp_path, tmp_path / "deployment.json", output,
                  agent_image="sha256:" + "2" * 64)
     write_json(tmp_path / "deployment.json", {**deployment, "source_identities": {}})
-    with pytest.raises(ValueError, match="revision"):
+    with pytest.raises(ValueError, match="pinned kinex-sim"):
         generate(config, family.task_source(), tmp_path, tmp_path / "deployment.json", output,
                  agent_image="sha256:" + "2" * 64)
     write_json(tmp_path / "deployment.json", deployment)
     generated = generate(config, family.task_source(), tmp_path, tmp_path / "deployment.json", output,
                          agent_image="sha256:" + "2" * 64)
-    assert len(generated) == 252
+    assert len(generated) == 84
     frozen = json.loads((output / "layout-manifest.json").read_text())
-    assert len(frozen["episodes"]) == 252
+    assert len(frozen["episodes"]) == 84
     plans, dimensions = [], Counter()
     prompt = Template((ROOT / "src/kinex_eval/task_harness/templates/robodojo-native-instruction.md").read_text())
     for task in generated:
@@ -81,6 +84,7 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
         protocol = json.loads((directory / "tests/protocol.json").read_text())
         plan = protocol["episode_specs"]
         assert len(plan) == protocol["episodes"] == 1 and protocol["safety_timeout_sec"] == 10800
+        assert protocol["version"] == "robodojo-v1" and protocol["instruction_policy"] == "native_detailed"
         toml = tomllib.loads((directory / "task.toml").read_text())
         assert len(toml["steps"]) == 1 and toml["agent"]["timeout_sec"] == 10860
         dimension = plan[0]["evaluation"]["dimension"]
@@ -103,7 +107,7 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
         compose = yaml.safe_load((directory / "environment/docker-compose.yaml").read_text())
         assert any("workspace-ownership.json" in v for v in compose["services"]["main"]["volumes"])
         plans.extend(plan)
-    assert dimensions == {key: count * 6 for key, count in DIMENSIONS.items()} and len(plans) == 252
+    assert dimensions == {key: count * 2 for key, count in DIMENSIONS.items()} and len(plans) == 84
     for key, invalid in (("native_instruction", None), ("detailed_instruction", ""),
                          ("detailed_instruction", "Lift <target>.")):
         with pytest.raises(ValueError, match="nonempty|unresolved"):
@@ -112,37 +116,43 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
     by_task = defaultdict(list)
     for spec in plans:
         by_task[spec["task"]["id"]].append(spec)
+    # More sampling seeds extend the plan; seed 0's draws stay the default episodes.
+    wider = Benchmark.from_dict({**config.as_dict(), "protocol": {
+        **config.as_dict()["protocol"], "seeds": [0, 1, 2], "episodes": 6}})
+    natives = {e["id"]: e for e in reversed(entries)}
     for plan in by_task.values():
-        assert {(p["evaluation"]["trial_seed"], p["evaluation"]["layout_slot"]) for p in plan} == {
-            (seed, slot) for seed in range(3) for slot in range(2)}
-        if plan[0]["evaluation"]["dimension"] == "generalization":
-            assert [p["evaluation"]["variant"] for p in plan] == ["standard", "random"] * 3
-            assert len({p["seed"] for p in plan[::2]}) == len({p["seed"] for p in plan[1::2]}) == 3
-        else:
-            assert len({p["seed"] for p in plan}) == 6
-            assert [p["seed"] for p in plan] != list(range(6))
+        assert {(p["evaluation"]["trial_seed"], p["evaluation"]["layout_slot"]) for p in plan} == {(0, 0), (0, 1)}
+        assert all(p["evaluation"]["sampling_seeds"] == [0] for p in plan)
         # A task's assignment does not depend on catalog order or a different task's RNG.
-        natives = {e["id"]: e for e in reversed(entries)}
         repeated = episode_plan(config, plan[0]["task"], natives)
         assert [p["evaluation"] for p in repeated] == [p["evaluation"] for p in plan]
         assert all(p["seed"] == p["evaluation"]["layout_id"] for p in plan)
-        assert [p["evaluation"]["sampling_seed"] for p in plan] == [0, 0, 1, 1, 2, 2]
+        extended = episode_plan(wider, plan[0]["task"], natives)
+        assert [p["seed"] for p in extended[:2]] == [p["seed"] for p in plan]
+        assert [p["evaluation"]["sampling_seed"] for p in extended] == [0, 0, 1, 1, 2, 2]
+        if plan[0]["evaluation"]["dimension"] == "generalization":
+            assert [p["evaluation"]["variant"] for p in extended] == ["standard", "random"] * 3
+            assert len({p["seed"] for p in extended[::2]}) == len({p["seed"] for p in extended[1::2]}) == 3
+        else:
+            assert len({p["seed"] for p in extended}) == 6
+            assert [p["seed"] for p in extended] != list(range(6))
     # Seeds actually drive the draws, not merely labels attached to fixed indices.
     from types import SimpleNamespace
-    altered = SimpleNamespace(protocol=SimpleNamespace(**{**vars(config.protocol), "seeds": (3, 4, 5)}))
+    altered = SimpleNamespace(protocol=SimpleNamespace(**{**vars(config.protocol), "seeds": (3,)}))
     task = plans[0]["task"]
     assert episode_plan(config, task, natives) != episode_plan(altered, task, natives)
     missing = copy.deepcopy(natives)
     missing[task["id"]]["saved_layouts"] = []
     with pytest.raises(ValueError, match="saved-layout inventory"):
         episode_plan(config, task, missing)
-    assert sum(p["evaluation"]["variant"] == "random" for p in plans) == 36
+    assert sum(p["evaluation"]["variant"] == "random" for p in plans) == 12
     limits = {p["native_task"]: p["max_steps"] for p in plans}
     assert limits["press_by_number"] == 700 and limits["fasten_screws"] == 1900
+    assert (min(limits.values()), max(limits.values())) == (200, 1900)
     from kinex_eval.runner import job_config
 
     monkeypatch.setenv("OPENAI_API_KEY", "offline-test-key")
-    kwargs = {"agent": "kinex", "model": "openai/test", "endpoint": "openai/api",
+    kwargs = {"model": "openai/test", "endpoint": "openai/api",
               "gpu": "0", "jobs": tmp_path / "jobs", "name": "offline"}
     with pytest.raises(ValueError, match="pricing.model"):
         job_config(output, **kwargs)
@@ -151,30 +161,30 @@ def test_openrua_generates_independent_paired_episodes_with_native_budgets(tmp_p
                     "input": 10, "cache_read": 1, "cache_write": 12, "output": 50}]}
     write_json(tmp_path / "agent.json", {"pricing": pricing})
     job, _, _ = job_config(output, agent_config=tmp_path / "agent.json", **kwargs)
-    assert len(job["tasks"]) == 252 and job["n_attempts"] == 1 and job["retry"]["max_retries"] == 0
+    assert len(job["tasks"]) == 84 and job["n_attempts"] == 1 and job["retry"]["max_retries"] == 0
     assert job["agents"][0]["kwargs"]["pricing"] == pricing
     assert not {"transport", "strict_usage"} & set(job["agents"][0]["kwargs"])
     assert job["agents"][0]["kwargs"]["usage_accounting"] == "successful-responses"
+    assert job["agents"][0]["kwargs"]["episode_timeout_sec"] == 10800
     subset, _, _ = job_config(output, agent_config=tmp_path / "agent.json",
                              identifiers=["robodojo/press-by-number"], **kwargs)
-    assert len(subset["tasks"]) == 6
-    legacy = output / generated[0]["path"] / "tests/protocol.json"
-    old = json.loads(legacy.read_text())
-    write_json(legacy, {**old, "episodes": 6})
+    assert len(subset["tasks"]) == 2
+    multi_episode = output / generated[0]["path"] / "tests/protocol.json"
+    write_json(multi_episode, {**json.loads(multi_episode.read_text()), "episodes": 6})
     with pytest.raises(ValueError, match="independent single-episode"):
         job_config(output, agent_config=tmp_path / "agent.json", **kwargs)
-    # An old inventory must fail before a simulator or model can start.
+    # An inventory without the _random variants must fail before a simulator or model can start.
     write_json(tmp_path / "tasks.json", [e for e in entries if not e["id"].endswith("-random")])
-    with pytest.raises(ValueError, match="lacks OpenRUA task"):
+    with pytest.raises(ValueError, match="lacks RoboDojo task"):
         validate_catalog(family.task_source(), config, tmp_path)
 
 
-def test_openrua_initialization_rejects_layout_wrap():
-    """OpenRUA's seed selects a saved layout without wrapping, and the loaded layout is the sampled one."""
-    from kinex_eval.task_harness.ros_runtime import validate_initialization
+def test_robodojo_initialization_rejects_layout_wrap():
+    """The planned seed selects a saved layout without wrapping, and the loaded layout is the sampled one."""
+    from kinex_eval.task_harness.sim_runtime import validate_initialization
 
     spec = {"task": {"id": "robodojo/press-by-number"}, "seed": 5, "max_steps": 700,
-            "evaluation": {"protocol": "openrua-v1"}}
+            "evaluation": {"protocol": "robodojo-v1"}}
     description = {"episode": {"initialization": {"layout_id": 5, "layouts": 10}}}
     assert validate_initialization(spec, description)["layout_id"] == 5
     description["episode"]["initialization"]["layouts"] = 5
@@ -193,7 +203,7 @@ def test_openrua_initialization_rejects_layout_wrap():
 def test_robodojo_layout_inventory_matches_native_numeric_order(tmp_path):
     import hashlib
 
-    from kinex_eval.task_harness.ros_images import freeze_robodojo_layouts
+    from kinex_eval.task_harness.sim_images import freeze_robodojo_layouts
 
     for name in ("task_10.json", "task_2.json", "task_random_0.json"):
         (tmp_path / name).write_text(name)
@@ -204,9 +214,9 @@ def test_robodojo_layout_inventory_matches_native_numeric_order(tmp_path):
         for i, name in enumerate(("task_2.json", "task_10.json"))]
 
 
-def test_openrua_verifier_requires_final_check(tmp_path):
+def test_robodojo_verifier_requires_final_check(tmp_path):
     spec = {"task": {"id": "robodojo/press-by-number"}, "native_task": "press_by_number",
-            "seed": 0, "max_steps": 700, "evaluation": {"protocol": "openrua-v1"}}
+            "seed": 0, "max_steps": 700, "evaluation": {"protocol": "robodojo-v1"}}
     description = {"task": "press_by_number", "seed": 0, "episode": {
         "execution_mode": "stepped", "period_s": .04, "max_steps": 700, "early_stop": True, "configuration": None,
         "scene": {}, "task_id": "robodojo/press-by-number",
@@ -265,7 +275,7 @@ def test_a_runs_sim_options_pass_through_to_the_launch_and_the_checks(tmp_path):
     configuration for kinex-sim's launch and setup, a declared scene option into the scene, anything else a launch
     option under its own name; the description and the verdict are then checked against that episode."""
     from kinex_eval.task_harness import sim_options
-    from kinex_eval.task_harness.ros_runtime import validate_description
+    from kinex_eval.task_harness.sim_runtime import validate_description
 
     record, spec, journal = native_record(tmp_path, "task01")
     assert sim_options.apply(spec, {}) is spec and sim_options.load({}) == {}
@@ -295,12 +305,12 @@ def test_a_runs_sim_options_pass_through_to_the_launch_and_the_checks(tmp_path):
         validate_episode(record, spec=spec, journal=journal)
 
 
-def test_sim_arguments_are_split_from_a_runs_and_expand_into_one_job_per_combination(tmp_path):
+def test_sim_arguments_are_split_from_a_runs_and_expand_into_one_job_per_combination(tmp_path, monkeypatch):
     from kinex_eval import cli, runner
 
-    rest, sim = cli.sim_arguments(["run", "task01", "--sim-config", "v10", "-a", "kinex", "--sim-seed", "20", "21",
-                                   "--sim-execution-mode=realtime", "--sim-early-stop"])
-    assert rest == ["run", "task01", "-a", "kinex"]
+    rest, sim = cli.sim_arguments(["run", "task01", "--sim-config", "v10", "-m", "openai/test", "--sim-seed", "20",
+                                   "21", "--sim-execution-mode=realtime", "--sim-early-stop"])
+    assert rest == ["run", "task01", "-m", "openai/test"]
     assert sim == {"config": ["v10"], "seed": [20, 21], "execution_mode": ["realtime"], "early_stop": [True]}
     with pytest.raises(ValueError, match="repeated"):
         cli.sim_arguments(["run", "--sim-seed", "1", "--sim-seed", "2"])
@@ -308,7 +318,8 @@ def test_sim_arguments_are_split_from_a_runs_and_expand_into_one_job_per_combina
     (tasks / "01-task").mkdir(parents=True)
     (tasks / "01-task/task.toml").write_text("[task]\nname = 'kinex-eval/01-task'\n")
     write_json(tasks / "tasks.json", [{"id": "01-task", "path": "01-task"}])
-    options = dict(agent="oracle", model=None, gpu="0", jobs=tmp_path / "jobs", name="run")
+    monkeypatch.setenv("OPENAI_API_KEY", "offline-test-key")
+    options = dict(model="openai/test", gpu="0", jobs=tmp_path / "jobs", name="run")
     plain = runner.run(tasks, dry_run=True, **options)
     assert "KINEX_EVAL_SIM" not in plain["environment"]
     preview = runner.run(tasks, dry_run=True, sim=sim, **options)
@@ -327,7 +338,7 @@ def test_episodes_launch_the_configuration_the_prepared_simulator_declares(tmp_p
     deployment = tmp_path / "deployment.json"
     manifest = {"configurations": {"basic": {}, "v3": {}}}
     write_json(deployment, {"schema": "kinex-sim/deployment/1", "backend": "robocasa",
-                           "image": "sha256:" + "1" * 64, "legacy_tree_required": False, "mounts": [],
+                           "image": "sha256:" + "1" * 64,
                            "benchmark_runtime": RUNTIME_SCHEMA, "source_identities": {"manifest": manifest}})
     generated = generate(benchmark, family.task_source(), tmp_path, deployment, tmp_path / "tasks",
                          agent_image="sha256:" + "2" * 64, identifiers=identifiers)
@@ -351,8 +362,9 @@ def test_kinex_sim_generates_curated_families(tmp_path, name, count):
     natives = inventory(tasks, tmp_path)
     deployment = tmp_path / "deployment.json"
     write_json(deployment, {"schema": "kinex-sim/deployment/1", "backend": benchmark.backend,
-                           "image": "sha256:" + "1" * 64, "legacy_tree_required": False,
-                           "mounts": [], "benchmark_runtime": RUNTIME_SCHEMA})
+                           "image": "sha256:" + "1" * 64,
+                           "benchmark_runtime": RUNTIME_SCHEMA,
+                           "source_identities": {"manifest": {"configurations": {"basic": {}, "goals": {}}}}})
     output = tmp_path / "tasks"
     generated = generate(benchmark, family.task_source(), tmp_path, deployment,
                          output, agent_image="sha256:" + "2" * 64)
@@ -378,7 +390,7 @@ def test_kinex_sim_generates_curated_families(tmp_path, name, count):
         prompt = adapt_instruction((directory / "steps/episode_01/instruction.md").read_text())
         assert "await world.now()" in prompt
         if name == "task01":
-            assert "configuration" not in options and "after the base moves" in prompt
+            assert options["configuration"] == "goals" and "after the base moves" in prompt
         else:
             assert "`.kinex/tools/`" in prompt
         assert tomllib.loads((directory / "task.toml").read_text())["metadata"]["provider"] == "kinex-sim"
@@ -531,7 +543,7 @@ def test_kinex_sim_rejects_a_described_budget_other_than_the_specs(tmp_path):
     {"episode": {"configuration": "osc"}}, {"episode": {"initialization": {"init_state_index": 2}}}])
 def test_the_described_episode_must_be_the_specs_before_a_model_call(tmp_path, change):
     """The coordinator checks kinex-sim's description of the launched episode before the agent sees it."""
-    from kinex_eval.task_harness.ros_runtime import validate_description
+    from kinex_eval.task_harness.sim_runtime import validate_description
 
     record, spec, _ = native_record(tmp_path)
     description = record["description"]
@@ -610,7 +622,7 @@ def test_kinex_sim_companion_catalog_covers_all_selected_tasks(tmp_path):
                                               "task05": (5868, 39091)}[name]
 
 
-@pytest.mark.parametrize(("family", "policy"), [("task02", "native"), ("task06", "native_detailed")])
+@pytest.mark.parametrize(("family", "policy"), [("task02", "native"), ("task04", "native_detailed")])
 def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evidence(tmp_path, monkeypatch,
                                                                                     family, policy):
     from types import SimpleNamespace
@@ -635,7 +647,7 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
     description["instruction"] = native
     expected = native
     if policy == "native_detailed":
-        revision = family_loader.load(ROOT, family).configuration().protocol.evaluation["source"]["native_instruction_commit"]
+        revision = family_loader.load(ROOT, family).configuration().protocol.evaluation["source"]["native_revision"]
         spec["source_identities"] = {"manifest": {"source_revision": revision}}
         description["episode"]["source_revision"] = revision
         description["detailed_instruction"] = "## Scoring\nOfficial criteria."
@@ -676,13 +688,16 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
     assert read_json(workspace / ".kinex/kinex.json")["python"]["provider"] == "ros-jazzy"
     for path in (workspace / ".kinex/devices").glob("*/profile.yaml"):
         assert "reset" not in yaml.safe_load(path.read_text())["operations"]
-    if family == "task06":
-        library = workspace / ".kinex/lib/perception.py"
-        assert library.read_bytes() == (ROS / "catalog/robots/robodojo/robodojo-arx-x5/lib/perception.py").read_bytes()
+    if family == "task04":
+        # kinex-sim's basic rig: joint and grip targets on topics, RGB cameras and no shipped library.
+        assert not (workspace / ".kinex/lib").exists()
         arm = yaml.safe_load((workspace / ".kinex/devices/left_arm/profile.yaml").read_text())
-        assert arm["operations"]["move"]["transport"] == "action"
+        assert arm["operations"]["joint_target"]["transport"] == "topic" and "move" not in arm["operations"]
         grip = yaml.safe_load((workspace / ".kinex/devices/left_gripper/profile.yaml").read_text())
-        assert {grip["operations"][name]["type"] for name in ("grasp", "release")} == {"custom_interfaces/action/Json"}
+        assert grip["operations"]["target"]["transport"] == "topic"
+        assert not {"grasp", "release"} & set(grip["operations"])
+        camera = yaml.safe_load((workspace / ".kinex/devices/head_camera/profile.yaml").read_text())
+        assert "depth" not in camera["operations"]
         assert "configuration" not in calls[0][1]
     result = coordinator.finish(1)
     assert result["valid"] and "max_steps" not in calls[0][1] and calls[0][1]["early_stop"] is True
@@ -697,7 +712,7 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
 
 
 def test_kinex_sim_recording_checks_decoded_frames_and_preserves_drop_count(tmp_path):
-    from kinex_eval.task_harness.ros_recording import recording_status
+    from kinex_eval.task_harness.sim_recording import recording_status
 
     if not all(shutil.which(name) for name in ("ffmpeg", "ffprobe")):
         pytest.skip("requires FFmpeg")

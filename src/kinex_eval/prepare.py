@@ -105,7 +105,7 @@ def simulator_ready(value):
     if not files_available({key: value[key] for key in ("deployment", "source", "catalog")}):
         return False
     deployment = read_json(value["deployment"])
-    return not deployment.get("mounts") and image_available(deployment["image"])
+    return image_available(deployment["image"])
 
 
 def simulator_owner(family, config=None):
@@ -118,8 +118,8 @@ def simulator_receipt(root, family, config=None):
 
 def prepare_simulator(root, family, project, out=None, *, config=None):
     """Explicitly build the infrequently changed simulator base, independent of task images."""
-    from .task_harness.ros_images import SIMULATOR_INPUTS
-    from .task_harness.ros_images import prepare_simulator as build_simulator
+    from .task_harness.sim_images import SIMULATOR_INPUTS
+    from .task_harness.sim_images import prepare_simulator as build_simulator
 
     root, project = Path(root).resolve(), Path(project).resolve()
     benchmark = family.configuration(config)
@@ -169,7 +169,7 @@ def load_simulator(root, family, path=None, *, config=None):
 def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=None, simulator=None,
             variant=None, kinex_ref=None):
     from .task_harness.catalog import catalog
-    from .task_harness.ros_runtime import validate_catalog
+    from .task_harness.sim_runtime import validate_catalog
 
     root, project, kinex = (Path(p).resolve() for p in (root, project, kinex))
     family_name = Path(family.__file__).parent.name
@@ -209,7 +209,7 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
         inputs = {
             "sdk": source_identity(project, ["pyproject.toml", "VERSION", "src", "README.md"]),
             "runtime": source_identity(project, KINEX_SIM_INPUTS),
-            "benchmark": source_identity(root, ["pyproject.toml", "src", "README.md"]),
+            "benchmark": source_identity(root, ["pyproject.toml", "VERSION", "src", "README.md"]),
         }
         wheels = {}
         for name, source, pattern, key in (

@@ -1,3 +1,3 @@
 id: robodojo/insert-key
 robot: robodojo/robodojo-arx-x5
-instruction: "Pick up the key, hand it over to the other hand, insert it fully into the keyhole, then turn it clockwise."
+instruction: "Pick up the key, hand it over to the other hand, insert it into the keyhole, then turn it."

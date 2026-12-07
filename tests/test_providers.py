@@ -1,4 +1,4 @@
-"""Endpoint recipes must reach the intended harness without exposing credentials."""
+"""Endpoint recipes must reach Kinex without exposing credentials."""
 
 import json
 from pathlib import Path
@@ -8,99 +8,74 @@ import pytest
 from harbor.utils.env import resolve_env_vars
 
 from kinex_eval import runner
-from kinex_eval.agent_adapters.request_policy import configure, request_policy
+from kinex_eval.agent_adapters.request_policy import request_policy
 from kinex_eval.cli import main, parser
-from kinex_eval.providers import COMPAT, resolve
+from kinex_eval.providers import AGENT, ENDPOINTS, resolve
 
 
-@pytest.mark.parametrize("endpoint", COMPAT)
-def test_claude_compatible_endpoints(endpoint):
-    url, keys, target = COMPAT[endpoint]
-    result = resolve("cc", endpoint.split("/")[0] + "/model", endpoint,
-                     environ={keys[0]: "private-key"})
-    assert result.agent == "claude-code" and result.model == "model"
-    assert result.env[target] == "${" + keys[0] + "}"
-    assert result.env["ANTHROPIC_BASE_URL"] == url
-    assert "reasoning_effort" not in result.kwargs
-    assert "CLAUDE_CODE_MAX_CONTEXT_TOKENS" not in result.env
-    assert "CLAUDE_CODE_OAUTH_TOKEN" in result.unsets
-    assert target not in result.unsets
-    assert "private-key" not in repr(result)
-
-
-@pytest.mark.parametrize("agent,endpoint,credential,expected", [
-    ("cc", "anthropic/api", "ANTHROPIC_API_KEY", "claude-code"),
-    ("cc", "anthropic/claude-code", "CLAUDE_CODE_OAUTH_TOKEN", "claude-code"),
-    ("codex-cli", "openai/api", "OPENAI_API_KEY", "codex"),
-    ("codex", "openai/codex", "CODEX_FORCE_AUTH_JSON", "codex"),
-    ("agy", "gemini/api", "GEMINI_API_KEY", "antigravity-cli"),
-    ("grok", "xai/api", "XAI_API_KEY", "kinex_eval.agent_adapters.grok:GrokAgent"),
-    ("grok", "xai/grok-build", "GROK_FORCE_AUTH_JSON", "kinex_eval.agent_adapters.grok:SubscriptionGrokAgent"),
-    ("kinex", "openai/api", "OPENAI_API_KEY", "kinex_eval.agent_adapters.kinex.adapter:KinexAgent"),
-    ("kinex", "anthropic/api", "ANTHROPIC_API_KEY", "kinex_eval.agent_adapters.kinex.adapter:KinexAgent"),
-    ("kinex", "kimi/api", "MOONSHOT_API_KEY", "kinex_eval.agent_adapters.kinex.adapter:KinexAgent"),
-    ("kinex", "kimi/api-cn", "MOONSHOT_API_KEY", "kinex_eval.agent_adapters.kinex.adapter:KinexAgent"),
+@pytest.mark.parametrize("endpoint,credential,provider", [
+    ("openai/api", "OPENAI_API_KEY", "openai"),
+    ("anthropic/api", "ANTHROPIC_API_KEY", "anthropic"),
+    ("kimi/api", "MOONSHOT_API_KEY", "moonshotai"),
+    ("kimi/api-cn", "MOONSHOT_API_KEY", "moonshotai-cn"),
 ])
-def test_builtin_endpoint_matrix(agent, endpoint, credential, expected):
-    result = resolve(agent, "vendor/model", endpoint, environ={credential: "1"})
-    assert result.agent == expected
-    assert result.endpoint == endpoint
-    if credential == "CODEX_FORCE_AUTH_JSON":
-        assert result.host_env[credential] == "1"
-        assert credential not in result.env
-    else:
-        assert "${" + credential + "}" in result.env.values()
+def test_builtin_endpoint_matrix(endpoint, credential, provider):
+    result = resolve("vendor/model", endpoint, environ={credential: "1"})
+    assert result.endpoint == endpoint and result.model == provider + "/model"
+    assert "${" + credential + "}" in result.env.values()
+
+
+def test_subscription_endpoint_uses_the_native_login():
+    result = resolve("openai/model", "openai/codex", environ={"OPENAI_API_KEY": "unused", "KINEX_DATA_DIR": "/d"})
+    assert result.model == "openai-codex/model" and result.kwargs == {"subscription": True}
+    assert result.env == {"KINEX_DATA_DIR": "/d"}
+    assert result.unsets == ["OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_API_BASE"]
+    assert resolve("openai-codex/model", environ={}).endpoint == "openai/codex"
 
 
 def test_kinex_runs_any_other_pi_provider_with_its_own_key():
-    result = resolve("kinex", "deepseek/deepseek-flash", environ={"DEEPSEEK_API_KEY": "secret"})
-    assert result.agent == "kinex_eval.agent_adapters.kinex.adapter:KinexAgent"
+    result = resolve("deepseek/deepseek-flash", environ={"DEEPSEEK_API_KEY": "secret"})
     assert (result.model, result.endpoint) == ("deepseek/deepseek-flash", None)
     assert result.env == {"DEEPSEEK_API_KEY": "${DEEPSEEK_API_KEY}"}
     with pytest.raises(ValueError, match="Set OPENROUTER_API_KEY"):
-        resolve("kinex", "openrouter/vendor/model", environ={})
+        resolve("openrouter/vendor/model", environ={})
     with pytest.raises(ValueError, match="provider/model"):
-        resolve("kinex", "served-model", environ={})
+        resolve("served-model", environ={})
 
 
-def test_custom_urls_model_aliases_and_auth_isolation():
-    codex = resolve("codex", "served-model", environ={
-        "OPENAI_API_KEY": "secret", "OPENAI_API_BASE": "http://localhost:8000/v1",
-        "CODEX_FORCE_AUTH_JSON": "1"})
-    assert codex.env["OPENAI_BASE_URL"] == "http://localhost:8000/v1"
-    assert "CODEX_FORCE_AUTH_JSON" in codex.unsets
-    claude = resolve("cc", "served-model", environ={
-        "ANTHROPIC_AUTH_TOKEN": "secret", "ANTHROPIC_BASE_URL": "https://gateway.example/anthropic"})
-    assert claude.env["ANTHROPIC_AUTH_TOKEN"] == "${ANTHROPIC_AUTH_TOKEN}"
-    assert "ANTHROPIC_API_KEY" not in claude.env
-    assert resolve("agy", "gemini-test", environ={"GEMINI_API_KEY": "secret"}).model == "google/gemini-test"
-    assert resolve("kinex", "kimi/model", "kimi/api-cn", environ={"MOONSHOT_API_KEY": "secret"}).model == "moonshotai-cn/model"
+def test_custom_urls_model_aliases_and_providers():
+    openai = resolve("served-model", "openai/api", environ={
+        "OPENAI_API_KEY": "secret", "OPENAI_API_BASE": "http://localhost:8000/v1"})
+    assert openai.env["OPENAI_BASE_URL"] == "http://localhost:8000/v1" and openai.model == "openai/served-model"
+    anthropic = resolve("served-model", "anthropic/api", environ={
+        "ANTHROPIC_API_KEY": "secret", "ANTHROPIC_BASE_URL": "https://gateway.example/anthropic"})
+    assert anthropic.env["ANTHROPIC_BASE_URL"] == "https://gateway.example/anthropic"
+    assert resolve("kimi/model", "kimi/api-cn", environ={"MOONSHOT_API_KEY": "secret"}).model == "moonshotai-cn/model"
+    with pytest.raises(ValueError, match="provider/model"):
+        resolve("served-model", "openai/api", environ={"OPENAI_API_KEY": "secret"})
 
 
 @pytest.mark.parametrize("url", ["file:///tmp/key", "https://key@host/v1", "https://host:bad/v1",
                                  "https://host/v1?token=secret", "https://host/v1#fragment"])
 def test_invalid_base_urls_are_rejected_without_echoing_secrets(url):
     with pytest.raises(ValueError, match="API base URL") as error:
-        resolve("codex", "openai/test", environ={"OPENAI_API_KEY": "private", "OPENAI_BASE_URL": url})
+        resolve("openai/test", environ={"OPENAI_API_KEY": "private", "OPENAI_BASE_URL": url})
     assert url not in str(error.value)
 
 
-def test_unknown_endpoints_missing_keys_and_oracle():
+def test_unknown_endpoints_and_missing_keys():
     with pytest.raises(ValueError, match="Unsupported endpoint"):
-        resolve("codex", "openai/test", "kimi/api", environ={})
+        resolve("openai/test", "xai/api", environ={})
     with pytest.raises(ValueError, match="OPENAI_API_KEY"):
-        resolve("codex", "openai/test", environ={})
+        resolve("openai/test", environ={})
     with pytest.raises(ValueError, match="required"):
-        resolve("kinex", environ={})
-    assert resolve("oracle", environ={}).model is None
-    with pytest.raises(ValueError, match="oracle takes no"):
-        resolve("oracle", endpoint="openai/api", environ={})
-    for agent in ("opencode", "gemini-cli", "example.agent:CustomAgent"):
-        assert resolve(agent, "vendor/model", environ={}).agent == agent
+        resolve(None, environ={})
+    assert ENDPOINTS == ("openai/api", "openai/codex", "anthropic/api", "kimi/api", "kimi/api-cn")
 
 
 @pytest.fixture
-def tasks(tmp_path):
+def tasks(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     root = tmp_path / "tasks"
     for index in range(4):
         directory = root / f"0{index + 1}-task"
@@ -110,67 +85,36 @@ def tasks(tmp_path):
 
 
 def options(tmp_path, **changes):
-    return {"agent": "oracle", "model": None, "gpu": "0", "jobs": tmp_path / "jobs",
-            "name": "test", **changes}
+    return {"model": "openai/test", "gpu": "0", "jobs": tmp_path / "jobs", "name": "test", **changes}
 
 
-@pytest.fixture
-def endpoint_only(monkeypatch):
-    """Exercise endpoint serialization independently of native retry capability."""
-    monkeypatch.setattr(runner, "configure_request_policy", lambda agent, options, **kw: options)
+def test_endpoint_configuration_survives_harbor_serialization(tasks, tmp_path, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "anthropic-secret")
+    config, variables, unsets = runner.job_config(tasks, **options(tmp_path, model="anthropic/test"))
+    agent = config["agents"][0]
+    assert agent["import_path"] == AGENT and agent["model_name"] == "anthropic/test"
+    assert variables == {"KINEX_EVAL_GPU": "0"} and unsets == []
+    assert "anthropic-secret" not in json.dumps(config)
+    assert resolve_env_vars(agent["env"])["ANTHROPIC_API_KEY"] == "anthropic-secret"
 
 
-def test_endpoint_configuration_survives_harbor_serialization(tasks, tmp_path, monkeypatch, endpoint_only):
-    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "oauth-secret")
-    config, variables, unsets = runner.job_config(tasks, **options(tmp_path,
-        agent="cc", model="anthropic/test", endpoint="anthropic/claude-code"))
-    assert variables["CLAUDE_FORCE_OAUTH"] == "1"
-    assert "CLAUDE_FORCE_OAUTH" not in config["agents"][0]["env"]
-    assert "oauth-secret" not in json.dumps(config)
-    assert "ANTHROPIC_API_KEY" in unsets
-    assert resolve_env_vars(config["agents"][0]["env"])["CLAUDE_CODE_OAUTH_TOKEN"] == "oauth-secret"
-
-
-@pytest.mark.parametrize("agent", ["codex", "codex-cli", "kinex"])
 @pytest.mark.parametrize("tier", ["default", "priority"])
-def test_cli_model_options_override_local_config(tasks, tmp_path, monkeypatch, capsys, agent, tier):
-    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
-    original = {"reasoning_effort": "high", "version": "fixture"}
-    if agent == "kinex":
-        original.update(effort="high", service_tier="priority")
-    else:
-        original["config"] = {"service_tier": "priority", "features": {
-            "fast_mode": True, "shell_tool": True}}
+def test_cli_model_options_override_local_config(tasks, tmp_path, capsys, tier):
+    original = {"reasoning_effort": "high", "version": "fixture", "effort": "high", "service_tier": "priority"}
     path = tmp_path / "agent.json"
     path.write_text(json.dumps(original))
-    assert main(["run", str(tasks), "-a", agent, "-m", "openai/test",
-                 "--agent-config", str(path), "--reasoning-effort", "low",
-                 "--service-tier", tier, "--dry-run"]) == 0
+    assert main(["run", str(tasks), "-m", "openai/test", "--agent-config", str(path),
+                 "--reasoning-effort", "low", "--service-tier", tier, "--dry-run"]) == 0
     options = json.loads(capsys.readouterr().out)["job"]["agents"][0]["kwargs"]
     assert options["reasoning_effort"] == "low" and options["version"] == "fixture"
-    if agent == "kinex":
-        assert options["service_tier"] == tier and "effort" not in options
-    else:
-        assert options["config"]["service_tier"] == tier
-        assert options["config"]["features"] == {
-            "fast_mode": tier == "priority", "shell_tool": True}
-        assert options["config"]["model_providers"]["kinex-eval-openai"]["stream_max_retries"] == 50
+    assert options["service_tier"] == tier and "effort" not in options
     assert json.loads(path.read_text()) == original
 
 
-def test_service_tier_rejects_unsupported_agents_and_config(tasks, tmp_path, monkeypatch):
+def test_service_tier_requires_an_openai_endpoint(tasks, tmp_path, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
-    for agent in ("cc", "kinex"):
-        with pytest.raises(ValueError, match="OpenAI endpoint"):
-            runner.job_config(tasks, **options(tmp_path, agent=agent, model="anthropic/test",
-                                              service_tier="default"))
-    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
-    path = tmp_path / "invalid.json"
-    for config in ([], {"features": []}):
-        path.write_text(json.dumps({"config": config}))
-        with pytest.raises(ValueError, match="JSON objects"):
-            runner.job_config(tasks, **options(tmp_path, agent="codex", model="openai/test",
-                                              agent_config=path, service_tier="default"))
+    with pytest.raises(ValueError, match="OpenAI endpoint"):
+        runner.job_config(tasks, **options(tmp_path, model="anthropic/test", service_tier="default"))
 
 
 def test_device_pool_and_overlapping_targets(tasks, tmp_path):
@@ -201,59 +145,47 @@ def test_cpu_selection_rejects_gpu_task_and_invalid_pools(tasks, tmp_path):
             runner.run(tasks, devices=devices, dry_run=True, **options(tmp_path))
 
 
-@pytest.mark.parametrize("agent,model,credential,class_name", [
-    ("cc", "anthropic/test", "ANTHROPIC_API_KEY", "ClaudeCodeAgent"),
-    ("codex", "openai/test", "OPENAI_API_KEY", "Codex"),
-    ("agy", "google/test", "GEMINI_API_KEY", "AntigravityCli"),
-    ("grok", "xai/test", "XAI_API_KEY", "GrokAgent"),
-    ("kinex", "openai/test", "OPENAI_API_KEY", "KinexAgent"),
-])
-def test_resolved_configuration_creates_real_harbor_adapter(
-    tasks, tmp_path, monkeypatch, agent, model, credential, class_name, endpoint_only,
-):
+def test_resolved_configuration_creates_real_harbor_adapter(tasks, tmp_path):
     from harbor.agents.factory import AgentFactory
     from harbor.models.trial.config import AgentConfig
 
-    monkeypatch.setenv(credential, "test-provider-key")
-    config, _, _ = runner.job_config(tasks, **options(tmp_path, agent=agent, model=model))
+    config, _, _ = runner.job_config(tasks, **options(tmp_path))
     installed = AgentFactory.create_agent_from_config(
         AgentConfig.model_validate(config["agents"][0]), logs_dir=tmp_path / "logs")
-    assert type(installed).__name__ == class_name
-    assert installed.extra_env[credential] == "test-provider-key"
+    assert type(installed).__name__ == "KinexAgent"
+    assert installed.extra_env["OPENAI_API_KEY"] == "test-key"
 
 
-def test_runtime_unsets_conflicting_auth_and_forwards_harbor_args(tasks, tmp_path, monkeypatch, endpoint_only):
-    monkeypatch.setenv("ZAI_API_KEY", "private-key")
-    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "old-subscription")
+def test_runtime_unsets_conflicting_auth_and_forwards_harbor_args(tasks, tmp_path, monkeypatch):
     seen = []
 
     def launch(command, *, env):
         config = json.loads(Path(command[command.index("-c") + 1]).read_text())
-        assert "private-key" not in json.dumps(config)
-        assert "CLAUDE_CODE_OAUTH_TOKEN" not in env
-        assert env["ZAI_API_KEY"] == "private-key"
-        assert config["agents"][0]["env"]["ANTHROPIC_AUTH_TOKEN"] == "${ZAI_API_KEY}"
+        assert "test-key" not in json.dumps(config)
+        assert "OPENAI_API_KEY" not in env
+        assert config["agents"][0]["kwargs"]["subscription"] is True
         assert command[-2:] == ["--ak", "reasoning_effort=medium"]
         seen.append(config)
         return SimpleNamespace(returncode=0)
 
     monkeypatch.setattr(runner.subprocess, "run", launch)
     assert runner.run(tasks, extra=["--ak", "reasoning_effort=medium"],
-                      **options(tmp_path, agent="cc", model="zai/model", endpoint="zai/api"))["returncode"] == 0
+                      **options(tmp_path, endpoint="openai/codex"))["returncode"] == 0
     assert len(seen) == 1
-    assert "CLAUDE_CODE_OAUTH_TOKEN" in __import__("os").environ
+    assert __import__("os").environ["OPENAI_API_KEY"] == "test-key"
 
 
-def test_cli_matches_reference_selectors_and_rejects_duplicate_agent(tmp_path, capsys):
-    args = parser().parse_args(["run", "task01/01-task", "task01/02-task", "-a", "cc",
-        "-m", "kimi/model", "-e", "kimi/kimi-code", "--device", "cuda:0", "cuda:1",
+def test_cli_matches_reference_selectors_and_rejects_another_agent(tmp_path, capsys):
+    args = parser().parse_args(["run", "task01/01-task", "task01/02-task",
+        "-m", "kimi/model", "-e", "kimi/api", "--device", "cuda:0", "cuda:1",
         "-o", str(tmp_path), "--jobs", "2"])
-    assert len(args.taskset) == 2 and args.endpoint == "kimi/kimi-code"
+    assert len(args.taskset) == 2 and args.endpoint == "kimi/api"
     assert args.device == ["cuda:0", "cuda:1"] and args.jobs_dir == tmp_path
     assert args.jobs == 2
-    for argv in (["run", "task01", "-a", "cc", "-a", "codex"],
-                 ["run", "task01", "-a", "cc", "--", "-acodex"],
-                 ["run", "task01", "-a", "cc", "--", "--agent=codex"]):
+    for argv in (["run", "task01", "-a", "kinex", "-m", "openai/test"],
+                 ["run", "task01", "-m", "openai/test", "--", "-acodex"],
+                 ["run", "task01", "-m", "openai/test", "--", "--agent=codex"],
+                 ["run", "task01", "-m", "openai/test", "--", "--agent-import-path", "x:Y"]):
         with pytest.raises(SystemExit):
             main(argv)
     capsys.readouterr()
@@ -266,135 +198,5 @@ def test_dry_run_redacts_inline_harbor_credentials(tasks, tmp_path):
     assert preview["command"][-1] == "CUSTOM_API_KEY=<redacted>"
 
 
-@pytest.mark.parametrize("agent", ["acp:example", "opencode", "gemini-cli", "aider"])
-def test_unverified_agents_cannot_silently_bypass_request_policy(tasks, tmp_path, agent):
-    with pytest.raises(ValueError, match="no verified native request-policy adapter"):
-        runner.job_config(tasks, **options(tmp_path, agent=agent, model="vendor/model"))
-
-
-def test_grok_starts_fresh_sessions_and_subscription_requires_file(tmp_path):
-    from kinex_eval.agent_adapters.grok import GrokAgent, SubscriptionGrokAgent
-
-    agent = GrokAgent(tmp_path / "logs", model_name="xai/test")
-    first = agent._build_run_script("'first'")
-    session = agent._session_id
-    second = agent._build_run_script("'second'")
-    assert agent._session_id != session
-    assert f"--session-id {session}" in first
-    assert f"--session-id {agent._session_id}" in second
-    subscribed = SubscriptionGrokAgent(tmp_path / "logs", model_name="xai/test",
-                                      extra_env={"GROK_AUTH_JSON_PATH": str(tmp_path / "missing")})
-    with pytest.raises(ValueError, match="not found"):
-        subscribed._auth_json_path()
-
-
-def test_codex_auth_selector_does_not_corrupt_harbor_reports(tasks, tmp_path, monkeypatch):
-    from harbor.agents.factory import AgentFactory
-    from harbor.models.trial.config import AgentConfig
-    from harbor.trial.trial import Trial
-
-    auth = tmp_path / "auth.json"
-    auth.write_text("{}")
-    monkeypatch.setenv("CODEX_FORCE_AUTH_JSON", "1")
-    monkeypatch.setenv("CODEX_AUTH_JSON_PATH", str(auth))
-    config, variables, _ = runner.job_config(tasks, **options(
-        tmp_path, agent="codex", model="openai/test", endpoint="openai/codex"))
-    assert variables["CODEX_FORCE_AUTH_JSON"] == "1"
-    installed = AgentFactory.create_agent_from_config(
-        AgentConfig.model_validate(config["agents"][0]), logs_dir=tmp_path / "logs")
-    assert installed._resolve_auth_json_path() == auth
-    trial = SimpleNamespace()
-    trial.agent = installed
-    trial.user_agent = None
-    trial.task = SimpleNamespace(config=SimpleNamespace(verifier=SimpleNamespace(env={})))
-    trial.config = SimpleNamespace(verifier=SimpleNamespace(env={}))
-    trial.paths = SimpleNamespace(trial_dir=tmp_path / "output")
-    trial.paths.trial_dir.mkdir()
-    report = trial.paths.trial_dir / "result.json"
-    original = '{"episode": 1, "steps": 1949, "version": "0.155.0"}'
-    report.write_text(original)
-    Trial._scrub_jobs_dir(trial)
-    assert report.read_text() == original
-
-
-def test_claude_auth_selector_preserves_numbers_and_scrubs_the_actual_token(tasks, tmp_path, monkeypatch):
-    from harbor.agents.factory import AgentFactory
-    from harbor.models.trial.config import AgentConfig
-    from harbor.trial.trial import Trial
-
-    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "private-oauth-credential")
-    config, variables, _ = runner.job_config(tasks, **options(tmp_path, agent="cc",
-        model="anthropic/claude-opus-5-5", endpoint="anthropic/claude-code"))
-    monkeypatch.setenv("CLAUDE_FORCE_OAUTH", variables["CLAUDE_FORCE_OAUTH"])
-    installed = AgentFactory.create_agent_from_config(
-        AgentConfig.model_validate(config["agents"][0]), logs_dir=tmp_path / "logs")
-    assert installed._should_force_oauth()
-    trial = SimpleNamespace(agent=installed, user_agent=None,
-        task=SimpleNamespace(config=SimpleNamespace(verifier=SimpleNamespace(env={}))),
-        config=SimpleNamespace(verifier=SimpleNamespace(env={})),
-        paths=SimpleNamespace(trial_dir=tmp_path / "output"))
-    trial.paths.trial_dir.mkdir()
-    report = trial.paths.trial_dir / "result.json"
-    record = {"episode": 1, "steps": 1949, "version": "2.1.296",
-              "credential": "private-oauth-credential"}
-    report.write_text(json.dumps(record))
-    Trial._scrub_jobs_dir(trial)
-    assert json.loads(report.read_text()) == {**record, "credential": "[REDACTED]"}
-
-
-@pytest.mark.parametrize("endpoint", COMPAT)
-def test_compatible_claude_effort_and_context_are_explicit_run_options(tasks, tmp_path, monkeypatch, endpoint, endpoint_only):
-    _, keys, _ = COMPAT[endpoint]
-    monkeypatch.setenv(keys[0], "offline")
-    configuration = tmp_path / "agent.json"
-    configuration.write_text(json.dumps({"reasoning_effort": "low",
-                                        "extra_env": {"CLAUDE_CODE_MAX_CONTEXT_TOKENS": "64000"}}))
-    config, _, _ = runner.job_config(tasks, **options(tmp_path, agent="cc", model="vendor/model",
-        endpoint=endpoint, agent_config=configuration, reasoning_effort="medium"))
-    agent = config["agents"][0]
-    assert agent["kwargs"]["reasoning_effort"] == "medium"
-    assert agent["env"]["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] == "64000"
-    assert "extra_env" not in agent["kwargs"]
-
-
-def test_claude_request_policy_reaches_real_harbor_factory(tasks, tmp_path, monkeypatch):
-    from harbor.agents.factory import AgentFactory
-    from harbor.models.trial.config import AgentConfig
-
-    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "offline-oauth")
-    config, _, _ = runner.job_config(tasks, **options(tmp_path, agent="cc",
-        model="anthropic/claude-opus-5-5", endpoint="anthropic/claude-code",
-        reasoning_effort="high"))
-    agent = AgentFactory.create_agent_from_config(
-        AgentConfig.model_validate(config["agents"][0]), logs_dir=tmp_path / "logs")
-    assert agent.extra_env["CLAUDE_CODE_MAX_RETRIES"] == "50"
-    assert agent.extra_env["CLAUDE_CODE_RETRY_WATCHDOG"] == "1"
-    assert agent.extra_env["CLAUDE_CODE_OAUTH_TOKEN"] == "offline-oauth"
-    assert "--effort high" in agent.build_cli_flags()
-
-
-def test_request_policy_preserves_codex_provider_and_prevents_retry_multiplication():
-    original = {"config": {"model_provider": "custom", "features": {"fast_mode": False},
-                "model_providers": {"custom": {"name": "Custom", "base_url": "https://example.test/v1",
-                    "request_max_retries": 7, "stream_max_retries": 4, "env_key": "CUSTOM_KEY"}}}}
-    result = configure("codex", original)
-    provider = result["config"]["model_providers"]["custom"]
-    assert provider["request_max_retries"] == 0 and provider["stream_max_retries"] == 50
-    assert provider["supports_websockets"] is False
-    assert provider["base_url"] == "https://example.test/v1" and provider["env_key"] == "CUSTOM_KEY"
-    assert original["config"]["model_providers"]["custom"]["stream_max_retries"] == 4
-    assert configure("codex", {}, base_url="https://gateway.test/v1")["config"]["model_providers"][
-        "kinex-eval-openai"]["base_url"] == "https://gateway.test/v1"
-
-
-def test_future_adapter_receives_the_same_policy(monkeypatch):
-    class FutureAgent:
-        @staticmethod
-        def configure_request_policy(options, policy):
-            assert policy == {"max_request_retries": 50, "usage_accounting": "reported-responses"}
-            return {**options, "native_retries": policy["max_request_retries"]}
-
-    monkeypatch.setitem(__import__("sys").modules, "future_agent", SimpleNamespace(Agent=FutureAgent))
-    assert configure("future_agent:Agent", {"model_option": True}) == {
-        "model_option": True, "native_retries": 50}
-    assert request_policy()["usage_accounting"] == "reported-responses"
+def test_request_policy_is_native_retries_with_reported_usage():
+    assert request_policy() == {"max_request_retries": 50, "usage_accounting": "reported-responses"}

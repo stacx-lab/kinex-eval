@@ -14,7 +14,7 @@ from kinex_eval.usage import load_usage, require_complete_usage
 from kinex_eval.workspace import shipped_files
 
 from .feedback import publish_previous_result, reset_generated_workspace
-from .ros_runtime import validate_episode
+from .sim_runtime import validate_episode
 
 
 def owner_command(root, op, episode):
@@ -55,7 +55,7 @@ def main():
     version = settings.get("version", "episodic-learning-v1")
     feedback = settings.get("previous_episode_feedback", False)
     retention = settings.get("memory_retention", "retain")
-    if (version not in {"episodic-learning-v1", "episodic-learning-v2", "openrua-v1",
+    if (version not in {"episodic-learning-v1", "episodic-learning-v2", "robodojo-v1",
                         "independent-evaluation-v1"}
             or type(feedback) is not bool or retention not in {"retain", "reset"}
             or version == "independent-evaluation-v1" and (
@@ -139,7 +139,7 @@ def main():
         except (OSError, ValueError, RuntimeError) as exc:
             transition_valid = False
             report["transition_error"] = f"{type(exc).__name__}: {exc}"
-    if version in {"episodic-learning-v2", "openrua-v1"} or not transition_valid:
+    if version in {"episodic-learning-v2", "robodojo-v1"} or not transition_valid:
         report["transition_valid"] = transition_valid
     write_json(ledger, records)
     write_json(args.out / "episode.json", report)

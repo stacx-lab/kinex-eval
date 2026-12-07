@@ -1,0 +1,70 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+# The companion releases the README pins.
+env:
+  KINEX_REF: v1.2.0
+  KINEX_SIM_REF: v1.2.0
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: kinex-eval
+      - name: Check the tag against VERSION
+        run: test "$GITHUB_REF_NAME" = "v$(cat kinex-eval/VERSION)"
+      - uses: actions/checkout@v5
+        with:
+          repository: stacx-lab/kinex-sim
+          ref: ${{ env.KINEX_SIM_REF }}
+          path: kinex-sim
+      - uses: actions/checkout@v5
+        with:
+          repository: stacx-lab/kinex
+          ref: ${{ env.KINEX_REF }}
+          path: kinex
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: kinex/.nvmrc
+      - name: Install ffmpeg, which the recording tests encode and decode with
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Build Kinex for the adapter tests
+        working-directory: kinex
+        run: npm ci --no-audit --no-fund && npm run build
+      - run: python -m pip install -e "./kinex-eval[dev,harbor]" -e "./kinex-sim[cli]"
+      - name: Check the installed version and CLI
+        run: |
+          test "$(python -c 'from importlib.metadata import version; print(version("kinex-eval"))')" = "$(cat kinex-eval/VERSION)"
+          kinex-eval --help
+      - name: Lint and test
+        working-directory: kinex-eval
+        env:
+          KINEX_SIM_PROJECT: ${{ github.workspace }}/kinex-sim
+          KINEX_EVAL_TEST_KINEX: ${{ github.workspace }}/kinex
+        run: |
+          python -m ruff check src tasks tests
+          python -m pytest -q
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes

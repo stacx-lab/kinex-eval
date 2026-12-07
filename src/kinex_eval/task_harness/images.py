@@ -21,7 +21,7 @@ def prepare_task_image(directory, *, deployment, sdk_wheel, bench_wheel, tag=Non
     wheels.mkdir(parents=True)
     for wheel in (sdk_wheel, bench_wheel):
         shutil.copy2(wheel, wheels / Path(wheel).name)
-    shutil.copy2(Path(__file__).parent / "templates/ros-task-owner.Dockerfile", directory / "Dockerfile")
+    shutil.copy2(Path(__file__).parent / "templates/task-owner.Dockerfile", directory / "Dockerfile")
     options = [item for key, value in (labels or {}).items() for item in ("--label", f"{key}={value}")]
     if tag:
         options += ["--tag", tag]

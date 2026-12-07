@@ -11,7 +11,7 @@ from pathlib import Path
 from kinex_eval.io import read_json, write_json
 
 from . import sim_options
-from .ros_runtime import finish, start
+from .sim_runtime import finish, start
 
 
 class Coordinator:
