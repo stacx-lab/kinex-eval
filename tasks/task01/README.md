@@ -2,14 +2,16 @@
 
 The [catalog](catalog/) contains the exact 50 `TARGET_TASKS`, in official group
 and task order, from [RoboCasa `456174f6`](https://github.com/robocasa/robocasa/blob/456174f62b89b8fca99eaaf33949c29fec9cfc2a/robocasa/utils/dataset_registry.py).
-The [manifest](manifest.yaml) pins version `0.15.0-kinex-sim`: five independent
-seeds **0–4** per task, **250 episodes** in total, using the PandaOmron robot.
+The [manifest](manifest.yaml) pins version `0.16.0-kinex-sim`: two independent
+seeds, **20 and 21**, per task on the target scene split, **100 episodes** in total,
+using the PandaOmron robot. These are the episodes of the
+[Kinex Benchmark](https://huggingface.co/spaces/stacx-lab/kinex-benchmark)'s RoboCasa results.
 
 | Group | Catalog positions | Tasks | Episodes |
 |---|---|---:|---:|
-| Atomic-Seen | 01–18 | 18 | 90 |
-| Composite-Seen | 19–34 | 16 | 80 |
-| Composite-Unseen | 35–50 | 16 | 80 |
+| Atomic-Seen | 01–18 | 18 | 36 |
+| Composite-Seen | 19–34 | 16 | 32 |
+| Composite-Unseen | 35–50 | 16 | 32 |
 
 ## Episode protocol
 
@@ -33,18 +35,15 @@ As in task04, `harness.md` is empty.
 
 ## Robot configuration
 
-Episodes use Kinex-Sim's `goals` configuration of the RoboCasa rig on upstream's composite controller.
-The arm takes `arm/move` goals, which step `gripper/tcp` to a pose through
-waypoints that the `OSC_POSE` controller tracks (`arm/pose_state` reports the
-flange). The gripper takes `gripper/grasp` and `gripper/release` goals, judged by
-the measured fingers. The torso lift is `torso/joint_target`, the base is
-normalized `base/velocity` with odometry, and the three cameras (`camera_left`,
-`camera_right`, `camera_wrist`) are 256×256 RGB-D. The workspace ships the rig's
-`kinex.lib.perception` (`triangulate`, and `locate` from depth). The manifest
-selects it as `environment.configuration: goals`; Kinex-Sim's default, `basic` (joint
-and grip targets on topics), is not this protocol. Protocol 0.15.0 takes goals and has
-depth; 0.14.0 used flange pose and grip targets and RGB cameras, so results of the two
-protocols are not one cohort.
+The manifest selects no configuration, so episodes run Kinex-Sim's default RoboCasa rig, `basic`: the arm
+takes absolute `arm/joint_target` points for `robot0_joint1..7`, which robosuite's `JOINT_POSITION` controller
+tracks, the torso lift takes `torso/joint_target`, and the gripper takes `gripper/target` grip values, all on
+topics. The base is normalized `base/velocity` with odometry, and the three cameras (`camera_left`,
+`camera_right`, `camera_wrist`) are 256×256 RGB-D. The workspace ships no library. Other configurations run the
+same episodes as separate cohorts: `--sim-config v10` adds a tool and skill library, and `--sim-config goals`
+takes `move`, `grasp` and `release` goals on upstream's `OSC_POSE` controller with `kinex.lib.perception`.
+Protocols 0.14.0 and 0.15.0 ran other rigs on the pretrain split at seeds 0–4; their results are not one
+cohort with this protocol's.
 
 Each task uses its official registry horizon, Kinex-Sim's catalog step limit, **450–4,350 control steps at
 20 Hz**, with stepped execution, native stop-on-success, spectator recording
@@ -54,9 +53,10 @@ values; no further multiplier is applied.
 
 ## Scenes and official comparability
 
-The manifest fixes `environment.scene.split: pretrain`, matching the scene pool
-used in the official multi-task evaluation. A task set and a scene split are
-independent choices: both scene pools can run these same 50 tasks.
+The manifest fixes `environment.scene.split: target`, the scene pool of the
+official foundation-model learning evaluation: kitchens and object instances held
+out from pretraining. A task set and a scene split are independent choices: both
+scene pools can run these same 50 tasks.
 
 | Scene split | Kitchens | Objects | Official setting |
 |---|---|---|---|
@@ -72,7 +72,7 @@ are held out from pretraining, but official foundation-model experiments may
 fine-tune on target demonstrations.
 
 Different seeds may select the same kitchen; objects and placements also vary.
-Five seeds do not guarantee five distinct layout/style pairs.
+Two seeds do not guarantee two distinct kitchens.
 
 Alignment covers task membership, per-task horizons, native task language,
 PandaOmron, scene sampling within the selected pool and native binary success.
@@ -80,13 +80,12 @@ This is a **Kinex + Kinex-Sim evaluation**, not a reproduction of the official
 learned-policy benchmark:
 
 - [Official evaluation](https://robocasa.ai/docs/build/html/benchmarking/benchmarking_overview.html)
-  uses 50 scenarios per task; this protocol uses five. Fresh seed-0–4 environments
+  uses 50 scenarios per task; this protocol uses two. Fresh seed-20 and seed-21 environments
   do not reproduce the official scripts' RNG sequence. The Openpi reference,
   for example, defaults to seed 7 and repeatedly resets one environment.
-- Kinex-Sim exposes upstream's controllers through closed-loop goals: `move`
-  waypoints that it converts to OSC_POSE deltas, `grasp` and `release` of the
-  gripper command, and torso lift and base velocity targets. Official policies
-  send the per-step deltas directly.
+- Kinex-Sim's basic rig commands absolute joint positions through robosuite's
+  `JOINT_POSITION` controller, in place of upstream's `OSC_POSE` arm and delta
+  torso. Official policies send the composite controller's per-step deltas.
 - Kinex-Sim exposes the three 256×256 cameras that upstream's evaluation
   observes, with registered depth that official policies do not observe, and
   calibration and robot descriptions. Official policy preprocessing differs.
@@ -94,10 +93,10 @@ learned-policy benchmark:
 - Kinex uses code/tools and model reasoning with an eight-hour wall limit.
   This does not match a learned policy's inference or training budget.
 
-Report the three task groups separately (90/80/80 planned episodes). An overall
-250-episode mean weights tasks equally when all five seeds are complete; an
+Report the three task groups separately (36/32/32 planned episodes). An overall
+100-episode mean weights tasks equally when both seeds are complete; an
 unweighted mean of the three groups is a different statistic. Missing or invalid
-episodes must remain visible. `kinex-eval report` distinguishes independent
+episodes must remain visible. `kinex-eval summarize` distinguishes independent
 results from learning curves, retains task IDs and seeds, and refuses to score
 duplicate task/seed pairs. Its valid-episode rate is descriptive until the
 planned cohort is complete.
@@ -112,8 +111,8 @@ kinex-eval list task01
 kinex-eval run task01 -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
-Generation produces directories such as `01-close-blender-lid-seed-0` through
-`50-weigh-ingredients-seed-4`. Rebuild affected images and regenerate task01
+Generation produces directories such as `01-close-blender-lid-seed-20` through
+`50-weigh-ingredients-seed-21`. Rebuild affected images and regenerate task01
 after updating the harness.
 Before a paid run, freeze the model, endpoint, reasoning effort, service tier,
 request limits, effective source and image identities, and worker allocation.

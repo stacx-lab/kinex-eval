@@ -48,16 +48,16 @@ def test_formal_catalog(name):
     config = family.configuration()
     tasks = load_catalog(family.task_source())
     assert len(tasks) == FAMILIES[name]
-    assert config.version == {"task01": "0.15.0-kinex-sim", "task04": "0.14.0-kinex-sim",
+    assert config.version == {"task01": "0.16.0-kinex-sim", "task04": "0.14.0-kinex-sim",
                               "task05": "0.14.0-kinex-sim"}.get(name, "0.13.0-kinex-sim")
-    # task04 samples two saved layouts per seed.
-    assert config.protocol.episodes == {"task01": 5, "task04": 2}.get(name, 1)
-    assert config.protocol.seeds == ((0, 1, 2, 3, 4) if name == "task01" else (0,))
+    # task01 runs two seeds; task04 samples two saved layouts per seed.
+    assert config.protocol.episodes == {"task01": 2, "task04": 2}.get(name, 1)
+    assert config.protocol.seeds == ((20, 21) if name == "task01" else (0,))
     assert config.protocol.safety_timeout_sec == (10800 if name == "task04" else 28800)
     scene = config.environment.get("scene")
-    assert scene == ({"split": "pretrain"} if name == "task01" else None)
+    assert scene == ({"split": "target"} if name == "task01" else None)
     assert config.environment == {"stop_on_success": True, "recording": True,
-                                  **({"configuration": "goals", "scene": scene} if name == "task01" else {})}
+                                  **({"scene": scene} if name == "task01" else {})}
     assert all(set(task) == {"id", "robot", "instruction"} for task, _ in tasks.values())
     selected = [task["id"] for task, _ in catalog(family.task_source(), config)]
     assert config.selection == "all" and selected == list(tasks)

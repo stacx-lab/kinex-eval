@@ -15,8 +15,8 @@ Model turns, tool calls and physics substeps are counted separately.
 Each row shows the native limit that Kinex-Sim enforces. LIBERO's five
 initialization intervals are outside its budget.
 
-RoboCasa uses five independent episodes per task with seeds **0–4**, and RoboDojo
-two, on saved layouts that sampling seed **0** draws. The other families use one
+RoboCasa uses two independent episodes per task, seeds **20** and **21** on the
+target scene split, and RoboDojo two, on saved layouts that sampling seed **0** draws. The other families use one
 episode per task, default seed **0** with per-task exceptions in the manifests. All
 use stepped execution, stop on native success and spectator recording, with an
 **eight-hour** agent wall limit (**three hours** for RoboDojo). LIBERO uses
