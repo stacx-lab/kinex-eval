@@ -342,7 +342,7 @@ def test_episodes_launch_the_configuration_the_prepared_simulator_declares(tmp_p
                            "benchmark_runtime": RUNTIME_SCHEMA, "source_identities": {"manifest": manifest}})
     generated = generate(benchmark, family.task_source(), tmp_path, deployment, tmp_path / "tasks",
                          agent_image="sha256:" + "2" * 64, identifiers=identifiers)
-    assert len(generated) == 5
+    assert len(generated) == benchmark.protocol.episodes
     for task in generated:
         spec, = json.loads((tmp_path / "tasks" / task["path"] / "tests/protocol.json").read_text())["episode_specs"]
         assert spec["configuration"] == "v3" and launch_options(spec)["configuration"] == "v3"
@@ -368,9 +368,9 @@ def test_kinex_sim_generates_curated_families(tmp_path, name, count):
     output = tmp_path / "tasks"
     generated = generate(benchmark, family.task_source(), tmp_path, deployment,
                          output, agent_image="sha256:" + "2" * 64)
-    assert len(generated) == count * (5 if name == "task01" else 1)
+    assert len(generated) == count * benchmark.protocol.episodes
     for task, source in tasks:
-        directory = output / (source.parent.name + ("-seed-0" if name == "task01" else ""))
+        directory = output / (source.parent.name + (f"-seed-{benchmark.seeds(task['id'])[0]}" if name == "task01" else ""))
         protocol = json.loads((directory / "tests/protocol.json").read_text())
         spec = protocol["episode_specs"][0]
         assert spec["task"] == task and spec["native_task"] == natives[task["id"]]["native_task"]
@@ -390,7 +390,7 @@ def test_kinex_sim_generates_curated_families(tmp_path, name, count):
         prompt = adapt_instruction((directory / "steps/episode_01/instruction.md").read_text())
         assert "await world.now()" in prompt
         if name == "task01":
-            assert options["configuration"] == "goals" and "after the base moves" in prompt
+            assert "configuration" not in options and "after the base moves" in prompt
         else:
             assert "`.kinex/tools/`" in prompt
         assert tomllib.loads((directory / "task.toml").read_text())["metadata"]["provider"] == "kinex-sim"
@@ -521,7 +521,7 @@ def test_kinex_sim_rejects_inconsistent_native_outcomes(tmp_path, field, value):
 
 @pytest.mark.parametrize(("name", "change"), [
     ("task02", {"init_state_index": 1}), ("task03", {"native_seed": 100000}), ("task03", {"extra": 1}),
-    ("task05", {"instance": None}), ("task01", {"layout_id": 3}), ("task01", {"split": "target"}),
+    ("task05", {"instance": None}), ("task01", {"layout_id": 3}), ("task01", {"split": "pretrain"}),
 ])
 def test_kinex_sim_rejects_a_different_initialization(tmp_path, name, change):
     record, spec, journal = native_record(tmp_path, name)

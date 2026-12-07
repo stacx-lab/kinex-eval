@@ -359,7 +359,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         for index, spec in enumerate(owner["episodes"], 1):
             assert spec["max_steps"] == limit and spec["seed"] == int(seed)
             assert spec["instruction_template"]["self_contained"]
-            assert spec["configuration"] == "goals"
+            assert "configuration" not in spec
     task = out / generated_tasks[0]["path"]
     assert task.name == f"01-close-blender-lid-seed-{benchmark.protocol.seeds[0]}"
     for index in range(1, 2):
@@ -444,7 +444,7 @@ def test_recording_switch_requires_boolean(tmp_path, family, value):
 def test_protocol_rejects_ambiguous_budget_and_seed_sequences(name, tmp_path):
     family = load(ROOT, name)
     data = family.configuration().as_dict()
-    for change in ({"episodes": 0}, {"seeds": [0, 1]}, {"episodes": 2, "seeds": [0, 0]},
+    for change in ({"episodes": 0}, {"seeds": [*data["protocol"]["seeds"], 99]}, {"episodes": 2, "seeds": [0, 0]},
                    {"safety_timeout_sec": float("nan")}):
         path = tmp_path / "config.yaml"
         altered = {**data, "protocol": {**data["protocol"], **change}}
