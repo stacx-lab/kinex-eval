@@ -1,0 +1,3 @@
+id: robocasa/searing-meat
+robot: robocasa/robocasa-panda-omron
+instruction: Prepare the pan and meat on the requested stove burner and turn it on.

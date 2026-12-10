@@ -17,9 +17,9 @@ from .feedback import publish_previous_result, reset_generated_workspace
 from .sim_runtime import validate_episode
 
 
-def owner_command(root, op, episode):
+def owner_command(root, op, episode, timeout=1200):
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
-        connection.settimeout(1200)
+        connection.settimeout(timeout)
         connection.connect(str(Path(root) / "private/control.sock"))
         connection.sendall(json.dumps({"op": op, "episode": episode}).encode() + b"\n")
         with connection.makefile("rb") as stream:
@@ -85,7 +85,8 @@ def main():
     evidence = args.root / "private" / f"episode_{args.episode:02d}"
     recording = settings.get("recording", False)
     try:
-        record = owner_command(args.root, "finish", args.episode)
+        # Finishing a held episode first runs it on to its step limit, within Harbor's longer verifier budget.
+        record = owner_command(args.root, "finish", args.episode, 3300 if spec.get("hold_to_step_limit") else 1200)
         report.update(validate_episode(record, spec=spec, journal=evidence / "evidence/episode-results.jsonl"),
                       valid=True)
     except (OSError, ValueError, KeyError, RuntimeError) as exc:

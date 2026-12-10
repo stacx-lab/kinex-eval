@@ -1,0 +1,3 @@
+id: robocasa/open-cabinet
+robot: robocasa/robocasa-panda-omron
+instruction: Open the cabinet doors.

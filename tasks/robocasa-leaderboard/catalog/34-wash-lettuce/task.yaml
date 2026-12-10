@@ -1,0 +1,3 @@
+id: robocasa/wash-lettuce
+robot: robocasa/robocasa-panda-omron
+instruction: Wash the lettuce under running water in the sink.

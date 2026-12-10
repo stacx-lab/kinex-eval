@@ -1,0 +1,3 @@
+id: robocasa/prepare-coffee
+robot: robocasa/robocasa-panda-omron
+instruction: Fetch the cup from the cabinet and start the coffee machine with the cup under its dispenser.

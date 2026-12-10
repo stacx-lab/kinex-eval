@@ -1,0 +1,3 @@
+id: robocasa/navigate-kitchen
+robot: robocasa/robocasa-panda-omron
+instruction: Navigate to the requested kitchen fixture.

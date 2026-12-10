@@ -1,0 +1,3 @@
+id: robocasa/pan-transfer
+robot: robocasa/robocasa-panda-omron
+instruction: Pour the vegetables from the pan onto the plate and return the pan to the stove.

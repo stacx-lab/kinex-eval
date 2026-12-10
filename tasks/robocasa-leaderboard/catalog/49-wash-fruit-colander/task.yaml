@@ -1,0 +1,3 @@
+id: robocasa/wash-fruit-colander
+robot: robocasa/robocasa-panda-omron
+instruction: Wash the fruit in the colander under running water in the sink.

@@ -1,0 +1,3 @@
+id: robocasa/arrange-tea
+robot: robocasa/robocasa-panda-omron
+instruction: Place the kettle and mug on the tray and close the cabinet doors.

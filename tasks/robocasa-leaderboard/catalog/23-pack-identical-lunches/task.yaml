@@ -1,0 +1,3 @@
+id: robocasa/pack-identical-lunches
+robot: robocasa/robocasa-panda-omron
+instruction: Pack two identical lunches into the containers.

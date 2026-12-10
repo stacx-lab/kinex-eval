@@ -1,0 +1,3 @@
+id: robocasa/make-ice-lemonade
+robot: robocasa/robocasa-panda-omron
+instruction: Add a lemon wedge and an ice cube to the lemonade.

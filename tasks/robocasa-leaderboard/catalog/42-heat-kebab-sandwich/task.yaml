@@ -1,0 +1,3 @@
+id: robocasa/heat-kebab-sandwich
+robot: robocasa/robocasa-panda-omron
+instruction: Put the kebab and bread into the toaster oven and start its timer with the door closed.

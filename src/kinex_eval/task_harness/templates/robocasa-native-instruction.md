@@ -6,4 +6,4 @@ Locate fixtures and objects from the cameras, and look again after the base move
 
 Check each required placement, fixture state and process step.
 
-Until a wait or goal reply says the episode has ended, it is still running, even after a failed goal, a refused command or a device stop. While any requirement is unmet or uncertain, keep trying until `used_s` reaches `max_s`, even if little time remains. Your final response ends the episode and the scene is evaluated as you leave it, so give it only when public evidence supports every requirement or after the episode has ended. Report what you verified and what remains uncertain. A reply that the episode ended does not say whether the task succeeded; the owner determines the outcome.
+Until a wait or goal reply says the episode has ended, it is still running, even after a failed goal, a refused command or a device stop. While any requirement is unmet or uncertain, keep trying until `used_s` reaches `max_s`, even if little time remains. ${final_response} Report what you verified and what remains uncertain. A reply that the episode ended does not say whether the task succeeded; the owner determines the outcome.

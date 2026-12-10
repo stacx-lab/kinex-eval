@@ -1,0 +1,3 @@
+id: robocasa/close-toaster-oven-door
+robot: robocasa/robocasa-panda-omron
+instruction: Close the toaster oven door.

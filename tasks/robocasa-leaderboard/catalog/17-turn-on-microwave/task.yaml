@@ -1,0 +1,3 @@
+id: robocasa/turn-on-microwave
+robot: robocasa/robocasa-panda-omron
+instruction: Turn on the microwave.

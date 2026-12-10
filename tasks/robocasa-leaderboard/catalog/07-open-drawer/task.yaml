@@ -1,0 +1,3 @@
+id: robocasa/open-drawer
+robot: robocasa/robocasa-panda-omron
+instruction: Open the drawer.

@@ -99,8 +99,9 @@ def validate_description(spec, description):
 
 
 class Running:
-    def __init__(self, record, process, project):
-        self.record, self.process, self.project = record, process, project
+    def __init__(self, record, process, project, security=None):
+        # security: the owner's ROS enclave environment, with which it may call the world itself.
+        self.record, self.process, self.project, self.security = record, process, project, security
         self.closed = False
 
     def close(self):
@@ -146,7 +147,7 @@ def start(coordinator):
                 os.environ.pop(key, None)
             else:
                 os.environ[key] = value
-    running = Running(record, process, project)
+    running = Running(record, process, project, security)
     coordinator.running = running
     try:
         # The episode kinex-sim initialized, checked before any model call; its instructions are the agent's.
@@ -192,7 +193,11 @@ def finish(coordinator, number):
     report = {"episode": number, "seed": spec["seed"], "session": running.record["id"],
               "valid": False, "provider": "kinex-sim"}
     try:
-        running.close()
+        try:
+            if spec.get("hold_to_step_limit"):
+                hold_to_step_limit(running, source / "episode-results.jsonl")
+        finally:
+            running.close()
         if running.record["state"] != "stopped" or running.record.get("exit_code") != 0:
             raise ValueError("kinex-sim did not stop cleanly")
         outcomes = judge(running.record["id"], project=running.project)
@@ -211,6 +216,28 @@ def finish(coordinator, number):
     coordinator.records.append(report)
     write_json(coordinator.private / "episodes.json", coordinator.records)
     return report
+
+
+def hold_to_step_limit(running, journal):
+    """Run on an episode its agent left before it ended: the robot holds as left and the world advances to its step
+    limit, or to its native end, as upstream's evaluation runs every episode. The agent's processes have stopped."""
+    from kinex_sim.runs.api import execute
+
+    if journal.is_file() and journal.read_text().strip():
+        return  # it ended while the agent ran
+    source = (Path(__file__).parent / "hold_to_step_limit.py").read_text()
+    previous = {key: os.environ.get(key) for key in running.security}
+    try:
+        os.environ.update(running.security)
+        code = execute(running.record["id"], ["python", "-c", source, str(journal)], project=running.project)
+    finally:
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+    if code != 0 or not (journal.is_file() and journal.read_text().strip()):
+        raise RuntimeError(f"The world did not run the episode to its end (exit code {code})")
 
 
 def validate_initialization(spec, description):
@@ -277,6 +304,8 @@ def validate_episode(record, *, spec, journal):
         raise ValueError("Invalid kinex-sim native verdict")
     if reason not in {"success", "failure", "max_steps", "timeout", "stopped"}:
         raise ValueError("Invalid kinex-sim termination reason")
+    if reason == "stopped" and spec.get("hold_to_step_limit"):
+        raise ValueError("kinex-sim stopped a held episode before its end")
     if ((reason == "success" and (not success or not result["done"]))
             or reason in {"max_steps", "timeout"} and (maximum is None or steps != maximum or not result["done"])
             or success and reason not in {"success", "stopped"}

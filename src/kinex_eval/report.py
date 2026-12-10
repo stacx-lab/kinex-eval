@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .activity import load_activity
 from .io import read_json, write_json
+from .robocasa_report import summarize_robocasa
 from .robodojo_report import summarize_robodojo
 from .usage import load_usage
 
@@ -73,7 +74,8 @@ def summarize(jobs, out=None):
                     episode_spec = protocol["episode_specs"][index]
                     if protocol.get("version") == "independent-evaluation-v1":
                         measured.update(protocol=protocol["version"], task_id=episode_spec["task"]["id"],
-                                        seed=episode_spec["seed"])
+                                        seed=episode_spec["seed"],
+                                        scene_split=(episode_spec.get("scene") or {}).get("split"))
                     evaluation = episode_spec.get("evaluation")
                     if evaluation:
                         measured["evaluation"] = evaluation
@@ -175,6 +177,9 @@ def summarize(jobs, out=None):
     robodojo = summarize_robodojo(trials)
     if robodojo:
         report["robodojo"] = robodojo
+    robocasa = summarize_robocasa(trials)
+    if robocasa:
+        report["robocasa365"] = robocasa
     destination = Path(out or jobs)
     write_json(destination / "summary.json", report)
     lines = ["# Evaluation report", "", f"Valid trials: {report['valid_trials']}/{len(trials)}", "",
@@ -211,6 +216,23 @@ def summarize(jobs, out=None):
                          f"{group.get('sim_configuration') or 'standard'} | Agent Track | "
                          f"{sum(d['complete'] for d in group['dimensions'] if d['dimension'] in track['dimensions'])}"
                          f"/{len(track['dimensions'])} dimensions | {track['sr']} | {track['score']} |")
+    if robocasa:
+        lines.extend(["", "## RoboCasa365 leaderboard", "",
+                      "Success (%) per split is the mean of its target tasks' rates over valid episodes; Overall "
+                      "weights the splits by their 18/16/16 tasks. Leaderboard fields need every target task with "
+                      "the same number of valid episodes, no repeated seed, in the pretraining kitchens.", "",
+                      "| Agent | Configuration | Kitchens | Episodes per task | Valid / observed | Atomic-Seen | "
+                      "Composite-Seen | Composite-Unseen | Overall | Leaderboard fields |",
+                      "|---|---|---|---|---:|---:|---:|---:|---:|---|"])
+        for group in robocasa:
+            rates = [group["splits"][split]["success"] for split in ("atomic_seen", "composite_seen",
+                                                                     "composite_unseen")]
+            lines.append(f"| {(group['agent'] or {}).get('name', 'unknown')} | "
+                         f"{group['sim_configuration'] or 'standard'} | {group['kitchens']} | "
+                         f"{', '.join(map(str, group['episodes_per_task']))} | {group['valid']}/{group['observed']} | "
+                         + " | ".join("–" if rate is None else f"{rate:.1f}" for rate in rates)
+                         + f" | {'–' if group['overall'] is None else group['overall']} | "
+                         f"{'yes' if 'leaderboard' in group else 'no'} |")
     lines.extend(["", "Native evidence validity, native success, and agent execution are reported "
                   "separately. A provider interruption does not imply a physical failure cause. "
                   "Reasoning tokens are a subset of output tokens; cached tokens are a subset "

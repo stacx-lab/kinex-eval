@@ -1,0 +1,3 @@
+id: robocasa/coffee-setup-mug
+robot: robocasa/robocasa-panda-omron
+instruction: Place the mug under the coffee machine dispenser.

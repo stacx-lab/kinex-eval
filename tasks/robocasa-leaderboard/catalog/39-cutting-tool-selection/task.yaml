@@ -1,0 +1,3 @@
+id: robocasa/cutting-tool-selection
+robot: robocasa/robocasa-panda-omron
+instruction: Select the cutting tool appropriate to the food on the cutting board.
