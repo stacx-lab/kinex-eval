@@ -57,17 +57,19 @@ def test_subscription_refresh_survives_episode_and_failure(tmp_path, monkeypatch
             write_json(local, remote_files[remote] if remote.endswith("/auth.json") else {"messages": []})
 
         async def exec(self, command, **kwargs):
+            # Harbor overlays the agent's env on every command it runs during the agent's turn.
+            kwargs["env"] = {**(kwargs.get("env") or {}), **agent.extra_env}
             calls.append((command, kwargs))
             if command.startswith("node "):
                 env = kwargs["env"]
                 assert not env["OPENAI_API_KEY"] and not env["OPENAI_BASE_URL"]
-                assert "KINEX_AUTH_JSON_PATH" not in env
+                assert "KINEX_AUTH_JSON_PATH" not in env and env["KINEX_DATA_DIR"].startswith("/tmp/kinex-")
                 remote_files[env["KINEX_DATA_DIR"] + "/agent/auth.json"] = {"openai-codex": REFRESHED}
                 return SimpleNamespace(return_code=int(failed))
             return SimpleNamespace(return_code=0)
 
     agent = KinexAgent(tmp_path / "logs", model_name="openai-codex/gpt-6-astra", subscription=True,
-                       extra_env={"KINEX_AUTH_JSON_PATH": str(source)})
+                       extra_env={"KINEX_AUTH_JSON_PATH": str(source), "KINEX_DATA_DIR": "/host/kinex"})
     for _ in range(2):
         if failed:
             with pytest.raises(RuntimeError, match="Kinex exited"):
