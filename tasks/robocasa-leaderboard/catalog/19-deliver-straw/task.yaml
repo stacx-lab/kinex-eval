@@ -1,0 +1,3 @@
+id: robocasa/deliver-straw
+robot: robocasa/robocasa-panda-omron
+instruction: Put a straw from the drawer into the glass on the dining counter.

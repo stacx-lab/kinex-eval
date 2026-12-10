@@ -265,7 +265,7 @@ def resolve_target(root, target):
     """Accept a family name, prepared directory, or directory of Harbor tasks."""
     target = Path(target)
     if (not target.is_absolute() and 1 <= len(target.parts) <= 2
-            and re.fullmatch(r"task[0-9]{2}", target.parts[0])
+            and re.fullmatch(r"[a-z][a-z0-9-]*", target.parts[0])
             and (root / "tasks" / target.parts[0] / "build.py").is_file()):
         return root / "generated" / target
     receipt = target / "prepared.json"

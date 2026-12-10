@@ -1,0 +1,3 @@
+id: robocasa/stir-vegetables
+robot: robocasa/robocasa-panda-omron
+instruction: Put the vegetables into the pot and stir them with the spatula.

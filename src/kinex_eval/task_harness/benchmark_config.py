@@ -110,9 +110,14 @@ class Benchmark:
         data["protocol"] = Protocol(**raw)
         env = data["environment"]
         # Step limits are kinex-sim's: each catalog task's max_steps, upstream's evaluation horizon.
-        if (not isinstance(env, dict) or set(env) - {"recording", "required_recording_views", "scene", "configuration"}
+        if (not isinstance(env, dict) or set(env) - {"recording", "required_recording_views", "scene", "configuration",
+                                                     "hold_to_step_limit"}
                 != {"stop_on_success"} or env["stop_on_success"] is not True):
             raise ValueError("Use native stop-on-success; kinex-sim's catalog supplies the step limits")
+        # hold_to_step_limit: an agent that ends before its episode leaves the robot holding, and the world runs on to
+        # the step limit or its native end, as upstream's evaluation runs every episode.
+        if type(env.get("hold_to_step_limit", False)) is not bool:
+            raise ValueError("environment.hold_to_step_limit must be a boolean")
         if "configuration" in env and (not isinstance(env["configuration"], str) or not env["configuration"].strip()):
             raise ValueError("environment.configuration must name a kinex-sim configuration")
         if "scene" in env:

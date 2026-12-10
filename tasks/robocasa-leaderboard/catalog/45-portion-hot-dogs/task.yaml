@@ -1,0 +1,3 @@
+id: robocasa/portion-hot-dogs
+robot: robocasa/robocasa-panda-omron
+instruction: Place one bun and one sausage on each plate.

@@ -12,6 +12,7 @@ from kinex_eval.family_loader import load
 from kinex_eval.io import read_json, write_json
 from kinex_eval.task_harness import RUNTIME_SCHEMA
 from kinex_eval.task_harness.catalog import catalog, load_catalog
+from kinex_eval.task_harness.generation import FINAL_RESPONSE
 from kinex_eval.task_harness.instructions import MARKER
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -247,7 +248,8 @@ def test_verifier_keeps_spectator_status_separate_from_native_evidence(
     monkeypatch.setattr(verifier, "snapshot", lambda *args, **kwargs: None)
     operations = []
 
-    def command(root, operation, episode):
+    def command(root, operation, episode, timeout=1200):
+        assert timeout == 1200  # an episode that is not held finishes at once
         operations.append(operation)
         return record
     monkeypatch.setattr(verifier, "owner_command", command)
@@ -371,7 +373,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         template = Template((ROOT / "src/kinex_eval/task_harness/templates/"
                              "robocasa-native-instruction.md").read_text())
         assert prompt == MARKER + template.substitute(
-            goal="Close the blender lid.", execution_mode="stepped")
+            goal="Close the blender lid.", execution_mode="stepped", final_response=FINAL_RESPONSE[False])
         assert "after the base moves" in prompt
         assert "harness.md" not in prompt and "joint_target" not in prompt and "depth" not in prompt
         assert not any(secret in prompt for secret in ("seed", "layout_ids", "native_task"))
