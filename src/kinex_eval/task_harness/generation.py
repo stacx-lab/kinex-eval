@@ -84,7 +84,6 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
     template_name = native_prompt or "episode-instruction.md"
     template = Template((Path(__file__).parent / "templates" / template_name).read_text())
     hold = benchmark.environment.get("hold_to_step_limit", False)
-    final_response = FINAL_RESPONSE[hold]
     backend = BACKENDS[benchmark.backend]
     tasks = []
     sessions = []
@@ -145,7 +144,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 (step / "tests").mkdir()
                 if native_prompt:
                     instruction = template.substitute(goal=task["instruction"],
-                        execution_mode=launch_options(episodes[-1])["execution_mode"], final_response=final_response)
+                        execution_mode=launch_options(episodes[-1])["execution_mode"], final_response=FINAL_RESPONSE[hold])
                 else:
                     instruction = template.substitute(
                         task_id=task["id"], goal=task["instruction"], max_steps=str(maximum),

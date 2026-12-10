@@ -7,29 +7,11 @@ import yaml
 from kinex_eval.cli import execute, parser
 from kinex_eval.family_loader import load
 from kinex_eval.io import write_json
+from kinex_eval.robocasa_report import SPLITS
 from kinex_eval.task_harness.catalog import catalog, load_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task04": 42, "task05": 10}
-CASA = [
-    'close-blender-lid', 'close-fridge', 'close-toaster-oven-door',
-    'coffee-setup-mug', 'navigate-kitchen', 'open-cabinet',
-    'open-drawer', 'open-stand-mixer-head', 'pick-place-counter-to-cabinet',
-    'pick-place-counter-to-stove', 'pick-place-drawer-to-counter', 'pick-place-sink-to-counter',
-    'pick-place-toaster-to-counter', 'slide-dishwasher-rack', 'turn-off-stove',
-    'turn-on-electric-kettle', 'turn-on-microwave', 'turn-on-sink-faucet',
-    'deliver-straw', 'get-toasted-bread', 'kettle-boiling',
-    'load-dishwasher', 'pack-identical-lunches', 'pre-soak-pan',
-    'prepare-coffee', 'rinse-sink-basin', 'scrub-cutting-board',
-    'searing-meat', 'set-up-cutting-station', 'stack-bowls-cabinet',
-    'steam-in-microwave', 'stir-vegetables', 'store-leftovers-in-bowl',
-    'wash-lettuce', 'arrange-bread-basket', 'arrange-tea',
-    'bread-selection', 'categorize-condiments', 'cutting-tool-selection',
-    'garnish-pancake', 'gather-tableware', 'heat-kebab-sandwich',
-    'make-ice-lemonade', 'pan-transfer', 'portion-hot-dogs',
-    'recycle-bottles-by-type', 'separate-freezer-rack', 'waffle-reheat',
-    'wash-fruit-colander', 'weigh-ingredients',
-]
 TWIN = ["handover-block", "place-dual-shoes", "put-bottles-dustbin", "scan-object",
         "stack-bowls-three", "stack-blocks-three", "hanging-mug", "put-object-cabinet",
         "blocks-ranking-size", "lift-pot"]
@@ -64,7 +46,7 @@ def test_formal_catalog(name):
     assert execute(parser().parse_args(["list", name]))["tasks"] == selected
     names = [task_id.split("/", 1)[1] for task_id in tasks]
     if name == "task01":
-        assert names == CASA
+        assert names == [task for group in SPLITS.values() for task in group]
         assert config.protocol.version == "independent-evaluation-v1"
         assert config.protocol.instruction_source == "native"
         assert config.protocol.memory_retention == "reset"

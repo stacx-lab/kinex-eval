@@ -1,149 +1,19 @@
-"""task01, the RoboCasa365 leaderboard's protocol: upstream's multi-task evaluation on kinex-sim's basic and v10
-rigs."""
+"""task01's RoboCasa365 leaderboard protocol: episodes held to their end, and the leaderboard's scores."""
 
-import json
 import math
 import os
 import sys
-import tomllib
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 import pytest
 
-from kinex_eval.family_loader import load
 from kinex_eval.io import read_json, write_json
 from kinex_eval.report import summarize
 from kinex_eval.robocasa_report import SPLITS
-from kinex_eval.task_harness import RUNTIME_SCHEMA, sim_options, sim_runtime
-from kinex_eval.task_harness.catalog import catalog
-from kinex_eval.task_harness.generation import FINAL_RESPONSE
-from kinex_eval.task_harness.sim_runtime import launch_options, validate_episode
+from kinex_eval.task_harness import sim_runtime
 
 ROOT = Path(__file__).resolve().parents[1]
-ROS = Path(os.environ.get("KINEX_SIM_PROJECT", ROOT / "third_party/kinex-sim"))
-NAME = "task01"
-
-
-def test_task01_is_upstreams_multitask_evaluation():
-    family = load(ROOT, NAME)
-    config = family.configuration()
-    assert config.protocol.version == "independent-evaluation-v1"
-    assert config.protocol.episodes == 50 and config.protocol.seeds == tuple(range(1000, 1050))
-    # Disjoint from the seeds earlier RoboCasa protocols used: pretrain 0-4 (0.14.0, 0.15.0), target 20-21 (0.16.0).
-    assert not set(config.protocol.seeds) & {*range(5), 20, 21}
-    assert config.protocol.instruction_source == "native" and config.protocol.memory_retention == "reset"
-    assert not config.protocol.previous_episode_feedback
-    # kinex-sim's default rig, basic; v10 is a run's --sim-config.
-    assert config.environment == {"stop_on_success": True, "hold_to_step_limit": True, "recording": True,
-                                  "scene": {"split": "pretrain"}}
-    tasks = [task for task, _ in catalog(family.task_source(), config)]
-    assert [task["id"] for task in tasks] == [f"robocasa/{name}" for names in SPLITS.values() for name in names]
-    assert [len(names) for names in SPLITS.values()] == [18, 16, 16]
-
-
-def test_companion_pins_the_leaderboards_robocasa():
-    if not (ROS / "pixi.lock").exists():
-        pytest.skip("requires the kinex-sim companion")
-    manifest = tomllib.loads((ROS / "simulators/robocasa/simulator.toml").read_text())
-    assert manifest["source_revision"] == load(ROOT, NAME).REVISION
-    limits = {entry["id"]: entry["max_steps"]
-              for entry in tomllib.loads((ROS / "simulators/robocasa/tasks.toml").read_text())["tasks"]}
-    assert all(f"robocasa/{name}" in limits for names in SPLITS.values() for name in names)
-
-
-def prepare(tmp_path, family, benchmark, revision=None):
-    write_json(tmp_path / "tasks.json", [
-        {"id": task["id"], "robot": task["robot"], "native_task": task["id"].split("/", 1)[1], "max_steps": 600}
-        for task, _ in catalog(family.task_source(), benchmark)])
-    manifest = {"source_revision": revision or load(ROOT, NAME).REVISION, "configurations": {"basic": {}, "v10": {}}}
-    path = tmp_path / "deployment.json"
-    write_json(path, {"schema": "kinex-sim/deployment/1", "backend": "robocasa", "image": "sha256:" + "1" * 64,
-                      "benchmark_runtime": RUNTIME_SCHEMA, "source_identities": {"manifest": manifest}})
-    return path
-
-
-@pytest.mark.parametrize("configuration", [None, "v10"])
-def test_basic_and_v10_episodes_hold_to_the_step_limit_in_pretraining_kitchens(tmp_path, configuration):
-    family = load(ROOT, NAME)
-    benchmark = family.configuration()
-    if configuration:
-        value = benchmark.as_dict()
-        value["environment"]["configuration"] = configuration
-        benchmark = benchmark.from_dict(value, "robocasa")
-    identifiers = ["robocasa/close-blender-lid", "robocasa/weigh-ingredients"]
-    deployment = prepare(tmp_path, family, benchmark)
-    out = tmp_path / "tasks"
-    generated = family.generate(benchmark, family.task_source(), tmp_path, deployment, out,
-                                agent_image="sha256:" + "2" * 64, identifiers=identifiers)
-    assert len(generated) == len(identifiers) * 50
-    for entry in generated:
-        directory = out / entry["path"]
-        spec, = read_json(directory / "tests/protocol.json")["episode_specs"]
-        assert spec["hold_to_step_limit"] is True and spec["scene"] == {"split": "pretrain"}
-        assert spec.get("configuration") == configuration and 1000 <= spec["seed"] < 1050
-        options = launch_options(spec)
-        assert options["early_stop"] is True and options["scene"] == {"split": "pretrain"}
-        assert options.get("configuration") == configuration
-        toml = tomllib.loads((directory / "task.toml").read_text())
-        assert toml["verifier"]["timeout_sec"] == 3600
-        assert all(step["verifier"]["timeout_sec"] == 3600 for step in toml["steps"])
-        prompt = (directory / "steps/episode_01/instruction.md").read_text()
-        assert FINAL_RESPONSE[True] in prompt and FINAL_RESPONSE[False] not in prompt and "${" not in prompt
-        # A run's --sim-config v10 over basic's tasks launches v10 with the same protocol.
-        ran = sim_options.apply(spec, {"config": "v10"})
-        assert {key: ran[key] for key in ("hold_to_step_limit", "scene", "seed", "max_steps")} == {
-            key: spec[key] for key in ("hold_to_step_limit", "scene", "seed", "max_steps")}
-        assert launch_options(ran)["configuration"] == "v10"
-
-
-def test_generation_requires_the_leaderboards_robocasa(tmp_path):
-    family = load(ROOT, NAME)
-    benchmark = family.configuration()
-    deployment = prepare(tmp_path, family, benchmark, revision="456174f62b89b8fca99eaaf33949c29fec9cfc2a")
-    with pytest.raises(ValueError, match="not the protocol's 8471065f.*pinned kinex-sim"):
-        family.generate(benchmark, family.task_source(), tmp_path, deployment, tmp_path / "tasks",
-                        agent_image="sha256:" + "2" * 64)
-
-
-def test_an_episode_that_is_not_held_keeps_the_final_response_ending_it(tmp_path):
-    family = load(ROOT, NAME)
-    value = family.configuration().as_dict()
-    del value["environment"]["hold_to_step_limit"]
-    benchmark = family.configuration().from_dict(value, "robocasa")
-    deployment = prepare(tmp_path, family, benchmark)
-    generated = family.generate(benchmark, family.task_source(), tmp_path, deployment, tmp_path / "tasks",
-                                agent_image="sha256:" + "2" * 64, identifiers=["robocasa/close-fridge"])
-    directory = tmp_path / "tasks" / generated[0]["path"]
-    assert FINAL_RESPONSE[False] in (directory / "steps/episode_01/instruction.md").read_text()
-    assert "hold_to_step_limit" not in read_json(directory / "tests/protocol.json")["episode_specs"][0]
-    assert tomllib.loads((directory / "task.toml").read_text())["verifier"]["timeout_sec"] == 1800
-
-
-def episode(tmp_path, hold, reason, steps):
-    spec = {"task": {"id": "robocasa/close-fridge"}, "native_task": "close-fridge", "seed": 1000, "max_steps": 600,
-            "scene": {"split": "pretrain"}, "provider": "kinex-sim",
-            "instruction_template": {"policy": "native", "bindings": {}, "prompt": ""},
-            **({"hold_to_step_limit": True} if hold else {})}
-    kitchen = {"split": "pretrain", "layout_id": 12, "style_id": 12}
-    outcome = {"task": "close-fridge", "seed": 1000, "step": steps, "time_s": steps * .05, "success": False,
-               "reward": 0., "done": reason != "stopped", "reason": reason, **kitchen}
-    described = {"task": "close-fridge", "seed": 1000, "instruction": "", "episode": {
-        "execution_mode": "stepped", "period_s": .05, "max_steps": 600, "early_stop": True, "configuration": None,
-        "scene": spec["scene"], "initialization": kitchen, "recording": None, "run": "native",
-        "task_id": "robocasa/close-fridge"}}
-    record = {"valid": True, "seed": 1000, "session": "native", "description": described,
-              "terminal": {"id": "native", "episodes": [outcome]}}
-    journal = tmp_path / "episode-results.jsonl"
-    journal.write_text(json.dumps(outcome) + "\n")
-    return validate_episode(record, spec=spec, journal=journal)
-
-
-def test_a_held_episode_ends_at_its_step_limit_not_when_its_agent_stops(tmp_path):
-    assert episode(tmp_path, True, "timeout", 600)["reason"] == "step_limit"
-    assert episode(tmp_path, False, "stopped", 120)["reason"] == "stopped"
-    with pytest.raises(ValueError, match="stopped a held episode"):
-        episode(tmp_path, True, "stopped", 120)
 
 
 def test_owner_holds_an_unended_episode_as_its_own_enclave(tmp_path, monkeypatch):

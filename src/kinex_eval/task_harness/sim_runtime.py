@@ -5,6 +5,7 @@ import math
 import os
 import shutil
 import subprocess
+from contextlib import contextmanager
 from pathlib import Path
 
 import yaml
@@ -98,8 +99,23 @@ def validate_description(spec, description):
     return validate_initialization(spec, description)
 
 
+@contextmanager
+def environment(values):
+    """os.environ with values over it, restored afterwards."""
+    previous = {key: os.environ.get(key) for key in values}
+    try:
+        os.environ.update(values)
+        yield
+    finally:
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
 class Running:
-    def __init__(self, record, process, project, security=None):
+    def __init__(self, record, process, project, security):
         # security: the owner's ROS enclave environment, with which it may call the world itself.
         self.record, self.process, self.project, self.security = record, process, project, security
         self.closed = False
@@ -135,18 +151,9 @@ def start(coordinator):
         profiles.append(profile)
     security = create(coordinator.private / f"security_{number:02d}",
                       coordinator.public / "security", profiles)
-    previous = {key: os.environ.get(key) for key in security}
     recording = coordinator.private / f"recording_{number:02d}" if coordinator.config.get("recording") else None
-    try:
-        os.environ.update(security)
-        record, process = launch(selection, project=project,
-                                 options=launch_options(spec, recording=recording))
-    finally:
-        for key, value in previous.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
+    with environment(security):
+        record, process = launch(selection, project=project, options=launch_options(spec, recording=recording))
     running = Running(record, process, project, security)
     coordinator.running = running
     try:
@@ -226,16 +233,8 @@ def hold_to_step_limit(running, journal):
     if journal.is_file() and journal.read_text().strip():
         return  # it ended while the agent ran
     source = (Path(__file__).parent / "hold_to_step_limit.py").read_text()
-    previous = {key: os.environ.get(key) for key in running.security}
-    try:
-        os.environ.update(running.security)
+    with environment(running.security):
         code = execute(running.record["id"], ["python", "-c", source, str(journal)], project=running.project)
-    finally:
-        for key, value in previous.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
     if code != 0 or not (journal.is_file() and journal.read_text().strip()):
         raise RuntimeError(f"The world did not run the episode to its end (exit code {code})")
 
