@@ -71,13 +71,14 @@ def resolve_instruction(spec, description):
         raise ValueError("Invalid instruction prompt template")
 
     policy = template["policy"]
-    if policy == "native_detailed":
-        # RoboDojo's Agent Track: the task's Detail Description is its only instruction.
-        effective = validate_instruction(task.get("detailed_instruction"), resolved=True)
-        evidence = {"source": "native", "detailed_instruction": effective}
-    elif policy == "native":
-        effective = validate_instruction(task.get("native_instruction"), resolved=True)
-        evidence = {"source": "native", "native_instruction": effective}
+    if policy in {"native", "native_detailed"}:
+        native = validate_instruction(task.get("native_instruction"), resolved=True)
+        evidence = {"source": "native", "native_instruction": native}
+        effective = native
+        if policy == "native_detailed":
+            detail = validate_instruction(task.get("detailed_instruction"), resolved=True)
+            evidence["detailed_instruction"] = detail
+            effective += "\n\n" + detail
     else:
         bindings = template["bindings"]
         values = (context_values(task["context"], bindings) if "context" in task

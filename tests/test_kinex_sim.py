@@ -95,9 +95,9 @@ def test_robodojo_generates_upstreams_evaluation_set_with_native_budgets(tmp_pat
         description = {"id": spec["task"]["id"], "native_instruction": native, "detailed_instruction": detail}
         resolved = resolve_instruction(spec, {"task": description})
         assert resolved["policy"] == "native_detailed"
-        # The public export holds no other task text: neither the native instruction nor the catalog goal.
-        assert resolved["instruction"] == detail and native not in json.dumps(resolved)
-        assert spec["task"]["instruction"] not in json.dumps(resolved)
+        assert resolved["instruction"] == native + "\n\n" + detail
+        # The public export names its prompt template by digest, so the catalog goal stays private.
+        assert spec["task"]["instruction"] not in json.dumps({**resolved, "instruction": None, "prompt": None})
         options = launch_options(spec)
         assert "configuration" not in spec and "configuration" not in options
         expected = prompt.substitute(goal=resolved["instruction"], execution_mode=options["execution_mode"])
@@ -110,7 +110,7 @@ def test_robodojo_generates_upstreams_evaluation_set_with_native_budgets(tmp_pat
         assert any("workspace-ownership.json" in v for v in compose["services"]["main"]["volumes"])
         plans.extend(plan)
     assert dimensions == {key: count * 50 for key, count in DIMENSIONS.items()} and len(plans) == 2100
-    for key, invalid in (("detailed_instruction", None), ("detailed_instruction", ""),
+    for key, invalid in (("native_instruction", None), ("detailed_instruction", ""),
                          ("detailed_instruction", "Lift <target>.")):
         with pytest.raises(ValueError, match="nonempty|unresolved"):
             resolve_instruction(spec, {"task": {**description, key: invalid}})
@@ -644,7 +644,8 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
         revision = family_loader.load(ROOT, family).configuration().protocol.evaluation["source"]["native_revision"]
         spec["source_identities"] = {"manifest": {"source_revision": revision}}
         description["episode"]["source_revision"] = revision
-        description["detailed_instruction"] = expected = "## Scoring\nOfficial criteria."
+        description["detailed_instruction"] = "## Scoring\nOfficial criteria."
+        expected += "\n\n" + description["detailed_instruction"]
     managed = {"id": "native", "run_file": str(tmp_path / "run.json"),
                "state": "stopped", "exit_code": 0}
     calls = []
@@ -675,8 +676,6 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
     prepare_workspace(coordinator.public, workspace)
     info = prepare(coordinator.public, workspace)
     assert (workspace / "instruction.md").read_text() == expected
-    if policy == "native_detailed":  # the short instruction stays on the owner's side
-        assert native not in (coordinator.public / "episode_01/instruction.json").read_text()
     assert bool((workspace / "harness.md").read_text()) == (policy != "native_detailed")
     assert info["provider"] == "kinex-sim" and "seed" not in info
     assert (workspace / ".kinex/python/receipt").read_text() == "prepared"
