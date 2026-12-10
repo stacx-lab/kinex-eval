@@ -1,8 +1,14 @@
 """Shared episode instruction guidance; robot facts and contracts belong to kinex-sim."""
 
+import hashlib
 import json
 
 MARKER = "<!-- kinex-eval:resolved-episode-instruction -->\n"
+
+
+def template_digest(template):
+    """The public export names its template by digest: the template holds the catalog goal, which the agent must not read."""
+    return hashlib.sha256(template.encode()).hexdigest()
 
 
 async def agent_instruction(instruction, environment):
@@ -16,7 +22,7 @@ async def agent_instruction(instruction, environment):
     if result.return_code:
         raise RuntimeError(result.stderr or result.stdout or "Cannot read owner-resolved episode instruction")
     record = json.loads(result.stdout)
-    if record["prompt_template"] != instruction:
+    if record["prompt_template_sha256"] != template_digest(instruction):
         raise ValueError("Resolved instruction belongs to a different task or episode")
     return record["prompt"]
 

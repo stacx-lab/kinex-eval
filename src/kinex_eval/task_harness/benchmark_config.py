@@ -33,9 +33,9 @@ class Protocol:
         ):
             raise ValueError("task_seeds must map native task IDs to seed lists")
         for values in (self.seeds, *self.task_seeds.values()):
-            # A RoboDojo seed samples two saved layouts, so it plans two episodes.
-            expected = self.episodes // 2 if self.version == "robodojo-v1" else self.episodes
-            if (len(values) != expected or len(set(values)) != expected
+            # RoboDojo plans 50 episodes at its one seed: robodojo.validate_protocol checks them.
+            expected = len(values) if self.version == "robodojo-v1" else self.episodes
+            if (len(values) != expected or len(set(values)) != len(values)
                     or any(type(v) is not int or v < 0 for v in values)):
                 raise ValueError("Provide one distinct nonnegative seed per episode")
         if (type(self.safety_timeout_sec) not in (int, float)
