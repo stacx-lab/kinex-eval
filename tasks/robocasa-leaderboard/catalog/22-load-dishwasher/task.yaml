@@ -1,3 +1,0 @@
-id: robocasa/load-dishwasher
-robot: robocasa/robocasa-panda-omron
-instruction: Load the requested dishes into the dishwasher and close its door.

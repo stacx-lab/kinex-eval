@@ -1,4 +1,5 @@
-"""The RoboCasa365 leaderboard family: upstream's multi-task evaluation on kinex-sim's basic and v10 rigs."""
+"""task01, the RoboCasa365 leaderboard's protocol: upstream's multi-task evaluation on kinex-sim's basic and v10
+rigs."""
 
 import json
 import math
@@ -21,23 +22,22 @@ from kinex_eval.task_harness.sim_runtime import launch_options, validate_episode
 
 ROOT = Path(__file__).resolve().parents[1]
 ROS = Path(os.environ.get("KINEX_SIM_PROJECT", ROOT / "third_party/kinex-sim"))
-NAME = "robocasa-leaderboard"
+NAME = "task01"
 
 
-def test_family_is_upstreams_multitask_evaluation_of_task01s_tasks():
-    family, task01 = load(ROOT, NAME), load(ROOT, "task01")
+def test_task01_is_upstreams_multitask_evaluation():
+    family = load(ROOT, NAME)
     config = family.configuration()
     assert config.protocol.version == "independent-evaluation-v1"
     assert config.protocol.episodes == 50 and config.protocol.seeds == tuple(range(1000, 1050))
-    # Disjoint from the seeds earlier RoboCasa runs used: development (pretrain 0-4) and task01's.
-    assert not set(config.protocol.seeds) & {*range(5), *task01.configuration().protocol.seeds}
+    # Disjoint from the seeds earlier RoboCasa protocols used: pretrain 0-4 (0.14.0, 0.15.0), target 20-21 (0.16.0).
+    assert not set(config.protocol.seeds) & {*range(5), 20, 21}
     assert config.protocol.instruction_source == "native" and config.protocol.memory_retention == "reset"
     assert not config.protocol.previous_episode_feedback
     # kinex-sim's default rig, basic; v10 is a run's --sim-config.
     assert config.environment == {"stop_on_success": True, "hold_to_step_limit": True, "recording": True,
                                   "scene": {"split": "pretrain"}}
     tasks = [task for task, _ in catalog(family.task_source(), config)]
-    assert tasks == [task for task, _ in catalog(task01.task_source(), task01.configuration())]
     assert [task["id"] for task in tasks] == [f"robocasa/{name}" for names in SPLITS.values() for name in names]
     assert [len(names) for names in SPLITS.values()] == [18, 16, 16]
 
@@ -101,15 +101,16 @@ def test_generation_requires_the_leaderboards_robocasa(tmp_path):
     family = load(ROOT, NAME)
     benchmark = family.configuration()
     deployment = prepare(tmp_path, family, benchmark, revision="456174f62b89b8fca99eaaf33949c29fec9cfc2a")
-    with pytest.raises(ValueError, match="not the leaderboard's"):
+    with pytest.raises(ValueError, match="not the protocol's 8471065f.*pinned kinex-sim"):
         family.generate(benchmark, family.task_source(), tmp_path, deployment, tmp_path / "tasks",
                         agent_image="sha256:" + "2" * 64)
 
 
-def test_task01_keeps_its_final_response_prompt(tmp_path):
-    family = load(ROOT, "task01")
-    benchmark = family.configuration()
-    assert "hold_to_step_limit" not in benchmark.environment
+def test_an_episode_that_is_not_held_keeps_the_final_response_ending_it(tmp_path):
+    family = load(ROOT, NAME)
+    value = family.configuration().as_dict()
+    del value["environment"]["hold_to_step_limit"]
+    benchmark = family.configuration().from_dict(value, "robocasa")
     deployment = prepare(tmp_path, family, benchmark)
     generated = family.generate(benchmark, family.task_source(), tmp_path, deployment, tmp_path / "tasks",
                                 agent_image="sha256:" + "2" * 64, identifiers=["robocasa/close-fridge"])

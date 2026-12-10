@@ -15,8 +15,8 @@ Model turns, tool calls and physics substeps are counted separately.
 Each row shows the native limit that Kinex-Sim enforces. LIBERO's five
 initialization intervals are outside its budget.
 
-RoboCasa uses two independent episodes per task, seeds **20** and **21** on the
-target scene split, and RoboDojo fifty, on upstream's saved evaluation layouts at seed **0**. The other families use one
+RoboCasa uses 50 independent episodes per task, seeds **1000–1049** in the
+pretraining kitchens, each run to its step limit or first success, and RoboDojo fifty, on upstream's saved evaluation layouts at seed **0**. The other families use one
 episode per task, default seed **0** with per-task exceptions in the manifests. All
 use stepped execution, stop on native success and spectator recording, with an
 **eight-hour** agent wall limit (**three hours** for RoboDojo). LIBERO uses
@@ -33,7 +33,7 @@ observations, seeds, instances or trial count.
 ## RoboCasa
 
 The 50 official evaluation tasks use their per-task registry horizons at
-[RoboCasa `456174f6`](https://github.com/robocasa/robocasa/blob/456174f62b89b8fca99eaaf33949c29fec9cfc2a/robocasa/utils/dataset_registry.py):
+[RoboCasa `8471065f`](https://github.com/robocasa/robocasa/blob/8471065f52d088a0070d310c0d6ed599d099089e/robocasa/utils/dataset_registry.py):
 **450–4,350 control steps at 20 Hz**, or **22.5–217.5 seconds** of simulation.
 These are the values returned by upstream `get_task_horizon`; do not multiply
 them by 1.5 again. See the [task list and protocol](../tasks/task01/README.md).

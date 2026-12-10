@@ -52,8 +52,10 @@ def validate_task(path):
     return Task(Path(path))
 
 
-def generate(benchmark, source, inventory, deployment_path, out, *, agent_image, identifiers=None):
-    """Render Harbor tasks for curated definitions that the prepared inventory provides."""
+def generate(benchmark, source, inventory, deployment_path, out, *, agent_image, identifiers=None,
+             native_revision=None):
+    """Render Harbor tasks for curated definitions that the prepared inventory provides; native_revision, the
+    upstream revision the family's protocol scores with, which the prepared simulator must run."""
     out = Path(out).resolve()
     if out.exists():
         raise ValueError("Output exists; use a new generation directory")

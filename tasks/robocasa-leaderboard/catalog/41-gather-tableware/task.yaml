@@ -1,3 +1,0 @@
-id: robocasa/gather-tableware
-robot: robocasa/robocasa-panda-omron
-instruction: Gather the tableware into one cabinet and separate glasses from bowls.

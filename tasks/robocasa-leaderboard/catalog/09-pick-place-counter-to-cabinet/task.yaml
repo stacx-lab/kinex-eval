@@ -1,3 +1,0 @@
-id: robocasa/pick-place-counter-to-cabinet
-robot: robocasa/robocasa-panda-omron
-instruction: Move the requested object from the counter into the cabinet.
