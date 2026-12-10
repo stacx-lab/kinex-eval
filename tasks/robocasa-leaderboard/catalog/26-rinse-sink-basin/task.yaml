@@ -1,3 +1,0 @@
-id: robocasa/rinse-sink-basin
-robot: robocasa/robocasa-panda-omron
-instruction: Rinse the sink basin by moving the running faucet spout.

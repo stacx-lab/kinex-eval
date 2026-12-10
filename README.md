@@ -40,8 +40,7 @@ the native verdict from the owner's evidence. `summarize` joins verdicts, usage 
 
 | Family | Simulator | Tasks | Episodes | Control budget | Frequency |
 | --- | --- | ---: | ---: | ---: | ---: |
-| [task01](tasks/task01/README.md) | RoboCasa | 50 | 100 (seeds 20–21) | 450–4,350 | 20 Hz |
-| [robocasa-leaderboard](tasks/robocasa-leaderboard/README.md) | RoboCasa | 50 | 2,500 (seeds 1000–1049) | 450–4,350 | 20 Hz |
+| [task01](tasks/task01/README.md) | RoboCasa | 50 | 2,500 (seeds 1000–1049) | 450–4,350 | 20 Hz |
 | [task02](tasks/task02/README.md) | LIBERO | 40 | 40 | 600 | 20 Hz |
 | [task03](tasks/task03/README.md) | RoboTwin 2.0 | 50 | 50 | 400–1,700 | 25 Hz |
 | [task04](tasks/task04/README.md) | RoboDojo | 42 | 84 (2 layouts each) | 200–1,900 | 25 Hz |
@@ -125,9 +124,8 @@ outputs and images that Kinex-Eval owns; companion sources, assets and job evide
 - [Execution and evidence](docs/architecture.md): images, lifecycle, verification and recordings
 - [Control budgets](docs/task-budgets.md): step limits, counting conventions and sources
 - [Evaluation seeds](docs/task-seeds.md): fixed seeds and native initialization
-- Families: [RoboCasa](tasks/task01/README.md), [RoboCasa365 leaderboard](tasks/robocasa-leaderboard/README.md),
-  [LIBERO](tasks/task02/README.md), [RoboTwin](tasks/task03/README.md), [RoboDojo](tasks/task04/README.md),
-  [BEHAVIOR](tasks/task05/README.md)
+- Families: [RoboCasa](tasks/task01/README.md), [LIBERO](tasks/task02/README.md),
+  [RoboTwin](tasks/task03/README.md), [RoboDojo](tasks/task04/README.md), [BEHAVIOR](tasks/task05/README.md)
 
 ## Contributing
 

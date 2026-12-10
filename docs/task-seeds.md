@@ -1,13 +1,12 @@
 # Fixed evaluation seeds
 
-Each family uses fixed seeds. RoboCasa has two independent episodes per task and
+Each family uses fixed seeds. RoboCasa has 50 independent episodes per task and
 RoboDojo two, one per sampled layout; the other families have one. Seed selection
 depends on the task, not the model.
 
 | Simulator | Tasks | Family | Seeds | Native initialization |
 |---|---:|---|---|---|
-| RoboCasa | 50 | [task01](../tasks/task01/manifest.yaml) | 20 and 21, separate sessions | Target kitchens, objects and placements from the seed |
-| RoboCasa | 50 | [robocasa-leaderboard](../tasks/robocasa-leaderboard/manifest.yaml) | 1000–1049, separate sessions | Pretraining kitchens, objects and placements from the seed |
+| RoboCasa | 50 | [task01](../tasks/task01/manifest.yaml) | 1000–1049, separate sessions | Pretraining kitchens, objects and placements from the seed |
 | LIBERO | 40 | [task02](../tasks/task02/manifest.yaml) | 0 for every task | Official initial state 0 |
 | RoboTwin | 50 | [task03](../tasks/task03/manifest.yaml) | 0 except the table below | `setup_demo` for the seed |
 | RoboDojo | 42 | [task04](../tasks/task04/manifest.yaml) | Sampling seed 0, two layouts, separate sessions | Saved evaluation layouts drawn without replacement |

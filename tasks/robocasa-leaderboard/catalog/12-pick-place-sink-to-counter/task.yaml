@@ -1,3 +1,0 @@
-id: robocasa/pick-place-sink-to-counter
-robot: robocasa/robocasa-panda-omron
-instruction: Move the requested object from the sink onto the counter.

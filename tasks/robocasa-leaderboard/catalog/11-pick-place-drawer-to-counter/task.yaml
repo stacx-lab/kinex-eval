@@ -1,3 +1,0 @@
-id: robocasa/pick-place-drawer-to-counter
-robot: robocasa/robocasa-panda-omron
-instruction: Move the requested object from the drawer onto the counter.

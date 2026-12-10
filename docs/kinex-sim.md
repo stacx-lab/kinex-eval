@@ -132,6 +132,6 @@ a separate single-episode Harbor task. Its initialized native language replaces
 the catalog preview before the first model call, followed by the short RoboCasa
 prompt. Episodes use Kinex-Sim's default rig, `basic`: absolute joint targets
 for the arm and torso, grip targets, base velocity and RGB-D cameras. The manifest
-supplies the target scene split and seeds 20 and 21, Kinex-Sim's catalog the per-task
-horizon; the verifier checks the recorded split, kitchen IDs and 20 Hz control clock. See
+supplies the RoboCasa365 leaderboard's pretraining scene split and seeds 1000–1049, Kinex-Sim's catalog the
+per-task horizon; the verifier checks the recorded split, kitchen IDs and 20 Hz control clock. See
 [task01](../tasks/task01/README.md) and [task04](../tasks/task04/README.md).

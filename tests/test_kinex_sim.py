@@ -521,7 +521,7 @@ def test_kinex_sim_rejects_inconsistent_native_outcomes(tmp_path, field, value):
 
 @pytest.mark.parametrize(("name", "change"), [
     ("task02", {"init_state_index": 1}), ("task03", {"native_seed": 100000}), ("task03", {"extra": 1}),
-    ("task05", {"instance": None}), ("task01", {"layout_id": 3}), ("task01", {"split": "pretrain"}),
+    ("task05", {"instance": None}), ("task01", {"layout_id": 3}), ("task01", {"split": "target"}),
 ])
 def test_kinex_sim_rejects_a_different_initialization(tmp_path, name, change):
     record, spec, journal = native_record(tmp_path, name)

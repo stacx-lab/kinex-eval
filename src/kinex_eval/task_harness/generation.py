@@ -52,8 +52,10 @@ def validate_task(path):
     return Task(Path(path))
 
 
-def generate(benchmark, source, inventory, deployment_path, out, *, agent_image, identifiers=None):
-    """Render Harbor tasks for curated definitions that the prepared inventory provides."""
+def generate(benchmark, source, inventory, deployment_path, out, *, agent_image, identifiers=None,
+             native_revision=None):
+    """Render Harbor tasks for curated definitions that the prepared inventory provides; native_revision, the
+    upstream revision the family's protocol scores with, which the prepared simulator must run."""
     out = Path(out).resolve()
     if out.exists():
         raise ValueError("Output exists; use a new generation directory")
@@ -71,11 +73,11 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
     if spec.get("benchmark_runtime") != RUNTIME_SCHEMA:
         raise ValueError("Prepared images predate the shared task runtime; rerun kinex-eval prepare for this family")
     if detailed:
-        expected = benchmark.protocol.evaluation["source"]["native_revision"]
-        actual = spec.get("source_identities", {}).get("manifest", {}).get("source_revision")
-        if actual != expected:
-            raise ValueError(f"The prepared simulator runs RoboDojo {actual}, not the protocol's {expected}; "
-                             "rerun prepare-sim with the pinned kinex-sim")
+        native_revision = benchmark.protocol.evaluation["source"]["native_revision"]
+    actual = spec.get("source_identities", {}).get("manifest", {}).get("source_revision")
+    if native_revision is not None and actual != native_revision:
+        raise ValueError(f"The prepared simulator runs {benchmark.backend} {actual}, not the protocol's "
+                         f"{native_revision}; rerun prepare-sim with the pinned kinex-sim")
     if not agent_image:
         raise ValueError("Provide a prepared agent image")
     native_prompt = NATIVE_PROMPTS.get((benchmark.backend, benchmark.protocol.instruction_source))

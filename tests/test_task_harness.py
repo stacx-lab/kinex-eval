@@ -16,6 +16,7 @@ from kinex_eval.task_harness.generation import FINAL_RESPONSE
 from kinex_eval.task_harness.instructions import MARKER
 
 ROOT = Path(__file__).resolve().parents[1]
+TASK01_REVISION = load(ROOT, "task01").REVISION  # the RoboCasa its prepared simulator must run
 
 
 @pytest.mark.parametrize("policy", ["original_native", "modified"])
@@ -171,7 +172,9 @@ def prepared_inventory(family, path):
 def deployment(path, backend, runtime=RUNTIME_SCHEMA):
     write_json(path, {"schema": "kinex-sim/deployment/1", "benchmark_runtime": runtime, "backend": backend,
                       "image": "sha256:" + "a" * 64,
-                      "source_identities": {"manifest": {"configurations": {"basic": {}, "goals": {}}}}})
+                      "source_identities": {"manifest": {"configurations": {"basic": {}, "goals": {}},
+                                                         **({"source_revision": TASK01_REVISION}
+                                                            if backend == "robocasa" else {})}}})
     return path
 
 
@@ -373,7 +376,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         template = Template((ROOT / "src/kinex_eval/task_harness/templates/"
                              "robocasa-native-instruction.md").read_text())
         assert prompt == MARKER + template.substitute(
-            goal="Close the blender lid.", execution_mode="stepped", final_response=FINAL_RESPONSE[False])
+            goal="Close the blender lid.", execution_mode="stepped", final_response=FINAL_RESPONSE[True])
         assert "after the base moves" in prompt
         assert "harness.md" not in prompt and "joint_target" not in prompt and "depth" not in prompt
         assert not any(secret in prompt for secret in ("seed", "layout_ids", "native_task"))
@@ -383,8 +386,9 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     assert len(loaded.config.steps) == 1
     assert not loaded.config.artifacts
     assert loaded.config.agent.user == "agent"
-    assert loaded.config.verifier.user == "root" and loaded.config.verifier.timeout_sec == 1800
-    assert all(step.verifier.timeout_sec == 1800 and step.verifier.user == "root"
+    # task01 holds an episode its agent leaves to the step limit, in the verifier's budget.
+    assert loaded.config.verifier.user == "root" and loaded.config.verifier.timeout_sec == 3600
+    assert all(step.verifier.timeout_sec == 3600 and step.verifier.user == "root"
                for step in loaded.config.steps)
     assert loaded.config.environment.docker_image == "sha256:" + "b" * 64
     compose = yaml.safe_load((task / "environment/docker-compose.yaml").read_text())
