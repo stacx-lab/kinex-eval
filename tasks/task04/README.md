@@ -3,23 +3,22 @@
 The [catalog](catalog/) contains RoboDojo's 42 simulation tasks on the dual ARX X5 rig, in its
 [five dimensions](https://robodojo-benchmark.com/doc/sim-tasks/): 12 Generalization, 8 Precision,
 8 Long-Horizon, 6 Memory and 8 Open tasks. The [manifest](manifest.yaml) pins protocol `robodojo-v1`
-(version `0.14.0-kinex-sim`) and RoboDojo `a2bf7a7e`, the revision Kinex-Sim v1.2.0 prepares: sampling
-seed 0 with two saved layouts per task, **84 independent episodes**. The
+(version `0.15.0-kinex-sim`) and RoboDojo `a2bf7a7e`, the revision Kinex-Sim v1.2.0 prepares, and runs
+RoboDojo's own evaluation set as its Agent Track requires: **2,100 independent episodes**. The
 [Kinex Benchmark](https://huggingface.co/spaces/stacx-lab/kinex-benchmark) reports its RoboDojo results on
-these episodes; each result series records the RoboDojo release it ran on.
+these episodes; each result series records the RoboDojo release it ran on. Protocols before 0.15.0 sampled two
+layouts per task, 84 episodes; their results are not comparable.
 
 ## Episodes
 
-- **Layouts.** Each sampling seed draws two of RoboDojo's saved evaluation layouts (native evaluation seed 0)
-  without replacement. Generalization tasks draw one standard and one native `_random` layout; the other tasks
-  draw two standard layouts. Each task and variant has its own Python `random.Random`, seeded with the SHA-256
-  integer of compact JSON `["seeded-native-layouts-v1", task_id, variant, sampling_seed]`; pools keep native
-  numeric file order and each draw removes its layout. Seeds select layouts only: they neither configure the
-  model nor add physics noise.
-- **Frozen assignment.** Preparation writes `layout-manifest.json` with each episode's task, variant, seed,
-  layout ID, file and SHA-256. Subsets and concurrency do not change it, and the owner checks the loaded
-  layout's file and hash before the first model call. With `seeds: [0, 1, 2]` and `episodes: 6` in a copied
-  manifest, a run covers 252 episodes; seed 0's episodes stay the same.
+- **Layouts.** RoboDojo's evaluation set as upstream's `scripts/internal/summarize_result.py` counts it, at
+  native evaluation seed 0, the Agent Track's one seed: each task's first 50 saved layouts in native numeric
+  order, a Generalization task's first 25 standard and first 25 native `_random` ones. Upstream skips a layout
+  its support arm leaves unstable and evaluates the next; here such an episode ends without a verdict and stays
+  pending.
+- **Frozen assignment.** Preparation writes `layout-manifest.json` with each episode's task, variant, layout
+  ID, file and SHA-256. Subsets and concurrency do not change it, and the owner checks the loaded layout's file
+  and hash before the first model call.
 - **Independence.** Every episode is its own Harbor trial with fresh containers, a fresh Kinex session and
   workspace, and no previous-result feedback or cross-episode artifacts.
 - **Budgets.** Each task's step limit is Kinex-Sim's catalog `max_steps`, RoboDojo's native `step_lim`:
@@ -28,14 +27,16 @@ these episodes; each result series records the RoboDojo release it ran on.
   Kinex stops at the deadline and Harbor allows 60 more seconds for shutdown and usage export; a budget stop is
   an evaluated outcome. There is no model-turn or token cap.
 - **Termination.** Native early termination applies. When the agent ends an episode before its step limit,
-  Kinex-Sim makes RoboDojo's final check (such as both arms back at their initial poses), as RoboDojo does at
-  the limit. Wait replies say why an episode ended; the agent can no longer act once it has.
+  Kinex-Sim makes RoboDojo's final check (such as both arms back at their initial poses) at once, as upstream's
+  `EvalEnv.run_eval` does for a policy that returns early. Wait replies say only that the episode ended, never
+  why; the agent can no longer act once it has.
 
 ## Instructions
 
-Before the first model call the agent receives the initialized layout's native `instruction`, a blank line and
-its native `detailed_instruction`, which includes RoboDojo's scoring criteria. Both come from Kinex-Sim's
-description of the running episode, so object and color bindings match the layout. The
+Before the first model call the agent receives the initialized layout's native `detailed_instruction`, RoboDojo's
+Detail Description with its scoring criteria, as its only task instruction: the Agent Track admits no other
+task-conditioned text. It comes from Kinex-Sim's description of the running episode, so object and color bindings
+match the layout; the short native `instruction` stays in the owner's evidence. The
 [prompt template](../../src/kinex_eval/task_harness/templates/robodojo-native-instruction.md) adds timing,
 feedback and completion guidance, episode boundaries and access rules; `harness.md` stays empty.
 
@@ -97,7 +98,9 @@ new assignments until authentication is restored.
 ## Results and accounting
 
 `kinex-eval summarize JOBS` writes per-episode evidence and a `robodojo` section in `summary.json`: task SR
-(percent) and Score (0–100), dimension means and their unweighted five-dimension mean. Summarize the campaign's
+(percent) and Score (0–100), dimension means, their unweighted five-dimension mean and, under `agent_track`, the
+Agent Track's: the mean over Generalization, Precision, Long-Horizon and Memory, without Open, so a run of the 34
+other tasks completes it. Summarize the campaign's
 jobs directory so that accepted reruns are included. A task is complete only with every planned episode accepted
 and distinct layouts; missing or duplicated episodes leave the affected aggregates unavailable. A normal budget
 stop is an evaluated attempt; abnormal interruptions, hard timeouts and incomplete usage or cost records need a

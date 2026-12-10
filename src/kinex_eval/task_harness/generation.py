@@ -79,7 +79,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
         if benchmark.protocol.version == ROBODOJO:
             for episode in plan:
                 evaluation = episode["evaluation"]
-                suffix = f"-seed-{evaluation['trial_seed']}-layout-{evaluation['layout_slot']}"
+                suffix = f"{'-random' * (evaluation['variant'] == 'random')}-layout-{evaluation['layout_id']}"
                 sessions.append((task, source_path, [episode], suffix))
         elif benchmark.protocol.version == "independent-evaluation-v1":
             for episode in plan:
@@ -91,7 +91,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
         root = Path(temporary)
         if benchmark.protocol.version == ROBODOJO:
             write_json(root / "layout-manifest.json", {
-                "schema": "kinex-eval/seeded-layouts/1",
+                "schema": "kinex-eval/native-layouts/1",
                 "episodes": [episode for _, _, plan, _ in sessions for episode in plan],
             })
         for task, source_path, plan, suffix in sessions:

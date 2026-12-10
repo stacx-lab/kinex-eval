@@ -9,11 +9,11 @@ depends on the task, not the model.
 | RoboCasa | 50 | [task01](../tasks/task01/manifest.yaml) | 20 and 21, separate sessions | Target kitchens, objects and placements from the seed |
 | LIBERO | 40 | [task02](../tasks/task02/manifest.yaml) | 0 for every task | Official initial state 0 |
 | RoboTwin | 50 | [task03](../tasks/task03/manifest.yaml) | 0 except the table below | `setup_demo` for the seed |
-| RoboDojo | 42 | [task04](../tasks/task04/manifest.yaml) | Sampling seed 0, two layouts, separate sessions | Saved evaluation layouts drawn without replacement |
+| RoboDojo | 42 | [task04](../tasks/task04/manifest.yaml) | Evaluation seed 0, 50 layouts, separate sessions | Upstream's evaluation set of saved layouts |
 | BEHAVIOR | 10 | [task05](../tasks/task05/manifest.yaml) | 0 for every task | Public test instance `301 + seed % 20` |
 
-The [RoboDojo protocol](../tasks/task04/README.md#episodes) draws two saved layouts
-per sampling seed from the native evaluation seed-0 bank. The owner passes the
+The [RoboDojo protocol](../tasks/task04/README.md#episodes) runs each task's first 50
+saved layouts of the native evaluation seed-0 bank, as upstream's evaluation does. The owner passes the
 selected layout index to Kinex-Sim as its seed and checks the loaded filename and
 SHA-256 against the frozen layout manifest.
 

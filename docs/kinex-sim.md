@@ -19,14 +19,15 @@ The coordinator uses Kinex-Sim's embedding API, `kinex_sim.runs.api.launch`,
 | `describe` | After launch and before any model call: the task and seed, the instructions, and under `episode` the execution mode, control period, step limit, options, backend `initialization`, recording settings, catalog task and upstream revision. The coordinator checks every field against the episode spec, keeps the description as `episode-description.json` owner evidence, and gives the agent only its instructions |
 | `episode-results.jsonl` (`judge`) | One terminal record: native verdict, steps, world time and, for RoboCasa, the kitchen |
 
-For task04, the description supplies both `instruction` and `detailed_instruction`
-and the native source revision, which the coordinator checks against the manifest's
+For task04, the description supplies `detailed_instruction`, the agent's only task
+instruction (its short `instruction` stays in the owner's evidence), and the native source revision, which the coordinator checks against the manifest's
 `native_revision` before model use. RoboDojo episodes also use its `*_random` variants,
 and the coordinator checks the saved-layout identity (`layout_file`, `layout_sha256`,
 `native_eval_seed`) in the described `initialization`. When the agent ends an episode
-before its step limit, Kinex-Sim makes RoboDojo's native final check, as upstream does at
-the limit; the verifier requires the record's `final_checked`. Wait replies say why an
-episode ended; the agent can no longer act once it has.
+before its step limit, Kinex-Sim makes RoboDojo's native final check at once, as upstream's
+`EvalEnv.run_eval` does for a policy that returns early; the verifier requires the record's
+`final_checked`. Wait replies say only that the episode ended, never why; the agent can no
+longer act once it has.
 
 Instruction bindings read their values from the native instruction. The described
 `initialization` is checked per backend: LIBERO's initial state and frame count,

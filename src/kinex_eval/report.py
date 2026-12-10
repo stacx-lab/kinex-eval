@@ -194,7 +194,8 @@ def summarize(jobs, out=None):
                          f"{group['valid']}/{group['observed']} | {group['success_rate']} |")
     if robodojo:
         lines.extend(["", "## RoboDojo", "",
-                      "SR and Score are task means, then unweighted means over the five dimensions. "
+                      "SR and Score are task means, then unweighted means over the five dimensions; the Agent "
+                      "Track's are over Generalization, Precision, Long-Horizon and Memory, without Open. "
                       "Incomplete or duplicated cohorts remain unscored. Interrupted sessions must be rerun. "
                       "Resource totals require complete usage and exclude failed requests and discarded sessions.", "",
                       "| Agent | Configuration | Dimension | Complete tasks | SR (%) | Score |",
@@ -205,6 +206,11 @@ def summarize(jobs, out=None):
                              f"{group.get('sim_configuration') or 'standard'} | {dimension['dimension']} | "
                              f"{dimension['complete_tasks']}/{dimension['expected_tasks']} | "
                              f"{dimension['sr']} | {dimension['score']} |")
+            track = group["agent_track"]
+            lines.append(f"| {(group['agent'] or {}).get('name', 'unknown')} | "
+                         f"{group.get('sim_configuration') or 'standard'} | Agent Track | "
+                         f"{sum(d['complete'] for d in group['dimensions'] if d['dimension'] in track['dimensions'])}"
+                         f"/{len(track['dimensions'])} dimensions | {track['sr']} | {track['score']} |")
     lines.extend(["", "Native evidence validity, native success, and agent execution are reported "
                   "separately. A provider interruption does not imply a physical failure cause. "
                   "Reasoning tokens are a subset of output tokens; cached tokens are a subset "
