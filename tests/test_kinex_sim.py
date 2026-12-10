@@ -95,7 +95,9 @@ def test_robodojo_generates_upstreams_evaluation_set_with_native_budgets(tmp_pat
         description = {"id": spec["task"]["id"], "native_instruction": native, "detailed_instruction": detail}
         resolved = resolve_instruction(spec, {"task": description})
         assert resolved["policy"] == "native_detailed"
+        # The public export holds no other task text: neither the native instruction nor the catalog goal.
         assert resolved["instruction"] == detail and native not in json.dumps(resolved)
+        assert spec["task"]["instruction"] not in json.dumps(resolved)
         options = launch_options(spec)
         assert "configuration" not in spec and "configuration" not in options
         expected = prompt.substitute(goal=resolved["instruction"], execution_mode=options["execution_mode"])
