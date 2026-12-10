@@ -25,8 +25,6 @@ SPLITS = {
         "wash-fruit-colander", "weigh-ingredients"),
 }
 SPLIT_OF = {f"robocasa/{task}": split for split, tasks in SPLITS.items() for task in tasks}
-# The leaderboard's evaluation kitchens: upstream's multi-task learning evaluation runs in the pretraining split.
-SCENE = "pretrain"
 
 
 def summarize_robocasa(trials):
@@ -37,9 +35,8 @@ def summarize_robocasa(trials):
     for trial in trials:
         for row in trial["episodes"]:
             if row.get("protocol") == PROTOCOL and row.get("task_id") in SPLIT_OF:
-                split = row.get("scene_split") or (row.get("scene") or {}).get("split")
-                cohorts[(json.dumps(trial["agent"], sort_keys=True), row.get("sim_configuration"), split)].append(
-                    row)
+                cohorts[(json.dumps(trial["agent"], sort_keys=True), row.get("sim_configuration"),
+                         row.get("scene_split"))].append(row)
     reports = []
     for (agent, configuration, kitchens), rows in cohorts.items():
         pairs = [(row["task_id"], row["seed"]) for row in rows]
@@ -55,7 +52,7 @@ def summarize_robocasa(trials):
         splits = {}
         for split, names in SPLITS.items():
             measured = [rates[f"robocasa/{task}"] for task in names if f"robocasa/{task}" in rates]
-            splits[split] = {"tasks": len(measured), "expected_tasks": len(names),
+            splits[split] = {"tasks": len(measured),
                              "success": None if duplicated or not measured else sum(measured) / len(measured)}
         counts = sorted({len(episodes) for episodes in tasks.values()})
         complete = (not duplicated and set(tasks) == set(SPLIT_OF) and len(counts) == 1
@@ -64,12 +61,11 @@ def summarize_robocasa(trials):
                  "observed": len(rows), "valid": sum(row["valid"] for row in rows),
                  "episodes_per_task": counts, "duplicate_task_seeds": duplicated,
                  "complete": complete, "splits": splits,
-                 "overall": (None if any(s["success"] is None or s["tasks"] != s["expected_tasks"]
-                                         for s in splits.values())
-                             else round(sum(len(SPLITS[name]) * s["success"] for name, s in splits.items())
-                                        / len(SPLIT_OF), 1)),
-                 "denominator": "Valid episodes per task; splits average their tasks' rates."}
-        if complete and kitchens == SCENE:
+                 # The splits' means weighted by their 18/16/16 tasks: the mean of all 50 task rates.
+                 "overall": (round(sum(rates.values()) / len(rates), 1)
+                             if not duplicated and set(rates) == set(SPLIT_OF) else None)}
+        # Upstream's multi-task learning evaluation, which the leaderboard ranks, runs in the pretraining kitchens.
+        if complete and kitchens == "pretrain":
             entry["leaderboard"] = {f"{split}_success": round(splits[split]["success"], 2) for split in SPLITS}
         reports.append(entry)
     return reports
