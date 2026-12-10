@@ -33,10 +33,9 @@ layouts per task, 84 episodes; their results are not comparable.
 
 ## Instructions
 
-Before the first model call the agent receives the initialized layout's native `detailed_instruction`, RoboDojo's
-Detail Description with its scoring criteria, as its only task instruction: the Agent Track admits no other
-task-conditioned text. It comes from Kinex-Sim's description of the running episode, so object and color bindings
-match the layout; the short native `instruction` stays in the owner's evidence. The
+Before the first model call the agent receives the initialized layout's native `instruction`, a blank line and
+its native `detailed_instruction`, which includes RoboDojo's scoring criteria. Both come from Kinex-Sim's
+description of the running episode, so object and color bindings match the layout. The
 [prompt template](../../src/kinex_eval/task_harness/templates/robodojo-native-instruction.md) adds timing,
 feedback and completion guidance, episode boundaries and access rules; `harness.md` stays empty.
 
