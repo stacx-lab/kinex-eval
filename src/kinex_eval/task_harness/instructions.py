@@ -3,7 +3,7 @@
 import re
 from string import Formatter
 
-from kinex_eval.agent_adapters.instructions import MARKER
+from kinex_eval.agent_adapters.instructions import MARKER, template_digest
 
 
 def validate_instruction(value, *, resolved=False):
@@ -90,5 +90,5 @@ def resolve_instruction(spec, description):
                     "context": task.get("context", {}), "template": goal,
                     "binding_paths": bindings, "bindings": values}
     return {"schema": "kinex-eval/episode-instruction/3", "task_id": task["id"], "policy": policy, **evidence,
-            "instruction": effective, "prompt_template": prompt,
+            "instruction": effective, "prompt_template_sha256": template_digest(prompt),
             "prompt": prompt.removeprefix(MARKER).replace(goal, effective, 1)}
