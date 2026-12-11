@@ -24,17 +24,17 @@ from kinex_eval.task_harness.sim_runtime import launch_options, validate_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 ROS = Path(os.environ.get("KINEX_SIM_PROJECT", ROOT / "third_party/kinex-sim"))
-# task04's RoboDojo protocol samples saved layouts per seed; its own tests below cover it.
+# task04's RoboDojo protocol runs upstream's saved layouts; its own tests below cover it.
 FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task05": 10}
 PERIODS = {"robocasa": .05, "libero": .05, "robotwin": .04, "robodojo": .04, "behavior": 1 / 30}
 
 
-def test_robodojo_generates_independent_paired_episodes_with_native_budgets(tmp_path, monkeypatch):
+def test_robodojo_generates_upstreams_evaluation_set_with_native_budgets(tmp_path, monkeypatch):
     from collections import Counter
 
     from kinex_eval.task_harness.benchmark_config import Benchmark
     from kinex_eval.task_harness.instructions import resolve_instruction
-    from kinex_eval.task_harness.robodojo import DIMENSIONS
+    from kinex_eval.task_harness.robodojo import DIMENSIONS, NATIVE_ORDER
 
     family = family_loader.load(ROOT, "task04")
     config = family.configuration()
@@ -43,7 +43,7 @@ def test_robodojo_generates_independent_paired_episodes_with_native_budgets(tmp_
     del unpinned["protocol"]["evaluation"]["source"]["native_revision"]
     with pytest.raises(ValueError, match="native_revision"):
         Benchmark.from_dict(unpinned)
-    assert config.protocol.seeds == (0,) and config.protocol.episodes == 2
+    assert config.protocol.seeds == (0,) and config.protocol.episodes == 50
     assert config.protocol.memory_retention == "reset" and not config.protocol.previous_episode_feedback
     assert "configuration" not in config.environment
     entries = tomllib.loads((ROS / "simulators/robodojo/tasks.toml").read_text())["tasks"]
@@ -74,9 +74,9 @@ def test_robodojo_generates_independent_paired_episodes_with_native_budgets(tmp_
     write_json(tmp_path / "deployment.json", deployment)
     generated = generate(config, family.task_source(), tmp_path, tmp_path / "deployment.json", output,
                          agent_image="sha256:" + "2" * 64)
-    assert len(generated) == 84
+    assert len(generated) == 2100
     frozen = json.loads((output / "layout-manifest.json").read_text())
-    assert len(frozen["episodes"]) == 84
+    assert frozen["schema"] == "kinex-eval/native-layouts/1" and len(frozen["episodes"]) == 2100
     plans, dimensions = [], Counter()
     prompt = Template((ROOT / "src/kinex_eval/task_harness/templates/robodojo-native-instruction.md").read_text())
     for task in generated:
@@ -96,6 +96,8 @@ def test_robodojo_generates_independent_paired_episodes_with_native_budgets(tmp_
         resolved = resolve_instruction(spec, {"task": description})
         assert resolved["policy"] == "native_detailed"
         assert resolved["instruction"] == native + "\n\n" + detail
+        # The public export names its prompt template by digest, so the catalog goal stays private.
+        assert spec["task"]["instruction"] not in json.dumps({**resolved, "instruction": None, "prompt": None})
         options = launch_options(spec)
         assert "configuration" not in spec and "configuration" not in options
         expected = prompt.substitute(goal=resolved["instruction"], execution_mode=options["execution_mode"])
@@ -107,7 +109,7 @@ def test_robodojo_generates_independent_paired_episodes_with_native_budgets(tmp_
         compose = yaml.safe_load((directory / "environment/docker-compose.yaml").read_text())
         assert any("workspace-ownership.json" in v for v in compose["services"]["main"]["volumes"])
         plans.extend(plan)
-    assert dimensions == {key: count * 2 for key, count in DIMENSIONS.items()} and len(plans) == 84
+    assert dimensions == {key: count * 50 for key, count in DIMENSIONS.items()} and len(plans) == 2100
     for key, invalid in (("native_instruction", None), ("detailed_instruction", ""),
                          ("detailed_instruction", "Lift <target>.")):
         with pytest.raises(ValueError, match="nonempty|unresolved"):
@@ -116,36 +118,28 @@ def test_robodojo_generates_independent_paired_episodes_with_native_budgets(tmp_
     by_task = defaultdict(list)
     for spec in plans:
         by_task[spec["task"]["id"]].append(spec)
-    # More sampling seeds extend the plan; seed 0's draws stay the default episodes.
-    wider = Benchmark.from_dict({**config.as_dict(), "protocol": {
-        **config.as_dict()["protocol"], "seeds": [0, 1, 2], "episodes": 6}})
     natives = {e["id"]: e for e in reversed(entries)}
+    # Upstream's evaluation set: each variant's first layouts in native order, whatever the catalog order.
     for plan in by_task.values():
-        assert {(p["evaluation"]["trial_seed"], p["evaluation"]["layout_slot"]) for p in plan} == {(0, 0), (0, 1)}
-        assert all(p["evaluation"]["sampling_seeds"] == [0] for p in plan)
-        # A task's assignment does not depend on catalog order or a different task's RNG.
-        repeated = episode_plan(config, plan[0]["task"], natives)
-        assert [p["evaluation"] for p in repeated] == [p["evaluation"] for p in plan]
-        assert all(p["seed"] == p["evaluation"]["layout_id"] for p in plan)
-        extended = episode_plan(wider, plan[0]["task"], natives)
-        assert [p["seed"] for p in extended[:2]] == [p["seed"] for p in plan]
-        assert [p["evaluation"]["sampling_seed"] for p in extended] == [0, 0, 1, 1, 2, 2]
-        if plan[0]["evaluation"]["dimension"] == "generalization":
-            assert [p["evaluation"]["variant"] for p in extended] == ["standard", "random"] * 3
-            assert len({p["seed"] for p in extended[::2]}) == len({p["seed"] for p in extended[1::2]}) == 3
+        evaluation = [p["evaluation"] for p in plan]
+        assert [e["layout_slot"] for e in evaluation] == list(range(50))
+        assert {e["layout_sampling"] for e in evaluation} == {NATIVE_ORDER}
+        assert all(p["seed"] == e["layout_id"] for p, e in zip(plan, evaluation))
+        assert [p["evaluation"] for p in episode_plan(config, plan[0]["task"], natives)] == evaluation
+        if evaluation[0]["dimension"] == "generalization":
+            assert [(e["variant"], p["seed"]) for e, p in zip(evaluation, plan)] == [
+                (variant, i) for variant in ("standard", "random") for i in range(25)]
+            assert plan[25]["native_task"] == plan[0]["native_task"] + "_random"
         else:
-            assert len({p["seed"] for p in extended}) == 6
-            assert [p["seed"] for p in extended] != list(range(6))
-    # Seeds actually drive the draws, not merely labels attached to fixed indices.
-    from types import SimpleNamespace
-    altered = SimpleNamespace(protocol=SimpleNamespace(**{**vars(config.protocol), "seeds": (3,)}))
+            assert [p["seed"] for p in plan] == list(range(50))
     task = plans[0]["task"]
-    assert episode_plan(config, task, natives) != episode_plan(altered, task, natives)
-    missing = copy.deepcopy(natives)
-    missing[task["id"]]["saved_layouts"] = []
+    short = copy.deepcopy(natives)
+    short[task["id"]]["saved_layouts"] = short[task["id"]]["saved_layouts"][:24]
     with pytest.raises(ValueError, match="saved-layout inventory"):
-        episode_plan(config, task, missing)
-    assert sum(p["evaluation"]["variant"] == "random" for p in plans) == 12
+        episode_plan(config, task, short)
+    with pytest.raises(ValueError, match="upstream's 50 layouts at seed 0"):
+        Benchmark.from_dict({**config.as_dict(), "protocol": {**config.as_dict()["protocol"], "seeds": [1]}})
+    assert sum(p["evaluation"]["variant"] == "random" for p in plans) == 12 * 25
     limits = {p["native_task"]: p["max_steps"] for p in plans}
     assert limits["press_by_number"] == 700 and limits["fasten_screws"] == 1900
     assert (min(limits.values()), max(limits.values())) == (200, 1900)
@@ -161,14 +155,14 @@ def test_robodojo_generates_independent_paired_episodes_with_native_budgets(tmp_
                     "input": 10, "cache_read": 1, "cache_write": 12, "output": 50}]}
     write_json(tmp_path / "agent.json", {"pricing": pricing})
     job, _, _ = job_config(output, agent_config=tmp_path / "agent.json", **kwargs)
-    assert len(job["tasks"]) == 84 and job["n_attempts"] == 1 and job["retry"]["max_retries"] == 0
+    assert len(job["tasks"]) == 2100 and job["n_attempts"] == 1 and job["retry"]["max_retries"] == 0
     assert job["agents"][0]["kwargs"]["pricing"] == pricing
     assert not {"transport", "strict_usage"} & set(job["agents"][0]["kwargs"])
     assert job["agents"][0]["kwargs"]["usage_accounting"] == "successful-responses"
     assert job["agents"][0]["kwargs"]["episode_timeout_sec"] == 10800
     subset, _, _ = job_config(output, agent_config=tmp_path / "agent.json",
                              identifiers=["robodojo/press-by-number"], **kwargs)
-    assert len(subset["tasks"]) == 2
+    assert len(subset["tasks"]) == 50
     multi_episode = output / generated[0]["path"] / "tests/protocol.json"
     write_json(multi_episode, {**json.loads(multi_episode.read_text()), "episodes": 6})
     with pytest.raises(ValueError, match="independent single-episode"):

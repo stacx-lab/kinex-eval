@@ -140,11 +140,11 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
     assert context.n_input_tokens == 5 and context.cost_usd is None
     cleanups = [command for command, _ in env.calls if command.startswith("rm -rf ")]
     assert all(path in command.split() for path, command in zip(env.configs, cleanups, strict=True))
-    from kinex_eval.task_harness.instructions import MARKER
+    from kinex_eval.agent_adapters.instructions import MARKER, template_digest
 
-    env.instruction_record = {"prompt_template": MARKER + "Pick {object}",
+    env.instruction_record = {"prompt_template_sha256": template_digest(MARKER + "Pick {object}"),
                               "prompt": "Pick the green bottle.\n" + ACCESS}
-    asyncio.run(agent.run(env.instruction_record["prompt_template"], env, context))
+    asyncio.run(agent.run(MARKER + "Pick {object}", env, context))
     assert env.instructions[-1].startswith("Pick the green bottle.\n")
     assert "{object}" not in env.instructions[-1] and MARKER not in env.instructions[-1]
 

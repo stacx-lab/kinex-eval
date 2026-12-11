@@ -16,6 +16,8 @@ from .auth import subscription_auth
 from .instructions import adapt_instruction
 from .trace import trajectory
 
+HOST_PATHS = ("KINEX_AUTH_JSON_PATH", "KINEX_DATA_DIR", "XDG_DATA_HOME")
+
 
 class KinexAgent(BaseAgent):
     def __init__(self, logs_dir, model_name=None, *, effort=None, reasoning_effort=None, models=None,
@@ -23,6 +25,9 @@ class KinexAgent(BaseAgent):
                  usage_accounting="reported-responses",
                  episode_timeout_sec=None, **kwargs):
         super().__init__(logs_dir=logs_dir, model_name=model_name, **kwargs)
+        # Host paths that locate the Codex login. Harbor overlays an agent's env on every container command, where
+        # they would replace the episode's own data directory, so they serve only to read the login.
+        self._host_env = {key: self._extra_env.pop(key) for key in HOST_PATHS if key in self._extra_env}
         if not model_name:
             raise ValueError("Kinex requires an explicit model")
         self.identity = None
@@ -56,6 +61,10 @@ class KinexAgent(BaseAgent):
         if subscription and not model_name.startswith("openai-codex/"):
             raise ValueError("Kinex Codex subscription requires an openai-codex model")
         self.runtime = "/opt/kinex"
+
+    def _env_sources(self):
+        agent, *rest = super()._env_sources()
+        return (agent, self._host_env, *rest)
 
     @staticmethod
     def name():

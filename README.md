@@ -43,7 +43,7 @@ the native verdict from the owner's evidence. `summarize` joins verdicts, usage 
 | [task01](tasks/task01/README.md) | RoboCasa | 50 | 2,500 (seeds 1000–1049) | 450–4,350 | 20 Hz |
 | [task02](tasks/task02/README.md) | LIBERO | 40 | 40 | 600 | 20 Hz |
 | [task03](tasks/task03/README.md) | RoboTwin 2.0 | 50 | 50 | 400–1,700 | 25 Hz |
-| [task04](tasks/task04/README.md) | RoboDojo | 42 | 84 (2 layouts each) | 200–1,900 | 25 Hz |
+| [task04](tasks/task04/README.md) | RoboDojo | 42 | 2,100 (50 layouts each) | 200–1,900 | 25 Hz |
 | [task05](tasks/task05/README.md) | BEHAVIOR | 10 | 10 | 5,868–39,091 | 30 Hz |
 
 Episodes run stepped: the world advances only while the agent waits on it, so thinking costs no simulation time.

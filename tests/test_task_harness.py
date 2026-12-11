@@ -139,11 +139,12 @@ def test_agent_instruction_uses_current_owner_export_and_preserves_plain_tasks()
     import asyncio
     from types import SimpleNamespace
 
-    from kinex_eval.agent_adapters.instructions import MARKER, agent_instruction
+    from kinex_eval.agent_adapters.instructions import MARKER, agent_instruction, template_digest
 
     class Environment:
         calls = 0
-        record = {"prompt_template": MARKER + "Pick {object}", "prompt": "Pick the blue bottle"}
+        template = MARKER + "Pick {object}"
+        record = {"prompt_template_sha256": template_digest(template), "prompt": "Pick the blue bottle"}
 
         async def exec(self, *args, **kwargs):
             self.calls += 1
@@ -153,9 +154,9 @@ def test_agent_instruction_uses_current_owner_export_and_preserves_plain_tasks()
     original = "Native task goal.\nUse exactly the existing workflow.\n"
     assert asyncio.run(agent_instruction(original, env)) == original
     assert env.calls == 0
-    assert asyncio.run(agent_instruction(env.record["prompt_template"], env)) == "Pick the blue bottle"
+    assert asyncio.run(agent_instruction(env.template, env)) == "Pick the blue bottle"
     env.record["prompt"] = "Pick the red cup"
-    assert asyncio.run(agent_instruction(env.record["prompt_template"], env)) == "Pick the red cup"
+    assert asyncio.run(agent_instruction(env.template, env)) == "Pick the red cup"
     with pytest.raises(ValueError, match="different task"):
         asyncio.run(agent_instruction(MARKER + "A different task", env))
 

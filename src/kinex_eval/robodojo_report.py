@@ -5,7 +5,7 @@ from collections import Counter, defaultdict
 from statistics import mean
 
 from .io import read_json
-from .task_harness.robodojo import DIMENSIONS, LAYOUT_SLOTS, PROTOCOL
+from .task_harness.robodojo import AGENT_TRACK, DIMENSIONS, NATIVE_EPISODES, PROTOCOL
 from .usage import load_usage, require_complete_usage
 
 USAGE_FIELDS = ("n_input_tokens", "n_output_tokens", "n_fresh_input_tokens",
@@ -74,19 +74,20 @@ def summarize_robodojo(trials):
             if row.get("evaluation", {}).get("protocol") == PROTOCOL:
                 groups[json.dumps({"agent": trial["agent"], "configuration": row.get("evaluation_config"),
                                    "sim_configuration": row.get("sim_configuration"),
-                                   "sampling_seeds": row["evaluation"]["sampling_seeds"]},
+                                   "layout_sampling": row["evaluation"].get("layout_sampling")},
                                   sort_keys=True)].append({**row, "trial": trial.get("trial"),
                                                          "trial_exception": trial.get("exception")})
     reports = []
     for group, rows in groups.items():
-        planned = {(seed, slot) for seed in json.loads(group)["sampling_seeds"] for slot in range(LAYOUT_SLOTS)}
+        key = json.loads(group)
+        planned = set(range(NATIVE_EPISODES))
         by_task = defaultdict(list)
         for row in rows:
             by_task[row["evaluation"]["task_id"]].append(row)
         tasks, accepted = [], []
         for task_id, episodes in sorted(by_task.items()):
             valid = [e for e in episodes if accepted_episode(e)]
-            keys = [(e["evaluation"]["trial_seed"], e["evaluation"]["layout_slot"]) for e in valid]
+            keys = [e["evaluation"]["layout_slot"] for e in valid]
             duplicates = any(n > 1 for n in Counter(keys).values())
             layouts = [(e.get("native_task"), e.get("initialization", {}).get("effective_layout")) for e in valid]
             distinct_layouts = len(set(layouts)) == len(planned) and all(None not in key for key in layouts)
@@ -114,7 +115,10 @@ def summarize_robodojo(trials):
                                "resources": resources([r for r in accepted
                                    if r["evaluation"]["dimension"] == dimension]) if complete else None})
         complete = len(tasks) == sum(DIMENSIONS.values()) and all(d["complete"] for d in dimensions)
-        reports.append({**json.loads(group), "complete": complete,
+        # RoboDojo's Agent Track: means over its four dimensions, complete without Open.
+        track = [d for d in dimensions if d["dimension"] in AGENT_TRACK]
+        scored = all(d["complete"] for d in track)
+        reports.append({**key, "complete": complete,
                         "accounting": "successful-responses-in-accepted-sessions",
                         "expected_episodes": sum(DIMENSIONS.values()) * len(planned),
                         "observed_episodes": len(rows),
@@ -122,6 +126,9 @@ def summarize_robodojo(trials):
                         "excluded_sessions": sum(not accepted_episode(r) for r in rows),
                         "sr": mean(d["sr"] for d in dimensions) if complete else None,
                         "score": mean(d["score"] for d in dimensions) if complete else None,
+                        "agent_track": {"dimensions": list(AGENT_TRACK), "complete": scored,
+                                        "sr": mean(d["sr"] for d in track) if scored else None,
+                                        "score": mean(d["score"] for d in track) if scored else None},
                         "tasks": tasks, "dimensions": dimensions,
                         "resources": resources(accepted) if complete else None})
     return reports
