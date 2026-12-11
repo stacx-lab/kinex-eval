@@ -25,6 +25,16 @@ STEP_UNIT = "native control steps"
 # Backend prompts that carry their own control, timing and access guidance in place of harness.md.
 NATIVE_PROMPTS = {("robodojo", "native_detailed"): "robodojo-native-instruction.md",
                   ("robocasa", "native"): "robocasa-native-instruction.md"}
+# What a native prompt says the agent's final response does, by environment.hold_to_step_limit.
+FINAL_RESPONSE = {
+    False: "Your final response ends the episode and the scene is evaluated as you leave it, so give it only when "
+           "public evidence supports every requirement or after the episode has ended.",
+    True: "Your final response ends your control, not the episode: the robot keeps your last commands and goals "
+          "until `used_s` reaches `max_s`, and the scene is evaluated until then. Give it only when public evidence "
+          "supports every requirement or after the episode has ended.",
+}
+# Harbor's verifier budget (s): its owner finish runs a held episode on to its step limit first.
+VERIFIER_TIMEOUT = {False: 1800, True: 3600}
 
 
 def task_name(source_path):
@@ -42,8 +52,10 @@ def validate_task(path):
     return Task(Path(path))
 
 
-def generate(benchmark, source, inventory, deployment_path, out, *, agent_image, identifiers=None):
-    """Render Harbor tasks for curated definitions that the prepared inventory provides."""
+def generate(benchmark, source, inventory, deployment_path, out, *, agent_image, identifiers=None,
+             native_revision=None):
+    """Render Harbor tasks for curated definitions that the prepared inventory provides; native_revision, the
+    upstream revision the family's protocol scores with, which the prepared simulator must run."""
     out = Path(out).resolve()
     if out.exists():
         raise ValueError("Output exists; use a new generation directory")
@@ -61,16 +73,17 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
     if spec.get("benchmark_runtime") != RUNTIME_SCHEMA:
         raise ValueError("Prepared images predate the shared task runtime; rerun kinex-eval prepare for this family")
     if detailed:
-        expected = benchmark.protocol.evaluation["source"]["native_revision"]
-        actual = spec.get("source_identities", {}).get("manifest", {}).get("source_revision")
-        if actual != expected:
-            raise ValueError(f"The prepared simulator runs RoboDojo {actual}, not the protocol's {expected}; "
-                             "rerun prepare-sim with the pinned kinex-sim")
+        native_revision = benchmark.protocol.evaluation["source"]["native_revision"]
+    actual = spec.get("source_identities", {}).get("manifest", {}).get("source_revision")
+    if native_revision is not None and actual != native_revision:
+        raise ValueError(f"The prepared simulator runs {benchmark.backend} {actual}, not the protocol's "
+                         f"{native_revision}; rerun prepare-sim with the pinned kinex-sim")
     if not agent_image:
         raise ValueError("Provide a prepared agent image")
     native_prompt = NATIVE_PROMPTS.get((benchmark.backend, benchmark.protocol.instruction_source))
     template_name = native_prompt or "episode-instruction.md"
     template = Template((Path(__file__).parent / "templates" / template_name).read_text())
+    hold = benchmark.environment.get("hold_to_step_limit", False)
     backend = BACKENDS[benchmark.backend]
     tasks = []
     sessions = []
@@ -121,8 +134,9 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 episode = f"episode_{index:02d}"
                 episodes.append({"task": task, **planned,
                                  "max_steps": maximum, "provider": "kinex-sim",
-                                 **{key: benchmark.environment[key] for key in ("scene", "configuration")
-                                    if key in benchmark.environment},
+                                 **{key: benchmark.environment[key]
+                                    for key in ("scene", "configuration", "hold_to_step_limit")
+                                    if benchmark.environment.get(key)},
                                  **({"source_identities": spec["source_identities"]}
                                     if "source_identities" in spec else {})})
                 step = directory / "steps" / episode
@@ -130,7 +144,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 (step / "tests").mkdir()
                 if native_prompt:
                     instruction = template.substitute(goal=task["instruction"],
-                        execution_mode=launch_options(episodes[-1])["execution_mode"])
+                        execution_mode=launch_options(episodes[-1])["execution_mode"], final_response=FINAL_RESPONSE[hold])
                 else:
                     instruction = template.substitute(
                         task_id=task["id"], goal=task["instruction"], max_steps=str(maximum),
@@ -208,7 +222,7 @@ user = "agent"
 timeout_sec = {agent_timeout}
 [verifier]
 user = "root"
-timeout_sec = 1800
+timeout_sec = {VERIFIER_TIMEOUT[hold]}
 [environment]
 cpus = 4
 memory_mb = 8192
@@ -220,7 +234,7 @@ build_timeout_sec = 1800
             for index in range(1, len(plan) + 1):
                 toml += f'\n[[steps]]\nname = "episode_{index:02d}"\nmin_reward = {{valid = 1.0}}\n'
                 # Harbor step defaults otherwise override the task's export budget.
-                toml += '[steps.verifier]\nuser = "root"\ntimeout_sec = 1800\n'
+                toml += f'[steps.verifier]\nuser = "root"\ntimeout_sec = {VERIFIER_TIMEOUT[hold]}\n'
             (directory / "task.toml").write_text(toml)
             command = ["/opt/bootstrap/bin/python", "-m", "kinex_eval.task_harness.coordinator",
                        "/opt/benchmark/coordinator.json"]

@@ -513,9 +513,20 @@ def test_kinex_sim_rejects_inconsistent_native_outcomes(tmp_path, field, value):
         validate_episode(record, spec=spec, journal=journal)
 
 
+def test_a_held_episode_must_reach_its_end(tmp_path):
+    """An episode its agent left is stopped only when it is not held; a held one runs on to its end."""
+    record, spec, journal = native_record(tmp_path, "task01")
+    outcome = record["terminal"]["episodes"][0]
+    outcome.update(step=120, time_s=120 * PERIODS["robocasa"], reason="stopped", done=False)
+    journal.write_text(json.dumps(outcome) + "\n")
+    assert validate_episode(record, spec=spec, journal=journal)["reason"] == "stopped"
+    with pytest.raises(ValueError, match="stopped a held episode"):
+        validate_episode(record, spec={**spec, "hold_to_step_limit": True}, journal=journal)
+
+
 @pytest.mark.parametrize(("name", "change"), [
     ("task02", {"init_state_index": 1}), ("task03", {"native_seed": 100000}), ("task03", {"extra": 1}),
-    ("task05", {"instance": None}), ("task01", {"layout_id": 3}), ("task01", {"split": "pretrain"}),
+    ("task05", {"instance": None}), ("task01", {"layout_id": 3}), ("task01", {"split": "target"}),
 ])
 def test_kinex_sim_rejects_a_different_initialization(tmp_path, name, change):
     record, spec, journal = native_record(tmp_path, name)
@@ -614,6 +625,8 @@ def test_kinex_sim_companion_catalog_covers_all_selected_tasks(tmp_path):
         limits = [entries[task["id"]]["max_steps"] for task, _ in selected]
         assert (min(limits), max(limits)) == {"task01": (450, 4350), "task02": (600, 600), "task03": (400, 1700),
                                               "task05": (5868, 39091)}[name]
+    manifest = tomllib.loads((ROS / "simulators/robocasa/simulator.toml").read_text())
+    assert manifest["source_revision"] == family_loader.load(ROOT, "task01").REVISION
 
 
 @pytest.mark.parametrize(("family", "policy"), [("task02", "native"), ("task04", "native_detailed")])

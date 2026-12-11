@@ -1,23 +1,29 @@
-# Task membership: robocasa/utils/dataset_registry.py TARGET_TASKS; each task's horizon is its
-# kinex-sim catalog max_steps (the registry's dataset horizon).
-# RoboCasa revision: 456174f62b89b8fca99eaaf33949c29fec9cfc2a
+# The RoboCasa365 leaderboard's protocol (https://robocasa.ai/leaderboard.html), upstream's multi-task learning
+# evaluation: the 50 TARGET_TASKS of robocasa/utils/dataset_registry.py in the pretraining kitchens, 50 episodes per
+# task, each task's registry horizon (its kinex-sim catalog max_steps), success at the first step the predicate holds.
+# RoboCasa revision: 8471065f52d088a0070d310c0d6ed599d099089e (build.py checks the prepared simulator's).
+# Seeds 1000-1049 share none of the seeds earlier protocols used (pretrain 0-4, target 20-21).
 name: robocasa-benchmark
-version: 0.16.0-kinex-sim
+version: 0.17.0-kinex-sim
 backend: robocasa
 selection: all
 protocol:
   version: independent-evaluation-v1
-  episodes: 2
-  seeds: [20, 21]
+  episodes: 50
+  seeds: [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015, 1016, 1017,
+          1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035,
+          1036, 1037, 1038, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049]
   previous_episode_feedback: false
   memory_retention: reset
   instruction_source: native
   safety_timeout_sec: 28800
 # Kinex-Sim's default RoboCasa rig, basic: absolute joint targets for the arm and torso, grip targets for the gripper,
-# base velocity and three 256x256 RGB-D cameras, with no library in the workspace. The target split holds out the
-# pretraining kitchens and objects.
+# base velocity and three 256x256 RGB-D cameras, with no library in the workspace; --sim-config v10 adds its library.
+# An episode its agent leaves early holds the robot and runs on to its step limit or first success, as upstream's
+# evaluation runs it.
 environment:
   stop_on_success: true
+  hold_to_step_limit: true
   recording: true
   scene:
-    split: target
+    split: pretrain

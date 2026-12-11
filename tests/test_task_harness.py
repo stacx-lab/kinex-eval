@@ -12,9 +12,11 @@ from kinex_eval.family_loader import load
 from kinex_eval.io import read_json, write_json
 from kinex_eval.task_harness import RUNTIME_SCHEMA
 from kinex_eval.task_harness.catalog import catalog, load_catalog
+from kinex_eval.task_harness.generation import FINAL_RESPONSE
 from kinex_eval.task_harness.instructions import MARKER
 
 ROOT = Path(__file__).resolve().parents[1]
+TASK01_REVISION = load(ROOT, "task01").REVISION  # the RoboCasa its prepared simulator must run
 
 
 @pytest.mark.parametrize("policy", ["original_native", "modified"])
@@ -171,7 +173,9 @@ def prepared_inventory(family, path):
 def deployment(path, backend, runtime=RUNTIME_SCHEMA):
     write_json(path, {"schema": "kinex-sim/deployment/1", "benchmark_runtime": runtime, "backend": backend,
                       "image": "sha256:" + "a" * 64,
-                      "source_identities": {"manifest": {"configurations": {"basic": {}, "goals": {}}}}})
+                      "source_identities": {"manifest": {"configurations": {"basic": {}, "goals": {}, "v10": {}},
+                                                         **({"source_revision": TASK01_REVISION}
+                                                            if backend == "robocasa" else {})}}})
     return path
 
 
@@ -187,6 +191,50 @@ def test_incompatible_images_are_rejected_before_generation(tmp_path, name, runt
                         deployment(tmp_path / "deployment.json", config.backend, runtime_schema), output,
                         agent_image="sha256:" + "b" * 64)
     assert not output.exists()
+
+
+def test_task01_runs_v10_episodes_only_on_the_leaderboards_robocasa(family, tmp_path):
+    """v10 runs task01's held episodes in the pretraining kitchens, as a manifest configuration or a run's
+    --sim-config, on the RoboCasa the leaderboard scores with."""
+    from kinex_eval.task_harness import sim_options
+    from kinex_eval.task_harness.sim_runtime import launch_options
+
+    value = family.configuration().as_dict()
+    value["environment"]["configuration"] = "v10"
+    benchmark = family.configuration().from_dict(value, "robocasa")
+    inventory = prepared_inventory(family, tmp_path)
+    path = deployment(tmp_path / "deployment.json", "robocasa")
+    stale = read_json(path)
+    stale["source_identities"]["manifest"]["source_revision"] = "456174f62b89b8fca99eaaf33949c29fec9cfc2a"
+    write_json(tmp_path / "stale.json", stale)
+    with pytest.raises(ValueError, match="not the protocol's 8471065f.*pinned kinex-sim"):
+        family.generate(benchmark, family.task_source(), inventory, tmp_path / "stale.json", tmp_path / "stale",
+                        agent_image="sha256:" + "b" * 64)
+    out = tmp_path / "tasks"
+    generated = family.generate(benchmark, family.task_source(), inventory, path, out,
+                                agent_image="sha256:" + "b" * 64, identifiers=["robocasa/weigh-ingredients"])
+    assert len(generated) == 50
+    for entry in generated:
+        spec, = read_json(out / entry["path"] / "tests/protocol.json")["episode_specs"]
+        assert (spec["configuration"], spec["hold_to_step_limit"], spec["scene"]) == ("v10", True, {"split": "pretrain"})
+        assert launch_options(spec)["configuration"] == "v10"
+    basic = {key: value for key, value in spec.items() if key != "configuration"}
+    ran = sim_options.apply(basic, {"config": "v10"})
+    assert {key: value for key, value in ran.items() if key != "launch"} == spec
+
+
+def test_an_episode_that_is_not_held_ends_with_its_agent(family, tmp_path):
+    value = family.configuration().as_dict()
+    del value["environment"]["hold_to_step_limit"]
+    benchmark = family.configuration().from_dict(value, "robocasa")
+    out = tmp_path / "tasks"
+    generated = family.generate(benchmark, family.task_source(), prepared_inventory(family, tmp_path),
+                                deployment(tmp_path / "deployment.json", "robocasa"), out,
+                                agent_image="sha256:" + "b" * 64, identifiers=["robocasa/close-fridge"])
+    task = out / generated[0]["path"]
+    assert FINAL_RESPONSE[False] in (task / "steps/episode_01/instruction.md").read_text()
+    assert "hold_to_step_limit" not in read_json(task / "tests/protocol.json")["episode_specs"][0]
+    assert family.validate_task(task).config.verifier.timeout_sec == 1800
 
 
 def owner_record(spec, *, success=False):
@@ -248,7 +296,8 @@ def test_verifier_keeps_spectator_status_separate_from_native_evidence(
     monkeypatch.setattr(verifier, "snapshot", lambda *args, **kwargs: None)
     operations = []
 
-    def command(root, operation, episode):
+    def command(root, operation, episode, timeout=1200):
+        assert timeout == 1200  # an episode that is not held finishes at once
         operations.append(operation)
         return record
     monkeypatch.setattr(verifier, "owner_command", command)
@@ -372,7 +421,7 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         template = Template((ROOT / "src/kinex_eval/task_harness/templates/"
                              "robocasa-native-instruction.md").read_text())
         assert prompt == MARKER + template.substitute(
-            goal="Close the blender lid.", execution_mode="stepped")
+            goal="Close the blender lid.", execution_mode="stepped", final_response=FINAL_RESPONSE[True])
         assert "after the base moves" in prompt
         assert "harness.md" not in prompt and "joint_target" not in prompt and "depth" not in prompt
         assert not any(secret in prompt for secret in ("seed", "layout_ids", "native_task"))
@@ -382,8 +431,9 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     assert len(loaded.config.steps) == 1
     assert not loaded.config.artifacts
     assert loaded.config.agent.user == "agent"
-    assert loaded.config.verifier.user == "root" and loaded.config.verifier.timeout_sec == 1800
-    assert all(step.verifier.timeout_sec == 1800 and step.verifier.user == "root"
+    # task01 holds an episode its agent leaves to the step limit, in the verifier's budget.
+    assert loaded.config.verifier.user == "root" and loaded.config.verifier.timeout_sec == 3600
+    assert all(step.verifier.timeout_sec == 3600 and step.verifier.user == "root"
                for step in loaded.config.steps)
     assert loaded.config.environment.docker_image == "sha256:" + "b" * 64
     compose = yaml.safe_load((task / "environment/docker-compose.yaml").read_text())

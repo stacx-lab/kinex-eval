@@ -1,17 +1,18 @@
-# Task 01: RoboCasa official evaluation tasks
+# Task 01: RoboCasa365 leaderboard evaluation
 
 The [catalog](catalog/) contains the exact 50 `TARGET_TASKS`, in official group
-and task order, from [RoboCasa `456174f6`](https://github.com/robocasa/robocasa/blob/456174f62b89b8fca99eaaf33949c29fec9cfc2a/robocasa/utils/dataset_registry.py).
-The [manifest](manifest.yaml) pins version `0.16.0-kinex-sim`: two independent
-seeds, **20 and 21**, per task on the target scene split, **100 episodes** in total,
-using the PandaOmron robot. These are the episodes of the
-[Kinex Benchmark](https://huggingface.co/spaces/stacx-lab/kinex-benchmark)'s RoboCasa results.
+and task order, from [RoboCasa `8471065f`](https://github.com/robocasa/robocasa/blob/8471065f52d088a0070d310c0d6ed599d099089e/robocasa/utils/dataset_registry.py).
+The [manifest](manifest.yaml) pins version `0.17.0-kinex-sim`. It uses the protocol of the
+[RoboCasa365 leaderboard](https://robocasa.ai/leaderboard.html), upstream's
+[multi-task learning](https://robocasa.ai/docs/build/html/benchmarking/multitask_learning.html) evaluation:
+50 independent seeds, **1000–1049**, per task in the pretraining kitchens, **2,500 episodes** in total,
+using the PandaOmron robot.
 
 | Group | Catalog positions | Tasks | Episodes |
 |---|---|---:|---:|
-| Atomic-Seen | 01–18 | 18 | 36 |
-| Composite-Seen | 19–34 | 16 | 32 |
-| Composite-Unseen | 35–50 | 16 | 32 |
+| Atomic-Seen | 01–18 | 18 | 900 |
+| Composite-Seen | 19–34 | 16 | 800 |
+| Composite-Unseen | 35–50 | 16 | 800 |
 
 ## Episode protocol
 
@@ -33,6 +34,11 @@ It keeps task04's stepped timing, budget, access and completion guidance, with
 brief mobile-manipulation checks; Kinex's device profiles describe the robot.
 As in task04, `harness.md` is empty.
 
+Upstream's evaluation steps every episode until success or its horizon. An agent may end its session earlier.
+The robot then keeps its last commands and goals, and the owner advances the world to the step limit or the
+first success (`environment.hold_to_step_limit`). The prompt says so. An episode that Kinex-Sim stops before its
+end is invalid.
+
 ## Robot configuration
 
 The manifest selects no configuration, so episodes run Kinex-Sim's default RoboCasa rig, `basic`: the arm
@@ -42,8 +48,9 @@ topics. The base is normalized `base/velocity` with odometry, and the three came
 `camera_right`, `camera_wrist`) are 256×256 RGB-D. The workspace ships no library. Other configurations run the
 same episodes as separate cohorts: `--sim-config v10` adds a tool and skill library, and `--sim-config goals`
 takes `move`, `grasp` and `release` goals on upstream's `OSC_POSE` controller with `kinex.lib.perception`.
-Protocols 0.14.0 and 0.15.0 ran other rigs on the pretrain split at seeds 0–4; their results are not one
-cohort with this protocol's.
+Earlier protocols are not one cohort with this one. Protocols 0.14.0 and 0.15.0 ran other rigs on the pretrain
+split at seeds 0–4. Protocol 0.16.0 ran `basic` on the target split at seeds 20–21, the Kinex Benchmark's
+RoboCasa results.
 
 Each task uses its official registry horizon, Kinex-Sim's catalog step limit, **450–4,350 control steps at
 20 Hz**, with stepped execution, native stop-on-success, spectator recording
@@ -51,55 +58,56 @@ and an **eight-hour agent wall limit per episode**. Idle reasoning does not
 advance physics. The v1.0.1 horizon increase is already included in the pinned
 values; no further multiplier is applied.
 
+`build.py` refuses a prepared simulator whose RoboCasa revision is not `8471065f`. That revision is 1.0.1 with
+PrepareCoffee's corrected success check ([6c8ab79f](https://github.com/robocasa/robocasa/commit/6c8ab79f)), which
+the leaderboard scores with.
+
 ## Scenes and official comparability
 
-The manifest fixes `environment.scene.split: target`, the scene pool of the
-official foundation-model learning evaluation: kitchens and object instances held
-out from pretraining. A task set and a scene split are independent choices: both
-scene pools can run these same 50 tasks.
+The manifest fixes `environment.scene.split: pretrain`. That is the scene pool of the multi-task learning
+evaluation, which the leaderboard ranks. Upstream's reference script and documented commands evaluate the 50
+target tasks with `split="pretrain"`. "Target" names the task set there, not the scene split.
 
 | Scene split | Kitchens | Objects | Official setting |
 |---|---|---|---|
+| `pretrain` | Layouts 11–60 × styles 11–60, subject to native task exclusions | Pretraining instances | [Multi-task learning](https://robocasa.ai/docs/build/html/benchmarking/multitask_learning.html), the leaderboard |
 | `target` | 10 pairs `(i, i)`, i = 1–10, subject to native task exclusions | Instances held out from pretraining | [Foundation model learning](https://robocasa.ai/docs/build/html/benchmarking/foundation_model_learning.html) |
-| `pretrain` | Layouts 11–60 × styles 11–60, subject to native task exclusions | Pretraining instances | [Multi-task learning](https://robocasa.ai/docs/build/html/benchmarking/multitask_learning.html) |
 
 No layout or style is pinned manually. Native sampling chooses an allowed
 kitchen for the requested split and seed. The verifier checks the recorded
 split, layout/style range, 20 Hz clock, task, seed, budget and native verdict.
 "Seen" and "unseen" refer to task membership in the official pretraining task
-set; they make no claim about the Kinex model's training data. Target scenes
-are held out from pretraining, but official foundation-model experiments may
-fine-tune on target demonstrations.
-
+set; they make no claim about the Kinex model's training data.
 Different seeds may select the same kitchen; objects and placements also vary.
-Two seeds do not guarantee two distinct kitchens.
 
-Alignment covers task membership, per-task horizons, native task language,
-PandaOmron, scene sampling within the selected pool and native binary success.
-This is a **Kinex + Kinex-Sim evaluation**, not a reproduction of the official
-learned-policy benchmark:
+Alignment covers task membership, per-task horizons, native task language, PandaOmron, the pretraining scene
+pool, 50 episodes per task, runs to the horizon and native binary success. The leaderboard's agentic track
+accepts agents without a base policy whose inputs are policy observations. A submission discloses where this
+protocol differs:
 
-- [Official evaluation](https://robocasa.ai/docs/build/html/benchmarking/benchmarking_overview.html)
-  uses 50 scenarios per task; this protocol uses two. Fresh seed-20 and seed-21 environments
-  do not reproduce the official scripts' RNG sequence. The Openpi reference,
-  for example, defaults to seed 7 and repeatedly resets one environment.
-- Kinex-Sim's basic rig commands absolute joint positions through robosuite's
-  `JOINT_POSITION` controller, in place of upstream's `OSC_POSE` arm and delta
-  torso. Official policies send the composite controller's per-step deltas.
-- Kinex-Sim exposes the three 256×256 cameras that upstream's evaluation
-  observes, with registered depth that official policies do not observe, and
-  calibration and robot descriptions. Official policy preprocessing differs.
-  Spectator video is evaluator evidence, not an agent camera.
-- Kinex uses code/tools and model reasoning with an eight-hour wall limit.
-  This does not match a learned policy's inference or training budget.
+- Control: `basic` commands absolute joint positions through robosuite's `JOINT_POSITION` controller, in place
+  of upstream's composite controller (`OSC_POSE` arm, delta torso), whose per-step deltas official policies send.
+- Observation: Kinex-Sim exposes the three 256×256 cameras that upstream's evaluation observes, with registered
+  depth that official policies do not observe, and calibration and robot descriptions. Spectator video is
+  evaluator evidence, not an agent camera.
+- Episodes: each seed builds a fresh environment. Upstream's reference script resets one environment 50 times
+  from seed 7, so the kitchens differ while the pool is the same.
+- Development: the RoboCasa prompt was written on protocol 0.16.0's target-split episodes. V10's library comes
+  from earlier rollouts, whose tasks, splits and seeds a v10 submission must name.
+- Success signal: the agent never learns the native verdict during an episode. Kinex-Sim's wait replies say
+  only that the episode ended, never why.
+- Budget: Kinex uses code, tools and model reasoning with an eight-hour wall limit, unlike a learned policy's
+  inference or training budget.
 
-Report the three task groups separately (36/32/32 planned episodes). An overall
-100-episode mean weights tasks equally when both seeds are complete; an
-unweighted mean of the three groups is a different statistic. Missing or invalid
-episodes must remain visible. `kinex-eval summarize` distinguishes independent
-results from learning curves, retains task IDs and seeds, and refuses to score
-duplicate task/seed pairs. Its valid-episode rate is descriptive until the
-planned cohort is complete.
+## Scores
+
+`kinex-eval summarize JOBS` reports independent results by agent and configuration. It retains task IDs and
+seeds, and it refuses to score duplicate task/seed pairs. Its `robocasa365` section scores each split by the
+mean task success over valid episodes, and the overall by weighting the splits 18/16/16 by task count
+([`weighted_overall.py`](https://github.com/robocasa-benchmark/leaderboard/blob/main/scripts/weighted_overall.py)).
+It writes the leaderboard's `atomic_seen_success`, `composite_seen_success` and `composite_unseen_success` only
+for a complete cohort: all 50 tasks with the same number of episodes, every episode valid, no task/seed pair
+twice, in the pretraining kitchens. Missing or invalid episodes stay visible.
 
 ## Prepare and inspect
 
@@ -111,13 +119,15 @@ kinex-eval list task01
 kinex-eval run task01 -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
-Generation produces directories such as `01-close-blender-lid-seed-20` through
-`50-weigh-ingredients-seed-21`. Rebuild affected images and regenerate task01
+Generation produces directories such as `01-close-blender-lid-seed-1000` through
+`50-weigh-ingredients-seed-1049`. Rebuild affected images and regenerate task01
 after updating the harness.
 Before a paid run, freeze the model, endpoint, reasoning effort, service tier,
 request limits, effective source and image identities, and worker allocation.
 Perform a native smoke test and inspect initialized language, scene evidence,
-termination and recordings. CPU contract tests do not establish native success.
+termination and recordings. Measure wall time and cost per episode on a pilot. A held episode's verifier runs
+the rest of its horizon: about five minutes for 4,350 steps at the ~15 steps/s one RoboCasa episode reaches with
+its cameras. CPU contract tests do not establish native success.
 See [models](../../docs/models.md) and [runtime preparation](../../docs/kinex-sim.md).
 
 ## Library configurations
