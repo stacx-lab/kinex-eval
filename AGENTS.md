@@ -8,7 +8,7 @@ Kinex-Eval evaluates [Kinex](https://github.com/stacx-lab/kinex) on the simulato
   protocols, Harbor generation, the Kinex adapter and workspaces, verification and reports; Kinex-Sim owns
   simulation, device profiles, step limits and native verdicts. Do not add other simulation runtimes or agent
   adapters.
-- **Pinned companions:** target the Kinex and Kinex-Sim releases the README pins (v1.2.0), with their build,
+- **Pinned companions:** target the Kinex and Kinex-Sim releases the README pins (v1.2.1), with their build,
   CLI, Pi session and auth contracts and Kinex-Sim's embedding API ([Kinex with Kinex-Sim](docs/kinex-sim.md)).
   Update the pins, the release workflow and the code that needs them together.
 - **Task families:** each family keeps its manifest, curated catalog, build entry point and README under

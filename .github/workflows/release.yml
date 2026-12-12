@@ -9,8 +9,8 @@ permissions:
 
 # The companion releases the README pins.
 env:
-  KINEX_REF: v1.2.0
-  KINEX_SIM_REF: v1.2.0
+  KINEX_REF: v1.2.1
+  KINEX_SIM_REF: v1.2.1
 
 jobs:
   test:

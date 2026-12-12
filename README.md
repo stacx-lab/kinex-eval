@@ -5,9 +5,9 @@
 [Kinex-Sim](https://github.com/stacx-lab/kinex-sim) through [Harbor](https://github.com/harbor-framework/harbor),
 and reports every episode by the benchmark's own verdict.
 
-[![Release v1.2.0](https://img.shields.io/badge/release-v1.2.0-blue)](https://github.com/stacx-lab/kinex-eval/releases/tag/v1.2.0)
-[![Kinex v1.2.0](https://img.shields.io/badge/Kinex-v1.2.0-6159D6)](https://github.com/stacx-lab/kinex/releases/tag/v1.2.0)
-[![Kinex-Sim v1.2.0](https://img.shields.io/badge/Kinex--Sim-v1.2.0-1F77BD)](https://github.com/stacx-lab/kinex-sim/releases/tag/v1.2.0)
+[![Release v1.2.1](https://img.shields.io/badge/release-v1.2.1-blue)](https://github.com/stacx-lab/kinex-eval/releases/tag/v1.2.1)
+[![Kinex v1.2.1](https://img.shields.io/badge/Kinex-v1.2.1-6159D6)](https://github.com/stacx-lab/kinex/releases/tag/v1.2.1)
+[![Kinex-Sim v1.2.1](https://img.shields.io/badge/Kinex--Sim-v1.2.1-1F77BD)](https://github.com/stacx-lab/kinex-sim/releases/tag/v1.2.1)
 ![Linux x86-64](https://img.shields.io/badge/platform-Linux%20x86--64-lightgrey)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
 
@@ -27,9 +27,9 @@ Results are published in the [Kinex Benchmark](https://huggingface.co/spaces/sta
 
 | Repository | Version | Role |
 | --- | --- | --- |
-| [Kinex](https://github.com/stacx-lab/kinex) | v1.2.0 | The agent: model loop, device tools and Python programs |
-| [Kinex-Sim](https://github.com/stacx-lab/kinex-sim) | v1.2.0 | Simulators as ROS 2 graphs: devices, step limits and native verdicts |
-| Kinex-Eval | v1.2.0 | Protocols, Harbor tasks, isolation, verification and reports |
+| [Kinex](https://github.com/stacx-lab/kinex) | v1.2.1 | The agent: model loop, device tools and Python programs |
+| [Kinex-Sim](https://github.com/stacx-lab/kinex-sim) | v1.2.1 | Simulators as ROS 2 graphs: devices, step limits and native verdicts |
+| Kinex-Eval | v1.2.1 | Protocols, Harbor tasks, isolation, verification and reports |
 
 `prepare-sim` builds a simulator image from the Kinex-Sim checkout. `prepare` freezes the Kinex checkout into the
 agent image and generates one Harbor task per episode. During `run`, an owner container launches the Kinex-Sim
@@ -63,9 +63,9 @@ Check out the three repositories side by side, at the same release:
 
 ```bash
 mkdir kinex-workspace && cd kinex-workspace
-git clone -b v1.2.0 https://github.com/stacx-lab/kinex.git
-git clone -b v1.2.0 https://github.com/stacx-lab/kinex-sim.git
-git clone -b v1.2.0 https://github.com/stacx-lab/kinex-eval.git
+git clone -b v1.2.1 https://github.com/stacx-lab/kinex.git
+git clone -b v1.2.1 https://github.com/stacx-lab/kinex-sim.git
+git clone -b v1.2.1 https://github.com/stacx-lab/kinex-eval.git
 cd kinex-eval
 make install                     # .venv with kinex-eval and the sibling kinex-sim CLI
 source .venv/bin/activate

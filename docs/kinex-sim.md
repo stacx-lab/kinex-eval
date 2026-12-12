@@ -1,6 +1,6 @@
 # Kinex with Kinex-Sim
 
-All families run on [Kinex-Sim](https://github.com/stacx-lab/kinex-sim) v1.2.0 with Kinex's
+All families run on [Kinex-Sim](https://github.com/stacx-lab/kinex-sim) v1.2.1 with Kinex's
 ROS device interface: task01 (RoboCasa), task02 (LIBERO), task03 (RoboTwin), task04
 (RoboDojo) and task05 (BEHAVIOR). Kinex-Eval owns task language policy, seeds and
 verification; Kinex-Sim owns simulation, device endpoints, step limits and native verdicts.
