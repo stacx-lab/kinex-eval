@@ -50,7 +50,7 @@ def require_build_space(asset_paths, *, overhead_bytes=8 * 1024**3):
                          "Use a Docker daemon with more free storage; existing images were preserved.")
 
 
-def prepare_simulator(directory, *, backend, project, uv, tag, labels=None, asset_project=None):
+def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
     directory, project = Path(directory), Path(project)
     pixi = shutil.which("pixi")
     if not pixi:
@@ -59,9 +59,7 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None, asse
     if any(os.environ.get(key, "").upper() != "YES" for key in licenses):
         raise ValueError("Simulator preparation requires explicit existing license acceptance: "
                          + ", ".join(licenses))
-    # Assets stay with the operator's kinex-sim checkout, not the staged source snapshot.
-    assets = Path(os.environ.get("KINEX_SIM_ASSET_ROOT",
-                                Path(asset_project or project) / ".runtime/assets")) / backend
+    assets = Path(os.environ.get("KINEX_SIM_ASSET_ROOT", project / ".runtime/assets")) / backend
     if not assets.is_dir():
         raise ValueError(f"Prepare kinex-sim {backend} assets first; missing {assets}")
     # Isaac Sim, CUDA and Pixi need space beyond both copies of the asset context.

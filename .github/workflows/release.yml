@@ -7,11 +7,6 @@ on:
 permissions:
   contents: read
 
-# The companion releases the README pins.
-env:
-  KINEX_REF: v1.2.0
-  KINEX_SIM_REF: v1.2.0
-
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -22,15 +17,14 @@ jobs:
           path: kinex-eval
       - name: Check the tag against VERSION
         run: test "$GITHUB_REF_NAME" = "v$(cat kinex-eval/VERSION)"
+      # Kinex-Eval runs on the Kinex and Kinex-Sim checkouts beside it, so a release is tested on their main.
       - uses: actions/checkout@v5
         with:
           repository: stacx-lab/kinex-sim
-          ref: ${{ env.KINEX_SIM_REF }}
           path: kinex-sim
       - uses: actions/checkout@v5
         with:
           repository: stacx-lab/kinex
-          ref: ${{ env.KINEX_REF }}
           path: kinex
       - uses: actions/setup-python@v6
         with:

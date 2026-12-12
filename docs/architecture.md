@@ -58,6 +58,6 @@ hash and origin: `shipped` if it still matches what the episode's owner export
 shipped, `input` for generated inputs, and `agent` for anything the agent wrote or
 changed; `shipped` and `learned` list the first and last.
 
-The staged Kinex-Sim source persists in `third_party/`; simulator outputs live in
+`third_party/kinex-sim` links to the Kinex-Sim checkout; simulator outputs live in
 `.local/simulators/`, task builds in `.local/prepared/`, and evidence in `jobs/`.
 Ownership records restrict cleanup to generated outputs and labeled images.

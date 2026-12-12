@@ -6,8 +6,6 @@
 and reports every episode by the benchmark's own verdict.
 
 [![Release v1.2.0](https://img.shields.io/badge/release-v1.2.0-blue)](https://github.com/stacx-lab/kinex-eval/releases/tag/v1.2.0)
-[![Kinex v1.2.0](https://img.shields.io/badge/Kinex-v1.2.0-6159D6)](https://github.com/stacx-lab/kinex/releases/tag/v1.2.0)
-[![Kinex-Sim v1.2.0](https://img.shields.io/badge/Kinex--Sim-v1.2.0-1F77BD)](https://github.com/stacx-lab/kinex-sim/releases/tag/v1.2.0)
 ![Linux x86-64](https://img.shields.io/badge/platform-Linux%20x86--64-lightgrey)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
 
@@ -25,14 +23,15 @@ Results are published in the [Kinex Benchmark](https://huggingface.co/spaces/sta
 
 ## How it fits together
 
-| Repository | Version | Role |
-| --- | --- | --- |
-| [Kinex](https://github.com/stacx-lab/kinex) | v1.2.0 | The agent: model loop, device tools and Python programs |
-| [Kinex-Sim](https://github.com/stacx-lab/kinex-sim) | v1.2.0 | Simulators as ROS 2 graphs: devices, step limits and native verdicts |
-| Kinex-Eval | v1.2.0 | Protocols, Harbor tasks, isolation, verification and reports |
+| Repository | Role |
+| --- | --- |
+| [Kinex](https://github.com/stacx-lab/kinex) | The agent: model loop, device tools and Python programs |
+| [Kinex-Sim](https://github.com/stacx-lab/kinex-sim) | Simulators as ROS 2 graphs: devices, step limits and native verdicts |
+| Kinex-Eval | Protocols, Harbor tasks, isolation, verification and reports |
 
-`prepare-sim` builds a simulator image from the Kinex-Sim checkout. `prepare` freezes the Kinex checkout into the
-agent image and generates one Harbor task per episode. During `run`, an owner container launches the Kinex-Sim
+Kinex-Eval pins no Kinex or Kinex-Sim version: it uses the checkouts beside it as they are and records each one's
+revision and content digest. `prepare-sim` builds a simulator image from the Kinex-Sim checkout. `prepare` freezes the
+Kinex checkout into the agent image and generates one Harbor task per episode. During `run`, an owner container launches the Kinex-Sim
 task and exports its device profiles, Kinex works through them in the agent container, and the verifier reads
 the native verdict from the owner's evidence. `summarize` joins verdicts, usage and cost into a report.
 
@@ -59,13 +58,14 @@ Agents have eight hours of wall time per episode, three for RoboDojo. See
 
 ## Installation
 
-Check out the three repositories side by side, at the same release:
+Check out the three repositories side by side. To reproduce a run, check out the Kinex and Kinex-Sim revisions its
+preparation records.
 
 ```bash
 mkdir kinex-workspace && cd kinex-workspace
-git clone -b v1.2.0 https://github.com/stacx-lab/kinex.git
-git clone -b v1.2.0 https://github.com/stacx-lab/kinex-sim.git
-git clone -b v1.2.0 https://github.com/stacx-lab/kinex-eval.git
+git clone https://github.com/stacx-lab/kinex.git
+git clone https://github.com/stacx-lab/kinex-sim.git
+git clone https://github.com/stacx-lab/kinex-eval.git
 cd kinex-eval
 make install                     # .venv with kinex-eval and the sibling kinex-sim CLI
 source .venv/bin/activate

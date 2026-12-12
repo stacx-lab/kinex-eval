@@ -23,7 +23,7 @@ from kinex_eval.task_harness.ros_security import create, device_permissions
 from kinex_eval.task_harness.sim_runtime import launch_options, validate_catalog, validate_episode
 
 ROOT = Path(__file__).resolve().parents[1]
-ROS = Path(os.environ.get("KINEX_SIM_PROJECT", ROOT / "third_party/kinex-sim"))
+ROS = Path(os.environ.get("KINEX_SIM_PROJECT", ROOT.parent / "kinex-sim"))
 # task04's RoboDojo protocol samples saved layouts per seed; its own tests below cover it.
 FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task05": 10}
 PERIODS = {"robocasa": .05, "libero": .05, "robotwin": .04, "robodojo": .04, "behavior": 1 / 30}
@@ -68,7 +68,7 @@ def test_robodojo_generates_independent_paired_episodes_with_native_budgets(tmp_
         generate(config, family.task_source(), tmp_path, tmp_path / "deployment.json", output,
                  agent_image="sha256:" + "2" * 64)
     write_json(tmp_path / "deployment.json", {**deployment, "source_identities": {}})
-    with pytest.raises(ValueError, match="pinned kinex-sim"):
+    with pytest.raises(ValueError, match="protocol.s revision"):
         generate(config, family.task_source(), tmp_path, tmp_path / "deployment.json", output,
                  agent_image="sha256:" + "2" * 64)
     write_json(tmp_path / "deployment.json", deployment)

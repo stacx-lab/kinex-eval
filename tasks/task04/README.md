@@ -3,7 +3,7 @@
 The [catalog](catalog/) contains RoboDojo's 42 simulation tasks on the dual ARX X5 rig, in its
 [five dimensions](https://robodojo-benchmark.com/doc/sim-tasks/): 12 Generalization, 8 Precision,
 8 Long-Horizon, 6 Memory and 8 Open tasks. The [manifest](manifest.yaml) pins protocol `robodojo-v1`
-(version `0.14.0-kinex-sim`) and RoboDojo `a2bf7a7e`, the revision Kinex-Sim v1.2.0 prepares: sampling
+(version `0.14.0-kinex-sim`) and RoboDojo `a2bf7a7e`, which the simulator must be built from: sampling
 seed 0 with two saved layouts per task, **84 independent episodes**. The
 [Kinex Benchmark](https://huggingface.co/spaces/stacx-lab/kinex-benchmark) reports its RoboDojo results on
 these episodes; each result series records the RoboDojo release it ran on.

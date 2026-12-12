@@ -37,7 +37,7 @@ def responses_session(tmp_path, request):
     kinex = Path(
         os.environ.get(
             "KINEX_EVAL_TEST_KINEX",
-            Path(__file__).resolve().parents[1] / "third_party/kinex",
+            Path(__file__).resolve().parents[2] / "kinex",
         )
     )
     kinex = kinex.resolve()
@@ -458,7 +458,7 @@ def test_permanent_errors_are_not_retried(responses_session, failure):
 def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp_path, request):
     from kinex_eval.task_harness.instructions import MARKER, resolve_instruction
 
-    kinex = Path(os.environ.get("KINEX_EVAL_TEST_KINEX", Path(__file__).resolve().parents[1] / "third_party/kinex"))
+    kinex = Path(os.environ.get("KINEX_EVAL_TEST_KINEX", Path(__file__).resolve().parents[2] / "kinex"))
     kinex = kinex.resolve()
     node = shutil.which("node")
     if not node or not (kinex / "dist/cli.js").is_file():

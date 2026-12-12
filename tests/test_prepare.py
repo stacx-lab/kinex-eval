@@ -124,7 +124,6 @@ def pipeline(tmp_path, monkeypatch, family):
     def simulator(directory, **kwargs):
         calls.append(["build-simulator"])
         assert kwargs["project"] == root / "third_party/kinex-sim"
-        assert kwargs["asset_project"] == project
         write_json(directory / "deployment.json", {"image": "sha256:sim"})
         tasks = [{"id": task["id"], "robot": task["robot"], "native_task": "Fixture", "max_steps": 600}
                  for task, _ in catalog(family.task_source(), family.configuration())]
@@ -306,17 +305,30 @@ def test_node_build_requires_an_exact_version(tmp_path, version):
             node_version(tmp_path)
 
 
-def test_existing_kinex_sim_staging_is_reused_even_if_original_is_missing(pipeline):
-    value = run_pipeline(pipeline)
+def test_kinex_sim_link_follows_the_given_checkout(pipeline, tmp_path):
     import shutil
 
-    shutil.rmtree(pipeline.project)
-    pipeline.calls.clear()
-    assert run_pipeline(pipeline) == value
-    assert ["build-simulator"] not in pipeline.calls
+    run_pipeline(pipeline)
+    link = pipeline.root / "third_party/kinex-sim"
+    assert link.is_symlink() and link.resolve() == pipeline.project
+    moved = shutil.copytree(pipeline.project, tmp_path / "other-kinex-sim")
+    assert vendor.link_source(moved, link, preparation.KINEX_SIM_REQUIRED) == link
+    assert link.resolve() == moved
+    shutil.rmtree(moved)
+    with pytest.raises(ValueError, match="Missing companion sources"):
+        vendor.link_source(moved, link, preparation.KINEX_SIM_REQUIRED)
 
 
-def test_prepare_after_clean_reuses_staging_and_recreates_outputs(pipeline, monkeypatch):
+def test_kinex_sim_snapshot_from_an_earlier_kinex_eval_is_refused(pipeline):
+    snapshot = pipeline.root / "third_party/kinex-sim"
+    snapshot.mkdir(parents=True)
+    (snapshot / "pixi.lock").write_text("stale")
+    with pytest.raises(ValueError, match="remove it"):
+        run_pipeline(pipeline)
+    assert (snapshot / "pixi.lock").read_text() == "stale"
+
+
+def test_prepare_after_clean_keeps_the_kinex_sim_link_and_recreates_outputs(pipeline, monkeypatch):
     from kinex_eval import artifacts
 
     first = run_pipeline(pipeline)
@@ -333,31 +345,24 @@ def test_prepare_after_clean_reuses_staging_and_recreates_outputs(pipeline, monk
     assert preparation.simulator_receipt(pipeline.root, pipeline.family).is_file()
 
 
-def test_kinex_sim_snapshot_excludes_native_sources_and_secrets(tmp_path, monkeypatch):
+def test_kinex_sim_build_context_excludes_native_sources_and_secrets(tmp_path):
     source = tmp_path / "source"
-    source.mkdir()
-    (source / "pyproject.toml").write_text("local edit")
-    (source / "pixi.lock").write_text("lock")
-    (source / "VERSION").write_text("1.1.2")
     (source / "src/kinex_sim").mkdir(parents=True)
-    (source / "src/kinex_sim/__init__.py").touch()
+    (source / "pyproject.toml").write_text("local edit")
     (source / ".env").write_text("secret")
     (source / ".runtime/assets/libero").mkdir(parents=True)
     (source / ".runtime/assets/libero/asset").write_text("large native asset")
     (source / "third_party/libero").mkdir(parents=True)
     (source / "third_party/libero/source.py").write_text("pinned native source")
-    monkeypatch.setattr(vendor, "revision", lambda _: "revision")
-    staged = vendor.stage_source(source, tmp_path / "third_party/kinex-sim",
-                                 vendor.KINEX_SIM_INPUTS, preparation.KINEX_SIM_REQUIRED, dereference=True)
-    assert (staged / "pyproject.toml").read_text() == "local edit"
-    assert not any((staged / name).exists() for name in (".env", ".runtime", "third_party"))
-    (source / "pyproject.toml").write_text("later change")
-    assert vendor.stage_source(source, staged, vendor.KINEX_SIM_INPUTS,
-                               preparation.KINEX_SIM_REQUIRED) == staged
-    assert (staged / "pyproject.toml").read_text() == "local edit"
+    link = tmp_path / "third_party/kinex-sim"
+    link.parent.mkdir()
+    link.symlink_to(source, target_is_directory=True)
+    vendor.copy_inputs(link, tmp_path / "context", vendor.KINEX_SIM_INPUTS, dereference=True)
+    assert (tmp_path / "context/pyproject.toml").read_text() == "local edit"
+    assert not any((tmp_path / "context" / name).exists() for name in (".env", ".runtime", "third_party"))
 
 
-def test_populated_kinex_sim_symlink_skips_staging_and_tracks_local_edits(pipeline):
+def test_kinex_sim_link_tracks_local_edits_until_prepare_sim(pipeline):
     third_party = pipeline.root / "third_party"
     third_party.mkdir()
     (third_party / "kinex-sim").symlink_to(pipeline.project, target_is_directory=True)

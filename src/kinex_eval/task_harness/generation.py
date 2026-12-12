@@ -65,7 +65,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
         actual = spec.get("source_identities", {}).get("manifest", {}).get("source_revision")
         if actual != expected:
             raise ValueError(f"The prepared simulator runs RoboDojo {actual}, not the protocol's {expected}; "
-                             "rerun prepare-sim with the pinned kinex-sim")
+                             "rerun prepare-sim with a kinex-sim that prepares the protocol's revision")
     if not agent_image:
         raise ValueError("Provide a prepared agent image")
     native_prompt = NATIVE_PROMPTS.get((benchmark.backend, benchmark.protocol.instruction_source))

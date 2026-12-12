@@ -12,7 +12,7 @@ from .agent_adapters.image import prepare_agent
 from .artifacts import image_labels, image_prefix, operation_lock, track_output
 from .io import command, digest, identity, read_json, revision, write_json
 from .tasksets import publish
-from .vendor import KINEX_INPUTS, KINEX_SIM_INPUTS, copy_inputs, freeze_kinex, stage_source
+from .vendor import KINEX_INPUTS, KINEX_SIM_INPUTS, copy_inputs, freeze_kinex, link_source
 
 KINEX_SIM_REQUIRED = ("pyproject.toml", "VERSION", "pixi.lock", "src/kinex_sim/__init__.py")
 
@@ -131,9 +131,7 @@ def prepare_simulator(root, family, project, out=None, *, config=None):
     command(["docker", "info", "--format", "{{.ServerVersion}}"])
     with operation_lock(root):
         out = track_output(root, ownership, out)
-        original_project = project
-        project = stage_source(project, root / "third_party/kinex-sim", KINEX_SIM_INPUTS,
-                               KINEX_SIM_REQUIRED, dereference=True)
+        project = link_source(project, root / "third_party/kinex-sim", KINEX_SIM_REQUIRED)
         labels = image_labels(root, ownership)
         inputs = {"backend": benchmark.backend, "labels": labels, "provider": "kinex-sim",
                   "sources": source_identity(project, KINEX_SIM_INPUTS), "uv": digest(uv),
@@ -141,7 +139,7 @@ def prepare_simulator(root, family, project, out=None, *, config=None):
         value = stage(out / "builds", "simulator", inputs,
                       lambda directory: build_simulator(directory, backend=benchmark.backend, project=project,
                           uv=uv, tag=f"{image_prefix(root, ownership)}base:{identity(inputs)[:16]}",
-                          labels=labels, asset_project=original_project), simulator_ready)
+                          labels=labels), simulator_ready)
         value = {"schema": "kinex-eval/simulator/2", "backend": benchmark.backend, "provider": "kinex-sim",
                  "source_revision": revision(project), "source_content_sha256": inputs["sources"],
                  **value, "ready": True}
@@ -196,8 +194,7 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
               file=sys.stderr, flush=True)
         out = track_output(root, ownership, out)
         cache = out / "builds"
-        project = stage_source(project, root / "third_party/kinex-sim", KINEX_SIM_INPUTS,
-                               KINEX_SIM_REQUIRED, dereference=True)
+        project = link_source(project, root / "third_party/kinex-sim", KINEX_SIM_REQUIRED)
         kinex = freeze_kinex(kinex, out / "sources", ref=kinex_ref)
         if base.get("source_content_sha256") != source_identity(project, KINEX_SIM_INPUTS):
             raise ValueError("kinex-sim simulator sources changed; rerun prepare-sim")

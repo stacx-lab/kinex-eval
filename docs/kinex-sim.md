@@ -1,6 +1,6 @@
 # Kinex with Kinex-Sim
 
-All families run on [Kinex-Sim](https://github.com/stacx-lab/kinex-sim) v1.2.0 with Kinex's
+All families run on the [Kinex-Sim](https://github.com/stacx-lab/kinex-sim) checkout with Kinex's
 ROS device interface: task01 (RoboCasa), task02 (LIBERO), task03 (RoboTwin), task04
 (RoboDojo) and task05 (BEHAVIOR). Kinex-Eval owns task language policy, seeds and
 verification; Kinex-Sim owns simulation, device endpoints, step limits and native verdicts.
@@ -52,10 +52,12 @@ export KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES
 kinex-sim prepare behavior && kinex-eval prepare-sim task05 && kinex-eval prepare task05
 ```
 
-`--kinex-sim PATH` and `--kinex PATH` override the sibling checkouts. The first
-preparation stages Kinex-Sim into `third_party/kinex-sim` and reuses that snapshot,
-including a symlink, afterwards; remove it to adopt a new Kinex-Sim source, then
-rerun `prepare-sim`. Kinex is frozen per preparation under `.local/prepared/`.
+`--kinex-sim PATH` and `--kinex PATH` override the sibling checkouts. Preparation
+links `third_party/kinex-sim` to the Kinex-Sim checkout; after Kinex-Sim changes,
+`prepare` asks for `prepare-sim` to rebuild the simulator. Kinex is frozen per
+preparation under `.local/prepared/`. No version is pinned: `prepare` refuses Kinex
+and Kinex-Sim ROS interface definitions that differ, and a protocol that names an
+upstream revision refuses a simulator built from another.
 Simulator receipts live in `.local/simulators/kinex-sim-BACKEND`, generated tasks in
 `generated/taskNN`.
 
