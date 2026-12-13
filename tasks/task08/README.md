@@ -31,5 +31,5 @@ kinex-sim prepare robotwin-plus
 make sim-robotwin-plus
 make task08
 kinex-eval run task08 --instructions native --ids robotwin-plus/handover-block-aloha-agilex-light \
-  -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
+  -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```

@@ -57,9 +57,9 @@ def snapshot(workspace, output, previous, *, shipped=None):
 
 def recording_status(evidence, *, required_views=()):
     """Report spectator products without interpreting them as replay evidence."""
-    from .task_harness.ros_recording import recording_status as ros_recording_status
+    from .task_harness.sim_recording import recording_status as sim_recording_status
 
-    return ros_recording_status(Path(evidence) / "recording", required_views=required_views)
+    return sim_recording_status(Path(evidence) / "recording", required_views=required_views)
 
 
 def export_evidence(evidence, output, *, recording=False, required_views=(), timeout=300):

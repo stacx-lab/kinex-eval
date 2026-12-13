@@ -1,4 +1,4 @@
-"""Prepare, run and report kinex-sim robotics benchmarks."""
+"""Prepare, run and report Kinex evaluations on kinex-sim benchmarks."""
 
 import argparse
 import importlib.metadata
@@ -14,13 +14,6 @@ from . import family_loader, providers
 from .io import read_json, write_json
 
 
-class SingleAgent(argparse.Action):
-    def __call__(self, parser, namespace, values, option_string=None):
-        if getattr(namespace, self.dest, None) is not None:
-            parser.error("Specify -a/--agent only once")
-        setattr(namespace, self.dest, values)
-
-
 def parser():
     root = argparse.ArgumentParser(prog="kinex-eval", description=__doc__)
     root.add_argument("--repo", type=Path)
@@ -30,7 +23,7 @@ def parser():
     sim = commands.add_parser("prepare-sim", help="Build the shared simulator base explicitly")
     sim.add_argument("family")
     sim.add_argument("--kinex-sim", type=Path, default=Path("../kinex-sim"),
-                     help="Initial source for third_party/kinex-sim; populated staging is reused")
+                     help="Kinex-Sim checkout that third_party/kinex-sim links to")
     sim.add_argument("--out", type=Path, help="Default: .local/simulators/kinex-sim-BACKEND")
     sim.add_argument("--config", type=Path)
     sim_clean = commands.add_parser("clean-sim", help="Remove the simulator base; preserve third_party")
@@ -39,7 +32,7 @@ def parser():
     prep = commands.add_parser("prepare", help="Build task images using an existing simulator base")
     prep.add_argument("family")
     prep.add_argument("--kinex-sim", type=Path, default=Path("../kinex-sim"),
-                      help="Initial source for third_party/kinex-sim; populated staging is reused")
+                      help="Kinex-Sim checkout that third_party/kinex-sim links to")
     prep.add_argument("--kinex", type=Path, default=Path("../kinex"), help="Kinex source to freeze")
     prep.add_argument("--variant", help="Isolate prepared directory, generated tasks, images and source")
     prep.add_argument("--kinex-ref", help="Freeze this Git revision; requires --variant; default freezes workspace")
@@ -58,20 +51,18 @@ def parser():
     generation.add_argument("--prepared", type=Path, required=True)
     generation.add_argument("--config", type=Path)
     generation.add_argument("--ids", nargs="+")
-    generation.add_argument("--sim-config", metavar="NAME",
-                            help="kinex-sim configuration, e.g. a library version v3; writes generated/FAMILY-NAME "
-                                 "with the same images and leaves the prepared task set unchanged")
-    run = commands.add_parser("run", epilog="Endpoints: " + "; ".join(
-        f"{agent}: {', '.join(endpoints)}" for agent, endpoints in providers.ENDPOINTS.items()))
+    run = commands.add_parser("run", epilog=(
+        "kinex-sim options: --sim-KEY VALUE... passes KEY to kinex-sim for each episode, e.g. --sim-config v10, "
+        "--sim-seed 20 21, --sim-execution-mode realtime, or a simulator's scene options such as --sim-layout-id 3; "
+        "several values of a key run every combination. Endpoints: ") + ", ".join(providers.ENDPOINTS)
+        + "; or none, for any other provider/model Pi knows.")
     run.add_argument("taskset", type=Path, nargs="+", help="Families, task directories, or prepared directories")
-    run.add_argument("-a", "--agent", required=True, action=SingleAgent,
-                     help="kinex, cc, codex, agy, grok, oracle, or another Harbor name/module:Class")
-    run.add_argument("-m", "--model", help="provider/model; optional for oracle")
-    run.add_argument("-e", "--endpoint", help="Model endpoint and credentials, e.g. kimi/kimi-code")
+    run.add_argument("-m", "--model", required=True, help="provider/model")
+    run.add_argument("-e", "--endpoint", help="Model endpoint and credentials, e.g. openai/codex")
     run.add_argument("--agent-config", type=Path)
     run.add_argument("--reasoning-effort", help="Override the agent's reasoning effort")
     run.add_argument("--service-tier", choices=("default", "priority"),
-                     help="OpenAI service tier for Codex or Kinex; default disables Codex fast mode")
+                     help="OpenAI service tier; priority is OpenAI's fast mode")
     placement = run.add_mutually_exclusive_group()
     placement.add_argument("--device", nargs="+", help="cpu | cuda:N [cuda:M ...]; default cuda:0")
     placement.add_argument("--gpu", help="Alias for --device cuda:N")
@@ -110,13 +101,13 @@ def execute(args):
 
         root = family_loader.repository(args.repo)
         taskset = [resolve_target(root, target) for target in args.taskset]
-        return run(taskset, agent=args.agent, model=args.model,
+        return run(taskset, model=args.model,
                    agent_config=args.agent_config, endpoint=args.endpoint,
                    reasoning_effort=args.reasoning_effort, service_tier=args.service_tier,
                    gpu=args.gpu or "0", devices=args.device, concurrency=args.jobs, jobs=args.jobs_dir,
                    name=args.name or datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S"),
                    identifiers=args.ids, dry_run=args.dry_run, extra=getattr(args, "extra", ()),
-                   instructions=args.instructions)
+                   sim=getattr(args, "sim", None), instructions=args.instructions)
     if args.command == "summarize":
         from .report import summarize
 
@@ -165,21 +156,39 @@ def execute(args):
                  if args.config is None else family.configuration(args.config))
     if benchmark.extension != prepared["benchmark_config"].get("extension"):
         raise ValueError("Runtime extension changed; prepare a new isolated variant")
-    if args.sim_config is None:
-        with operation_lock(root):
-            result = generate_tasks(root, family, prepared, benchmark, identifiers=args.ids)
-            write_json(args.prepared, {**prepared, **result})
-            return {**result, "tasks": discover(result["taskset"])}
-    # Another kinex-sim configuration of the same prepared images: its own task set, owned by FAMILY-NAME.
-    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", args.sim_config):
-        raise ValueError("--sim-config must be a lowercase kinex-sim configuration name")
-    value = benchmark.as_dict()
-    value["environment"] = {**value["environment"], "configuration": args.sim_config}
-    benchmark = Benchmark.from_dict(value, benchmark.backend)
-    artifact = f"{prepared.get('artifact_family', args.family)}-{args.sim_config}"
     with operation_lock(root):
-        result = generate_tasks(root, family, prepared, benchmark, identifiers=args.ids, artifact_family=artifact)
-        return {**result, "configuration": args.sim_config, "tasks": discover(result["taskset"])}
+        result = generate_tasks(root, family, prepared, benchmark, identifiers=args.ids)
+        write_json(args.prepared, {**prepared, **result})
+        return {**result, "tasks": discover(result["taskset"])}
+
+
+def sim_arguments(argv):
+    """Split `--sim-KEY VALUE...` out of a run's arguments: {key: [values]}, the kinex-sim options the run passes
+    through (--sim-config, --sim-seed, --sim-execution-mode, a simulator's scene options such as --sim-layout-id,
+    ...). A key with several values runs every combination; one without a value is true."""
+    rest, options, index = [], {}, 0
+    while index < len(argv):
+        token = argv[index]
+        index += 1
+        if not token.startswith("--sim-"):
+            rest.append(token)
+            continue
+        name, separator, inline = token[6:].partition("=")
+        values = [inline] if separator else []
+        while (not separator and index < len(argv)
+               and (not argv[index].startswith("-") or re.fullmatch(r"-\d+(\.\d+)?", argv[index]))):
+            values.append(argv[index])
+            index += 1
+        if not re.fullmatch(r"[a-z][a-z0-9-]*", name) or name in options:
+            raise ValueError(f"Invalid or repeated kinex-sim option {token}")
+        parsed = []
+        for value in values:
+            try:
+                parsed.append(json.loads(value))
+            except ValueError:
+                parsed.append(value)
+        options[name.replace("-", "_")] = parsed or [True]
+    return rest, options
 
 
 def main(argv=None):
@@ -189,15 +198,19 @@ def main(argv=None):
         index = argv.index("--")
         argv, extra = argv[:index], argv[index + 1:]
     cli = parser()
+    sim = {}
+    if argv[:1] == ["run"]:
+        try:
+            argv, sim = sim_arguments(argv)
+        except ValueError as exc:
+            cli.error(str(exc))
     args = cli.parse_args(argv)
+    args.sim = sim
     if extra and args.command != "run":
         cli.error("Only run accepts Harbor arguments after --")
-    if args.command == "run":
-        agent_parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
-        agent_parser.add_argument("-a", "--agent", action=SingleAgent)
-        agent_parser.parse_known_args(extra, namespace=argparse.Namespace(agent=args.agent))
-        if any(arg == "--agent-import-path" or arg.startswith("--agent-import-path=") for arg in extra):
-            cli.error("Specify the agent once with -a before --")
+    if args.command == "run" and any(arg.split("=", 1)[0] in {"-a", "--agent", "--agent-import-path"}
+                                     or arg.startswith("-a") and not arg.startswith("--") for arg in extra):
+        cli.error("kinex-eval runs Kinex; Harbor arguments after -- cannot select another agent")
     args.extra = extra
     try:
         result = execute(args)

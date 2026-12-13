@@ -10,8 +10,7 @@ from kinex_eval.io import write_json
 from kinex_eval.task_harness.catalog import catalog, load_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
-# task04 predates kinex-sim's catalog step limits and is not maintained.
-FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task05": 10, "task07": 50, "task08": 400}
+FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task04": 42, "task05": 10, "task07": 50, "task08": 400}
 CASA = [
     'close-blender-lid', 'close-fridge', 'close-toaster-oven-door',
     'coffee-setup-mug', 'navigate-kitchen', 'open-cabinet',
@@ -44,13 +43,15 @@ def test_formal_catalog(name):
     config = family.configuration()
     tasks = load_catalog(family.task_source())
     assert len(tasks) == FAMILIES[name]
-    assert config.version == {"task01": "0.15.0-kinex-sim", "task03": "0.14.0-kinex-sim", "task05": "0.14.0-kinex-sim",
-                              "task07": "0.15.0-kinex-sim", "task08": "0.15.0-kinex-sim"}.get(name, "0.13.0-kinex-sim")
-    assert config.protocol.episodes == (5 if name == "task01" else 1)
-    assert config.protocol.seeds == ((0, 1, 2, 3, 4) if name == "task01" else (0,))
-    assert config.protocol.safety_timeout_sec == 28800
+    assert config.version == {"task01": "0.16.0-kinex-sim", "task03": "0.14.0-kinex-sim", "task04": "0.14.0-kinex-sim",
+                              "task05": "0.14.0-kinex-sim", "task07": "0.15.0-kinex-sim",
+                              "task08": "0.15.0-kinex-sim"}.get(name, "0.13.0-kinex-sim")
+    # task01 runs two seeds; task04 samples two saved layouts per seed.
+    assert config.protocol.episodes == {"task01": 2, "task04": 2}.get(name, 1)
+    assert config.protocol.seeds == ((20, 21) if name == "task01" else (0,))
+    assert config.protocol.safety_timeout_sec == (10800 if name == "task04" else 28800)
     scene = config.environment.get("scene")
-    assert scene == ({"split": "pretrain"} if name == "task01" else None)
+    assert scene == ({"split": "target"} if name == "task01" else None)
     assert config.environment == {"stop_on_success": True, "recording": True,
                                   **({"scene": scene} if name == "task01" else {})}
     assert all(set(task) == {"id", "robot", "instruction"} for task, _ in tasks.values())
@@ -72,6 +73,11 @@ def test_formal_catalog(name):
         assert names[len(TWIN):] == sorted(set(names) - set(TWIN))
         # kinex-sim's seed k is upstream evaluation's k-th screened scene: seed 0 is valid for every task.
         assert not config.protocol.task_seeds
+    elif name == "task04":
+        assert config.protocol.version == "robodojo-v1"
+        assert config.protocol.instruction_source == "native_detailed"
+        assert {task["robot"] for task, _ in tasks.values()} == {"robodojo/robodojo-arx-x5"}
+        assert list(config.protocol.evaluation["tasks"]) == list(tasks)
     elif name == "task07":
         # Hard is task03's tasks in order under demo_randomized; each run chooses reviewed or native language.
         assert names == [task_id.split("/", 1)[1] + "-hard" for task_id in load_catalog(load(ROOT, "task03").task_source())]

@@ -1,3 +1,3 @@
 id: robodojo/press-by-number
 robot: robodojo/robodojo-arx-x5
-instruction: "Press the red buttons from left to right the number of times shown on their cards, pressing the blue button to confirm each count. Return both arms to their starting poses."
+instruction: "The robot presses each red button as many times as its card shows, left first, tapping blue to confirm each count. After the second confirmation, it returns both arms to their starting positions."

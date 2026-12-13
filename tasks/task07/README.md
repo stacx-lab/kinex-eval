@@ -35,7 +35,7 @@ names its `instructions`. The same seeds give identical scenes under either choi
 kinex-sim prepare robotwin          # also prepares the Hard background textures
 make sim-robotwin                   # shared with task03
 make task07
-kinex-eval run task07 --instructions native -a kinex -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
+kinex-eval run task07 --instructions native -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
 kinex-eval verifies the requested seed, terminal budget, control period and native

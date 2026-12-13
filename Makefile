@@ -1,7 +1,7 @@
 PYTHON ?= .venv/bin/python
 KINEX_EVAL = $(PYTHON) -m kinex_eval
 KINEX_SIM ?= ../kinex-sim
-FAMILIES = task01 task02 task03 task04 task05 task06 task07 task08
+FAMILIES = task01 task02 task03 task04 task05 task07 task08
 SIMULATORS = robocasa libero robotwin robotwin-plus robodojo behavior
 
 .DEFAULT_GOAL := install

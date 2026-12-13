@@ -1,3 +1,3 @@
 id: robodojo/pick-from-conveyor-by-image
 robot: robodojo/robodojo-arx-x5
-instruction: "Lift the basket more than 8 cm, identify the target object on the conveyor according to the image on the board, pick it up, and place it into the basket. Keep the basket raised with the object resting inside."
+instruction: "Lift the basket more than 8 cm, identify the target object on the conveyor according to the image on the board, pick it up, and place it into the basket."

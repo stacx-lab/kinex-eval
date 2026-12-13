@@ -46,7 +46,7 @@ def test_catalog_goal_is_bound_before_model_call_without_native_appendix(policy,
 ])
 def test_catalog_goals_resolve_from_what_kinex_sim_describes(bindings, goal, described, expected):
     from kinex_eval.task_harness.instructions import MARKER, resolve_instruction
-    from kinex_eval.task_harness.ros_runtime import public_task
+    from kinex_eval.task_harness.sim_runtime import public_task
 
     spec = {"task": {"id": "robotwin/example", "instruction": goal},
             "instruction_template": {"policy": "modified", "bindings": bindings, "prompt": MARKER + goal}}
@@ -57,7 +57,7 @@ def test_catalog_goals_resolve_from_what_kinex_sim_describes(bindings, goal, des
 
 
 def test_a_launch_selected_episode_needs_the_runs_instructions(monkeypatch):
-    from kinex_eval.task_harness.ros_runtime import episode_spec
+    from kinex_eval.task_harness.sim_runtime import episode_spec
 
     spec = {"seed": 0, "instruction_templates": {"catalog": {"policy": "modified"}, "native": {"policy": "native"}}}
     monkeypatch.delenv("KINEX_EVAL_INSTRUCTIONS", raising=False)
@@ -193,33 +193,6 @@ def test_agent_instruction_uses_current_owner_export_and_preserves_plain_tasks()
         asyncio.run(agent_instruction(MARKER + "A different task", env))
 
 
-def test_codex_resolves_instruction_before_stock_run(tmp_path, monkeypatch):
-    import asyncio
-    from types import SimpleNamespace
-
-    from harbor.agents.installed.codex import Codex
-
-    from kinex_eval.agent_adapters.codex import CodexAgent
-    from kinex_eval.task_harness.instructions import MARKER
-
-    calls = []
-
-    async def stock_run(self, instruction, environment, context):
-        calls.append(instruction)
-
-    class Environment:
-        async def exec(self, *args, **kwargs):
-            return SimpleNamespace(return_code=0, stdout=json.dumps({
-                "prompt_template": MARKER + "Pick {object}",
-                "prompt": "Pick the green bottle."}))
-
-    monkeypatch.setattr(Codex, "run", stock_run)
-    agent = CodexAgent(tmp_path, model_name="openai/test")
-    asyncio.run(agent.run(MARKER + "Pick {object}", Environment(), SimpleNamespace()))
-    assert calls == ["Pick the green bottle."]
-    assert agent.name() == "codex"
-
-
 def prepared_inventory(family, path):
     """A prepared kinex-sim inventory naming each curated task's native task and its catalog step limit."""
     entries = [{"id": task["id"], "robot": task["robot"], "native_task": task["id"].split("/", 1)[1],
@@ -231,7 +204,8 @@ def prepared_inventory(family, path):
 
 def deployment(path, backend, runtime=RUNTIME_SCHEMA):
     write_json(path, {"schema": "kinex-sim/deployment/1", "benchmark_runtime": runtime, "backend": backend,
-                      "image": "sha256:" + "a" * 64, "legacy_tree_required": False, "mounts": []})
+                      "image": "sha256:" + "a" * 64,
+                      "source_identities": {"manifest": {"configurations": {"basic": {}, "goals": {}}}}})
     return path
 
 
@@ -387,11 +361,6 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         family, tmp_path, monkeypatch, seeds, selection):
     from kinex_eval.runner import job_config
 
-    # This test covers generated task isolation and Harbor serialization;
-    # request-policy capability is exercised in test_providers.py.
-    monkeypatch.setattr("kinex_eval.runner.configure_request_policy",
-                        lambda agent, options, **kwargs: options)
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     benchmark = family.configuration()
     if seeds is not None:
@@ -459,22 +428,17 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
     assert compose["services"]["main"]["image"] == loaded.config.environment.docker_image
     assert not (task / "environment/Dockerfile").exists()
     assert "kinex_eval.task_harness.verifier" in (task / "tests/verify.py").read_text()
-    config, env, _ = job_config(out, agent="claude-code", model="provider/test",
-                                gpu="2", jobs=tmp_path / "jobs", name="test")
+    config, env, _ = job_config(out, model="openai/test", gpu="2", jobs=tmp_path / "jobs", name="test")
     assert config["tasks"][0]["path"] == str(task)
-    assert config["agents"][0]["import_path"] == "kinex_eval.agent_adapters.claude_code:ClaudeCodeAgent"
+    assert config["agents"][0]["import_path"] == "kinex_eval.agent_adapters.kinex.adapter:KinexAgent"
     assert env["KINEX_EVAL_GPU"] == "2"
-    selected, _, _ = job_config(out, agent="claude-code", model="provider/test",
-                                gpu="2", jobs=tmp_path / "jobs", name="selected",
+    selected, _, _ = job_config(out, model="openai/test", gpu="2", jobs=tmp_path / "jobs", name="selected",
                                 identifiers=["robocasa/close-blender-lid"])
     assert [item["path"] for item in selected["tasks"]] == [
         str(out / f"01-close-blender-lid-seed-{seed}") for seed in benchmark.protocol.seeds]
     with pytest.raises(ValueError, match="Selected task IDs"):
-        job_config(out, agent="claude-code", model="provider/test",
-                   gpu="2", jobs=tmp_path / "jobs", name="missing", identifiers=["missing"])
-    job, _, _ = job_config(out, agent="kinex", model="openai/test",
-                           gpu="2", jobs=tmp_path / "jobs", name="test")
-    assert job["tasks"] == config["tasks"]
+        job_config(out, model="openai/test", gpu="2", jobs=tmp_path / "jobs", name="missing",
+                   identifiers=["missing"])
     with pytest.raises(ValueError, match="Output exists"):
         family.generate(family.configuration(), "unused", "unused", "unused", out,
                         agent_image="sha256:" + "b" * 64)
@@ -515,7 +479,7 @@ def test_recording_switch_requires_boolean(tmp_path, family, value):
 def test_protocol_rejects_ambiguous_budget_and_seed_sequences(name, tmp_path):
     family = load(ROOT, name)
     data = family.configuration().as_dict()
-    for change in ({"episodes": 0}, {"seeds": [0, 1]}, {"episodes": 2, "seeds": [0, 0]},
+    for change in ({"episodes": 0}, {"seeds": [*data["protocol"]["seeds"], 99]}, {"episodes": 2, "seeds": [0, 0]},
                    {"safety_timeout_sec": float("nan")}):
         path = tmp_path / "config.yaml"
         altered = {**data, "protocol": {**data["protocol"], **change}}

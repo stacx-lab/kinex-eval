@@ -1,3 +1,3 @@
 id: robodojo/solve-equation
 robot: robodojo/robodojo-arx-x5
-instruction: "Complete the equation by selecting the correct missing number or operator and placing it flat in the center of the empty pad, readable from the robot's side. Return both arms to their starting poses."
+instruction: "Complete the equation by selecting the correct missing number or operator and placing it on the pad, then reset the robot arm."
