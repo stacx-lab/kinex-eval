@@ -23,7 +23,7 @@ def parser():
     sim = commands.add_parser("prepare-sim", help="Build the shared simulator base explicitly")
     sim.add_argument("family")
     sim.add_argument("--kinex-sim", type=Path, default=Path("../kinex-sim"),
-                     help="Initial source for third_party/kinex-sim; populated staging is reused")
+                     help="Kinex-Sim checkout that third_party/kinex-sim links to")
     sim.add_argument("--out", type=Path, help="Default: .local/simulators/kinex-sim-BACKEND")
     sim.add_argument("--config", type=Path)
     sim_clean = commands.add_parser("clean-sim", help="Remove the simulator base; preserve third_party")
@@ -32,7 +32,7 @@ def parser():
     prep = commands.add_parser("prepare", help="Build task images using an existing simulator base")
     prep.add_argument("family")
     prep.add_argument("--kinex-sim", type=Path, default=Path("../kinex-sim"),
-                      help="Initial source for third_party/kinex-sim; populated staging is reused")
+                      help="Kinex-Sim checkout that third_party/kinex-sim links to")
     prep.add_argument("--kinex", type=Path, default=Path("../kinex"), help="Kinex source to freeze")
     prep.add_argument("--variant", help="Isolate prepared directory, generated tasks, images and source")
     prep.add_argument("--kinex-ref", help="Freeze this Git revision; requires --variant; default freezes workspace")

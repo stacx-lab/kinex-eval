@@ -128,7 +128,7 @@ under [stacx-lab](https://huggingface.co/stacx-lab); its episodes, recordings an
 [kinex-traces](https://huggingface.co/datasets/stacx-lab/kinex-traces) dataset, at the revision the Space pins.
 
 Each result records its effective protocol, task selection, seeds and instances,
-source and image identities, and control budgets. Native verdicts, evidence,
+source revisions and images, and control budgets. Native verdicts, evidence,
 recordings, agent sessions and usage are reported separately. Missing evidence
 or incomplete recordings must remain visible. Runs with different selections,
 controllers or budgets are separate evaluation settings; historical results

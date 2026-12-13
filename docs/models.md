@@ -98,7 +98,7 @@ charges.
 
 Each episode keeps Kinex's native `session.jsonl`, `trace.json` (messages, tools and usage), a compact
 `trajectory.json` of usage-bearing entries for Harbor, and `effective-model.json` with the model, effort, tier,
-Kinex identity and request policy. `provider-requests.jsonl` is the launcher's log of each request's payload
+Kinex revision and request policy. `provider-requests.jsonl` is the launcher's log of each request's payload
 hash, effort and tier, how Pi reported it ended, and whether the session finished. The trace includes the
 initial system prompt sections and later section updates or removals.
 

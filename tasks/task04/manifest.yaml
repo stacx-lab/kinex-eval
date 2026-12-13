@@ -1,6 +1,6 @@
 # 42 RoboDojo tasks, 2 saved layouts per sampling seed. Each task's step limit is its kinex-sim catalog
-# max_steps, RoboDojo's native step_lim. RoboDojo revision: a2bf7a7e640eea2d9df9e8d8b967c809d079ad13
-# (kinex-sim v1.2.0). No configuration is selected: kinex-sim's basic rig, joint and grip targets with RGB cameras.
+# max_steps, RoboDojo's native step_lim. Each episode records the RoboDojo revision kinex-sim prepared.
+# No configuration is selected: kinex-sim's basic rig, joint and grip targets with RGB cameras.
 name: robodojo-benchmark
 version: 0.14.0-kinex-sim
 backend: robodojo
@@ -142,7 +142,6 @@ protocol:
         native_task: sweep_blocks
         dimension: generalization
     source:
-      native_revision: a2bf7a7e640eea2d9df9e8d8b967c809d079ad13
       dimensions: https://robodojo-benchmark.com/doc/sim-tasks/
 environment:
   stop_on_success: true

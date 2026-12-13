@@ -48,18 +48,19 @@ def test_kinex_git_and_workspace_snapshots_keep_dirty_branch_untouched(tmp_path)
                     "user.email=fixture@example.invalid", "commit", "-qm", "fixture"], check=True)
     tracked.write_text("improved")
     (source / "src/local.ts").write_text("untracked improvement")
-    baseline = vendor.freeze_kinex(source, tmp_path / "frozen", ref="HEAD")
-    improved = vendor.freeze_kinex(source, tmp_path / "frozen")
+    baseline = vendor.freeze_kinex(source, tmp_path / "baseline", ref="HEAD")
+    improved = vendor.freeze_kinex(source, tmp_path / "improved")
     assert (baseline / "src/runtime.ts").read_text() == "baseline"
     assert not (baseline / "src/local.ts").exists()
     assert (improved / "src/runtime.ts").read_text() == "improved"
     assert (improved / "src/local.ts").read_text() == "untracked improvement"
     assert tracked.read_text() == "improved"
-    assert baseline != improved
-    assert vendor.freeze_kinex(source, tmp_path / "frozen") == improved
-    (improved / "src/runtime.ts").write_text("tampered")
-    with pytest.raises(ValueError, match="Frozen source changed"):
-        vendor.freeze_kinex(source, tmp_path / "frozen")
+    commit = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
+    assert read_json(baseline / ".kinex-eval-source.json") == {"revision": commit, "ref": "HEAD", "mode": "git"}
+    assert read_json(improved / ".kinex-eval-source.json") == {"revision": commit, "ref": None, "mode": "workspace"}
+    tracked.write_text("latest")
+    assert vendor.freeze_kinex(source, tmp_path / "improved") == improved
+    assert (improved / "src/runtime.ts").read_text() == "latest"
 
 
 def test_prepared_variants_keep_separate_tasksets_and_cleanup(pipeline):
@@ -118,13 +119,11 @@ def pipeline(tmp_path, monkeypatch, family):
             destination = Path(argv[argv.index("--outdir") + 1])
             config = source / "pyproject.toml"
             (destination / f"{name}-0.1.0-py3-none-any.whl").write_text(
-                name + (config.read_text() if config.exists() else "")
-                + str(preparation.source_identity(source, ["src"])))
+                name + (config.read_text() if config.exists() else ""))
 
     def simulator(directory, **kwargs):
         calls.append(["build-simulator"])
         assert kwargs["project"] == root / "third_party/kinex-sim"
-        assert kwargs["asset_project"] == project
         write_json(directory / "deployment.json", {"image": "sha256:sim"})
         tasks = [{"id": task["id"], "robot": task["robot"], "native_task": "Fixture", "max_steps": 600}
                  for task, _ in catalog(family.task_source(), family.configuration())]
@@ -194,17 +193,19 @@ def test_prepare_finishes_every_stage_and_family_runs_without_extra_paths(pipeli
     assert args.out is None and args.kinex_sim == Path("../kinex-sim")
 
 
-def test_prepare_reuses_builds_and_regenerates_selection(pipeline):
+def test_prepare_builds_from_the_current_sources_every_time_but_never_the_simulator(pipeline):
     first = run_pipeline(pipeline)
     pipeline.calls.clear()
-    assert run_pipeline(pipeline) == first
-    assert not any(a in pipeline.calls for a in (["build-simulator"], ["build-agent"]))
-    assert not any("--wheel" in call for call in pipeline.calls)
     second = run_pipeline(pipeline, identifiers=["robocasa/close-blender-lid"])
     assert second["taskset"] == first["taskset"]
-    assert ["generate"] in pipeline.calls
-    assert second["deployment"] == first["deployment"]
-    assert second["agent_image"] == first["agent_image"]
+    assert sum("--wheel" in call for call in pipeline.calls) == 2
+    for stage in (["build-task"], ["build-agent"], ["generate"]):
+        assert stage in pipeline.calls
+    assert ["build-simulator"] not in pipeline.calls
+    artifacts = pipeline.out / "builds/artifacts"
+    assert sorted(path.name.rsplit("-", 1)[0] for path in artifacts.iterdir()) == [
+        "agent-image", "benchmark-wheel", "sdk-wheel", "task-image"]
+    assert Path(second["sdk_wheel"]).is_file() and not Path(first["sdk_wheel"]).exists()
 
 
 def test_prepare_rejects_tasks_missing_from_the_prepared_inventory(pipeline):
@@ -215,16 +216,15 @@ def test_prepare_rejects_tasks_missing_from_the_prepared_inventory(pipeline):
         run_pipeline(pipeline)
 
 
-def test_staged_kinex_sim_edit_requires_an_explicit_simulator_rebuild(pipeline):
+def test_kinex_sim_edits_reach_the_next_preparation_without_any_kinex_eval_change(pipeline):
     run_pipeline(pipeline)
-    (pipeline.root / "third_party/kinex-sim/pixi.lock").write_text("changed")
+    (pipeline.project / "pyproject.toml").write_text("# updated kinex-sim\n")
     pipeline.calls.clear()
-    with pytest.raises(ValueError, match="rerun prepare-sim"):
-        run_pipeline(pipeline)
+    value = run_pipeline(pipeline)
+    assert Path(value["sdk_wheel"]).read_text() == "kinex_sim# updated kinex-sim\n"
     assert ["build-simulator"] not in pipeline.calls
     preparation.prepare_simulator(pipeline.root, pipeline.family, pipeline.project)
     assert ["build-simulator"] in pipeline.calls
-    assert run_pipeline(pipeline)["ready"]
 
 
 @pytest.mark.parametrize("interface", INTERFACES)
@@ -236,7 +236,7 @@ def test_mismatched_interface_fails_before_images(pipeline, interface):
     assert ["build-task"] not in pipeline.calls and ["build-agent"] not in pipeline.calls
 
 
-def test_failed_prepare_is_not_ready_and_retry_reuses_completed_stages(pipeline):
+def test_failed_prepare_is_not_ready(pipeline):
     generate = pipeline.family.generate
 
     def fail(*args, **kwargs):
@@ -247,19 +247,7 @@ def test_failed_prepare_is_not_ready_and_retry_reuses_completed_stages(pipeline)
         run_pipeline(pipeline)
     assert not (pipeline.out / "prepared.json").exists()
     pipeline.family.generate = generate
-    pipeline.calls.clear()
     assert run_pipeline(pipeline)["ready"]
-    assert pipeline.calls.count(["generate"]) == 1
-    assert ["build-agent"] not in pipeline.calls
-
-
-def test_missing_cached_agent_image_is_rebuilt(pipeline, monkeypatch):
-    run_pipeline(pipeline)
-    pipeline.calls.clear()
-    checks = iter([True, True, False, True])  # base present, task reuse, agent missing, replacement ready
-    monkeypatch.setattr(preparation, "image_available", lambda _: next(checks))
-    run_pipeline(pipeline)
-    assert ["build-agent"] in pipeline.calls
 
 
 def test_missing_task_artifacts_are_regenerated(pipeline):
@@ -270,28 +258,6 @@ def test_missing_task_artifacts_are_regenerated(pipeline):
     assert (Path(updated["taskset"]) / "01-fixture/instruction.md").is_file()
     assert updated["taskset"] == value["taskset"]
     assert ["generate"] in pipeline.calls
-    assert ["build-agent"] not in pipeline.calls
-
-
-def test_generator_changes_do_not_rebuild_shared_agent_image(pipeline):
-    run_pipeline(pipeline)
-    (pipeline.root / "tasks/task01/build.py").write_text("# updated generator")
-    pipeline.calls.clear()
-    run_pipeline(pipeline)
-    assert ["generate"] in pipeline.calls
-    assert ["build-agent"] not in pipeline.calls
-    assert ["build-simulator"] not in pipeline.calls
-
-
-def test_benchmark_changes_do_not_rebuild_the_native_simulator(pipeline):
-    run_pipeline(pipeline)
-    (pipeline.root / "pyproject.toml").write_text("# changed benchmark\n")
-    pipeline.calls.clear()
-    run_pipeline(pipeline)
-    builds = [call for call in pipeline.calls if "--wheel" in call]
-    assert len(builds) == 1 and Path(builds[0][-1]).name == pipeline.root.name
-    assert ["build-simulator"] not in pipeline.calls
-    assert ["build-agent"] in pipeline.calls
 
 
 @pytest.mark.parametrize("version", ["26.4.0", "v26.4.0", "lts/*", "26", "26.4.0;echo bad"])
@@ -306,17 +272,30 @@ def test_node_build_requires_an_exact_version(tmp_path, version):
             node_version(tmp_path)
 
 
-def test_existing_kinex_sim_staging_is_reused_even_if_original_is_missing(pipeline):
-    value = run_pipeline(pipeline)
+def test_kinex_sim_link_follows_the_given_checkout(pipeline, tmp_path):
     import shutil
 
-    shutil.rmtree(pipeline.project)
-    pipeline.calls.clear()
-    assert run_pipeline(pipeline) == value
-    assert ["build-simulator"] not in pipeline.calls
+    run_pipeline(pipeline)
+    link = pipeline.root / "third_party/kinex-sim"
+    assert link.is_symlink() and link.resolve() == pipeline.project
+    moved = shutil.copytree(pipeline.project, tmp_path / "other-kinex-sim")
+    assert vendor.link_source(moved, link, preparation.KINEX_SIM_REQUIRED) == link
+    assert link.resolve() == moved
+    shutil.rmtree(moved)
+    with pytest.raises(ValueError, match="Missing companion sources"):
+        vendor.link_source(moved, link, preparation.KINEX_SIM_REQUIRED)
 
 
-def test_prepare_after_clean_reuses_staging_and_recreates_outputs(pipeline, monkeypatch):
+def test_kinex_sim_snapshot_from_an_earlier_kinex_eval_is_refused(pipeline):
+    snapshot = pipeline.root / "third_party/kinex-sim"
+    snapshot.mkdir(parents=True)
+    (snapshot / "pixi.lock").write_text("stale")
+    with pytest.raises(ValueError, match="remove it"):
+        run_pipeline(pipeline)
+    assert (snapshot / "pixi.lock").read_text() == "stale"
+
+
+def test_prepare_after_clean_keeps_the_kinex_sim_link_and_recreates_outputs(pipeline, monkeypatch):
     from kinex_eval import artifacts
 
     first = run_pipeline(pipeline)
@@ -333,31 +312,24 @@ def test_prepare_after_clean_reuses_staging_and_recreates_outputs(pipeline, monk
     assert preparation.simulator_receipt(pipeline.root, pipeline.family).is_file()
 
 
-def test_kinex_sim_snapshot_excludes_native_sources_and_secrets(tmp_path, monkeypatch):
+def test_kinex_sim_build_context_excludes_native_sources_and_secrets(tmp_path):
     source = tmp_path / "source"
-    source.mkdir()
-    (source / "pyproject.toml").write_text("local edit")
-    (source / "pixi.lock").write_text("lock")
-    (source / "VERSION").write_text("1.1.2")
     (source / "src/kinex_sim").mkdir(parents=True)
-    (source / "src/kinex_sim/__init__.py").touch()
+    (source / "pyproject.toml").write_text("local edit")
     (source / ".env").write_text("secret")
     (source / ".runtime/assets/libero").mkdir(parents=True)
     (source / ".runtime/assets/libero/asset").write_text("large native asset")
     (source / "third_party/libero").mkdir(parents=True)
     (source / "third_party/libero/source.py").write_text("pinned native source")
-    monkeypatch.setattr(vendor, "revision", lambda _: "revision")
-    staged = vendor.stage_source(source, tmp_path / "third_party/kinex-sim",
-                                 vendor.KINEX_SIM_INPUTS, preparation.KINEX_SIM_REQUIRED, dereference=True)
-    assert (staged / "pyproject.toml").read_text() == "local edit"
-    assert not any((staged / name).exists() for name in (".env", ".runtime", "third_party"))
-    (source / "pyproject.toml").write_text("later change")
-    assert vendor.stage_source(source, staged, vendor.KINEX_SIM_INPUTS,
-                               preparation.KINEX_SIM_REQUIRED) == staged
-    assert (staged / "pyproject.toml").read_text() == "local edit"
+    link = tmp_path / "third_party/kinex-sim"
+    link.parent.mkdir()
+    link.symlink_to(source, target_is_directory=True)
+    vendor.copy_inputs(link, tmp_path / "context", vendor.KINEX_SIM_INPUTS, dereference=True)
+    assert (tmp_path / "context/pyproject.toml").read_text() == "local edit"
+    assert not any((tmp_path / "context" / name).exists() for name in (".env", ".runtime", "third_party"))
 
 
-def test_populated_kinex_sim_symlink_skips_staging_and_tracks_local_edits(pipeline):
+def test_kinex_sim_link_tracks_local_edits(pipeline):
     third_party = pipeline.root / "third_party"
     third_party.mkdir()
     (third_party / "kinex-sim").symlink_to(pipeline.project, target_is_directory=True)
@@ -365,11 +337,8 @@ def test_populated_kinex_sim_symlink_skips_staging_and_tracks_local_edits(pipeli
     assert (third_party / "kinex-sim").is_symlink()
     assert not (pipeline.project / ".kinex-eval-source.json").exists()
     (pipeline.project / "pixi.lock").write_text("changed")
-    pipeline.calls.clear()
-    with pytest.raises(ValueError, match="rerun prepare-sim"):
-        run_pipeline(pipeline)
-    preparation.prepare_simulator(pipeline.root, pipeline.family, pipeline.project)
-    assert ["build-simulator"] in pipeline.calls
+    assert run_pipeline(pipeline)["ready"]
+    assert (third_party / "kinex-sim/pixi.lock").read_text() == "changed"
 
 
 @pytest.mark.parametrize("backend", ["libero", "robodojo", "behavior"])
@@ -429,7 +398,7 @@ def test_kinex_sim_simulator_image_uses_backend_base_and_operator_assets(tmp_pat
 @pytest.mark.parametrize("relative", ["package-lock.json", "packages/core/package.json",
                                     "packages/core/assets/fixture.py", "packages/setup/package.json", "VERSION",
                                     "script/build.mjs", "src/integration/owner.ts"])
-def test_kinex_edits_rebuild_only_shared_agent_image(pipeline, relative):
+def test_kinex_edits_reach_the_agent_image(pipeline, relative):
     run_pipeline(pipeline)
     source = pipeline.kinex / relative
     source.parent.mkdir(parents=True, exist_ok=True)
@@ -437,8 +406,8 @@ def test_kinex_edits_rebuild_only_shared_agent_image(pipeline, relative):
     pipeline.calls.clear()
     run_pipeline(pipeline)
     assert ["build-agent"] in pipeline.calls
+    assert (pipeline.out / "sources/kinex" / relative).read_text() == "updated build input"
     assert ["build-simulator"] not in pipeline.calls
-    assert not any("--wheel" in call for call in pipeline.calls)
 
 
 def test_kinex_image_staging_follows_companion_link_without_copying_user_state(tmp_path):
@@ -480,19 +449,17 @@ def test_kinex_image_staging_follows_companion_link_without_copying_user_state(t
     assert not (out / "kinex/packages/core/dist").exists()
     assert not (out / "kinex/packages/core/node_modules").exists()
     assert (out / "bin/uv").stat().st_mode & 0o111
-    before = read_json(out / "kinex/installation.json")["identity"]
+    assert read_json(out / "kinex/installation.json") == {
+        "revision": "fixture", "source": {"revision": "fixture"}, "version": "0.4.0"}
     for name in vendor.KINEX_METADATA:
         assert (out / "kinex" / name).read_text() == "fixture"
-    (source / "LICENSE").write_text("updated license")
-    stage_kinex(link, tmp_path / "metadata", uv=binary)
-    assert read_json(tmp_path / "metadata/kinex/installation.json")["identity"] != before
     for name in vendor.KINEX_METADATA:
         (source / name).unlink()
     stage_kinex(link, tmp_path / "without-metadata", uv=binary)
     assert not (tmp_path / "without-metadata/kinex/LICENSE").exists()
     (source / "packages/core/fixture.py").write_text("updated local edit")
     stage_kinex(link, tmp_path / "updated", uv=binary)
-    assert read_json(tmp_path / "updated/kinex/installation.json")["identity"] != before
+    assert (tmp_path / "updated/kinex/packages/core/fixture.py").read_text() == "updated local edit"
     (source / "package-lock.json").unlink()
     with pytest.raises(ValueError, match="Missing Kinex source input"):
         stage_kinex(link, tmp_path / "invalid", uv=binary)
@@ -565,16 +532,6 @@ def test_distributions_include_tasks_and_runtime_without_local_tools(tmp_path):
                    or "__pycache__" in name for name in installed)
 
 
-def test_protocol_source_changes_regenerate_tasks_without_rebuilding_images(pipeline):
-    run_pipeline(pipeline)
-    (pipeline.root / "tasks/task01/manifest.yaml").write_text("# updated protocol")
-    pipeline.calls.clear()
-    run_pipeline(pipeline)
-    assert ["generate"] in pipeline.calls
-    assert ["build-agent"] not in pipeline.calls
-    assert ["build-simulator"] not in pipeline.calls
-
-
 def test_task_preparation_requires_base_and_never_builds_it_implicitly(pipeline):
     p = pipeline
     with pytest.raises(ValueError, match="Build the simulator first"):
@@ -592,18 +549,6 @@ def test_missing_simulator_image_requires_explicit_rebuild(pipeline, monkeypatch
         run_pipeline(pipeline)
     assert ["build-simulator"] not in pipeline.calls
     assert ["build-task"] not in pipeline.calls
-
-
-def test_shared_owner_changes_rebuild_both_consuming_images_but_not_simulator(pipeline):
-    run_pipeline(pipeline)
-    coordinator = pipeline.root / "src/kinex_eval/task_harness/coordinator.py"
-    coordinator.parent.mkdir(parents=True)
-    coordinator.write_text("# updated coordinator")
-    pipeline.calls.clear()
-    run_pipeline(pipeline)
-    assert ["build-task"] in pipeline.calls
-    assert ["build-agent"] in pipeline.calls
-    assert ["build-simulator"] not in pipeline.calls
 
 
 def test_simulator_cleanup_preserves_task_outputs(pipeline, monkeypatch):
@@ -672,19 +617,14 @@ def test_preparation_records_the_frozen_kinex_version(pipeline):
     write_json(p.kinex / "package.json", {"version": "0.6.1"})
     value = run_pipeline(p)
     assert value["kinex_version"] == "0.6.1" and value["ready"]
-    assert value["kinex_source"]["content_sha256"] != first["kinex_source"]["content_sha256"]
+    assert value["kinex_source"] == {"revision": "revision", "ref": None, "mode": "workspace"}
     assert ["build-agent"] in p.calls
 
 
-def test_shared_simulator_recipe_changes_invalidate_cached_image(pipeline, monkeypatch):
+def test_prepare_sim_builds_every_time_and_keeps_only_the_latest_build(pipeline):
     p = pipeline
-    recipe = p.root / "src/shared-image.py"
-    recipe.parent.mkdir()
-    recipe.write_text("recipe = 1\n")
-    monkeypatch.setattr(sim_images, "SIMULATOR_INPUTS", ("src/shared-image.py",))
-    preparation.prepare_simulator(p.root, p.family, p.project)
-    preparation.prepare_simulator(p.root, p.family, p.project)
-    assert p.calls.count(["build-simulator"]) == 1
-    recipe.write_text("recipe = 2\n")
-    preparation.prepare_simulator(p.root, p.family, p.project)
+    first = preparation.prepare_simulator(p.root, p.family, p.project)
+    second = preparation.prepare_simulator(p.root, p.family, p.project)
     assert p.calls.count(["build-simulator"]) == 2
+    assert not Path(first["deployment"]).exists() and Path(second["deployment"]).is_file()
+    assert read_json(preparation.simulator_receipt(p.root, p.family)) == second

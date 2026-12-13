@@ -1,6 +1,6 @@
 # Kinex with Kinex-Sim
 
-All families run on [Kinex-Sim](https://github.com/stacx-lab/kinex-sim) v1.2.0 with Kinex's
+All families run on the [Kinex-Sim](https://github.com/stacx-lab/kinex-sim) checkout with Kinex's
 ROS device interface: task01 (RoboCasa), task02 (LIBERO), task03 (RoboTwin), task04
 (RoboDojo) and task05 (BEHAVIOR). Kinex-Eval owns task language policy, seeds and
 verification; Kinex-Sim owns simulation, device endpoints, step limits and native verdicts.
@@ -20,8 +20,8 @@ The coordinator uses Kinex-Sim's embedding API, `kinex_sim.runs.api.launch`,
 | `episode-results.jsonl` (`judge`) | One terminal record: native verdict, steps, world time and, for RoboCasa, the kitchen |
 
 For task04, the description supplies both `instruction` and `detailed_instruction`
-and the native source revision, which the coordinator checks against the manifest's
-`native_revision` before model use. RoboDojo episodes also use its `*_random` variants,
+and the native source revision, which the coordinator checks against the prepared
+simulator's before model use. RoboDojo episodes also use its `*_random` variants,
 and the coordinator checks the saved-layout identity (`layout_file`, `layout_sha256`,
 `native_eval_seed`) in the described `initialization`. When the agent ends an episode
 before its step limit, Kinex-Sim makes RoboDojo's native final check, as upstream does at
@@ -52,14 +52,17 @@ export KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES
 kinex-sim prepare behavior && kinex-eval prepare-sim task05 && kinex-eval prepare task05
 ```
 
-`--kinex-sim PATH` and `--kinex PATH` override the sibling checkouts. The first
-preparation stages Kinex-Sim into `third_party/kinex-sim` and reuses that snapshot,
-including a symlink, afterwards; remove it to adopt a new Kinex-Sim source, then
-rerun `prepare-sim`. Kinex is frozen per preparation under `.local/prepared/`.
+`--kinex-sim PATH` and `--kinex PATH` override the sibling checkouts. Preparation
+links `third_party/kinex-sim` to the Kinex-Sim checkout, and each preparation freezes
+Kinex under `.local/prepared/`. Neither step pins a version or hashes companion code:
+both build from the checkouts as they are, every time, so after Kinex-Sim changes
+run `prepare-sim` and then `prepare`. `prepare` refuses Kinex and Kinex-Sim ROS
+interface definitions that differ, and each episode records the upstream revision its
+simulator runs.
 Simulator receipts live in `.local/simulators/kinex-sim-BACKEND`, generated tasks in
 `generated/taskNN`.
 
-RoboDojo and BEHAVIOR use Isaac Sim images; an uncached build reserves twice the
+RoboDojo and BEHAVIOR use Isaac Sim images; a build reserves twice the
 asset size plus 40 GiB. Check the filesystem backing the actual Docker daemon.
 When Docker runs inside a container, launch that outer container with
 `NVIDIA_DRIVER_CAPABILITIES=all`; otherwise EGL simulators may use Mesa.

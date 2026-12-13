@@ -12,11 +12,6 @@ from kinex_eval.vendor import KINEX_SIM_INPUTS, copy_inputs
 
 from .backends import BACKENDS
 
-SIMULATOR_INPUTS = ("src/kinex_eval/task_harness/sim_images.py",
-                    "src/kinex_eval/task_harness/backends.py",
-                    "src/kinex_eval/task_harness/templates/simulator/10_nvidia.json",
-                    "src/kinex_eval/task_harness/templates/simulator/nvidia_icd.json")
-
 
 def freeze_robodojo_layouts(inventory, directory):
     """Export the native numeric file order and bytes for offline scene sampling."""
@@ -50,7 +45,7 @@ def require_build_space(asset_paths, *, overhead_bytes=8 * 1024**3):
                          "Use a Docker daemon with more free storage; existing images were preserved.")
 
 
-def prepare_simulator(directory, *, backend, project, uv, tag, labels=None, asset_project=None):
+def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
     directory, project = Path(directory), Path(project)
     pixi = shutil.which("pixi")
     if not pixi:
@@ -59,9 +54,7 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None, asse
     if any(os.environ.get(key, "").upper() != "YES" for key in licenses):
         raise ValueError("Simulator preparation requires explicit existing license acceptance: "
                          + ", ".join(licenses))
-    # Assets stay with the operator's kinex-sim checkout, not the staged source snapshot.
-    assets = Path(os.environ.get("KINEX_SIM_ASSET_ROOT",
-                                Path(asset_project or project) / ".runtime/assets")) / backend
+    assets = Path(os.environ.get("KINEX_SIM_ASSET_ROOT", project / ".runtime/assets")) / backend
     if not assets.is_dir():
         raise ValueError(f"Prepare kinex-sim {backend} assets first; missing {assets}")
     # Isaac Sim, CUDA and Pixi need space beyond both copies of the asset context.
@@ -113,6 +106,6 @@ ENV VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/nvidia_icd.json VK_DRIVER_FILES=/us
     write_json(deployment, {
         "schema": "kinex-sim/deployment/1", "provider": "kinex-sim", "backend": backend,
         "image": image_file.read_text().strip(), "runtime_options": {"shm_size": "8gb"},
-        "source_identities": {"manifest": manifest, "pixi_lock_sha256": digest(project / "pixi.lock")},
+        "source_identities": {"manifest": manifest},
     })
     return {"deployment": str(deployment), "source": str(source), "catalog": str(catalog)}

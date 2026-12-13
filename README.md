@@ -6,8 +6,6 @@
 and reports every episode by the benchmark's own verdict.
 
 [![Release v1.2.0](https://img.shields.io/badge/release-v1.2.0-blue)](https://github.com/stacx-lab/kinex-eval/releases/tag/v1.2.0)
-[![Kinex v1.2.0](https://img.shields.io/badge/Kinex-v1.2.0-6159D6)](https://github.com/stacx-lab/kinex/releases/tag/v1.2.0)
-[![Kinex-Sim v1.2.0](https://img.shields.io/badge/Kinex--Sim-v1.2.0-1F77BD)](https://github.com/stacx-lab/kinex-sim/releases/tag/v1.2.0)
 ![Linux x86-64](https://img.shields.io/badge/platform-Linux%20x86--64-lightgrey)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
 
@@ -17,7 +15,7 @@ and reports every episode by the benchmark's own verdict.
   Signed ROS 2 permissions give the agent only public device operations, never resets, hidden state or the
   spectator views.
 - **Pinned protocols.** Manifests fix each benchmark's tasks, seeds and layouts and its wall limits; step limits
-  are Kinex-Sim's catalog limits, upstream's own horizons. Preparation records every source and image identity.
+  are Kinex-Sim's catalog limits, upstream's own horizons. Preparation records each source's revision and the images it built.
 - **Complete evidence.** Results keep native success, evidence validity, agent execution, token usage,
   API-equivalent cost and recordings apart, together with the Kinex session and its trace.
 
@@ -25,14 +23,15 @@ Results are published in the [Kinex Benchmark](https://huggingface.co/spaces/sta
 
 ## How it fits together
 
-| Repository | Version | Role |
-| --- | --- | --- |
-| [Kinex](https://github.com/stacx-lab/kinex) | v1.2.0 | The agent: model loop, device tools and Python programs |
-| [Kinex-Sim](https://github.com/stacx-lab/kinex-sim) | v1.2.0 | Simulators as ROS 2 graphs: devices, step limits and native verdicts |
-| Kinex-Eval | v1.2.0 | Protocols, Harbor tasks, isolation, verification and reports |
+| Repository | Role |
+| --- | --- |
+| [Kinex](https://github.com/stacx-lab/kinex) | The agent: model loop, device tools and Python programs |
+| [Kinex-Sim](https://github.com/stacx-lab/kinex-sim) | Simulators as ROS 2 graphs: devices, step limits and native verdicts |
+| Kinex-Eval | Protocols, Harbor tasks, isolation, verification and reports |
 
-`prepare-sim` builds a simulator image from the Kinex-Sim checkout. `prepare` freezes the Kinex checkout into the
-agent image and generates one Harbor task per episode. During `run`, an owner container launches the Kinex-Sim
+Kinex-Eval pins no Kinex or Kinex-Sim version and hashes none of their code: it builds from the checkouts beside it
+as they are and records each one's Git revision. `prepare-sim` builds a simulator image from the Kinex-Sim checkout. `prepare` freezes the
+Kinex checkout into the agent image and generates one Harbor task per episode. During `run`, an owner container launches the Kinex-Sim
 task and exports its device profiles, Kinex works through them in the agent container, and the verifier reads
 the native verdict from the owner's evidence. `summarize` joins verdicts, usage and cost into a report.
 
@@ -59,13 +58,14 @@ Agents have eight hours of wall time per episode, three for RoboDojo. See
 
 ## Installation
 
-Check out the three repositories side by side, at the same release:
+Check out the three repositories side by side. To reproduce a run, check out the Kinex and Kinex-Sim revisions its
+preparation records.
 
 ```bash
 mkdir kinex-workspace && cd kinex-workspace
-git clone -b v1.2.0 https://github.com/stacx-lab/kinex.git
-git clone -b v1.2.0 https://github.com/stacx-lab/kinex-sim.git
-git clone -b v1.2.0 https://github.com/stacx-lab/kinex-eval.git
+git clone https://github.com/stacx-lab/kinex.git
+git clone https://github.com/stacx-lab/kinex-sim.git
+git clone https://github.com/stacx-lab/kinex-eval.git
 cd kinex-eval
 make install                     # .venv with kinex-eval and the sibling kinex-sim CLI
 source .venv/bin/activate
@@ -97,8 +97,8 @@ directories or directories of Harbor tasks. `--device cuda:0 cuda:1` spreads epi
 
 The other families follow the same steps with `sim-robocasa`/`task01`, `sim-robotwin`/`task03`,
 `sim-robodojo`/`task04` and `sim-behavior`/`task05`; BEHAVIOR also requires
-`KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES`. Rebuild the simulator image after changing Kinex-Sim, and the task
-images after changing Kinex or Kinex-Eval.
+`KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES`. Both steps build from the checkouts as they are, every time: after
+updating Kinex-Sim run `prepare-sim` and then `prepare`; after updating Kinex or Kinex-Eval, `prepare`.
 
 ## Commands
 

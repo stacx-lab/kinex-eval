@@ -3,7 +3,6 @@
 import hashlib
 import json
 import random
-import re
 from collections import Counter
 
 PROTOCOL = "robodojo-v1"
@@ -21,9 +20,6 @@ def validate_protocol(protocol):
             or Counter(t.get("dimension") for t in tasks.values()) != DIMENSIONS):
         raise ValueError("RoboDojo requires its 42 tasks in five dimensions, two layouts per seed, native "
                          "detailed instructions and independent episodes")
-    revision = settings.get("source", {}).get("native_revision")
-    if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
-        raise ValueError("RoboDojo requires a pinned native_revision")
 
 
 def episode_plan(benchmark, task, natives):

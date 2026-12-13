@@ -25,7 +25,7 @@ class KinexAgent(BaseAgent):
         super().__init__(logs_dir=logs_dir, model_name=model_name, **kwargs)
         if not model_name:
             raise ValueError("Kinex requires an explicit model")
-        self.identity = None
+        self.revision = None
         self.installation = {}
         if effort is not None and reasoning_effort is not None and effort != reasoning_effort:
             raise ValueError("effort and reasoning_effort must agree")
@@ -62,13 +62,13 @@ class KinexAgent(BaseAgent):
         return "kinex"
 
     def version(self):
-        return self.identity
+        return self.revision
 
     def _get_session_dir(self):
         return self.logs_dir
 
     def _convert_events_to_trajectory(self, session_dir):
-        return trajectory(session_dir, self.model_name, self.identity,
+        return trajectory(session_dir, self.model_name, self.revision,
                           successful_only=self.usage_accounting == "successful-responses")
 
     def populate_context_post_run(self, context):
@@ -79,7 +79,7 @@ class KinexAgent(BaseAgent):
         if result.return_code:
             raise RuntimeError("Kinex is not installed in the development image; rerun kinex-eval prepare")
         self.installation = json.loads(result.stdout)
-        self.identity = self.installation["identity"]
+        self.revision = self.installation["revision"]
         await self._setup_workspace(environment)
 
     async def _setup_workspace(self, environment):
@@ -131,12 +131,12 @@ class KinexAgent(BaseAgent):
                 variables[variable] = ""
             variables.pop("KINEX_AUTH_JSON_PATH", None)
         tier = "priority" if self.service_tier == "fast" else self.service_tier
-        context.metadata = {"kinex_identity": self.identity, "fresh_session": True,
+        context.metadata = {"kinex_revision": self.revision, "fresh_session": True,
                             "usage_source": "Pi native session", "effort": self.effort,
                             "service_tier": tier, "max_steps": None,
                             "model_recording": False, "compaction": "native"}
         (self.logs_dir / "effective-model.json").write_text(json.dumps({
-            "kinex_identity": self.identity, "kinex_version": self.installation.get("version"),
+            "kinex_revision": self.revision, "kinex_version": self.installation.get("version"),
             "kinex_source": self.installation.get("source"),
             "model": self.model_name, "effort": self.effort, "service_tier": tier,
             "fresh_session": True, "max_steps": None,

@@ -23,7 +23,7 @@ from kinex_eval.task_harness.ros_security import create, device_permissions
 from kinex_eval.task_harness.sim_runtime import launch_options, validate_catalog, validate_episode
 
 ROOT = Path(__file__).resolve().parents[1]
-ROS = Path(os.environ.get("KINEX_SIM_PROJECT", ROOT / "third_party/kinex-sim"))
+ROS = Path(os.environ.get("KINEX_SIM_PROJECT", ROOT.parent / "kinex-sim"))
 # task04's RoboDojo protocol samples saved layouts per seed; its own tests below cover it.
 FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task05": 10}
 PERIODS = {"robocasa": .05, "libero": .05, "robotwin": .04, "robodojo": .04, "behavior": 1 / 30}
@@ -39,10 +39,6 @@ def test_robodojo_generates_independent_paired_episodes_with_native_budgets(tmp_
     family = family_loader.load(ROOT, "task04")
     config = family.configuration()
     assert Benchmark.from_dict(config.as_dict()) == config
-    unpinned = config.as_dict()
-    del unpinned["protocol"]["evaluation"]["source"]["native_revision"]
-    with pytest.raises(ValueError, match="native_revision"):
-        Benchmark.from_dict(unpinned)
     assert config.protocol.seeds == (0,) and config.protocol.episodes == 2
     assert config.protocol.memory_retention == "reset" and not config.protocol.previous_episode_feedback
     assert "configuration" not in config.environment
@@ -56,19 +52,13 @@ def test_robodojo_generates_independent_paired_episodes_with_native_budgets(tmp_
             "layout_sha256": hashlib.sha256(f"{entry['native_task']}:{i}".encode()).hexdigest()}
             for i in range(55)]
     write_json(tmp_path / "tasks.json", entries)
-    revision = config.protocol.evaluation["source"]["native_revision"]
-    # The pinned RoboDojo revision is the one the companion kinex-sim prepares.
-    assert tomllib.loads((ROS / "simulators/robodojo/simulator.toml").read_text())["source_revision"] == revision
+    revision = tomllib.loads((ROS / "simulators/robodojo/simulator.toml").read_text())["source_revision"]
     deployment = {"schema": "kinex-sim/deployment/1", "backend": "robodojo",
                "image": "sha256:" + "1" * 64,
                "benchmark_runtime": RUNTIME_SCHEMA, "source_identities": {"manifest": {"source_revision": revision}}}
     write_json(tmp_path / "deployment.json", {**deployment, "benchmark_runtime": "kinex-eval/task-harness/10"})
     output = tmp_path / "generated"
     with pytest.raises(ValueError, match="predate"):
-        generate(config, family.task_source(), tmp_path, tmp_path / "deployment.json", output,
-                 agent_image="sha256:" + "2" * 64)
-    write_json(tmp_path / "deployment.json", {**deployment, "source_identities": {}})
-    with pytest.raises(ValueError, match="pinned kinex-sim"):
         generate(config, family.task_source(), tmp_path, tmp_path / "deployment.json", output,
                  agent_image="sha256:" + "2" * 64)
     write_json(tmp_path / "deployment.json", deployment)
@@ -647,7 +637,7 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
     description["instruction"] = native
     expected = native
     if policy == "native_detailed":
-        revision = family_loader.load(ROOT, family).configuration().protocol.evaluation["source"]["native_revision"]
+        revision = "a" * 40
         spec["source_identities"] = {"manifest": {"source_revision": revision}}
         description["episode"]["source_revision"] = revision
         description["detailed_instruction"] = "## Scoring\nOfficial criteria."

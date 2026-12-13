@@ -1,13 +1,12 @@
-"""Stage kinex-sim and Kinex sources locally without copying simulator assets or user state."""
+"""Link the Kinex-Sim checkout and freeze Kinex sources without copying simulator assets or user state."""
 
 import shutil
 import subprocess
-import sys
 import tarfile
 import tempfile
 from pathlib import Path
 
-from .io import digest, identity, read_json, revision, write_json
+from .io import revision, write_json
 
 KINEX_SIM_INPUTS = (
     "pyproject.toml", "VERSION", "README.md", "pixi.toml", "pixi.lock", "src", "ros2",
@@ -52,25 +51,21 @@ def copy_inputs(source, destination, names, *, dereference=False):
         copy(origin)
 
 
-def stage_source(source, destination, names, required, *, dereference=False):
-    """Reuse populated directories or links; publish new snapshots atomically."""
-    destination = Path(destination)
-    if destination.exists() and any(destination.iterdir()):
-        if not all((destination / name).is_file() for name in required):
-            raise ValueError(f"Incomplete companion at {destination}; repair it or move it aside")
-        print(f"[prepare] Reusing {destination}", file=sys.stderr)
-        return destination
-    source = Path(source).resolve()
+def link_source(source, destination, required):
+    """Link destination to the companion checkout, so preparation uses it as it is."""
+    source, destination = Path(source).resolve(), Path(destination)
     if not all((source / name).is_file() for name in required):
         raise ValueError(f"Missing companion sources: {source}")
+    if destination.is_symlink():
+        if destination.resolve() == source:
+            return destination
+        destination.unlink()
+    elif destination.exists():
+        if any(destination.iterdir()):
+            raise ValueError(f"{destination} is a snapshot from an earlier Kinex-Eval; remove it to use {source}")
+        destination.rmdir()
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=".source-", dir=destination.parent) as temporary:
-        snapshot = Path(temporary) / "snapshot"
-        copy_inputs(source, snapshot, names, dereference=dereference)
-        write_json(snapshot / ".kinex-eval-source.json", {"source": str(source), "revision": revision(source)})
-        if destination.exists():
-            destination.rmdir()  # Only an empty directory may be replaced.
-        snapshot.rename(destination)
+    destination.symlink_to(source, target_is_directory=True)
     return destination
 
 
@@ -93,21 +88,11 @@ def freeze_kinex(source, directory, *, ref=None):
                 stream.extractall(origin, filter="data")
         snapshot = temporary / "snapshot"
         copy_inputs(origin, snapshot, KINEX_INPUTS)
-        files = {p.relative_to(snapshot).as_posix(): digest(p)
-                 for p in sorted(snapshot.rglob("*")) if p.is_file()}
-        provenance = {"revision": commit, "ref": ref, "mode": "git" if ref else "workspace",
-                      "content_sha256": identity(files), "files": files}
-        target = directory / identity(provenance)
+        write_json(snapshot / ".kinex-eval-source.json",
+                   {"revision": commit, "ref": ref, "mode": "git" if ref else "workspace"})
+        target = directory / "kinex"
         if target.exists():
-            verified = temporary / "verified"
-            copy_inputs(target, verified, KINEX_INPUTS)
-            actual = {p.relative_to(verified).as_posix(): digest(p)
-                      for p in sorted(verified.rglob("*")) if p.is_file()}
-            if (read_json(target / ".kinex-eval-source.json") != provenance
-                    or actual != files):
-                raise ValueError(f"Frozen source changed: {target}")
-        else:
-            write_json(snapshot / ".kinex-eval-source.json", provenance)
-            snapshot.rename(target)
+            shutil.rmtree(target)
+        snapshot.rename(target)
         return target
 
