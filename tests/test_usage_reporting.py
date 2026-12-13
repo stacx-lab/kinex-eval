@@ -103,34 +103,40 @@ def test_kinex_seals_session_cost_into_harbor_context_and_report(tmp_path):
     assert sealed["total_tokens"] == 35 and sealed["audit_complete"]
 
 
-@pytest.mark.parametrize("seeds", [[0], [0, 1, 2]])
-def test_robodojo_macro_average_requires_all_tasks_and_unique_episode_keys(seeds):
+def test_robodojo_macro_average_requires_all_tasks_and_unique_episode_keys():
     from kinex_eval.robodojo_report import USAGE_FIELDS, summarize_robodojo
-    from kinex_eval.task_harness.robodojo import DIMENSIONS
+    from kinex_eval.task_harness.robodojo import DIMENSIONS, NATIVE_ORDER
 
     rows = []
     for dimension, count in DIMENSIONS.items():
         for task in range(count):
-            for seed in seeds:
-                for slot in range(2):
-                    rows.append({"evaluation": {"protocol": "robodojo-v1", "dimension": dimension,
-                                 "task_id": f"{dimension}-{task}", "trial_seed": seed, "layout_slot": slot,
-                                 "sampling_seeds": seeds},
-                                 "evidence_valid": True, "score": 100 if dimension == "generalization" else 0,
-                                 "success": dimension == "generalization",
-                                 "native_task": f"{dimension}-{task}",
-                                 "initialization": {"effective_layout": seed * 2 + slot},
-                                 "execution": {"status": "finished", "reason": None},
-                                 "usage": {field: 1 for field in USAGE_FIELDS},
-                                 "usage_details": {"accounting": "successful-responses", "audit_complete": True,
-                                     "response_ids_complete": True, "input_tokens": 1, "output_tokens": 1,
-                                     "cached_input_tokens": 0, "cache_write_input_tokens": 0,
-                                     "fresh_input_tokens": 1, "reasoning_output_tokens": 0,
-                                     "session_complete": True, "cost_usd": 1, "cost": {"complete": True}}})
+            for slot in range(50):
+                rows.append({"evaluation": {"protocol": "robodojo-v1", "dimension": dimension,
+                             "task_id": f"{dimension}-{task}", "layout_slot": slot,
+                             "layout_sampling": NATIVE_ORDER},
+                             "evidence_valid": True, "score": 100 if dimension == "generalization" else 0,
+                             "success": dimension == "generalization",
+                             "native_task": f"{dimension}-{task}",
+                             "initialization": {"effective_layout": slot},
+                             "execution": {"status": "finished", "reason": None},
+                             "usage": {field: 1 for field in USAGE_FIELDS},
+                             "usage_details": {"accounting": "successful-responses", "audit_complete": True,
+                                 "response_ids_complete": True, "input_tokens": 1, "output_tokens": 1,
+                                 "cached_input_tokens": 0, "cache_write_input_tokens": 0,
+                                 "fresh_input_tokens": 1, "reasoning_output_tokens": 0,
+                                 "session_complete": True, "cost_usd": 1, "cost": {"complete": True}}})
     def result():
         return summarize_robodojo([{"agent": {"name": "kinex"}, "episodes": rows}])[0]
     assert result()["complete"] and result()["score"] == result()["sr"] == 20
-    assert result()["expected_episodes"] == 84 * len(seeds)
+    assert result()["expected_episodes"] == 2100
+    # The Agent Track averages four dimensions; it needs no Open task.
+    track = {"dimensions": ["generalization", "precision", "long_horizon", "memory"], "complete": True,
+             "sr": 25, "score": 25}
+    assert result()["agent_track"] == track
+    scored = [row for row in rows if row["evaluation"]["dimension"] != "open"]
+    rows[:], kept = scored, list(rows)
+    assert not result()["complete"] and result()["agent_track"] == track
+    rows[:] = kept
     rows[0]["usage_details"]["audit_complete"] = False
     assert not result()["complete"] and result()["resources"] is None
     rows[0]["usage_details"]["audit_complete"] = True
@@ -147,7 +153,7 @@ def test_robodojo_macro_average_requires_all_tasks_and_unique_episode_keys(seeds
     rows[0]["execution"] = {"status": "finished", "reason": None}
     rows.append(discarded)
     assert result()["complete"] and result()["excluded_sessions"] == 1
-    assert result()["resources"]["n_total_tokens"]["total"] == 84 * len(seeds)
+    assert result()["resources"]["n_total_tokens"]["total"] == 2100
     assert "known_total" not in json.dumps(result())
     rows.pop()
     rows.append(rows[0])
