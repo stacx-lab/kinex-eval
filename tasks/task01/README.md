@@ -94,8 +94,8 @@ protocol differs:
   from seed 7, so the kitchens differ while the pool is the same.
 - Development: the RoboCasa prompt was written on protocol 0.16.0's target-split episodes. V10's library comes
   from earlier rollouts, whose tasks, splits and seeds a v10 submission must name.
-- Success signal: the agent must not learn the native verdict during an episode. The prompt assumes Kinex-Sim's
-  wait replies say only that the episode ended.
+- Success signal: the agent never learns the native verdict during an episode. Kinex-Sim's wait replies say
+  only that the episode ended, never why.
 - Budget: Kinex uses code, tools and model reasoning with an eight-hour wall limit, unlike a learned policy's
   inference or training budget.
 
