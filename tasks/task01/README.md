@@ -2,7 +2,7 @@
 
 The [catalog](catalog/) contains the exact 50 `TARGET_TASKS`, in official group
 and task order, from [RoboCasa `8471065f`](https://github.com/robocasa/robocasa/blob/8471065f52d088a0070d310c0d6ed599d099089e/robocasa/utils/dataset_registry.py).
-The [manifest](manifest.yaml) pins version `0.17.0-kinex-sim`. It uses the protocol of the
+The [manifest](manifest.yaml) pins version `0.18.0-kinex-sim`. It uses the protocol of the
 [RoboCasa365 leaderboard](https://robocasa.ai/leaderboard.html), upstream's
 [multi-task learning](https://robocasa.ai/docs/build/html/benchmarking/multitask_learning.html) evaluation:
 50 independent seeds, **1000–1049**, per task in the pretraining kitchens, **2,500 episodes** in total,
@@ -27,12 +27,10 @@ the agent before its first model call. Catalog instructions are previews only;
 missing or unresolved native language fails initialization instead of falling
 back to a rewritten goal.
 
-The prompt follows the RoboDojo native-instruction form ([task04](../task04/README.md)), adapted to the
-mobile manipulator: the native goal, then the
-[RoboCasa prompt template](../../src/kinex_eval/task_harness/templates/robocasa-native-instruction.md).
-It keeps task04's stepped timing, budget, access and completion guidance, with
-brief mobile-manipulation checks; Kinex's device profiles describe the robot.
-As in task04, `harness.md` is empty.
+The prompt is the native goal, then the paragraph of the shared
+[episode template](../../src/kinex_eval/task_harness/templates/episode-instruction.md) that every family uses: `world.now()` reports
+the time used and allowed, keep trying until the episode ends, and what the final response does. Kinex's device
+profiles describe the robot, and `harness.md` is empty.
 
 Upstream's evaluation steps every episode until success or its horizon. An agent may end its session earlier.
 The robot then keeps its last commands and goals, and the owner advances the world to the step limit or the
@@ -50,7 +48,8 @@ same episodes as separate cohorts: `--sim-config v10` adds a tool and skill libr
 takes `move`, `grasp` and `release` goals on upstream's `OSC_POSE` controller with `kinex.lib.perception`.
 Earlier protocols are not one cohort with this one. Protocols 0.14.0 and 0.15.0 ran other rigs on the pretrain
 split at seeds 0–4. Protocol 0.16.0 ran `basic` on the target split at seeds 20–21, the Kinex Benchmark's
-RoboCasa results.
+RoboCasa results. Protocol 0.17.0 ran these episodes with a longer RoboCasa prompt of timing, inspection and
+completion guidance.
 
 Each task uses its official registry horizon, Kinex-Sim's catalog step limit, **450–4,350 control steps at
 20 Hz**, with stepped execution, native stop-on-success, spectator recording
@@ -92,8 +91,8 @@ protocol differs:
   evaluator evidence, not an agent camera.
 - Episodes: each seed builds a fresh environment. Upstream's reference script resets one environment 50 times
   from seed 7, so the kitchens differ while the pool is the same.
-- Development: the RoboCasa prompt was written on protocol 0.16.0's target-split episodes. V10's library comes
-  from earlier rollouts, whose tasks, splits and seeds a v10 submission must name.
+- Development: the prompt carries no RoboCasa-specific guidance. V10's library comes from earlier rollouts,
+  whose tasks, splits and seeds a v10 submission must name.
 - Success signal: the agent never learns the native verdict during an episode. Kinex-Sim's wait replies say
   only that the episode ended, never why.
 - Budget: Kinex uses code, tools and model reasoning with an eight-hour wall limit, unlike a learned policy's

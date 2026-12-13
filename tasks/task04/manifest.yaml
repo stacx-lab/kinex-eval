@@ -4,7 +4,7 @@
 # RoboDojo's native step_lim. Each episode records the RoboDojo revision kinex-sim prepared. No configuration is
 # selected: kinex-sim's basic rig, joint and grip targets with RGB cameras.
 name: robodojo-benchmark
-version: 0.15.0-kinex-sim
+version: 0.16.0-kinex-sim
 backend: robodojo
 selection: all
 protocol:

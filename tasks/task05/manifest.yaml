@@ -1,5 +1,5 @@
 name: behavior-benchmark
-version: 0.14.0-kinex-sim
+version: 0.15.0-kinex-sim
 backend: behavior
 selection: all
 protocol:
