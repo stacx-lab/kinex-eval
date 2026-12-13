@@ -30,8 +30,8 @@ def test_formal_catalog(name):
     config = family.configuration()
     tasks = load_catalog(family.task_source())
     assert len(tasks) == FAMILIES[name]
-    assert config.version == {"task01": "0.17.0-kinex-sim", "task04": "0.15.0-kinex-sim",
-                              "task05": "0.14.0-kinex-sim"}.get(name, "0.13.0-kinex-sim")
+    assert config.version == {"task01": "0.18.0-kinex-sim", "task04": "0.16.0-kinex-sim",
+                              "task05": "0.15.0-kinex-sim"}.get(name, "0.14.0-kinex-sim")
     # task01 runs 50 seeds; task04 upstream's 50 saved layouts at its one seed.
     assert config.protocol.episodes == {"task01": 50, "task04": 50}.get(name, 1)
     assert config.protocol.seeds == (tuple(range(1000, 1050)) if name == "task01" else (0,))

@@ -25,8 +25,8 @@ See [fixed evaluation seeds](task-seeds.md).
 
 Limits are Kinex-Sim's: each catalog task's `max_steps` in
 `simulators/<sim>/tasks.toml`, which `kinex-sim tasks list --json` lists. Manifests state
-none. Preparation copies the catalog and includes the effective limits in the task package
-and agent instructions; Kinex-Sim enforces them and `kinex-sim describe` reports them. The sections below describe each budget's basis;
+none. Preparation copies the catalog and includes the effective limits in the task package;
+agents read them from `world.now()`, Kinex-Sim enforces them and `kinex-sim describe` reports them. The sections below describe each budget's basis;
 matching a horizon alone does not reproduce an upstream evaluation's controller,
 observations, seeds, instances or trial count.
 

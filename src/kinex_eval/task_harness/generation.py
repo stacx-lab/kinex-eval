@@ -9,7 +9,6 @@ from string import Template
 
 import yaml
 
-from kinex_eval.agent_adapters.instructions import SAVED_RESOURCES
 from kinex_eval.io import write_json
 
 from . import RUNTIME_SCHEMA
@@ -19,13 +18,13 @@ from .instructions import MARKER
 from .robodojo import PROTOCOL as ROBODOJO
 from .robodojo import episode_plan
 from .ros_security import environment
-from .sim_runtime import ACCESS, launch_options, step_limit, validate_catalog
+from .sim_runtime import step_limit, validate_catalog
 
 STEP_UNIT = "native control steps"
-# Backend prompts that carry their own control, timing and access guidance in place of harness.md.
-NATIVE_PROMPTS = {("robodojo", "native_detailed"): "robodojo-native-instruction.md",
-                  ("robocasa", "native"): "robocasa-native-instruction.md"}
-# What a native prompt says the agent's final response does, by environment.hold_to_step_limit.
+# Every family's episode prompt: its goal and one paragraph on time and the final response. It is self-contained,
+# so harness.md stays empty.
+TEMPLATE = Template((Path(__file__).parent / "templates" / "episode-instruction.md").read_text())
+# What the prompt says the agent's final response does, by environment.hold_to_step_limit.
 FINAL_RESPONSE = {
     False: "Your final response ends the episode and the scene is evaluated as you leave it, so give it only when "
            "public evidence supports every requirement or after the episode has ended.",
@@ -71,9 +70,6 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
         raise ValueError("Prepared images predate the shared task runtime; rerun kinex-eval prepare for this family")
     if not agent_image:
         raise ValueError("Provide a prepared agent image")
-    native_prompt = NATIVE_PROMPTS.get((benchmark.backend, benchmark.protocol.instruction_source))
-    template_name = native_prompt or "episode-instruction.md"
-    template = Template((Path(__file__).parent / "templates" / template_name).read_text())
     hold = benchmark.environment.get("hold_to_step_limit", False)
     backend = BACKENDS[benchmark.backend]
     tasks = []
@@ -133,22 +129,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 step = directory / "steps" / episode
                 (step / "workdir").mkdir(parents=True)
                 (step / "tests").mkdir()
-                if native_prompt:
-                    instruction = template.substitute(goal=task["instruction"],
-                        execution_mode=launch_options(episodes[-1])["execution_mode"], final_response=FINAL_RESPONSE[hold])
-                else:
-                    instruction = template.substitute(
-                        task_id=task["id"], goal=task["instruction"], max_steps=str(maximum),
-                        step_unit=STEP_UNIT, timeout_seconds=benchmark.protocol.safety_timeout_sec,
-                        saved_resources=SAVED_RESOURCES, environment_description=ACCESS,
-                    )
-                if benchmark.protocol.memory_retention == "reset" and not native_prompt:
-                    instruction = instruction.replace(SAVED_RESOURCES,
-                        "You may create tools, skills, and memos for this episode. "
-                        "The entire generated workspace is cleared before the next episode.")
-                if benchmark.protocol.version == "independent-evaluation-v1":
-                    instruction = instruction.replace("Reuse your saved tools, skills, and memos.",
-                        "This is an independent evaluation episode with a fresh workspace and conversation.")
+                instruction = TEMPLATE.substitute(goal=task["instruction"], final_response=FINAL_RESPONSE[hold])
                 if benchmark.protocol.previous_episode_feedback and index > 1:
                     instruction += ("\n## Previous episode feedback\n\n"
                         "Before acting, read the owner-verified result at "
@@ -159,7 +140,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 instruction = MARKER + instruction
                 episodes[-1]["instruction_template"] = {
                     "policy": policy, "bindings": benchmark.protocol.instruction_bindings.get(task["id"], {}),
-                    "prompt": instruction, **({"self_contained": True} if native_prompt else {}),
+                    "prompt": instruction, "self_contained": True,
                 }
                 (step / "instruction.md").write_text(instruction)
                 (step / "workdir/instruction.md").write_text(instruction)

@@ -4,7 +4,7 @@
 # The leaderboard scores with RoboCasa 8471065f52d088a0070d310c0d6ed599d099089e; each episode records the revision.
 # Seeds 1000-1049 share none of the seeds earlier protocols used (pretrain 0-4, target 20-21).
 name: robocasa-benchmark
-version: 0.17.0-kinex-sim
+version: 0.18.0-kinex-sim
 backend: robocasa
 selection: all
 protocol:

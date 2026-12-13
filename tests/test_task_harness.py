@@ -409,11 +409,8 @@ def test_generation_uses_real_harbor_loader_and_separates_private_inputs(
         assert prompt == (step / "workdir/instruction.md").read_text()
         assert prompt.startswith("<!-- kinex-eval:resolved-episode-instruction -->")
         assert "${" not in prompt and "previous-result" not in prompt
-        template = Template((ROOT / "src/kinex_eval/task_harness/templates/"
-                             "robocasa-native-instruction.md").read_text())
-        assert prompt == MARKER + template.substitute(
-            goal="Close the blender lid.", execution_mode="stepped", final_response=FINAL_RESPONSE[True])
-        assert "after the base moves" in prompt
+        template = Template((ROOT / "src/kinex_eval/task_harness/templates/episode-instruction.md").read_text())
+        assert prompt == MARKER + template.substitute(goal="Close the blender lid.", final_response=FINAL_RESPONSE[True])
         assert "harness.md" not in prompt and "joint_target" not in prompt and "depth" not in prompt
         assert not any(secret in prompt for secret in ("seed", "layout_ids", "native_task"))
         setup = (step / "workdir/setup.sh").read_text()

@@ -18,7 +18,7 @@ from kinex_eval.agent_adapters.kinex.instructions import adapt_instruction
 from kinex_eval.io import write_json
 from kinex_eval.task_harness import RUNTIME_SCHEMA
 from kinex_eval.task_harness.catalog import catalog
-from kinex_eval.task_harness.generation import generate
+from kinex_eval.task_harness.generation import FINAL_RESPONSE, generate
 from kinex_eval.task_harness.ros_security import create, device_permissions
 from kinex_eval.task_harness.sim_runtime import launch_options, validate_catalog, validate_episode
 
@@ -68,7 +68,7 @@ def test_robodojo_generates_upstreams_evaluation_set_with_native_budgets(tmp_pat
     frozen = json.loads((output / "layout-manifest.json").read_text())
     assert frozen["schema"] == "kinex-eval/native-layouts/1" and len(frozen["episodes"]) == 2100
     plans, dimensions = [], Counter()
-    prompt = Template((ROOT / "src/kinex_eval/task_harness/templates/robodojo-native-instruction.md").read_text())
+    prompt = Template((ROOT / "src/kinex_eval/task_harness/templates/episode-instruction.md").read_text())
     for task in generated:
         directory = output / task["path"]
         protocol = json.loads((directory / "tests/protocol.json").read_text())
@@ -90,10 +90,10 @@ def test_robodojo_generates_upstreams_evaluation_set_with_native_budgets(tmp_pat
         assert spec["task"]["instruction"] not in json.dumps({**resolved, "instruction": None, "prompt": None})
         options = launch_options(spec)
         assert "configuration" not in spec and "configuration" not in options
-        expected = prompt.substitute(goal=resolved["instruction"], execution_mode=options["execution_mode"])
+        expected = prompt.substitute(goal=resolved["instruction"], final_response=FINAL_RESPONSE[False])
         assert adapt_instruction(resolved["prompt"]) == resolved["prompt"] == expected
         assert "await world.now()" in expected and "world.budget" not in expected
-        assert "zero simulation steps" in expected and "command both arms before waiting" in expected
+        assert "harness.md" not in expected and "command both arms" not in expected
         assert "move goal" not in expected and "grasp goal" not in expected
         assert options["early_stop"]
         compose = yaml.safe_load((directory / "environment/docker-compose.yaml").read_text())
@@ -373,10 +373,10 @@ def test_kinex_sim_generates_curated_families(tmp_path, name, count):
         assert compose["services"]["sim"]["healthcheck"]["retries"] == (420 if name == "task05" else 180)
         prompt = adapt_instruction((directory / "steps/episode_01/instruction.md").read_text())
         assert "await world.now()" in prompt
+        # Every family's prompt is the same self-contained template: no harness.md or saved-resource guidance.
+        assert "harness.md" not in prompt and "tools/" not in prompt
         if name == "task01":
-            assert "configuration" not in options and "after the base moves" in prompt
-        else:
-            assert "`.kinex/tools/`" in prompt
+            assert "configuration" not in options
         assert tomllib.loads((directory / "task.toml").read_text())["metadata"]["provider"] == "kinex-sim"
 
 

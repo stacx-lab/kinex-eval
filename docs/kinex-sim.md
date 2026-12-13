@@ -12,7 +12,7 @@ The coordinator uses Kinex-Sim's embedding API, `kinex_sim.runs.api.launch`,
 
 | Contract | Use |
 |---|---|
-| Catalog `max_steps` | Each task's step limit, upstream's evaluation horizon, in Kinex-Sim's `simulators/<sim>/tasks.toml`. Preparation copies the catalog into the inventory; generation writes each task's limit into its package and agent instructions, and a selected task without one fails preparation. Manifests state no limits. |
+| Catalog `max_steps` | Each task's step limit, upstream's evaluation horizon, in Kinex-Sim's `simulators/<sim>/tasks.toml`. Preparation copies the catalog into the inventory; generation writes each task's limit into its package, which agents read from `world.now()`, and a selected task without one fails preparation. Manifests state no limits. |
 | `execution_mode=stepped`, `early_stop=true` | Kinex-Sim ends a stepped episode at its catalog limit (a realtime one has none) and, with early stop, where the native evaluator ends it: the manifests' `stop_on_success` |
 | `seed`, `scene`, `configuration` | The episode; RoboCasa's split is its `scene` |
 | `record`, `record_size` | A recording at 720×720 for LIBERO and 960×720 otherwise; Kinex-Sim makes every stepped recording synchronous and ends it with the final state |
@@ -133,8 +133,8 @@ native simulator boot or task success; validate prepared images separately.
 
 RoboCasa task01 uses `independent-evaluation-v1`: each configured seed becomes
 a separate single-episode Harbor task. Its initialized native language replaces
-the catalog preview before the first model call, followed by the short RoboCasa
-prompt. Episodes use Kinex-Sim's default rig, `basic`: absolute joint targets
+the catalog preview before the first model call, followed by the shared episode
+paragraph. Episodes use Kinex-Sim's default rig, `basic`: absolute joint targets
 for the arm and torso, grip targets, base velocity and RGB-D cameras. The manifest
 supplies the RoboCasa365 leaderboard's pretraining scene split and seeds 1000–1049, Kinex-Sim's catalog the
 per-task horizon; the verifier checks the recorded split, kitchen IDs and 20 Hz control clock. See

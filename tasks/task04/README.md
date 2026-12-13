@@ -3,11 +3,12 @@
 The [catalog](catalog/) contains RoboDojo's 42 simulation tasks on the dual ARX X5 rig, in its
 [five dimensions](https://robodojo-benchmark.com/doc/sim-tasks/): 12 Generalization, 8 Precision,
 8 Long-Horizon, 6 Memory and 8 Open tasks. The [manifest](manifest.yaml) pins protocol `robodojo-v1`
-(version `0.15.0-kinex-sim`) on the RoboDojo revision Kinex-Sim prepares, which each episode records, and runs
+(version `0.16.0-kinex-sim`) on the RoboDojo revision Kinex-Sim prepares, which each episode records, and runs
 RoboDojo's own evaluation set as its Agent Track requires: **2,100 independent episodes**. The
 [Kinex Benchmark](https://huggingface.co/spaces/stacx-lab/kinex-benchmark) reports its RoboDojo results on
 these episodes; each result series records the RoboDojo release it ran on. Protocols before 0.15.0 sampled two
-layouts per task, 84 episodes; their results are not comparable.
+layouts per task, 84 episodes; their results are not comparable. Protocol 0.15.0 ran the same episodes with a
+longer prompt of timing, dual-arm, inspection and completion guidance.
 
 ## Episodes
 
@@ -35,9 +36,10 @@ layouts per task, 84 episodes; their results are not comparable.
 
 Before the first model call the agent receives the initialized layout's native `instruction`, a blank line and
 its native `detailed_instruction`, which includes RoboDojo's scoring criteria. Both come from Kinex-Sim's
-description of the running episode, so object and color bindings match the layout. The
-[prompt template](../../src/kinex_eval/task_harness/templates/robodojo-native-instruction.md) adds timing,
-feedback and completion guidance, episode boundaries and access rules; `harness.md` stays empty.
+description of the running episode, so object and color bindings match the layout. The shared
+[episode template](../../src/kinex_eval/task_harness/templates/episode-instruction.md) adds one paragraph: `world.now()` reports the
+time used and allowed, keep trying until the episode ends, and the final response ends the episode, so give it
+only when public evidence supports every requirement. `harness.md` stays empty.
 
 Catalog instructions are previews and never reach the agent: RoboDojo's native short instruction at the prepared
 revision, or a neutral preview for the four tasks whose native instruction names layout-specific categories,
