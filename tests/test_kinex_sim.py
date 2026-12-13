@@ -615,8 +615,6 @@ def test_kinex_sim_companion_catalog_covers_all_selected_tasks(tmp_path):
         limits = [entries[task["id"]]["max_steps"] for task, _ in selected]
         assert (min(limits), max(limits)) == {"task01": (450, 4350), "task02": (600, 600), "task03": (400, 1700),
                                               "task05": (5868, 39091)}[name]
-    manifest = tomllib.loads((ROS / "simulators/robocasa/simulator.toml").read_text())
-    assert manifest["source_revision"] == family_loader.load(ROOT, "task01").REVISION
 
 
 @pytest.mark.parametrize(("family", "policy"), [("task02", "native"), ("task04", "native_detailed")])

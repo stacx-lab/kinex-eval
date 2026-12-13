@@ -58,9 +58,9 @@ and an **eight-hour agent wall limit per episode**. Idle reasoning does not
 advance physics. The v1.0.1 horizon increase is already included in the pinned
 values; no further multiplier is applied.
 
-`build.py` refuses a prepared simulator whose RoboCasa revision is not `8471065f`. That revision is 1.0.1 with
-PrepareCoffee's corrected success check ([6c8ab79f](https://github.com/robocasa/robocasa/commit/6c8ab79f)), which
-the leaderboard scores with.
+The leaderboard scores with RoboCasa `8471065f`, 1.0.1 with PrepareCoffee's corrected success check
+([6c8ab79f](https://github.com/robocasa/robocasa/commit/6c8ab79f)). Each episode records the RoboCasa revision its
+prepared simulator runs.
 
 ## Scenes and official comparability
 

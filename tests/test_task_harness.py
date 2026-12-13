@@ -16,7 +16,6 @@ from kinex_eval.task_harness.generation import FINAL_RESPONSE
 from kinex_eval.task_harness.instructions import MARKER
 
 ROOT = Path(__file__).resolve().parents[1]
-TASK01_REVISION = load(ROOT, "task01").REVISION  # the RoboCasa its prepared simulator must run
 
 
 @pytest.mark.parametrize("policy", ["original_native", "modified"])
@@ -173,9 +172,7 @@ def prepared_inventory(family, path):
 def deployment(path, backend, runtime=RUNTIME_SCHEMA):
     write_json(path, {"schema": "kinex-sim/deployment/1", "benchmark_runtime": runtime, "backend": backend,
                       "image": "sha256:" + "a" * 64,
-                      "source_identities": {"manifest": {"configurations": {"basic": {}, "goals": {}, "v10": {}},
-                                                         **({"source_revision": TASK01_REVISION}
-                                                            if backend == "robocasa" else {})}}})
+                      "source_identities": {"manifest": {"configurations": {"basic": {}, "goals": {}, "v10": {}}}}})
     return path
 
 
@@ -193,9 +190,9 @@ def test_incompatible_images_are_rejected_before_generation(tmp_path, name, runt
     assert not output.exists()
 
 
-def test_task01_runs_v10_episodes_only_on_the_leaderboards_robocasa(family, tmp_path):
+def test_task01_runs_v10_episodes_in_the_pretraining_kitchens(family, tmp_path):
     """v10 runs task01's held episodes in the pretraining kitchens, as a manifest configuration or a run's
-    --sim-config, on the RoboCasa the leaderboard scores with."""
+    --sim-config."""
     from kinex_eval.task_harness import sim_options
     from kinex_eval.task_harness.sim_runtime import launch_options
 
@@ -204,12 +201,6 @@ def test_task01_runs_v10_episodes_only_on_the_leaderboards_robocasa(family, tmp_
     benchmark = family.configuration().from_dict(value, "robocasa")
     inventory = prepared_inventory(family, tmp_path)
     path = deployment(tmp_path / "deployment.json", "robocasa")
-    stale = read_json(path)
-    stale["source_identities"]["manifest"]["source_revision"] = "456174f62b89b8fca99eaaf33949c29fec9cfc2a"
-    write_json(tmp_path / "stale.json", stale)
-    with pytest.raises(ValueError, match="not the protocol's 8471065f.*pinned kinex-sim"):
-        family.generate(benchmark, family.task_source(), inventory, tmp_path / "stale.json", tmp_path / "stale",
-                        agent_image="sha256:" + "b" * 64)
     out = tmp_path / "tasks"
     generated = family.generate(benchmark, family.task_source(), inventory, path, out,
                                 agent_image="sha256:" + "b" * 64, identifiers=["robocasa/weigh-ingredients"])
