@@ -8,14 +8,15 @@ results.
 ## Images and lifecycle
 
 `prepare-sim` builds a self-contained Kinex-Sim simulator image and exports its
-task inventory and robot catalog. `prepare` reuses it, builds the task owner and
-agent images, then generates Harbor tasks under `generated/taskNN/`. Content hashes
-identify build inputs. The runner discovers generated `task.toml` files directly.
+task inventory and robot catalog. `prepare` uses it, builds the task owner and
+agent images, then generates Harbor tasks under `generated/taskNN/`. Both build from
+the Kinex and Kinex-Sim checkouts as they are, every time; nothing is reused by
+content hash, and each build replaces the previous one. The runner discovers
+generated `task.toml` files directly.
 
-Prepared task packages record their source and image identities. Run
-`kinex-eval prepare` again after updating Kinex or the harness so the task and agent
-images use the selected versions. Existing packages retain the sources and images
-recorded at preparation.
+Prepared task packages record the Git revision of each source and the images they
+use. Run `kinex-eval prepare-sim` after updating Kinex-Sim, and `kinex-eval prepare`
+after updating Kinex, Kinex-Sim or the harness.
 
 Each task has two Compose services: `main` runs the agent as UID 1000; `sim`
 runs the owner coordinator. The shared volume separates public device exports

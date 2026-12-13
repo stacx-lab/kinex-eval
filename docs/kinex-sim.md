@@ -53,15 +53,16 @@ kinex-sim prepare behavior && kinex-eval prepare-sim task05 && kinex-eval prepar
 ```
 
 `--kinex-sim PATH` and `--kinex PATH` override the sibling checkouts. Preparation
-links `third_party/kinex-sim` to the Kinex-Sim checkout; after Kinex-Sim changes,
-`prepare` asks for `prepare-sim` to rebuild the simulator. Kinex is frozen per
-preparation under `.local/prepared/`. No version is pinned: `prepare` refuses Kinex
-and Kinex-Sim ROS interface definitions that differ, and a protocol that names an
-upstream revision refuses a simulator built from another.
+links `third_party/kinex-sim` to the Kinex-Sim checkout, and each preparation freezes
+Kinex under `.local/prepared/`. Neither step pins a version or hashes companion code:
+both build from the checkouts as they are, every time, so after Kinex-Sim changes
+run `prepare-sim` and then `prepare`. `prepare` refuses Kinex and Kinex-Sim ROS
+interface definitions that differ, and a protocol that names an upstream revision
+refuses a simulator built from another.
 Simulator receipts live in `.local/simulators/kinex-sim-BACKEND`, generated tasks in
 `generated/taskNN`.
 
-RoboDojo and BEHAVIOR use Isaac Sim images; an uncached build reserves twice the
+RoboDojo and BEHAVIOR use Isaac Sim images; a build reserves twice the
 asset size plus 40 GiB. Check the filesystem backing the actual Docker daemon.
 When Docker runs inside a container, launch that outer container with
 `NVIDIA_DRIVER_CAPABILITIES=all`; otherwise EGL simulators may use Mesa.

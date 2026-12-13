@@ -1,6 +1,5 @@
 """Build simulator bases explicitly, then prepare task images using those bases."""
 
-import os
 import re
 import shutil
 import subprocess
@@ -10,36 +9,11 @@ from pathlib import Path
 
 from .agent_adapters.image import prepare_agent
 from .artifacts import image_labels, image_prefix, operation_lock, track_output
-from .io import command, digest, identity, read_json, revision, write_json
+from .io import command, read_json, revision, write_json
 from .tasksets import publish
-from .vendor import KINEX_INPUTS, KINEX_SIM_INPUTS, copy_inputs, freeze_kinex, link_source
+from .vendor import copy_inputs, freeze_kinex, link_source
 
 KINEX_SIM_REQUIRED = ("pyproject.toml", "VERSION", "pixi.lock", "src/kinex_sim/__init__.py")
-
-
-def source_identity(root, names):
-    """Hash owned build inputs, excluding interpreter and generated state."""
-    root = Path(root)
-    files = {}
-    def generated(name):
-        return (name in {"__pycache__", "build", "dist", "node_modules", ".venv", ".git"}
-                or name.endswith(".egg-info"))
-    for name in names:
-        path = root / name
-        entries = []
-        if path.is_dir():
-            # Preserve the existing no-directory-symlink-following identity,
-            # but prune NFS dependency trees before traversing them.
-            for folder, directories, filenames in os.walk(path):
-                directories[:] = [entry for entry in directories if not generated(entry)]
-                entries.extend(Path(folder) / entry for entry in filenames)
-        else:
-            entries = [path]
-        for item in sorted(entries):
-            if (item.is_file() and not any(generated(p) for p in item.relative_to(root).parts)
-                    and item.suffix != ".pyc"):
-                files[item.relative_to(root).as_posix()] = digest(item)
-    return identity(files)
 
 
 def build_wheel(source, directory):
@@ -82,22 +56,17 @@ def generate_tasks(root, family, prepared, benchmark, *, identifiers=None, artif
         return published
 
 
-def stage(out, name, inputs, build, valid=files_available):
-    """Publish a cache receipt only after this stage has succeeded and verified."""
-    key = identity(inputs)
-    receipt = out / "cache" / f"{name}-{key}.json"
-    if receipt.exists():
-        result = read_json(receipt)
-        if valid(result):
-            print(f"[prepare] Reusing {name}", file=sys.stderr, flush=True)
-            return result
-    artifacts = out / "artifacts"
+def build(out, name, make, valid=files_available):
+    """Build a stage from the sources as they are now; earlier builds of it go once this one has succeeded."""
+    artifacts = Path(out) / "artifacts"
     artifacts.mkdir(parents=True, exist_ok=True)
-    directory = Path(tempfile.mkdtemp(prefix=f"{name}-{key[:12]}-", dir=artifacts))
-    result = build(directory)
+    directory = Path(tempfile.mkdtemp(prefix=f"{name}-", dir=artifacts))
+    result = make(directory)
     if not valid(result):
         raise ValueError(f"{name} did not produce all required artifacts; inspect {directory}")
-    write_json(receipt, result)
+    for earlier in artifacts.glob(f"{name}-*"):
+        if earlier != directory:
+            shutil.rmtree(earlier, ignore_errors=True)
     return result
 
 
@@ -117,8 +86,7 @@ def simulator_receipt(root, family, config=None):
 
 
 def prepare_simulator(root, family, project, out=None, *, config=None):
-    """Explicitly build the infrequently changed simulator base, independent of task images."""
-    from .task_harness.sim_images import SIMULATOR_INPUTS
+    """Explicitly build the simulator base from the Kinex-Sim checkout as it is, independent of task images."""
     from .task_harness.sim_images import prepare_simulator as build_simulator
 
     root, project = Path(root).resolve(), Path(project).resolve()
@@ -133,16 +101,11 @@ def prepare_simulator(root, family, project, out=None, *, config=None):
         out = track_output(root, ownership, out)
         project = link_source(project, root / "third_party/kinex-sim", KINEX_SIM_REQUIRED)
         labels = image_labels(root, ownership)
-        inputs = {"backend": benchmark.backend, "labels": labels, "provider": "kinex-sim",
-                  "sources": source_identity(project, KINEX_SIM_INPUTS), "uv": digest(uv),
-                  "builder": source_identity(root, SIMULATOR_INPUTS)}
-        value = stage(out / "builds", "simulator", inputs,
+        value = build(out / "builds", "simulator",
                       lambda directory: build_simulator(directory, backend=benchmark.backend, project=project,
-                          uv=uv, tag=f"{image_prefix(root, ownership)}base:{identity(inputs)[:16]}",
-                          labels=labels), simulator_ready)
+                          uv=uv, tag=f"{image_prefix(root, ownership)}base:latest", labels=labels), simulator_ready)
         value = {"schema": "kinex-eval/simulator/2", "backend": benchmark.backend, "provider": "kinex-sim",
-                 "source_revision": revision(project), "source_content_sha256": inputs["sources"],
-                 **value, "ready": True}
+                 "source_revision": revision(project), **value, "ready": True}
         write_json(out / "simulator.json", value)
         return value
 
@@ -193,21 +156,14 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
         print(f"[prepare] Using simulator base {read_json(base['deployment'])['image']}",
               file=sys.stderr, flush=True)
         out = track_output(root, ownership, out)
-        cache = out / "builds"
+        builds = out / "builds"
         project = link_source(project, root / "third_party/kinex-sim", KINEX_SIM_REQUIRED)
         kinex = freeze_kinex(kinex, out / "sources", ref=kinex_ref)
-        if base.get("source_content_sha256") != source_identity(project, KINEX_SIM_INPUTS):
-            raise ValueError("kinex-sim simulator sources changed; rerun prepare-sim")
         for interface in ("srv/Now.srv", "srv/Wait.srv", "srv/Json.srv", "action/Json.action"):
             path = Path("custom_interfaces") / interface
             if ((kinex / "packages/core/assets/ros" / path).read_bytes()
                     != (project / "ros2" / path).read_bytes()):
                 raise ValueError(f"Kinex and kinex-sim definitions differ for {interface}")
-        inputs = {
-            "sdk": source_identity(project, ["pyproject.toml", "VERSION", "src", "README.md"]),
-            "runtime": source_identity(project, KINEX_SIM_INPUTS),
-            "benchmark": source_identity(root, ["pyproject.toml", "VERSION", "src", "README.md"]),
-        }
         wheels = {}
         for name, source, pattern, key in (
             ("sdk", project, "kinex_sim-*.whl", "sdk_wheel"),
@@ -217,34 +173,22 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
                 build_wheel(source, directory)
                 return {key: str(next(directory.glob(pattern)))}
 
-            wheels.update(stage(cache, f"{name}-wheel", {
-                "source": inputs[name], "builder": digest(Path(__file__)),
-            }, wheel))
-        task_inputs = {"base": read_json(base["deployment"]), "labels": labels,
-                       "wheels": {key: digest(value) for key, value in wheels.items()},
-                       "recipe": source_identity(root, [f"tasks/{family_name}/build.py",
-                           "src/kinex_eval/task_harness/images.py", "src/kinex_eval/task_harness/templates"])}
-        task = stage(cache, "task-image", task_inputs,
+            wheels.update(build(builds, f"{name}-wheel", wheel))
+        task = build(builds, "task-image",
                      lambda directory: family.prepare_task_image(directory, deployment=base["deployment"],
                          sdk_wheel=wheels["sdk_wheel"], bench_wheel=wheels["bench_wheel"],
-                         tag=f"{prefix}task:{identity(task_inputs)[:16]}", labels=labels),
+                         tag=f"{prefix}task:latest", labels=labels),
                      lambda value: files_available(value)
                          and image_available(read_json(value["deployment"])["image"]))
-        agent_inputs = {"labels": labels, "wheels": {k: digest(wheels[k])
-                                                   for k in ("sdk_wheel", "bench_wheel")},
-                        "kinex": source_identity(kinex, KINEX_INPUTS),
-                        "uv": digest(uv),
-                        "recipe": source_identity(root, ["src/kinex_eval/agent_adapters"])}
-        agent = stage(cache, "agent-image", agent_inputs,
+        agent = build(builds, "agent-image",
                       lambda directory: prepare_agent(directory, sdk_wheel=wheels["sdk_wheel"],
                           bench_wheel=wheels["bench_wheel"], kinex=kinex, uv=uv,
-                          tag=f"{prefix}agent:{identity(agent_inputs)[:16]}", labels=labels),
+                          tag=f"{prefix}agent:latest", labels=labels),
                       lambda value: image_available(value["agent_image"]))
         value = {"schema": "kinex-eval/prepared/2", "provider": "kinex-sim",
                  "source_revision": revision(project),
                  "variant": variant, "artifact_family": ownership,
                  "benchmark_config": benchmark.as_dict(), "selected_ids": identifiers,
-                 "build_inputs": {**inputs, "kinex": agent_inputs["kinex"]},
                  "kinex_revision": revision(kinex),
                  "kinex_source": read_json(kinex / ".kinex-eval-source.json"),
                  "kinex_version": read_json(kinex / "package.json").get("version"),

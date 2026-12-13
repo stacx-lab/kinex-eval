@@ -5,7 +5,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from kinex_eval.io import digest, identity, read_json, revision, write_json
+from kinex_eval.io import read_json, revision, write_json
 from kinex_eval.vendor import KINEX_INPUTS, KINEX_METADATA, copy_inputs
 
 
@@ -27,10 +27,8 @@ def stage_kinex(source, directory, *, uv):
     binaries = directory / "bin"
     binaries.mkdir()
     shutil.copy2(uv, binaries / "uv")
-    files = {p.relative_to(directory).as_posix(): digest(p)
-             for tree in (target, binaries) for p in sorted(tree.rglob("*")) if p.is_file()}
     provenance = source / ".kinex-eval-source.json"
-    write_json(target / "installation.json", {"revision": revision(source), "identity": identity(files),
+    write_json(target / "installation.json", {"revision": revision(source),
                                               "source": read_json(provenance) if provenance.is_file() else None,
                                               "version": read_json(source / "package.json").get("version")})
 

@@ -6,7 +6,7 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-from .io import digest, identity, read_json, revision, write_json
+from .io import revision, write_json
 
 KINEX_SIM_INPUTS = (
     "pyproject.toml", "VERSION", "README.md", "pixi.toml", "pixi.lock", "src", "ros2",
@@ -88,21 +88,11 @@ def freeze_kinex(source, directory, *, ref=None):
                 stream.extractall(origin, filter="data")
         snapshot = temporary / "snapshot"
         copy_inputs(origin, snapshot, KINEX_INPUTS)
-        files = {p.relative_to(snapshot).as_posix(): digest(p)
-                 for p in sorted(snapshot.rglob("*")) if p.is_file()}
-        provenance = {"revision": commit, "ref": ref, "mode": "git" if ref else "workspace",
-                      "content_sha256": identity(files), "files": files}
-        target = directory / identity(provenance)
+        write_json(snapshot / ".kinex-eval-source.json",
+                   {"revision": commit, "ref": ref, "mode": "git" if ref else "workspace"})
+        target = directory / "kinex"
         if target.exists():
-            verified = temporary / "verified"
-            copy_inputs(target, verified, KINEX_INPUTS)
-            actual = {p.relative_to(verified).as_posix(): digest(p)
-                      for p in sorted(verified.rglob("*")) if p.is_file()}
-            if (read_json(target / ".kinex-eval-source.json") != provenance
-                    or actual != files):
-                raise ValueError(f"Frozen source changed: {target}")
-        else:
-            write_json(snapshot / ".kinex-eval-source.json", provenance)
-            snapshot.rename(target)
+            shutil.rmtree(target)
+        snapshot.rename(target)
         return target
 

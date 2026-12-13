@@ -90,7 +90,7 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
             self.calls.append((command, kwargs))
             if command.endswith("-m kinex_eval.workspace --instruction"):
                 return SimpleNamespace(return_code=0, stdout=json.dumps(self.instruction_record))
-            return SimpleNamespace(return_code=0, stdout='{"identity": "fixture"}')
+            return SimpleNamespace(return_code=0, stdout='{"revision": "fixture"}')
 
         async def download_file(self, _, destination):
             if destination.name == "provider-requests.jsonl":
@@ -118,7 +118,7 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
     assert all(shlex.split(command)[0] == "node" and shlex.split(command)[2] == "/opt/kinex"
                for command in commands)
     assert agent.version() == "fixture"
-    assert context.metadata["kinex_identity"] == "fixture"
+    assert context.metadata["kinex_revision"] == "fixture"
     assert all("device-support" not in options["env"]["PYTHONPATH"] for options in runs)
     assert all(text.startswith("Follow instruction.md") and ".kinex/devices/" in text
                for text in env.instructions)

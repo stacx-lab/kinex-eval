@@ -12,11 +12,6 @@ from kinex_eval.vendor import KINEX_SIM_INPUTS, copy_inputs
 
 from .backends import BACKENDS
 
-SIMULATOR_INPUTS = ("src/kinex_eval/task_harness/sim_images.py",
-                    "src/kinex_eval/task_harness/backends.py",
-                    "src/kinex_eval/task_harness/templates/simulator/10_nvidia.json",
-                    "src/kinex_eval/task_harness/templates/simulator/nvidia_icd.json")
-
 
 def freeze_robodojo_layouts(inventory, directory):
     """Export the native numeric file order and bytes for offline scene sampling."""
@@ -111,6 +106,6 @@ ENV VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/nvidia_icd.json VK_DRIVER_FILES=/us
     write_json(deployment, {
         "schema": "kinex-sim/deployment/1", "provider": "kinex-sim", "backend": backend,
         "image": image_file.read_text().strip(), "runtime_options": {"shm_size": "8gb"},
-        "source_identities": {"manifest": manifest, "pixi_lock_sha256": digest(project / "pixi.lock")},
+        "source_identities": {"manifest": manifest},
     })
     return {"deployment": str(deployment), "source": str(source), "catalog": str(catalog)}
