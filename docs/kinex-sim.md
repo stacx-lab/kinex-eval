@@ -20,8 +20,8 @@ The coordinator uses Kinex-Sim's embedding API, `kinex_sim.runs.api.launch`,
 | `episode-results.jsonl` (`judge`) | One terminal record: native verdict, steps, world time and, for RoboCasa, the kitchen |
 
 For task04, the description supplies both `instruction` and `detailed_instruction`
-and the native source revision, which the coordinator checks against the manifest's
-`native_revision` before model use. RoboDojo episodes also use its `*_random` variants,
+and the native source revision, which the coordinator checks against the prepared
+simulator's before model use. RoboDojo episodes also use its `*_random` variants,
 and the coordinator checks the saved-layout identity (`layout_file`, `layout_sha256`,
 `native_eval_seed`) in the described `initialization`. When the agent ends an episode
 before its step limit, Kinex-Sim makes RoboDojo's native final check, as upstream does at
@@ -57,8 +57,8 @@ links `third_party/kinex-sim` to the Kinex-Sim checkout, and each preparation fr
 Kinex under `.local/prepared/`. Neither step pins a version or hashes companion code:
 both build from the checkouts as they are, every time, so after Kinex-Sim changes
 run `prepare-sim` and then `prepare`. `prepare` refuses Kinex and Kinex-Sim ROS
-interface definitions that differ, and a protocol that names an upstream revision
-refuses a simulator built from another.
+interface definitions that differ, and each episode records the upstream revision its
+simulator runs.
 Simulator receipts live in `.local/simulators/kinex-sim-BACKEND`, generated tasks in
 `generated/taskNN`.
 

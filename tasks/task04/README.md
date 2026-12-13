@@ -3,7 +3,7 @@
 The [catalog](catalog/) contains RoboDojo's 42 simulation tasks on the dual ARX X5 rig, in its
 [five dimensions](https://robodojo-benchmark.com/doc/sim-tasks/): 12 Generalization, 8 Precision,
 8 Long-Horizon, 6 Memory and 8 Open tasks. The [manifest](manifest.yaml) pins protocol `robodojo-v1`
-(version `0.14.0-kinex-sim`) and RoboDojo `a2bf7a7e`, which the simulator must be built from: sampling
+(version `0.14.0-kinex-sim`) on the RoboDojo revision Kinex-Sim prepares, which each episode records: sampling
 seed 0 with two saved layouts per task, **84 independent episodes**. The
 [Kinex Benchmark](https://huggingface.co/spaces/stacx-lab/kinex-benchmark) reports its RoboDojo results on
 these episodes; each result series records the RoboDojo release it ran on.
@@ -39,11 +39,11 @@ description of the running episode, so object and color bindings match the layou
 [prompt template](../../src/kinex_eval/task_harness/templates/robodojo-native-instruction.md) adds timing,
 feedback and completion guidance, episode boundaries and access rules; `harness.md` stays empty.
 
-Catalog instructions are previews and never reach the agent: RoboDojo's native short instruction at the pinned
+Catalog instructions are previews and never reach the agent: RoboDojo's native short instruction at the prepared
 revision, or a neutral preview for the four tasks whose native instruction names layout-specific categories,
 colors or targets (`classify-objects-by-language`, `general-pickup`, `pour-by-language`,
-`stack-blocks-by-language`). Generation requires the prepared simulator to run the manifest's `native_revision`,
-and the owner checks the described revision again before model use.
+`stack-blocks-by-language`). Each episode records the prepared simulator's RoboDojo revision,
+and the owner checks before model use that the running simulator describes the same one.
 
 ## Robot configuration
 

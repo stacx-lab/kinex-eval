@@ -57,15 +57,8 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
         raise ValueError(f"The prepared {benchmark.backend} simulator has no configuration {configuration!r} "
                          f"(its configurations: {', '.join(declared) or 'none'}); rebuild it with prepare-sim "
                          "after adding the configuration to kinex-sim")
-    detailed = benchmark.protocol.instruction_source == "native_detailed"
     if spec.get("benchmark_runtime") != RUNTIME_SCHEMA:
         raise ValueError("Prepared images predate the shared task runtime; rerun kinex-eval prepare for this family")
-    if detailed:
-        expected = benchmark.protocol.evaluation["source"]["native_revision"]
-        actual = spec.get("source_identities", {}).get("manifest", {}).get("source_revision")
-        if actual != expected:
-            raise ValueError(f"The prepared simulator runs RoboDojo {actual}, not the protocol's {expected}; "
-                             "rerun prepare-sim with a kinex-sim that prepares the protocol's revision")
     if not agent_image:
         raise ValueError("Provide a prepared agent image")
     native_prompt = NATIVE_PROMPTS.get((benchmark.backend, benchmark.protocol.instruction_source))
