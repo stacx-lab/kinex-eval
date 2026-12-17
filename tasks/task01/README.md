@@ -44,7 +44,7 @@ takes absolute `arm/joint_target` points for `robot0_joint1..7`, which robosuite
 tracks, the torso lift takes `torso/joint_target`, and the gripper takes `gripper/target` grip values, all on
 topics. The base is normalized `base/velocity` with odometry, and the three cameras (`camera_left`,
 `camera_right`, `camera_wrist`) are 256×256 RGB-D. The workspace ships no library. Other configurations run the
-same episodes as separate cohorts: `--sim-config v10` adds a tool and skill library, and `--sim-config goals`
+same episodes as separate cohorts: `--sim-config v10` adds a tool and skill library, and `--sim-config handcrafted`
 takes `move`, `grasp` and `release` goals on upstream's `OSC_POSE` controller with `kinex.lib.perception`.
 Earlier protocols are not one cohort with this one. Protocols 0.14.0 and 0.15.0 ran other rigs on the pretrain
 split at seeds 0–4. Protocol 0.16.0 ran `basic` on the target split at seeds 20–21, the Kinex Benchmark's
