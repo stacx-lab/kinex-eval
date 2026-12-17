@@ -1,3 +1,2 @@
 id: robotwin/place-object-basket-aloha-agilex
-robot: robotwin/robotwin-aloha-agilex
 instruction: "use one arm to place the target object inside the basket, then use the other arm to lift the basket with the object inside. Keep the basket upright and both the object and basket clear of the table"

@@ -1,3 +1,2 @@
 id: robodojo/stack-blocks-by-language
-robot: robodojo/robodojo-arx-x5
 instruction: "Stack the blocks from bottom to top in the given color order, then reset the robot arm."

@@ -23,11 +23,10 @@ use stepped execution, stop on native success and spectator recording, with an
 initial-state index **0**; a BEHAVIOR seed selects a public test instance.
 See [fixed evaluation seeds](task-seeds.md).
 
-Limits are Kinex-Sim's: each catalog task's `max_steps` in
-`simulators/<sim>/tasks.toml`, which `kinex-sim tasks list --json` lists. Manifests state
-none. Preparation copies the catalog and includes the effective limits in the task package;
-agents read them from `world.now()`, Kinex-Sim enforces them and `kinex-sim describe` reports them. The sections below describe each budget's basis;
-matching a horizon alone does not reproduce an upstream evaluation's controller,
+Preparation reads each task's `max_steps` from `kinex_sim.catalog.tasks()` and includes
+the effective limit in the task package. Agents read it from `world.now()`, Kinex-Sim
+enforces it and `kinex-sim describe` reports it. The sections below describe each budget's basis.
+Matching a horizon alone does not reproduce an upstream evaluation's controller,
 observations, seeds, instances or trial count.
 
 ## RoboCasa

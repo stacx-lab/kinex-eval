@@ -40,7 +40,7 @@ def test_formal_catalog(name):
     assert scene == ({"split": "pretrain"} if name == "task01" else None)
     assert config.environment == {"stop_on_success": True, "recording": True,
                                   **({"scene": scene, "hold_to_step_limit": True} if name == "task01" else {})}
-    assert all(set(task) == {"id", "robot", "instruction"} for task, _ in tasks.values())
+    assert all(set(task) == {"id", "instruction"} for task, _ in tasks.values())
     selected = [task["id"] for task, _ in catalog(family.task_source(), config)]
     assert config.selection == "all" and selected == list(tasks)
     assert execute(parser().parse_args(["list", name]))["tasks"] == selected
@@ -62,20 +62,17 @@ def test_formal_catalog(name):
     elif name == "task04":
         assert config.protocol.version == "robodojo-v1"
         assert config.protocol.instruction_source == "native_detailed"
-        assert {task["robot"] for task, _ in tasks.values()} == {"robodojo/robodojo-arx-x5"}
         assert list(config.protocol.evaluation["tasks"]) == list(tasks)
-    elif name == "task05":
-        assert {task["robot"] for task, _ in tasks.values()} == {"behavior/behavior-r1pro"}
 
 
 def test_catalog_definitions_contain_only_curated_fields(tmp_path):
     path = tmp_path / "01-task/task.yaml"
     path.parent.mkdir()
-    path.write_text(yaml.safe_dump({"id": "libero/task", "robot": "libero/panda", "instruction": "Go."}))
+    path.write_text(yaml.safe_dump({"id": "libero/task", "instruction": "Go."}))
     assert list(load_catalog(tmp_path)) == ["libero/task"]
-    path.write_text(yaml.safe_dump({"id": "libero/task", "robot": "libero/panda", "instruction": "Go.",
+    path.write_text(yaml.safe_dump({"id": "libero/task", "instruction": "Go.",
                                     "seed": 3}))
-    with pytest.raises(ValueError, match="exactly id, robot and instruction"):
+    with pytest.raises(ValueError, match="exactly id and instruction"):
         load_catalog(tmp_path)
 
 

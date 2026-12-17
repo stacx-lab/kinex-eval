@@ -1,3 +1,2 @@
 id: robodojo/arrange-largest-number
-robot: robodojo/robodojo-arx-x5
 instruction: "Arrange the numbers from left to right to form the largest possible number, and place them on the pad."

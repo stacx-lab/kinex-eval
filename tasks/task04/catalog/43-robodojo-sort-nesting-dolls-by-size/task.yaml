@@ -1,3 +1,2 @@
 id: robodojo/sort-nesting-dolls-by-size
-robot: robodojo/robodojo-arx-x5
 instruction: "Arrange the five nesting dolls in a row from left to right, from smallest to largest."

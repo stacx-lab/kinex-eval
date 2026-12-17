@@ -162,7 +162,7 @@ def test_agent_instruction_uses_current_owner_export_and_preserves_plain_tasks()
 
 def prepared_inventory(family, path):
     """A prepared kinex-sim inventory naming each curated task's native task and its catalog step limit."""
-    entries = [{"id": task["id"], "robot": task["robot"], "native_task": task["id"].split("/", 1)[1],
+    entries = [{"id": task["id"], "native_task": task["id"].split("/", 1)[1],
                 "max_steps": 600}
                for task, _ in catalog(family.task_source(), family.configuration())]
     write_json(path / "tasks.json", entries)
@@ -171,8 +171,7 @@ def prepared_inventory(family, path):
 
 def deployment(path, backend, runtime=RUNTIME_SCHEMA):
     write_json(path, {"schema": "kinex-sim/deployment/1", "benchmark_runtime": runtime, "backend": backend,
-                      "image": "sha256:" + "a" * 64,
-                      "source_identities": {"manifest": {"configurations": {"basic": {}, "goals": {}, "v10": {}}}}})
+                      "image": "sha256:" + "a" * 64})
     return path
 
 

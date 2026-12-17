@@ -9,7 +9,7 @@ from kinex_eval.io import read_json
 
 from .instructions import validate_bindings
 
-FIELDS = ("id", "robot", "instruction")
+FIELDS = ("id", "instruction")
 
 
 def load_catalog(source):
@@ -19,7 +19,7 @@ def load_catalog(source):
         task = yaml.safe_load(path.read_text())
         if (not isinstance(task, dict) or set(task) != set(FIELDS)
                 or any(not isinstance(task[key], str) or not task[key].strip() for key in FIELDS)):
-            raise ValueError(f"Task definitions contain exactly id, robot and instruction: {path}")
+            raise ValueError(f"Task definitions contain exactly id and instruction: {path}")
         if task["id"] in tasks:
             raise ValueError(f"Duplicate task ID: {task['id']}")
         tasks[task["id"]] = (task, path)

@@ -111,7 +111,7 @@ twice, in the pretraining kitchens. Missing or invalid episodes stay visible.
 ## Prepare and inspect
 
 ```sh
-kinex-sim prepare robocasa
+kinex-sim prepare robocasa --project ../kinex-sim  # skip if already prepared
 make sim-robocasa
 make task01
 kinex-eval list task01

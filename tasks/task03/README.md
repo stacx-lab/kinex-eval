@@ -36,7 +36,7 @@ kinex-eval list task03
 kinex-eval run task03 -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
-Prepare assets first with `kinex-sim prepare robotwin`. Kinex-Eval verifies the requested
+If needed, prepare assets once with `kinex-sim prepare robotwin --project ../kinex-sim`. Kinex-Eval verifies the requested
 seed, terminal budget, control period and native completion. Partial native reward
 remains separate from binary success. See [execution and evidence](../../docs/architecture.md) for recordings and
 verification details.

@@ -1,3 +1,2 @@
 id: robodojo/fill-pen-holder
-robot: robodojo/robodojo-arx-x5
 instruction: "Hold the pen holder with one hand, place all pens into it with the other hand, then put it back down."

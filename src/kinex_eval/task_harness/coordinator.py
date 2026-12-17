@@ -8,15 +8,16 @@ import socketserver
 import threading
 from pathlib import Path
 
-from kinex_eval.io import read_json, write_json
+from kinex_eval.io import read_json
 
 from . import sim_options
 from .sim_runtime import finish, start
 
 
 class Coordinator:
-    def __init__(self, config, root):
+    def __init__(self, config, root, *, options=None):
         self.config = config
+        self.options = options or {}
         self.root = Path(root)
         self.private = self.root / "private"
         self.public = self.root / "public"
@@ -65,9 +66,7 @@ def main():
         backend = config["episodes"][0]["task"]["id"].split("/", 1)[0]
         scene = simulator(backend, config["runtime_root"])[2].get("scene_options", [])
         config["episodes"] = [sim_options.apply(spec, options, scene) for spec in config["episodes"]]
-    coordinator = Coordinator(config, args.root)
-    if options:  # the verifier judges the episodes that ran
-        write_json(coordinator.private / "sim.json", {"options": options, "episodes": config["episodes"]})
+    coordinator = Coordinator(config, args.root, options=options)
 
     class Handler(socketserver.StreamRequestHandler):
         def handle(self):
