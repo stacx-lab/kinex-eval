@@ -2,8 +2,26 @@
 
 All families run on the [Kinex-Sim](https://github.com/stacx-lab/kinex-sim) checkout with Kinex's
 ROS device interface: task01 (RoboCasa), task02 (LIBERO), task03 (RoboTwin), task04
-(RoboDojo) and task05 (BEHAVIOR). Kinex-Eval owns task language policy, seeds and
+(RoboDojo), task05 (BEHAVIOR) and [task06 (HandsOn)](../tasks/task06/README.md). Kinex-Eval owns task language policy, seeds and
 verification; Kinex-Sim owns simulation, device endpoints, step limits and native verdicts.
+
+## Integration boundary
+
+Kinex-Eval and Kinex-Sim should stay as independent as their public API allows.
+For an existing benchmark, a Kinex-Sim change that preserves that API should
+require no edits to Kinex-Eval. Rebuild the prepared images and tasks to pick
+up the new simulator code.
+
+- Kinex-Sim owns the available configurations, aliases, defaults, device profiles
+  and workspace contents. It validates names during setup.
+- Kinex-Eval forwards the requested name unchanged. A run option takes precedence
+  over `environment.configuration` in the manifest. When both are absent, the
+  simulator chooses its default. Eval uses the configuration returned by
+  `setup()` for launch and verification.
+- Build agent permissions from the exported public operations and keep reset
+  owner-only. Keep protocol rules such as trial counts and seed selection in
+  Eval. Avoid inspecting simulator implementation files, maintaining lists of
+  supported names or inferring device capabilities from a configuration name.
 
 ## Kinex-Sim runtime
 
@@ -39,7 +57,17 @@ the split.
 Preparation requires each selected task to have an entry and a step limit in the
 prepared inventory. Kinex-Sim validates configuration names during episode setup.
 
+For HandsOn the launch seed is the candidate index. The owner checks `native_seed`
+in both initialization and terminal evidence against the expected public seed.
+Task06 fixes candidate seeds and execution settings. It accepts any simulator
+configuration by name. Its run plan records the requested configuration for
+resume, and each episode records the configuration resolved by Kinex-Sim.
+
 ## Prepare
+
+HandsOn bundles its assets and runs full Kinex-Sim preparation during the build.
+Run `kinex-eval prepare-sim task06` and `kinex-eval prepare task06` directly.
+The external asset instructions below apply to the other families.
 
 Install the sibling Kinex-Sim CLI with `make install` and activate the virtual
 environment. By default Kinex-Eval finds assets in the selected Kinex-Sim checkout
@@ -80,9 +108,10 @@ When Docker runs inside a container, launch that outer container with
 
 ## Kinex-Sim options
 
-A run passes Kinex-Sim's own options through with `--sim-KEY VALUE`; Kinex-Eval does not interpret them. The
-episode's owner lays them over each generated episode and hands them to Kinex-Sim, which refuses what it does
-not take:
+Every shipped task family leaves the device configuration to its simulator.
+The episode owner applies `--sim-KEY VALUE` options to each generated episode
+before launch. Task06 accepts only `--sim-config` among simulator overrides
+to preserve its protocol schedule.
 
 ```sh
 kinex-eval run task01 -m openai/MODEL -e openai/codex --device cuda:0 \
@@ -102,10 +131,10 @@ By default each episode runs in stepped mode with the manifest's seeds and
 `environment`. Configurations share the same simulator image. The verifier saves
 the requested options in `protocol.json` under `sim` and the effective episodes
 under `episode_specs`. Launch and verification use the configuration returned by
-`setup()`. The `summarize` command groups episodes by that configuration, so
-`--sim-config default` and an omitted configuration share a cohort when the
-manifest selects the default. When a run overrides the RoboDojo seed, the result
-records the actual layout file and hash Kinex-Sim loaded.
+`setup()`. Independent evaluation groups episodes by resolved configuration.
+HandsOn keeps each run separate and labels it with the requested configuration.
+When a run overrides the RoboDojo seed, the result records the actual layout
+file and hash Kinex-Sim loaded.
 
 
 ## Run

@@ -13,6 +13,7 @@ from kinex_eval.recording import export_evidence, snapshot
 from kinex_eval.usage import load_usage, require_complete_usage
 from kinex_eval.workspace import shipped_files
 
+from . import handson
 from .feedback import publish_previous_result, reset_generated_workspace
 from .sim_runtime import validate_episode
 
@@ -56,9 +57,9 @@ def main():
     feedback = settings.get("previous_episode_feedback", False)
     retention = settings.get("memory_retention", "retain")
     if (version not in {"episodic-learning-v1", "episodic-learning-v2", "robodojo-v1",
-                        "independent-evaluation-v1"}
+                        "independent-evaluation-v1", handson.PROTOCOL}
             or type(feedback) is not bool or retention not in {"retain", "reset"}
-            or version == "independent-evaluation-v1" and (
+            or version in {"independent-evaluation-v1", handson.PROTOCOL} and (
                 feedback or retention != "reset" or settings["episodes"] != 1)
             or version == "episodic-learning-v1" and (feedback or retention != "retain")):
         raise ValueError("Invalid versioned episode learning policy")
@@ -78,7 +79,9 @@ def main():
         settings = {**settings, "sim": read_json(effective)["options"],
                     "episode_specs": read_json(effective)["episodes"]}
     spec = settings["episode_specs"][args.episode - 1]
-    if version == "independent-evaluation-v1":
+    if version == handson.PROTOCOL:
+        settings["seeds"] = [spec["seed"]]
+    if version in {"independent-evaluation-v1", handson.PROTOCOL}:
         report.update(protocol=version, task_id=spec["task"]["id"], seed=spec["seed"])
     write_json(args.out / "protocol.json", settings)
     artifacts = {"schema": "kinex-eval/episode-artifacts/1", "workspace_complete": False}
@@ -86,7 +89,8 @@ def main():
     recording = settings.get("recording", False)
     try:
         # Finishing a held episode first runs it on to its step limit, within Harbor's longer verifier budget.
-        record = owner_command(args.root, "finish", args.episode, 3300 if spec.get("hold_to_step_limit") else 1200)
+        timeout = 3300 if spec.get("hold_to_step_limit") else 1200
+        record = owner_command(args.root, "finish", args.episode, 10200 if version == handson.PROTOCOL else timeout)
         report.update(validate_episode(record, spec=spec, journal=evidence / "evidence/episode-results.jsonl"),
                       valid=True)
     except (OSError, ValueError, KeyError, RuntimeError) as exc:

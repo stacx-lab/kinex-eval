@@ -12,6 +12,7 @@ import yaml
 
 from kinex_eval.io import read_json, write_json
 
+from . import handson
 from .backends import BACKENDS
 from .instructions import resolve_instruction
 from .ros_security import DOMAIN
@@ -38,6 +39,9 @@ def validate_catalog(source, benchmark, available, identifiers=None):
         if native is None:
             raise ValueError(f"kinex-sim does not provide the curated task: {task['id']}")
         step_limit(native)
+        if benchmark.backend == "handson" and native["native_task"] != handson.plan(
+                benchmark.protocol, task["id"])["task"]:
+            raise ValueError("HandsOn catalog task and native name disagree")
         if benchmark.protocol.version == "robodojo-v1":
             from .robodojo import episode_plan
 
@@ -96,6 +100,10 @@ def validate_description(spec, description):
     if spec.get("instruction_template", {}).get("policy") == "native_detailed":
         if episode.get("source_revision") != spec["source_identities"]["manifest"]["source_revision"]:
             raise ValueError("Initialized RoboDojo revision differs from the prepared simulator")
+    if backend_name(spec) == "handson":
+        revision = spec.get("source_identities", {}).get("manifest", {}).get("source_revision")
+        if revision and episode.get("source_revision") != revision:
+            raise ValueError("HandsOn source revision differs from the prepared simulator")
     return validate_initialization(spec, description)
 
 
@@ -141,10 +149,11 @@ def start(coordinator):
     public = coordinator.public / f"episode_{number:02d}"
     public.mkdir()
     selection = spec.get("launch_task", spec["task"]["id"])
+    is_handson = backend_name(spec) == "handson"
     workspace = setup(selection, public, seed=spec["seed"], project=project, domain_id=DOMAIN,
                       configuration=spec.get("configuration"))
     # Launch and verify the configuration resolved by setup(), including aliases.
-    if coordinator.options or workspace["configuration"] != spec.get("configuration"):
+    if is_handson or coordinator.options or workspace["configuration"] != spec.get("configuration"):
         spec["configuration"] = workspace["configuration"]
         write_json(coordinator.private / "sim.json", {"options": coordinator.options,
                                                       "episodes": coordinator.config["episodes"]})
@@ -158,7 +167,12 @@ def start(coordinator):
                       coordinator.public / "security", profiles)
     recording = coordinator.private / f"recording_{number:02d}" if coordinator.config.get("recording") else None
     with environment(security):
-        record, process = launch(selection, project=project, options=launch_options(spec, recording=recording))
+        try:
+            record, process = launch(selection, project=project, options=launch_options(spec, recording=recording))
+        except RuntimeError as error:
+            if is_handson:
+                handson.record_launch_error(spec, error)
+            raise
     running = Running(record, process, project, security)
     coordinator.running = running
     try:
@@ -174,6 +188,8 @@ def start(coordinator):
         description = {"task": {"id": spec["task"]["id"], "native_instruction": described.get("instruction", ""),
                                 "detailed_instruction": described.get("detailed_instruction")}}
         instruction = resolve_instruction(spec, description)
+        if is_handson:
+            instruction.pop("task_id")
         write_json(public / "instruction.json", instruction)
         write_json(Path(record["run_file"]).parent / "instruction.json", instruction)
         self_contained = (instruction["policy"] == "native_detailed"
@@ -198,6 +214,7 @@ def finish(coordinator, number):
 
     running = coordinator.running
     spec = coordinator.config["episodes"][number - 1]
+    is_handson = spec.get("evaluation", {}).get("protocol") == handson.PROTOCOL
     source = Path(running.record["run_file"]).parent
     target = coordinator.private / f"episode_{number:02d}"
     evidence = target / "evidence"
@@ -221,6 +238,8 @@ def finish(coordinator, number):
         for name in ("episode-results.jsonl", DESCRIPTION, "instruction.json", "graph.log"):
             if (source / name).is_file():
                 shutil.copy2(source / name, evidence / name)
+        if is_handson and (source / "handson").is_dir():
+            shutil.copytree(source / "handson", evidence / "handson", ignore=shutil.ignore_patterns("scene-cache"))
         recording = coordinator.private / f"recording_{number:02d}"
         if recording.exists():
             recording.rename(evidence / "recording")
@@ -239,7 +258,11 @@ def hold_to_step_limit(running, journal):
         return  # it ended while the agent ran
     source = (Path(__file__).parent / "hold_to_step_limit.py").read_text()
     with environment(running.security):
-        code = execute(running.record["id"], ["python", "-c", source, str(journal)], project=running.project)
+        command = ["python", "-c", source, str(journal)]
+        if running.record.get("simulator") == "handson":
+            # The longest native horizon is 7200 steps, up to a second per step on a shared GPU.
+            command.append("9600")
+        code = execute(running.record["id"], command, project=running.project)
     if code != 0 or not (journal.is_file() and journal.read_text().strip()):
         raise RuntimeError(f"The world did not run the episode to its end (exit code {code})")
 
@@ -265,6 +288,12 @@ def validate_initialization(spec, description):
     elif backend == "robotwin":
         # Seed substitution is disabled: the native seed is the requested one.
         valid = initialization == {"native_seed": spec["seed"]}
+    elif backend == "handson":
+        candidate = spec["seed"]
+        native = handson.public_seed(spec["native_task"], candidate)
+        valid = (type(candidate) is int and type(initialization.get("native_seed")) is int
+                 and initialization == {"native_seed": native}
+                 and spec["evaluation"].get("candidate") == candidate and spec["evaluation"].get("seed") == native)
     elif backend == "behavior":
         valid = set(initialization) == {"instance"} and type(initialization["instance"]) is int
     elif backend == "robocasa":
@@ -330,7 +359,11 @@ def validate_episode(record, *, spec, journal):
         if scene != initialization:
             raise ValueError("kinex-sim RoboCasa episode ran in a different kitchen than it described")
         report["scene"] = scene
-    if "evaluation" in spec:
+    if backend_name(spec) == "handson":
+        if type(result.get("native_seed")) is not int or result["native_seed"] != initialization["native_seed"]:
+            raise ValueError("HandsOn terminal native seed differs from its candidate")
+        report.update(evaluation=spec["evaluation"], native_task=spec["native_task"])
+    elif "evaluation" in spec:
         # kinex-sim makes RoboDojo's final check, as upstream does at the step limit, when the agent ends first.
         if reason == "stopped" and result.get("final_checked") is not True:
             raise ValueError("Missing RoboDojo final check")

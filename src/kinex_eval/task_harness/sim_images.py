@@ -67,7 +67,8 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
         raise ValueError("Simulator preparation requires explicit existing license acceptance: "
                          + ", ".join(licenses))
     assets = (asset_root(project) / backend).resolve()
-    if not assets.is_dir():
+    bundled = backend == "handson"
+    if not bundled and not assets.is_dir():
         raise ValueError(f"Prepare kinex-sim {backend} assets first; missing {assets}")
     isaac_sim = BACKENDS[backend].isaac_sim
     require_build_space((40 if isaac_sim else 8) * 1024**3)
@@ -78,8 +79,9 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
     inventory = [{key: task[key] for key in ("id", "native_task", "max_steps") if key in task}
                  for task in tasks(snapshot, backend).values()]
     identities = {}
-    if backend == "robodojo":
+    if backend in {"robodojo", "handson"}:
         identities["manifest"] = {"source_revision": simulator(backend, project)[2]["source_revision"]}
+    if backend == "robodojo":
         layouts = instances(backend, project)
         for task in inventory:
             task["saved_layouts"] = layouts[task["id"]]
@@ -87,6 +89,7 @@ def prepare_simulator(directory, *, backend, project, uv, tag, labels=None):
     shutil.copy2(pixi, context / "pixi")
     base = "nvidia/cuda:12.8.1-devel-ubuntu24.04" if isaac_sim else "ubuntu:24.04"
     accepted = "".join(f" {key}=YES" for key in licenses)
+    stage = "" if bundled else "--runtime-only"
     recipe = f'''# syntax=docker/dockerfile:1
 FROM {base}
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv build-essential ca-certificates git openssl ffmpeg libgl1 libegl1 libglib2.0-0 libsm6 libxext6 libxrender1 libgomp1 libvulkan1 libx11-6 libxi6 libxrandr2 libxcursor1 libxinerama1 libasound2t64 libnss3 libdbus-1-3 libxt6t64 libglu1-mesa && rm -rf /var/lib/apt/lists/*
@@ -96,7 +99,7 @@ ENV KINEX_SIM_ASSET_ROOT={ASSET_ROOT}
 ENV UV_LINK_MODE=copy PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 OMNI_KIT_ACCEPT_EULA=YES KINEX_SIM_PROJECT=/opt/kinex-sim NVIDIA_DRIVER_CAPABILITIES=all MUJOCO_GL=egl{accepted}
 WORKDIR /opt/kinex-sim
 RUN uv venv --python /usr/bin/python3 /opt/bootstrap && uv pip install --python /opt/bootstrap/bin/python '/opt/kinex-sim[cli]'
-RUN /opt/bootstrap/bin/python -m kinex_sim prepare {backend} --project /opt/kinex-sim --runtime-only --json
+RUN /opt/bootstrap/bin/python -m kinex_sim prepare {backend} --project /opt/kinex-sim {stage} --json
 RUN mkdir -p /usr/share/glvnd/egl_vendor.d /usr/share/vulkan/icd.d
 COPY 10_nvidia.json /usr/share/glvnd/egl_vendor.d/10_nvidia.json
 COPY nvidia_icd.json /usr/share/vulkan/icd.d/nvidia_icd.json
@@ -107,8 +110,12 @@ ENV VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/nvidia_icd.json VK_DRIVER_FILES=/us
         shutil.copy2(Path(__file__).parent / "templates/simulator" / name, context / name)
     image_file = directory / "image.id"
     options = [item for key, value in (labels or {}).items() for item in ("--label", f"{key}={value}")]
+    if bundled:
+        options += ["--tag", tag]
     command(["docker", "build", "--progress=plain", "--iidfile", image_file, *options, context])
-    image = link_assets(image_file.read_text().strip(), backend, assets, tag)
+    image = image_file.read_text().strip()
+    if not bundled:
+        image = link_assets(image, backend, assets, tag)
     image_file.write_text(image + "\n")
     source = directory / "source"
     source.mkdir()
@@ -117,7 +124,7 @@ ENV VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/nvidia_icd.json VK_DRIVER_FILES=/us
     write_json(deployment, {
         "schema": "kinex-sim/deployment/1", "provider": "kinex-sim", "backend": backend,
         "image": image, "runtime_options": {"shm_size": "8gb"},
-        "asset_directory": str(assets),
+        **({} if bundled else {"asset_directory": str(assets)}),
         "source_identities": identities,
     })
     return {"deployment": str(deployment), "source": str(source)}

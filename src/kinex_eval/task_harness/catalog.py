@@ -7,6 +7,7 @@ import yaml
 
 from kinex_eval.io import read_json
 
+from . import handson
 from .instructions import validate_bindings
 
 FIELDS = ("id", "instruction")
@@ -36,6 +37,12 @@ def catalog(source, benchmark, identifiers=None):
         None if benchmark.selection == "all" else benchmark.selection)
     if selected and set(selected) - inventory.keys():
         raise ValueError(f"Unknown task IDs: {sorted(set(selected) - inventory.keys())}")
+    if benchmark.protocol.version == handson.PROTOCOL:
+        eligible = {key for key in inventory if handson.plan(benchmark.protocol, key)["trials"]}
+        if selected and set(selected) - eligible:
+            raise ValueError("HandsOn single_task excludes Transfer-16")
+        if selected is None:
+            selected = eligible
     return [(task, path) for key, (task, path) in inventory.items()
             if task["id"].split("/", 1)[0] == benchmark.backend and (selected is None or key in selected)]
 

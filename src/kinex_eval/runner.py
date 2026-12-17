@@ -15,11 +15,16 @@ import yaml
 
 from .io import read_json, write_json
 from .providers import AGENT, resolve
+from .task_harness.handson import PROTOCOL as HANDSON
 from .task_harness.robodojo import PROTOCOL as ROBODOJO
 from .tasksets import discover
 
 
-def job_config(taskset, *, model, gpu, jobs, name,
+def job_config(taskset, **kwargs):
+    return _job_config(taskset, **kwargs)[:3]
+
+
+def _job_config(taskset, *, model, gpu, jobs, name,
                agent_config=None, identifiers=None, endpoint=None, concurrency=1,
                reasoning_effort=None, service_tier=None):
     from harbor.models.job.config import JobConfig
@@ -51,6 +56,10 @@ def job_config(taskset, *, model, gpu, jobs, name,
     options = {**resolved.kwargs, **options}
     protocols = [read_json(path) if path.is_file() else {} for task in tasks
                  for path in [Path(task["path"]) / "tests/protocol.json"]]
+    if any(protocol.get("version") == HANDSON for protocol in protocols):
+        if any(protocol.get("version") != HANDSON for protocol in protocols):
+            raise ValueError("Run HandsOn separately from other protocols")
+        options["max_model_calls_per_trial"] = protocols[0]["max_model_calls_per_trial"]
     robodojo = any(protocol.get("version") == ROBODOJO for protocol in protocols)
     if robodojo:
         from .pricing import validate_pricing
@@ -77,7 +86,7 @@ def job_config(taskset, *, model, gpu, jobs, name,
     env = {"KINEX_EVAL_GPU": str(gpu)}
     # Credentials are already host-variable references; retain literal auth switches.
     return validated.model_dump(mode="json", exclude_none=True,
-                                context={"redact_sensitive_env": False}), env, resolved.unsets
+                                context={"redact_sensitive_env": False}), env, resolved.unsets, protocols
 
 
 def run(taskset, *, dry_run=False, extra=(), devices=None, sim=None, **kwargs):
@@ -94,7 +103,7 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, sim=None, **kwargs):
         if dry_run:
             return {"runs": results}
         return {"returncode": next((r["returncode"] for r in results if r["returncode"]), 0), "runs": results}
-    config, variables, unsets = job_config(taskset, **kwargs)
+    config, variables, unsets, protocols = _job_config(taskset, **kwargs)
     if combinations[0]:
         variables["KINEX_EVAL_SIM"] = json.dumps(combinations[0], sort_keys=True)
     robodojo = config["agents"][0]["kwargs"].get("usage_accounting") == "successful-responses"
@@ -117,6 +126,13 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, sim=None, **kwargs):
                        for s in services.values()):
                     raise ValueError(f"{task['path']} requires a GPU; use --device cuda:N")
     slots = config["n_concurrent_trials"]
+    if protocols and protocols[0].get("version") == HANDSON:
+        from . import handson_run
+
+        if extra:
+            raise ValueError("HandsOn does not accept Harbor overrides")
+        return handson_run.run(config, protocols, variables, unsets, selected, _launch, dry_run,
+                               options=combinations[0])
     if robodojo and (len(selected) > 1 or slots > 1):
         return _episode_pool(config, variables, unsets, extra, selected, slots=slots, dry_run=dry_run)
     plans = []
@@ -227,6 +243,8 @@ def _launch(config, variables, unsets, extra, *, dry_run=False):
     with tempfile.TemporaryDirectory(prefix=".job-", dir=output) as temp:
         path = Path(temp) / "job.json"
         path.write_text(json.dumps(config, indent=2))
-        environment = {key: value for key, value in os.environ.items() if key not in unsets}
+        # An ambient option from a previous run must never override the selected workspace.
+        environment = {key: value for key, value in os.environ.items()
+                       if key not in unsets and key != "KINEX_EVAL_SIM"}
         result = subprocess.run([*command, str(path), *extra], env={**environment, **variables})
     return {"returncode": result.returncode, "jobs": str(output / config["job_name"])}

@@ -1,8 +1,8 @@
 PYTHON ?= .venv/bin/python
 KINEX_EVAL = $(PYTHON) -m kinex_eval
 KINEX_SIM ?= ../kinex-sim
-FAMILIES = task01 task02 task03 task04 task05
-SIMULATORS = robocasa libero robotwin robodojo behavior
+FAMILIES = task01 task02 task03 task04 task05 task06
+SIMULATORS = robocasa libero robotwin robodojo behavior handson
 
 .DEFAULT_GOAL := install
 .PHONY: install test lint dist $(FAMILIES) $(addsuffix -assets,$(FAMILIES)) \
@@ -37,6 +37,7 @@ sim-libero sim-libero-clean: FAMILY = task02
 sim-robotwin sim-robotwin-clean: FAMILY = task03
 sim-robodojo sim-robodojo-clean: FAMILY = task04
 sim-behavior sim-behavior-clean: FAMILY = task05
+sim-handson sim-handson-clean: FAMILY = task06
 
 $(addprefix sim-,$(SIMULATORS)):
 	$(KINEX_EVAL) prepare-sim $(FAMILY) $(ARGS)

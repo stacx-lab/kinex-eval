@@ -240,12 +240,14 @@ def responses_session(tmp_path, request):
     }
 
     def run(sequence, provider_retries=0, api="openai-responses", *, model=None, effort=None,
-            accounting=None, deadline=None):
+            accounting=None, deadline=None, call_limit=None):
         steps.extend(sequence)
-        if accounting or deadline:
+        if accounting or deadline or call_limit:
             settings = json.loads(config.read_text())
             if accounting:
                 settings["usage_accounting"] = accounting
+            if call_limit:
+                settings["max_model_calls_per_trial"] = call_limit
             if deadline:
                 settings["episode_timeout_sec"] = deadline
             config.write_text(json.dumps(settings))
@@ -295,6 +297,14 @@ def responses_session(tmp_path, request):
         return result, calls
 
     return run
+
+
+def test_handson_call_budget_stops_before_another_request(responses_session, tmp_path):
+    result, calls = responses_session([{"tool": "bash", "args": {"command": "true"}}, {}], call_limit=1)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert len(calls) == 1
+    events = [json.loads(line) for line in (tmp_path / "provider-requests.jsonl").read_text().splitlines()]
+    assert events[-1]["reason"] == "model_call_limit"
 
 
 def test_high_effort_uses_native_model_catalog_with_offline_endpoint(responses_session, tmp_path):
