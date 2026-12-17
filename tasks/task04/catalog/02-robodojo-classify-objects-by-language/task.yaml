@@ -1,3 +1,2 @@
 id: robodojo/classify-objects-by-language
-robot: robodojo/robodojo-arx-x5
 instruction: "Put the objects of each given category into its basket on the left, middle or right, then reset the robot arm."

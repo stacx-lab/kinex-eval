@@ -1,3 +1,2 @@
 id: robodojo/fasten-screws
-robot: robodojo/robodojo-arx-x5
 instruction: "Screw each nut onto the bolt of the same color."

@@ -14,25 +14,23 @@ from kinex_eval.cli import parser
 from kinex_eval.io import read_json, write_json
 from kinex_eval.task_harness import RUNTIME_SCHEMA, sim_images
 
-INTERFACES = ("srv/Now.srv", "srv/Wait.srv", "srv/Json.srv", "action/Json.action")
-
 
 def test_companion_snapshot_materializes_internal_device_directories(tmp_path):
     source = tmp_path / "source"
-    devices = source / "catalog/robots/libero/devices"
-    shared = source / "catalog/shared/world"
+    devices = source / "simulators/example/devices"
+    shared = source / "simulators/shared/world"
     shared.mkdir(parents=True)
     devices.mkdir(parents=True)
     (shared / "profile.yaml").write_text("operations: {wait: {endpoint: /world/wait}}")
     (devices / "world").symlink_to(shared, target_is_directory=True)
     target = tmp_path / "snapshot"
-    vendor.copy_inputs(source, target, ("catalog",), dereference=True)
-    exported = target / "catalog/robots/libero/devices/world"
+    vendor.copy_inputs(source, target, vendor.KINEX_SIM_INPUTS, dereference=True)
+    exported = target / "simulators/example/devices/world"
     assert not exported.is_symlink()
     assert (exported / "profile.yaml").read_bytes() == (shared / "profile.yaml").read_bytes()
     (shared / "cycle").symlink_to(devices, target_is_directory=True)
     with pytest.raises(ValueError, match="directory cycle"):
-        vendor.copy_inputs(source, tmp_path / "cycle", ("catalog",), dereference=True)
+        vendor.copy_inputs(source, tmp_path / "cycle", vendor.KINEX_SIM_INPUTS, dereference=True)
 
 
 def test_kinex_git_and_workspace_snapshots_keep_dirty_branch_untouched(tmp_path):
@@ -95,11 +93,6 @@ def pipeline(tmp_path, monkeypatch, family):
     (project / "VERSION").write_text("1.1.2")
     (project / "src/kinex_sim").mkdir(parents=True)
     (project / "src/kinex_sim/__init__.py").touch()
-    for folder in (kinex / "packages/core/assets/ros", project / "ros2"):
-        for interface in INTERFACES:
-            definition = folder / "custom_interfaces" / interface
-            definition.parent.mkdir(parents=True, exist_ok=True)
-            definition.write_text(interface)
     uv = tmp_path / "uv"
     uv.write_text("fixture")
     monkeypatch.setattr(preparation.shutil, "which", lambda _: str(uv))
@@ -113,9 +106,7 @@ def pipeline(tmp_path, monkeypatch, family):
         calls.append(argv)
         if "build" in argv and "--wheel" in argv:
             source = Path(argv[-1])
-            name = "kinex_sim" if source.name == "kinex-sim" else "kinex_eval"
-            if name == "kinex_sim":
-                assert (source / "VERSION").read_text() == "1.1.2"
+            name = "kinex_eval"
             destination = Path(argv[argv.index("--outdir") + 1])
             config = source / "pyproject.toml"
             (destination / f"{name}-0.1.0-py3-none-any.whl").write_text(
@@ -125,17 +116,16 @@ def pipeline(tmp_path, monkeypatch, family):
         calls.append(["build-simulator"])
         assert kwargs["project"] == root / "third_party/kinex-sim"
         write_json(directory / "deployment.json", {"image": "sha256:sim"})
-        tasks = [{"id": task["id"], "robot": task["robot"], "native_task": "Fixture", "max_steps": 600}
+        tasks = [{"id": task["id"], "native_task": "Fixture", "max_steps": 600}
                  for task, _ in catalog(family.task_source(), family.configuration())]
         write_json(directory / "source/tasks.json", tasks)
-        (directory / "catalog").mkdir()
         return {"deployment": str(directory / "deployment.json"),
-                "source": str(directory / "source"), "catalog": str(directory / "catalog")}
+                "source": str(directory / "source")}
 
     def task_image(directory, **kwargs):
         calls.append(["build-task"])
         assert read_json(kwargs["deployment"])["image"] == "sha256:sim"
-        assert Path(kwargs["sdk_wheel"]).name.startswith("kinex_sim-")
+        assert "sdk_wheel" not in kwargs and Path(kwargs["bench_wheel"]).name.startswith("kinex_eval-")
         write_json(directory / "deployment.json", {"image": "sha256:task"})
         return {"deployment": str(directory / "deployment.json")}
 
@@ -177,10 +167,10 @@ def run_pipeline(pipeline, **kwargs):
 def test_prepare_finishes_every_stage_and_family_runs_without_extra_paths(pipeline):
     value = run_pipeline(pipeline)
     assert value["ready"] is True and value["provider"] == "kinex-sim"
-    for name in ("deployment", "sdk_wheel"):
+    for name in ("deployment", "bench_wheel"):
         assert Path(value[name]).is_relative_to(pipeline.out)
-    for name in ("catalog", "source"):
-        assert Path(value[name]).is_relative_to(pipeline.root / ".local/simulators/kinex-sim-robocasa")
+    assert "catalog" not in value
+    assert Path(value["source"]).is_relative_to(pipeline.root / ".local/simulators/kinex-sim-robocasa")
     assert Path(value["taskset"]) == pipeline.root / "generated/task01"
     assert not (pipeline.project / ".cache").exists()
     assert ["build-agent"] in pipeline.calls
@@ -198,14 +188,14 @@ def test_prepare_builds_from_the_current_sources_every_time_but_never_the_simula
     pipeline.calls.clear()
     second = run_pipeline(pipeline, identifiers=["robocasa/close-blender-lid"])
     assert second["taskset"] == first["taskset"]
-    assert sum("--wheel" in call for call in pipeline.calls) == 2
+    assert sum("--wheel" in call for call in pipeline.calls) == 1
     for stage in (["build-task"], ["build-agent"], ["generate"]):
         assert stage in pipeline.calls
     assert ["build-simulator"] not in pipeline.calls
     artifacts = pipeline.out / "builds/artifacts"
     assert sorted(path.name.rsplit("-", 1)[0] for path in artifacts.iterdir()) == [
-        "agent-image", "benchmark-wheel", "sdk-wheel", "task-image"]
-    assert Path(second["sdk_wheel"]).is_file() and not Path(first["sdk_wheel"]).exists()
+        "agent-image", "benchmark-wheel", "task-image"]
+    assert Path(second["bench_wheel"]).is_file() and not Path(first["bench_wheel"]).exists()
 
 
 def test_prepare_rejects_tasks_missing_from_the_prepared_inventory(pipeline):
@@ -216,24 +206,15 @@ def test_prepare_rejects_tasks_missing_from_the_prepared_inventory(pipeline):
         run_pipeline(pipeline)
 
 
-def test_kinex_sim_edits_reach_the_next_preparation_without_any_kinex_eval_change(pipeline):
+def test_kinex_sim_edits_require_an_explicit_simulator_rebuild(pipeline):
     run_pipeline(pipeline)
     (pipeline.project / "pyproject.toml").write_text("# updated kinex-sim\n")
     pipeline.calls.clear()
     value = run_pipeline(pipeline)
-    assert Path(value["sdk_wheel"]).read_text() == "kinex_sim# updated kinex-sim\n"
+    assert "sdk_wheel" not in value
     assert ["build-simulator"] not in pipeline.calls
     preparation.prepare_simulator(pipeline.root, pipeline.family, pipeline.project)
     assert ["build-simulator"] in pipeline.calls
-
-
-@pytest.mark.parametrize("interface", INTERFACES)
-def test_mismatched_interface_fails_before_images(pipeline, interface):
-    preparation.prepare_simulator(pipeline.root, pipeline.family, pipeline.project)
-    (pipeline.kinex / "packages/core/assets/ros/custom_interfaces" / interface).write_text("changed\n")
-    with pytest.raises(ValueError, match="definitions differ"):
-        preparation.prepare(pipeline.root, pipeline.family, pipeline.project, pipeline.kinex)
-    assert ["build-task"] not in pipeline.calls and ["build-agent"] not in pipeline.calls
 
 
 def test_failed_prepare_is_not_ready(pipeline):
@@ -344,21 +325,29 @@ def test_kinex_sim_link_tracks_local_edits(pipeline):
 @pytest.mark.parametrize("backend", ["libero", "robodojo", "behavior"])
 def test_kinex_sim_simulator_image_uses_backend_base_and_operator_assets(tmp_path, monkeypatch, backend):
     project, assets = tmp_path / "kinex-sim", tmp_path / "assets"
-    (project / f"simulators/{backend}").mkdir(parents=True)
-    (project / f"simulators/{backend}/simulator.toml").write_text(f'name = "{backend}"\n')
-    (project / f"simulators/{backend}/tasks.toml").write_text(
-        f'[[tasks]]\nid = "{backend}/fixture"\nrobot = "{backend}/robot"\nnative_task = "fixture"\n')
-    (project / "catalog/robots").mkdir(parents=True)
+    (project / "src/kinex_sim").mkdir(parents=True)
+    (project / "pixi.toml").touch()
+    simulator = project / "simulators" / backend
+    simulator.mkdir(parents=True)
+    (simulator / "simulator.toml").write_text(
+        f'name = "{backend}"\ntask_catalog = "inventory.toml"\nsource_revision = "upstream"\n[configurations.private]\n')
+    (simulator / "inventory.toml").write_text(
+        f'[[tasks]]\nid = "{backend}/fixture"\nrobot = "{backend}/robot"\nnative_task = "fixture"\nmax_steps = 42\n')
     (project / "pixi.lock").write_text("lock")
+    if backend == "libero":
+        assets = project / ".runtime/assets"
     (assets / backend).mkdir(parents=True)
+    (assets / backend / "large-asset").write_bytes(b"external")
     if backend == "robodojo":
-        (assets / backend / "source.json").write_text('{"sha": "fixture-revision"}')
-        layouts = assets / backend / "assets/fixture-revision/data/Assets/Eval_Layout/RoboDojo/arx_x5/0"
-        layouts.mkdir(parents=True)
-        (layouts / "fixture_0.json").write_text('{}')
+        monkeypatch.setattr("kinex_sim.catalog.instances", lambda name, source: {
+            f"{name}/fixture": [{"layout_id": 0, "layout_file": "fixture_0.json",
+                                 "layout_sha256": hashlib.sha256(b"{}").hexdigest()}]})
     uv = tmp_path / "uv"
     uv.write_text("fixture")
-    monkeypatch.setenv("KINEX_SIM_ASSET_ROOT", str(assets))
+    if backend == "libero":
+        monkeypatch.delenv("KINEX_SIM_ASSET_ROOT", raising=False)
+    else:
+        monkeypatch.setenv("KINEX_SIM_ASSET_ROOT", str(assets))
     monkeypatch.setattr(sim_images.shutil, "which", lambda _: str(uv))
     monkeypatch.setattr(sim_images, "require_build_space", lambda *args, **kwargs: None)
     if backend == "behavior":
@@ -373,8 +362,14 @@ def test_kinex_sim_simulator_image_uses_backend_base_and_operator_assets(tmp_pat
     def command(argv):
         argv = list(map(str, argv))
         calls.append(argv)
-        Path(argv[argv.index("--iidfile") + 1]).write_text("sha256:" + "a" * 64)
+        if argv[1] == "build":
+            Path(argv[argv.index("--iidfile") + 1]).write_text("sha256:" + "a" * 64)
 
+    def output_of(argv, **kwargs):
+        calls.append(argv)
+        return {"create": "container", "commit": "sha256:" + "b" * 64}[argv[1]]
+
+    monkeypatch.setattr(sim_images.subprocess, "check_output", output_of)
     monkeypatch.setattr(sim_images, "command", command)
     output = tmp_path / "output"
     value = sim_images.prepare_simulator(output, backend=backend, project=project, uv=uv, tag="fixture")
@@ -383,8 +378,16 @@ def test_kinex_sim_simulator_image_uses_backend_base_and_operator_assets(tmp_pat
     assert recipe.startswith("# syntax=docker/dockerfile:1\nFROM " + (
         "nvidia/cuda:12.8.1-devel-ubuntu24.04" if isaac else "ubuntu:24.04"))
     assert ("KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES" in recipe) is (backend == "behavior")
-    assert f"assets={(assets / backend).resolve()}" in calls[0]
-    expected = {"id": f"{backend}/fixture", "robot": f"{backend}/robot", "native_task": "fixture"}
+    assert not list((output / "context").rglob("large-asset"))
+    assert "--runtime-only" in recipe and "COPY --from=assets" not in recipe
+    assert "--build-context" not in calls[0] and str(assets) not in recipe
+    assert [call[1] for call in calls] == ["build", "create", "start", "commit", "rm"]
+    create = calls[1]
+    assert "--assets-only" in create and create[create.index("--network") + 1] == "none"
+    assert f"type=bind,src={assets / backend},dst=/opt/kinex-assets/{backend},readonly" in create
+    assert set(value) == {"source", "deployment"}
+    assert not (output / "catalog").exists()
+    expected = {"id": f"{backend}/fixture", "native_task": "fixture", "max_steps": 42}
     if backend == "robodojo":
         expected["saved_layouts"] = [{
             "layout_id": 0, "layout_file": "fixture_0.json",
@@ -392,7 +395,11 @@ def test_kinex_sim_simulator_image_uses_backend_base_and_operator_assets(tmp_pat
         }]
     assert read_json(Path(value["source"]) / "tasks.json") == [expected]
     deployment = read_json(value["deployment"])
-    assert deployment["schema"] == "kinex-sim/deployment/1" and "mounts" not in deployment
+    assert deployment["schema"] == "kinex-sim/deployment/1"
+    assert deployment["asset_directory"] == str(assets / backend)
+    assert deployment["image"] == "sha256:" + "b" * 64
+    assert deployment["source_identities"] == (
+        {"manifest": {"source_revision": "upstream"}} if backend == "robodojo" else {})
 
 
 @pytest.mark.parametrize("relative", ["package-lock.json", "packages/core/package.json",
@@ -568,8 +575,7 @@ def test_task_image_uses_named_base_and_installs_only_small_task_inputs(tmp_path
     image = import_module("kinex_eval.task_harness.images")
     deployment = tmp_path / "base.json"
     write_json(deployment, {"image": "sha256:base", "backend": "robocasa"})
-    sdk, bench = tmp_path / "sdk.whl", tmp_path / "bench.whl"
-    sdk.write_bytes(b"sdk")
+    bench = tmp_path / "bench.whl"
     bench.write_bytes(b"benchmark")
     monkeypatch.setattr(image.subprocess, "check_output", lambda *a, **kw: '["simulator:fixed"]')
     calls = []
@@ -580,11 +586,12 @@ def test_task_image_uses_named_base_and_installs_only_small_task_inputs(tmp_path
 
     monkeypatch.setattr(image, "command", build)
     output = tmp_path / "task"
-    value = image.prepare_task_image(output, deployment=deployment, sdk_wheel=sdk, bench_wheel=bench)
+    value = image.prepare_task_image(output, deployment=deployment, bench_wheel=bench)
     assert "SIM_IMAGE=simulator:fixed" in calls[0]
     assert read_json(value["deployment"])["image"] == "sha256:task"
     assert read_json(value["deployment"])["benchmark_runtime"] == RUNTIME_SCHEMA
     assert "benchmark-wheels" in (output / "Dockerfile").read_text()
+    assert list((output / "wheels").iterdir()) == [output / "wheels/bench.whl"]
     assert not (output / "harness").exists()
     assert not (output / "harness/verify.py").exists()
     assert not (output / "kinex-sim").exists()
@@ -592,7 +599,7 @@ def test_task_image_uses_named_base_and_installs_only_small_task_inputs(tmp_path
     monkeypatch.setattr(image.subprocess, "check_output", lambda *a, **kw: '[]')
     with pytest.raises(ValueError, match="local image tag"):
         image.prepare_task_image(tmp_path / "invalid", deployment=deployment,
-                                 sdk_wheel=sdk, bench_wheel=bench)
+                                 bench_wheel=bench)
     assert not (tmp_path / "invalid").exists()
 
 
@@ -628,3 +635,29 @@ def test_prepare_sim_builds_every_time_and_keeps_only_the_latest_build(pipeline)
     assert p.calls.count(["build-simulator"]) == 2
     assert not Path(first["deployment"]).exists() and Path(second["deployment"]).is_file()
     assert read_json(preparation.simulator_receipt(p.root, p.family)) == second
+
+
+def test_asset_link_failure_discards_container_without_committing(tmp_path, monkeypatch):
+    calls = []
+
+    def command(argv):
+        calls.append(argv)
+        if argv[1] == "start":
+            raise subprocess.CalledProcessError(1, argv)
+
+    monkeypatch.setattr(sim_images, "command", command)
+    monkeypatch.setattr(sim_images.subprocess, "check_output", lambda argv, **kw: "temporary" if argv[1] == "create"
+                        else pytest.fail("failed preparation must not publish an image"))
+    with pytest.raises(subprocess.CalledProcessError):
+        sim_images.link_assets("runtime", "libero", tmp_path, "example")
+    assert calls[-1] == ["docker", "rm", "--force", "temporary"]
+
+
+def test_missing_external_assets_stop_task_preparation(pipeline):
+    run_pipeline(pipeline)
+    deployment = read_json(preparation.simulator_receipt(pipeline.root, pipeline.family))["deployment"]
+    write_json(deployment, {**read_json(deployment), "asset_directory": str(pipeline.root / "missing")})
+    pipeline.calls.clear()
+    with pytest.raises(ValueError, match="Simulator assets are missing"):
+        run_pipeline(pipeline)
+    assert ["build-task"] not in pipeline.calls

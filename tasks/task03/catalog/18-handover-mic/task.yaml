@@ -1,3 +1,2 @@
 id: robotwin/handover-mic-aloha-agilex
-robot: robotwin/robotwin-aloha-agilex
 instruction: "Hand the microphone to the arm opposite its starting side and hold it high on that side"

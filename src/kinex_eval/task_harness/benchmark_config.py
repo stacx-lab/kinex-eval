@@ -35,9 +35,9 @@ class Protocol:
         ):
             raise ValueError("task_seeds must map native task IDs to seed lists")
         for values in (self.seeds, *self.task_seeds.values()):
-            # A RoboDojo seed samples two saved layouts, so it plans two episodes.
-            expected = self.episodes // 2 if self.version == "robodojo-v1" else self.episodes
-            if (len(values) != expected or len(set(values)) != expected
+            # RoboDojo plans 50 episodes at its one seed: robodojo.validate_protocol checks them.
+            expected = len(values) if self.version == "robodojo-v1" else self.episodes
+            if (len(values) != expected or len(set(values)) != len(values)
                     or any(type(v) is not int or v < 0 for v in values)):
                 raise ValueError("Provide one distinct nonnegative seed per episode")
         if (type(self.safety_timeout_sec) not in (int, float)
@@ -120,9 +120,16 @@ class Benchmark:
         data["protocol"] = Protocol(**raw)
         env = data["environment"]
         # Step limits are kinex-sim's: each catalog task's max_steps, upstream's evaluation horizon.
-        if (not isinstance(env, dict) or set(env) - {"recording", "required_recording_views", "scene", "configuration"}
+        if (not isinstance(env, dict) or set(env) - {"recording", "required_recording_views", "scene", "configuration",
+                                                     "hold_to_step_limit", "screened_seeds"}
                 != {"stop_on_success"} or env["stop_on_success"] is not True):
             raise ValueError("Use native stop-on-success; kinex-sim's catalog supplies the step limits")
+        if type(env.get("hold_to_step_limit", False)) is not bool:
+            raise ValueError("environment.hold_to_step_limit must be a boolean")
+        # A family whose seed k is kinex-sim's k-th screened scene of its task, whose native seed kinex-sim names.
+        if type(env.get("screened_seeds", False)) is not bool or env.get("screened_seeds") and backend not in (
+                "robotwin", "robotwin-plus"):
+            raise ValueError("environment.screened_seeds is a boolean of a RoboTwin family")
         if "configuration" in env and (not isinstance(env["configuration"], str) or not env["configuration"].strip()):
             raise ValueError("environment.configuration must name a kinex-sim configuration")
         if "scene" in env:

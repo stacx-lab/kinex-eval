@@ -20,8 +20,8 @@ Its predicate checks object heights only. Other predicates also have incomplete
 checks of intermediate shaking/stamping actions, stable release or containment;
 reviewed language does not extend those native verifiers.
 
-The [manifest](manifest.yaml) uses one episode, seed 0 for every task (upstream
-evaluation's first screened scene), stepped execution and an eight-hour wall limit.
+The [manifest](manifest.yaml) uses one episode, default seed 0 with 15
+explicit task seed overrides, stepped execution and an eight-hour wall limit.
 See [fixed evaluation seeds](../../docs/task-seeds.md) for the complete seed policy.
 Tasks have **400–1,700 control steps at 25 Hz**, using the upstream per-task
 limits with Kinex-Sim's ten-substep control steps. Each control step has a fixed
@@ -36,7 +36,7 @@ kinex-eval list task03
 kinex-eval run task03 -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
-Prepare assets first with `kinex-sim prepare robotwin`. Kinex-Eval verifies the requested
+If needed, prepare assets once with `kinex-sim prepare robotwin --project ../kinex-sim`. Kinex-Eval verifies the requested
 seed, terminal budget, control period and native completion. Partial native reward
 remains separate from binary success. See [execution and evidence](../../docs/architecture.md) for recordings and
 verification details.

@@ -1,3 +1,2 @@
 id: robotwin-plus/press-stapler-aloha-agilex-language-plus
-robot: robotwin/robotwin-aloha-agilex
 instruction: "Press down on the stapler's top with one gripper."

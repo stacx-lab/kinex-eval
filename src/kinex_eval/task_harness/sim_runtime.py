@@ -5,6 +5,7 @@ import math
 import os
 import shutil
 import subprocess
+from contextlib import contextmanager
 from pathlib import Path
 
 import yaml
@@ -27,15 +28,15 @@ Improve existing tools, skills, and memos in place.
 
 
 def validate_catalog(source, benchmark, available, identifiers=None):
-    """Curated tasks and robots that the prepared kinex-sim inventory provides."""
+    """Curated tasks that the prepared kinex-sim inventory provides."""
     from .catalog import catalog
 
     entries = {entry["id"]: entry for entry in read_json(Path(available) / "tasks.json")}
     selected = catalog(source, benchmark, identifiers)
     for task, _ in selected:
         native = entries.get(task["id"])
-        if not native or native["robot"] != task["robot"]:
-            raise ValueError(f"kinex-sim does not provide the curated task/robot: {task['id']}")
+        if native is None:
+            raise ValueError(f"kinex-sim does not provide the curated task: {task['id']}")
         step_limit(native)
         if benchmark.protocol.version == "robodojo-v1":
             from .robodojo import episode_plan
@@ -119,9 +120,25 @@ def validate_description(spec, description):
     return validate_initialization(spec, description)
 
 
+@contextmanager
+def environment(values):
+    """os.environ with values over it, restored afterwards."""
+    previous = {key: os.environ.get(key) for key in values}
+    try:
+        os.environ.update(values)
+        yield
+    finally:
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
 class Running:
-    def __init__(self, record, process, project):
-        self.record, self.process, self.project = record, process, project
+    def __init__(self, record, process, project, security):
+        # security: the owner's ROS enclave environment, with which it may call the world itself.
+        self.record, self.process, self.project, self.security = record, process, project, security
         self.closed = False
 
     def close(self):
@@ -148,8 +165,15 @@ def start(coordinator):
     public = coordinator.public / f"episode_{number:02d}"
     public.mkdir()
     selection = spec.get("launch_task", spec["task"]["id"])
-    setup(selection, public, seed=spec["seed"], project=project, domain_id=DOMAIN,
-          configuration=spec.get("configuration"))
+    workspace = setup(selection, public, seed=spec["seed"], project=project, domain_id=DOMAIN,
+                      configuration=spec.get("configuration"))
+    # Launch and verify the configuration resolved by setup(), including aliases. spec may be the run's choice of
+    # instructions over the stored episode (episode_spec): the stored episode records the configuration too.
+    if coordinator.options or workspace["configuration"] != spec.get("configuration"):
+        spec["configuration"] = workspace["configuration"]
+        coordinator.config["episodes"][coordinator.index]["configuration"] = workspace["configuration"]
+        write_json(coordinator.private / "sim.json", {"options": coordinator.options,
+                                                      "episodes": coordinator.config["episodes"]})
     if extension:
         # Extension devices join the episode's profiles before its DDS permissions are signed.
         extension.configure_public(public, domain_id=DOMAIN)
@@ -161,19 +185,10 @@ def start(coordinator):
         profiles.append(profile)
     security = create(coordinator.private / f"security_{number:02d}",
                       coordinator.public / "security", profiles)
-    previous = {key: os.environ.get(key) for key in security}
     recording = coordinator.private / f"recording_{number:02d}" if coordinator.config.get("recording") else None
-    try:
-        os.environ.update(security)
-        record, process = launch(selection, project=project,
-                                 options=launch_options(spec, recording=recording))
-    finally:
-        for key, value in previous.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
-    running = Running(record, process, project)
+    with environment(security):
+        record, process = launch(selection, project=project, options=launch_options(spec, recording=recording))
+    running = Running(record, process, project, security)
     coordinator.running = running
     try:
         # The episode kinex-sim initialized, checked before any model call; its instructions are the agent's.
@@ -218,7 +233,11 @@ def finish(coordinator, number):
               "valid": False, "provider": "kinex-sim",
               **({"instructions": episode_spec(spec)["instructions"]} if "instruction_templates" in spec else {})}
     try:
-        running.close()
+        try:
+            if spec.get("hold_to_step_limit"):
+                hold_to_step_limit(running, source / "episode-results.jsonl")
+        finally:
+            running.close()
         if running.record["state"] != "stopped" or running.record.get("exit_code") != 0:
             raise ValueError("kinex-sim did not stop cleanly")
         outcomes = judge(running.record["id"], project=running.project)
@@ -239,6 +258,20 @@ def finish(coordinator, number):
     return report
 
 
+def hold_to_step_limit(running, journal):
+    """Run on an episode its agent left before it ended: the robot holds as left and the world advances to its step
+    limit, or to its native end, as upstream's evaluation runs every episode. The agent's processes have stopped."""
+    from kinex_sim.runs.api import execute
+
+    if journal.is_file() and journal.read_text().strip():
+        return  # it ended while the agent ran
+    source = (Path(__file__).parent / "hold_to_step_limit.py").read_text()
+    with environment(running.security):
+        code = execute(running.record["id"], ["python", "-c", source, str(journal)], project=running.project)
+    if code != 0 or not (journal.is_file() and journal.read_text().strip()):
+        raise RuntimeError(f"The world did not run the episode to its end (exit code {code})")
+
+
 def validate_initialization(spec, description):
     """What the backend resolved from the task, seed and scene, as kinex-sim describes it."""
     backend = backend_name(spec)
@@ -257,8 +290,12 @@ def validate_initialization(spec, description):
                 valid = (valid and layout == expected["layout_id"]
                          and all(initialization.get(key) == expected[key]
                                  for key in ("native_eval_seed", "layout_file", "layout_sha256")))
+    elif backend == "robotwin" and not spec.get("screened_seeds"):
+        # Seed substitution is disabled: the native seed is the requested one.
+        valid = initialization == {"native_seed": spec["seed"]}
     elif backend in ("robotwin", "robotwin-plus"):
-        # Seed k is upstream evaluation's k-th screened scene; kinex-sim names its native seed from its table.
+        # A screened-seeds family: seed k is upstream evaluation's k-th screened scene, whose native seed kinex-sim
+        # names from its table.
         native = initialization.get("native_seed")
         valid = set(initialization) == {"native_seed"} and type(native) is int and native >= 0
     elif backend == "behavior":
@@ -304,6 +341,8 @@ def validate_episode(record, *, spec, journal):
         raise ValueError("Invalid kinex-sim native verdict")
     if reason not in {"success", "failure", "max_steps", "timeout", "stopped"}:
         raise ValueError("Invalid kinex-sim termination reason")
+    if reason == "stopped" and spec.get("hold_to_step_limit"):
+        raise ValueError("kinex-sim stopped a held episode before its end")
     if ((reason == "success" and (not success or not result["done"]))
             or reason in {"max_steps", "timeout"} and (maximum is None or steps != maximum or not result["done"])
             or success and reason not in {"success", "stopped"}

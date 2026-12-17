@@ -33,12 +33,11 @@ def stage_kinex(source, directory, *, uv):
                                               "version": read_json(source / "package.json").get("version")})
 
 
-def prepare_agent(directory, *, sdk_wheel, bench_wheel, kinex, uv, tag=None, labels=None):
+def prepare_agent(directory, *, bench_wheel, kinex, uv, tag=None, labels=None):
     """Build the shared development image with Kinex and its ROS environment."""
     directory = Path(directory)
     (directory / "wheels").mkdir(parents=True)
-    for wheel in (sdk_wheel, bench_wheel):
-        shutil.copy2(wheel, directory / "wheels" / Path(wheel).name)
+    shutil.copy2(bench_wheel, directory / "wheels")
     stage_kinex(kinex, directory, uv=uv)
     pixi = shutil.which("pixi")
     if not pixi:

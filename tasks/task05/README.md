@@ -25,8 +25,8 @@ budgets are Kinex-Sim's catalog step limits: the official evaluator's
 [control budgets](../../docs/task-budgets.md) for the source statistics and limits.
 
 Catalog instructions clarify containment, distribution, final object states and
-attachment while preserving native BDDL predicates. Preparation validates task
-and robot identity; the verifier checks the requested seed, loaded instance,
+attachment while preserving native BDDL predicates. Preparation checks task availability and step limits.
+The verifier checks the requested seed, loaded instance,
 terminal budget, control period and native verdict, and reports the evaluator's
 `q_score`. Native startup has a 1,800-second deadline and the container health
 check allows 2,100 seconds. These limits are separate from the
@@ -40,5 +40,5 @@ kinex-eval run task05 -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
 Asset and image preparation require `KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES`
-(`kinex-sim prepare behavior`). Recording availability and evidence validity are
+(`kinex-sim prepare behavior --project ../kinex-sim`). Recording availability and evidence validity are
 reported separately from task success.

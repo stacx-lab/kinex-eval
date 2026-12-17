@@ -9,7 +9,6 @@ from string import Template
 
 import yaml
 
-from kinex_eval.agent_adapters.instructions import SAVED_RESOURCES
 from kinex_eval.extensions import load
 from kinex_eval.io import write_json
 
@@ -20,14 +19,25 @@ from .instructions import MARKER
 from .robodojo import PROTOCOL as ROBODOJO
 from .robodojo import episode_plan
 from .ros_security import environment
-from .sim_runtime import ACCESS, launch_options, step_limit, validate_catalog
+from .sim_images import asset_mount
+from .sim_runtime import step_limit, validate_catalog
 
 STEP_UNIT = "native control steps"
-# Backend prompts that carry their own control, timing and access guidance in place of harness.md.
 # A launch-selected family's run names its instructions; compose refuses to start without them.
 INSTRUCTIONS_VARIABLE = "${KINEX_EVAL_INSTRUCTIONS:?select kinex-eval run --instructions catalog or native}"
-NATIVE_PROMPTS = {("robodojo", "native_detailed"): "robodojo-native-instruction.md",
-                  ("robocasa", "native"): "robocasa-native-instruction.md"}
+# Every family's episode prompt: its goal and one paragraph on time and the final response. It is self-contained,
+# so harness.md stays empty.
+TEMPLATE = Template((Path(__file__).parent / "templates" / "episode-instruction.md").read_text())
+# What the prompt says the agent's final response does, by environment.hold_to_step_limit.
+FINAL_RESPONSE = {
+    False: "Your final response ends the episode and the scene is evaluated as you leave it, so give it only when "
+           "public evidence supports every requirement or after the episode has ended.",
+    True: "Your final response ends your control, not the episode: the robot keeps your last commands and goals "
+          "until `used_s` reaches `max_s`, and the scene is evaluated until then. Give it only when public evidence "
+          "supports every requirement or after the episode has ended.",
+}
+# Harbor's verifier budget (s): its owner finish runs a held episode on to its step limit first.
+VERIFIER_TIMEOUT = {False: 1800, True: 3600}
 
 
 def task_name(source_path):
@@ -54,21 +64,13 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
     if not selected:
         raise ValueError("No tasks matched")
     spec = deployment(deployment_path, benchmark.backend)
-    configuration = benchmark.environment.get("configuration")
-    declared = spec.get("source_identities", {}).get("manifest", {}).get("configurations", {})
-    if configuration is not None and configuration not in declared:
-        raise ValueError(f"The prepared {benchmark.backend} simulator has no configuration {configuration!r} "
-                         f"(its configurations: {', '.join(declared) or 'none'}); rebuild it with prepare-sim "
-                         "after adding the configuration to kinex-sim")
     if spec.get("benchmark_runtime") != RUNTIME_SCHEMA:
         raise ValueError("Prepared images predate the shared task runtime; rerun kinex-eval prepare for this family")
     if not agent_image:
         raise ValueError("Provide a prepared agent image")
     extension = load(benchmark.extension)
     extended = {"extension": benchmark.extension} if extension else {}
-    native_prompt = NATIVE_PROMPTS.get((benchmark.backend, benchmark.protocol.instruction_source))
-    template_name = native_prompt or "episode-instruction.md"
-    template = Template((Path(__file__).parent / "templates" / template_name).read_text())
+    hold = benchmark.environment.get("hold_to_step_limit", False)
     backend = BACKENDS[benchmark.backend]
     tasks = []
     sessions = []
@@ -77,7 +79,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
         if benchmark.protocol.version == ROBODOJO:
             for episode in plan:
                 evaluation = episode["evaluation"]
-                suffix = f"-seed-{evaluation['trial_seed']}-layout-{evaluation['layout_slot']}"
+                suffix = f"{'-random' * (evaluation['variant'] == 'random')}-layout-{evaluation['layout_id']}"
                 sessions.append((task, source_path, [episode], suffix))
         elif benchmark.protocol.version == "independent-evaluation-v1":
             for episode in plan:
@@ -89,7 +91,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
         root = Path(temporary)
         if benchmark.protocol.version == ROBODOJO:
             write_json(root / "layout-manifest.json", {
-                "schema": "kinex-eval/seeded-layouts/1",
+                "schema": "kinex-eval/native-layouts/1",
                 "episodes": [episode for _, _, plan, _ in sessions for episode in plan],
             })
         for task, source_path, plan, suffix in sessions:
@@ -119,29 +121,15 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 episode = f"episode_{index:02d}"
                 episodes.append({"task": task, **planned,
                                  "max_steps": maximum, "provider": "kinex-sim",
-                                 **{key: benchmark.environment[key] for key in ("scene", "configuration")
-                                    if key in benchmark.environment},
+                                 **{key: benchmark.environment[key]
+                                    for key in ("scene", "configuration", "hold_to_step_limit", "screened_seeds")
+                                    if benchmark.environment.get(key)},
                                  **({"source_identities": spec["source_identities"]}
                                     if "source_identities" in spec else {})})
                 step = directory / "steps" / episode
                 (step / "workdir").mkdir(parents=True)
                 (step / "tests").mkdir()
-                if native_prompt:
-                    instruction = template.substitute(goal=task["instruction"],
-                        execution_mode=launch_options(episodes[-1])["execution_mode"])
-                else:
-                    instruction = template.substitute(
-                        task_id=task["id"], goal=task["instruction"], max_steps=str(maximum),
-                        step_unit=STEP_UNIT, timeout_seconds=benchmark.protocol.safety_timeout_sec,
-                        saved_resources=SAVED_RESOURCES, environment_description=ACCESS,
-                    )
-                if benchmark.protocol.memory_retention == "reset" and not native_prompt:
-                    instruction = instruction.replace(SAVED_RESOURCES,
-                        "You may create tools, skills, and memos for this episode. "
-                        "The entire generated workspace is cleared before the next episode.")
-                if benchmark.protocol.version == "independent-evaluation-v1":
-                    instruction = instruction.replace("Reuse your saved tools, skills, and memos.",
-                        "This is an independent evaluation episode with a fresh workspace and conversation.")
+                instruction = TEMPLATE.substitute(goal=task["instruction"], final_response=FINAL_RESPONSE[hold])
                 if benchmark.protocol.previous_episode_feedback and index > 1:
                     instruction += ("\n## Previous episode feedback\n\n"
                         "Before acting, read the owner-verified result at "
@@ -151,7 +139,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                         "failure cause from a failed native verdict alone.\n")
                 instruction = MARKER + instruction
                 language = {"bindings": benchmark.protocol.instruction_bindings.get(task["id"], {}),
-                            "prompt": instruction, **({"self_contained": True} if native_prompt else {})}
+                            "prompt": instruction, "self_contained": True}
                 if policy == "launch":
                     # Each run chooses: the reviewed goal, bound to the scene, or the native instruction.
                     episodes[-1]["instruction_templates"] = {"catalog": {"policy": catalog_policy, **language},
@@ -211,7 +199,7 @@ user = "agent"
 timeout_sec = {agent_timeout}
 [verifier]
 user = "root"
-timeout_sec = 1800
+timeout_sec = {VERIFIER_TIMEOUT[hold]}
 [environment]
 cpus = 4
 memory_mb = 8192
@@ -223,7 +211,7 @@ build_timeout_sec = 1800
             for index in range(1, len(plan) + 1):
                 toml += f'\n[[steps]]\nname = "episode_{index:02d}"\nmin_reward = {{valid = 1.0}}\n'
                 # Harbor step defaults otherwise override the task's export budget.
-                toml += '[steps.verifier]\nuser = "root"\ntimeout_sec = 1800\n'
+                toml += f'[steps.verifier]\nuser = "root"\ntimeout_sec = {VERIFIER_TIMEOUT[hold]}\n'
             (directory / "task.toml").write_text(toml)
             command = ["/opt/bootstrap/bin/python", "-m", "kinex_eval.task_harness.coordinator",
                        "/opt/benchmark/coordinator.json"]
@@ -249,6 +237,8 @@ build_timeout_sec = 1800
                             "device_ids": ["${KINEX_EVAL_GPU:?select GPU}"],
                         }]}}}},
             }, "volumes": {"state": {}}}
+            if assets := spec.get("asset_directory"):
+                compose["services"]["sim"]["volumes"].append(asset_mount(assets, benchmark.backend))
             if benchmark.protocol.memory_retention == "reset":
                 write_json(env / "workspace-ownership.json", {
                     "schema": "kinex-eval/generated-workspace/1", "path": "/workspace"})

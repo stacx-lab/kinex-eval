@@ -1,3 +1,2 @@
 id: robodojo/build-tower
-robot: robodojo/robodojo-arx-x5
 instruction: "Build a tower using the wooden blocks and wooden boards."

@@ -7,33 +7,20 @@ import yaml
 from kinex_eval.cli import execute, parser
 from kinex_eval.family_loader import load
 from kinex_eval.io import write_json
+from kinex_eval.robocasa_report import SPLITS
 from kinex_eval.task_harness.catalog import catalog, load_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task04": 42, "task05": 10, "task07": 50, "task08": 400}
-CASA = [
-    'close-blender-lid', 'close-fridge', 'close-toaster-oven-door',
-    'coffee-setup-mug', 'navigate-kitchen', 'open-cabinet',
-    'open-drawer', 'open-stand-mixer-head', 'pick-place-counter-to-cabinet',
-    'pick-place-counter-to-stove', 'pick-place-drawer-to-counter', 'pick-place-sink-to-counter',
-    'pick-place-toaster-to-counter', 'slide-dishwasher-rack', 'turn-off-stove',
-    'turn-on-electric-kettle', 'turn-on-microwave', 'turn-on-sink-faucet',
-    'deliver-straw', 'get-toasted-bread', 'kettle-boiling',
-    'load-dishwasher', 'pack-identical-lunches', 'pre-soak-pan',
-    'prepare-coffee', 'rinse-sink-basin', 'scrub-cutting-board',
-    'searing-meat', 'set-up-cutting-station', 'stack-bowls-cabinet',
-    'steam-in-microwave', 'stir-vegetables', 'store-leftovers-in-bowl',
-    'wash-lettuce', 'arrange-bread-basket', 'arrange-tea',
-    'bread-selection', 'categorize-condiments', 'cutting-tool-selection',
-    'garnish-pancake', 'gather-tableware', 'heat-kebab-sandwich',
-    'make-ice-lemonade', 'pan-transfer', 'portion-hot-dogs',
-    'recycle-bottles-by-type', 'separate-freezer-rack', 'waffle-reheat',
-    'wash-fruit-colander', 'weigh-ingredients',
-]
 TWIN = ["handover-block", "place-dual-shoes", "put-bottles-dustbin", "scan-object",
         "stack-bowls-three", "stack-blocks-three", "hanging-mug", "put-object-cabinet",
         "blocks-ranking-size", "lift-pot"]
 LIBERO_SUITES = ("libero-10", "libero-spatial", "libero-object", "libero-goal")
+TWIN_SEEDS = {"scan-object": 5, "stack-bowls-three": 12, "lift-pot": 1, "beat-block-hammer": 1,
+              "click-alarmclock": 1, "dump-bin-bigbin": 5, "pick-diverse-bottles": 1,
+              "place-a2b-left": 16, "place-a2b-right": 8, "place-fan": 1, "place-object-scale": 2,
+              "press-stapler": 1, "shake-bottle": 4, "shake-bottle-horizontally": 2,
+              "stack-bowls-two": 6}
 
 
 @pytest.mark.parametrize("name", FAMILIES)
@@ -43,24 +30,25 @@ def test_formal_catalog(name):
     config = family.configuration()
     tasks = load_catalog(family.task_source())
     assert len(tasks) == FAMILIES[name]
-    assert config.version == {"task01": "0.16.0-kinex-sim", "task03": "0.14.0-kinex-sim", "task04": "0.14.0-kinex-sim",
-                              "task05": "0.14.0-kinex-sim", "task07": "0.15.0-kinex-sim",
-                              "task08": "0.15.0-kinex-sim"}.get(name, "0.13.0-kinex-sim")
-    # task01 runs two seeds; task04 samples two saved layouts per seed.
-    assert config.protocol.episodes == {"task01": 2, "task04": 2}.get(name, 1)
-    assert config.protocol.seeds == ((20, 21) if name == "task01" else (0,))
+    assert config.version == {"task01": "0.18.0-kinex-sim", "task04": "0.16.0-kinex-sim",
+                              "task05": "0.15.0-kinex-sim", "task07": "0.15.0-kinex-sim",
+                              "task08": "0.15.0-kinex-sim"}.get(name, "0.14.0-kinex-sim")
+    # task01 runs 50 seeds; task04 upstream's 50 saved layouts at its one seed.
+    assert config.protocol.episodes == {"task01": 50, "task04": 50}.get(name, 1)
+    assert config.protocol.seeds == (tuple(range(1000, 1050)) if name == "task01" else (0,))
     assert config.protocol.safety_timeout_sec == (10800 if name == "task04" else 28800)
     scene = config.environment.get("scene")
-    assert scene == ({"split": "target"} if name == "task01" else None)
+    assert scene == ({"split": "pretrain"} if name == "task01" else None)
     assert config.environment == {"stop_on_success": True, "recording": True,
-                                  **({"scene": scene} if name == "task01" else {})}
-    assert all(set(task) == {"id", "robot", "instruction"} for task, _ in tasks.values())
+                                  **({"screened_seeds": True} if name in ("task07", "task08") else {}),
+                                  **({"scene": scene, "hold_to_step_limit": True} if name == "task01" else {})}
+    assert all(set(task) == {"id", "instruction"} for task, _ in tasks.values())
     selected = [task["id"] for task, _ in catalog(family.task_source(), config)]
     assert config.selection == "all" and selected == list(tasks)
     assert execute(parser().parse_args(["list", name]))["tasks"] == selected
     names = [task_id.split("/", 1)[1] for task_id in tasks]
     if name == "task01":
-        assert names == CASA
+        assert names == [task for group in SPLITS.values() for task in group]
         assert config.protocol.version == "independent-evaluation-v1"
         assert config.protocol.instruction_source == "native"
         assert config.protocol.memory_retention == "reset"
@@ -71,12 +59,11 @@ def test_formal_catalog(name):
         names = [value.removesuffix("-aloha-agilex") for value in names]
         assert names[:len(TWIN)] == TWIN
         assert names[len(TWIN):] == sorted(set(names) - set(TWIN))
-        # kinex-sim's seed k is upstream evaluation's k-th screened scene: seed 0 is valid for every task.
-        assert not config.protocol.task_seeds
+        assert {task_id: config.seeds(task_id)[0] for task_id in tasks} == {
+            f"robotwin/{value}-aloha-agilex": TWIN_SEEDS.get(value, 0) for value in names}
     elif name == "task04":
         assert config.protocol.version == "robodojo-v1"
         assert config.protocol.instruction_source == "native_detailed"
-        assert {task["robot"] for task, _ in tasks.values()} == {"robodojo/robodojo-arx-x5"}
         assert list(config.protocol.evaluation["tasks"]) == list(tasks)
     elif name == "task07":
         # Hard is task03's tasks in order under demo_randomized; each run chooses reviewed or native language.
@@ -91,18 +78,16 @@ def test_formal_catalog(name):
         assert not config.protocol.task_seeds and config.backend == "robotwin-plus"
         assert config.protocol.instruction_source == "launch"
         assert len(config.protocol.instruction_bindings) == 64 and len(config.protocol.instruction_overrides) == 400
-    elif name == "task05":
-        assert {task["robot"] for task, _ in tasks.values()} == {"behavior/behavior-r1pro"}
 
 
 def test_catalog_definitions_contain_only_curated_fields(tmp_path):
     path = tmp_path / "01-task/task.yaml"
     path.parent.mkdir()
-    path.write_text(yaml.safe_dump({"id": "libero/task", "robot": "libero/panda", "instruction": "Go."}))
+    path.write_text(yaml.safe_dump({"id": "libero/task", "instruction": "Go."}))
     assert list(load_catalog(tmp_path)) == ["libero/task"]
-    path.write_text(yaml.safe_dump({"id": "libero/task", "robot": "libero/panda", "instruction": "Go.",
+    path.write_text(yaml.safe_dump({"id": "libero/task", "instruction": "Go.",
                                     "seed": 3}))
-    with pytest.raises(ValueError, match="exactly id, robot and instruction"):
+    with pytest.raises(ValueError, match="exactly id and instruction"):
         load_catalog(tmp_path)
 
 

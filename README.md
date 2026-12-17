@@ -39,10 +39,10 @@ the native verdict from the owner's evidence. `summarize` joins verdicts, usage 
 
 | Family | Simulator | Tasks | Episodes | Control budget | Frequency |
 | --- | --- | ---: | ---: | ---: | ---: |
-| [task01](tasks/task01/README.md) | RoboCasa | 50 | 100 (seeds 20–21) | 450–4,350 | 20 Hz |
+| [task01](tasks/task01/README.md) | RoboCasa | 50 | 2,500 (seeds 1000–1049) | 450–4,350 | 20 Hz |
 | [task02](tasks/task02/README.md) | LIBERO | 40 | 40 | 600 | 20 Hz |
 | [task03](tasks/task03/README.md) | RoboTwin 2.0 | 50 | 50 | 400–1,700 | 25 Hz |
-| [task04](tasks/task04/README.md) | RoboDojo | 42 | 84 (2 layouts each) | 200–1,900 | 25 Hz |
+| [task04](tasks/task04/README.md) | RoboDojo | 42 | 2,100 (50 layouts each) | 200–1,900 | 25 Hz |
 | [task05](tasks/task05/README.md) | BEHAVIOR | 10 | 10 | 5,868–39,091 | 30 Hz |
 
 This branch adds two RoboTwin families that upstream's main does not carry:
@@ -81,11 +81,14 @@ kinex-eval doctor --docker
 
 ## Quick start
 
-Prepare LIBERO's assets, its simulator image and its tasks, then run one task:
+Kinex-Sim keeps assets in its own checkout under `.runtime/assets/<simulator>`.
+If LIBERO's assets are already prepared, skip the first command. The simulator container
+mounts this directory read-only during preparation and evaluation. Keep it available
+at the same path on the Docker host. See [external assets](docs/kinex-sim.md#prepare)
+for custom paths and rebuilding existing tasks.
 
 ```bash
-export KINEX_SIM_ASSET_ROOT=/data/kinex-sim-assets
-kinex-sim prepare libero
+kinex-sim prepare libero --project ../kinex-sim
 make sim-libero                  # kinex-eval prepare-sim task02
 make task02                      # kinex-eval prepare task02
 kinex-eval run task02 --ids libero/libero-10-01 -m openai/MODEL -e openai/codex \

@@ -7,12 +7,19 @@ results.
 
 ## Images and lifecycle
 
-`prepare-sim` builds a self-contained Kinex-Sim simulator image and exports its
-task inventory and robot catalog. `prepare` uses it, builds the task owner and
-agent images, then generates Harbor tasks under `generated/taskNN/`. Both build from
-the Kinex and Kinex-Sim checkouts as they are, every time; nothing is reused by
-content hash, and each build replaces the previous one. The runner discovers
-generated `task.toml` files directly.
+Each family curates task IDs and instructions. `prepare-sim` reads task IDs, native
+names and step limits through `kinex_sim.catalog.tasks()`. For RoboDojo it records
+the saved layouts returned by `kinex_sim.catalog.instances()` and the upstream revision.
+
+The Docker build installs Kinex-Sim and runs `prepare --runtime-only`. A temporary
+container runs `prepare --assets-only` offline with a read-only bind mount of the
+simulator's asset directory. Docker commits the resulting links and readiness
+records to the image. The mounted files stay on the host. Generated Compose files
+restore the same mount at the same absolute path in `sim` alone.
+
+`prepare` adds the Kinex-Eval wheel to the prepared simulator image and builds
+the agent image with Kinex and Kinex-Eval. Kinex-Sim stays in the simulator image.
+The runner discovers generated `task.toml` files under `generated/taskNN/`.
 
 Prepared task packages record the Git revision of each source and the images they
 use. Run `kinex-eval prepare-sim` after updating Kinex-Sim, and `kinex-eval prepare`
@@ -30,14 +37,20 @@ conversation.
 
 ## Public workspaces
 
-Kinex-Sim's robot catalog provides the device profiles and robot specification;
-the coordinator removes reset operations before export. Kinex receives them in
+For each episode the coordinator calls Kinex-Sim's `setup()` with the same task,
+seed, configuration and ROS domain as `launch()`. Kinex-Sim selects the robot and
+exports its workspace, including any task-specific or seed-specific changes.
+The coordinator removes reset operations and derives ROS permissions from the
+exported profiles. Kinex receives the device profiles and robot specification in
 `.kinex/devices/` and `.kinex/workspace.yaml`. The manifest controls whether
 tools, skills and memos persist. Task01 and task04 start each episode with a
-fresh workspace and conversation. The task04 instruction combines the native
-short and detailed text with its execution rules in `instruction.md`, leaving
-`harness.md` empty. Owner observations, hidden seeds and verifier code stay
-in the private run directory.
+fresh workspace and conversation. Every family's `instruction.md` is the task
+goal followed by one paragraph of the shared [episode template](../src/kinex_eval/task_harness/templates/episode-instruction.md):
+`world.now()` reports the time used and allowed, the episode runs until a reply
+says it ended, and the paragraph says what the final response does. It is the
+whole prompt, so `harness.md` stays empty; Kinex's device profiles describe the
+robot. Owner observations, hidden seeds and verifier code stay in the private
+run directory.
 
 ## Evidence and storage
 

@@ -1,3 +1,2 @@
 id: robodojo/pour-by-language
-robot: robodojo/robodojo-arx-x5
 instruction: "Pour the liquid from each bottle into the bowl of the given color, then reset the robot arm."

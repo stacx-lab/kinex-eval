@@ -90,3 +90,4 @@ protocol:
 environment:
   stop_on_success: true
   recording: true
+  screened_seeds: true
