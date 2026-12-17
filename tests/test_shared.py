@@ -59,13 +59,13 @@ def test_report_joins_episode_evidence_and_harbor_usage(tmp_path):
     assert (tmp_path / "job/report.md").is_file()
 
 
-def test_shipped_families_default_to_basic_devices():
+def test_shipped_families_defer_to_simulator_defaults():
     from kinex_eval.family_loader import load
 
     root = Path(__file__).resolve().parents[1]
     for build in (root / "tasks").glob("task*/build.py"):
         family = load(root, build.parent.name)
-        assert family.configuration().environment.get("configuration") in (None, "default", "basic"), build
+        assert "configuration" not in family.configuration().environment, build
 
 
 def test_cli_discovers_task_family(capsys):

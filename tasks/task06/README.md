@@ -34,23 +34,21 @@ choice. Change `evaluation.max_model_calls_per_trial` in a copy of the manifest 
 preparation. Each request through Pi's agent stream, including retries, uses a call.
 The session's `provider-requests.jsonl` records the budget and request events.
 
-## Experiments with the V14 library
+## Simulator configuration
 
-The default is `basic`, with the full Kinex-Sim devices and no extra library.
-Omitting the flag, `--sim-config default` and `--sim-config basic` are equivalent.
-Use `--sim-config v14` to add the four global libraries (`bimanual`, `pathcheck`,
-`sight`, `wuji`) and seven skills from RSI HandsOn Core-50 V14. Task-specific
-files stay out.
+Omit `--sim-config` to use the simulator's default devices. To select another
+workspace, pass `--sim-config NAME` or set `environment.configuration` in a
+custom manifest. The run option takes precedence. See
+[Kinex-Sim's HandsOn documentation](https://github.com/stacx-lab/kinex-sim/blob/main/docs/handson.md)
+for the available configurations. Kinex-Sim validates the name during episode
+setup. A dry run only previews the request.
 
-Both `basic` and `v14` expose arm joint positions and camera calibration, so
-reports mark them experimental. The track specifies the trial schedule only.
-V14 also used Core-50 practice data. These runs do not qualify as official
-zero-shot evaluations. For the narrower observation set described below,
-select `--sim-config restricted` in Kinex-Eval.
-
-```sh
-kinex-eval run task06 --sim-config v14 --name hands-v14 -m openai/MODEL -e openai/codex --dry-run
-```
+The run plan records the requested name. Resume with the same name even when
+two aliases select the same devices. Each episode's `protocol.json` records the
+configuration Kinex-Sim resolved. Reports mark all task06 runs experimental.
+A trial schedule alone cannot establish leaderboard eligibility. Check the
+selected workspace's training data and public observations before comparing
+results with the official benchmark.
 
 ## Candidate selection and evidence
 
@@ -92,7 +90,7 @@ vector and 20 finger positions. Actions are absolute in the same units.
 | Images | RGB8 head 854×480 and two wrists 848×480. Reading a new subscription captures the current step. Continuous subscriptions sample at 2 Hz. |
 | State | Each arm's `pose_state` gives the measured palm relative to its arm base as xyz and xyzw. The fixed base transform maps it into world coordinates. Each hand's `joint_state` gives 20 finger positions in radians. |
 | Actions | `pose_target` and `joint_target` are timed ROS trajectories sampled at 30 Hz. Kinex-Sim converts palm poses to world coordinates before native IK and guards, including the T10 lift guard. Five Transfer tasks hold the left side and expose it read-only. |
-| Optional restrictions | With `--sim-config restricted`, task06 removes both seven-joint arm observations, camera calibration, drawn mounts and geometry services from public profiles and DDS access. Use `pose_state` for palms since arm-link TF depends on the hidden joints. The stepped clock and wait/stop controls remain available. |
+| Additional observations | The current default profiles also expose arm joint positions and camera calibration beyond EEF52. Task06 uses Kinex-Sim's public profiles and keeps reset owner-only. |
 | Verdict | PhysX, catalog horizons of 222–7,200 control steps, native early success or failure. On an early agent return, the owner continues holding commands to the native end. |
 
 **Leaderboard scope.** This is a Kinex-Sim evaluation. Its ROS trajectories,

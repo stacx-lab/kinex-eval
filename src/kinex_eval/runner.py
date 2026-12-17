@@ -16,7 +16,6 @@ import yaml
 from .io import read_json, write_json
 from .providers import AGENT, resolve
 from .task_harness.handson import PROTOCOL as HANDSON
-from .task_harness.handson import workspace_configuration
 from .task_harness.robodojo import PROTOCOL as ROBODOJO
 from .tasksets import discover
 
@@ -105,11 +104,7 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, sim=None, **kwargs):
             return {"runs": results}
         return {"returncode": next((r["returncode"] for r in results if r["returncode"]), 0), "runs": results}
     config, variables, unsets, protocols = _job_config(taskset, **kwargs)
-    is_handson = protocols and protocols[0].get("version") == HANDSON
-    if is_handson:
-        configuration = workspace_configuration(combinations[0])
-        variables["KINEX_EVAL_SIM"] = json.dumps({"config": configuration})
-    elif combinations[0]:
+    if combinations[0]:
         variables["KINEX_EVAL_SIM"] = json.dumps(combinations[0], sort_keys=True)
     robodojo = config["agents"][0]["kwargs"].get("usage_accounting") == "successful-responses"
     if robodojo and extra:
@@ -131,13 +126,13 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, sim=None, **kwargs):
                        for s in services.values()):
                     raise ValueError(f"{task['path']} requires a GPU; use --device cuda:N")
     slots = config["n_concurrent_trials"]
-    if is_handson:
+    if protocols and protocols[0].get("version") == HANDSON:
         from . import handson_run
 
         if extra:
             raise ValueError("HandsOn does not accept Harbor overrides")
         return handson_run.run(config, protocols, variables, unsets, selected, _launch, dry_run,
-                               configuration=configuration)
+                               options=combinations[0])
     if robodojo and (len(selected) > 1 or slots > 1):
         return _episode_pool(config, variables, unsets, extra, selected, slots=slots, dry_run=dry_run)
     plans = []

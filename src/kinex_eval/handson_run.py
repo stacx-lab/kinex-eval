@@ -8,17 +8,22 @@ from pathlib import Path
 from queue import Empty, Queue
 
 from .io import identity, read_json, write_json
-from .task_harness.handson import PROTOCOL, TRACKS, public_seed
+from .task_harness.handson import PROTOCOL, TRACKS, public_seed, validate_overrides
 
 ATTEMPTS = 3
 MANIFEST = "handson-plan.json"
 
 
-def run(config, protocols, variables, unsets, devices, launch, dry_run, *, configuration):
+def run(config, protocols, variables, unsets, devices, launch, dry_run, *, options):
+    validate_overrides(options)
     tracks = {p["episode_specs"][0]["evaluation"]["track"] for p in protocols}
     limits = {p["max_model_calls_per_trial"] for p in protocols}
     if len(tracks) != 1 or len(limits) != 1 or any(p["episodes"] != 1 for p in protocols):
         raise ValueError("Run one HandsOn track and model-call budget at a time")
+    # Only the owner can resolve aliases against the prepared simulator. Bind resume to the request.
+    configurations = {options.get("config", p["episode_specs"][0].get("configuration")) for p in protocols}
+    if len(configurations) != 1:
+        raise ValueError("Run one HandsOn simulator configuration at a time")
     track, limit = tracks.pop(), limits.pop()
     tasks = {}
     plans = []
@@ -37,9 +42,8 @@ def run(config, protocols, variables, unsets, devices, launch, dry_run, *, confi
     manifest = {"protocol": PROTOCOL, "track": track, "model": agent["model_name"],
                 "max_model_calls_per_trial": limit, "attempt_limit": ATTEMPTS,
                 "source_identities": protocols[0]["episode_specs"][0].get("source_identities", {}),
-                "settings_sha256": identity([agent, images[0], protocols]), "tasks": plans}
-    # Bind resume to the device interface as well as to the trial schedule.
-    manifest.update(sim_configuration=configuration, experimental=configuration != "restricted")
+                "settings_sha256": identity([agent, images[0], protocols]), "tasks": plans,
+                "sim_configuration": configurations.pop(), "experimental": True}
     if dry_run:
         return {**manifest, "planned": sum(p["trials"] for p in plans),
                 "devices": devices, "slots_per_device": config["n_concurrent_trials"],

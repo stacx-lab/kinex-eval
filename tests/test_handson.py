@@ -3,13 +3,14 @@
 import hashlib
 import json
 import os
+import sys
 from pathlib import Path
 
 import pytest
 import yaml
 from kinex_sim.catalog import tasks
 
-from kinex_eval import family_loader, handson_run, runner
+from kinex_eval import cli, family_loader, handson_run, runner
 from kinex_eval.io import read_json, write_json
 from kinex_eval.report import summarize
 from kinex_eval.task_harness import RUNTIME_SCHEMA, handson
@@ -55,14 +56,17 @@ def test_upstream_manifests_and_public_universe(track, size, total, digest):
 
 
 @pytest.fixture
-def generated(tmp_path):
+def generated(tmp_path, request):
     entries = tasks(SIM, "handson")
     write_json(tmp_path / "tasks.json", list(entries.values()))
     deployment = tmp_path / "deployment.json"
     write_json(deployment, {"schema": "kinex-sim/deployment/1", "backend": "handson",
                             "benchmark_runtime": RUNTIME_SCHEMA, "image": "sha256:" + "a"*64})
     out = tmp_path / "generated"
-    result = FAMILY.generate(FAMILY.configuration(), FAMILY.task_source(), tmp_path, deployment,
+    config = FAMILY.configuration().as_dict()
+    if hasattr(request, "param"):
+        config["environment"]["configuration"] = request.param
+    result = FAMILY.generate(Benchmark.from_dict(config), FAMILY.task_source(), tmp_path, deployment,
                              out, agent_image="sha256:" + "b"*64)
     assert len(entries) == len(result) == 66
     for entry in result:
@@ -105,71 +109,84 @@ def test_candidate_evidence_and_device_boundary(generated, tmp_path, monkeypatch
     episode["initialization"]["native_seed"] = 1
     with pytest.raises(ValueError, match="initialization"):
         verify()
-    rig = SIM / "simulators/handson/rigs/handson-rokae-wuji/devices"
-    profiles = [yaml.safe_load(p.read_text()) for p in rig.glob("*/profile.yaml")]
-    for profile in profiles:
-        handson.policy_profile(profile)
-        if profile["type"] == "rgb":
-            assert profile["frames"]["base"]["translation_m"] == "???"
-            assert set(profile["operations"]) == {"image"}
-    publish, subscribe = device_permissions(profiles)
-    for side in ("left", "right"):
-        assert f"rt/{side}_arm/joint_state" not in subscribe
-        assert {f"rt/{side}_arm/pose_state", f"rt/{side}_hand/joint_state"} <= subscribe
-        assert {f"rt/{side}_arm/pose_target", f"rt/{side}_hand/joint_target"} <= publish
-    assert {f"rt/{name}_camera/image" for name in ("head", "left", "right")} <= subscribe
 
 
-@pytest.mark.parametrize("configuration", [None, "default", "basic", "v14", "restricted"])
-def test_owner_workspace_and_permissions(generated, tmp_path, monkeypatch, configuration):
+@pytest.mark.parametrize(("requested", "resolved"), [
+    (None, None), ("future-alias", "new-devices"), ("another-alias", None),
+])
+def test_owner_uses_simulator_configuration_and_export(generated, tmp_path, monkeypatch, requested, resolved):
     from kinex_sim.catalog import robots
+    from kinex_sim.runs import api
 
-    from kinex_eval.task_harness import ros_security
-    from kinex_eval.task_harness.coordinator import Coordinator
+    from kinex_eval.task_harness import coordinator, ros_security
 
-    config = read_json(generated / "24-t24-place-ball-in-bowl/environment/sim/coordinator.json")
-    config["runtime_root"] = str(SIM.resolve())
-    options = {"config": configuration} if configuration else {}
-    spec = handson.candidate_spec(config["episodes"][0], 1)
-    config["episodes"] = [spec]
-    owner = Coordinator(config, tmp_path / "state", options=options)
-    monkeypatch.setattr(robots, "changes", lambda *args: {})  # skip the upstream camera hook
+    path = generated / "24-t24-place-ball-in-bowl/environment/sim/coordinator.json"
+    config = read_json(path)
+    write_json(path, {**config, "runtime_root": str(SIM.resolve())})
+    monkeypatch.setattr(handson, "OWNER", tmp_path)
+    write_json(tmp_path / "request.json", {"task": "t24_place_ball_in_bowl", "candidate": 1})
+    state = tmp_path / "state"
+    monkeypatch.setattr(sys, "argv", ["coordinator", str(path), "--root", str(state)])
+    options = {"config": requested} if requested else {}
+    monkeypatch.setenv("KINEX_EVAL_SIM", json.dumps(options))
+    operation = {"endpoint": "/new_sensor/sample", "transport": "topic", "direction": "output"}
+
+    def setup(selection, directory, **kwargs):
+        assert kwargs["configuration"] == requested and kwargs["seed"] == 1
+        device = directory / ".kinex/devices/new_sensor"
+        device.mkdir(parents=True)
+        (device / "profile.yaml").write_text(yaml.safe_dump({
+            "name": "new_sensor", "operations": {"sample": operation, "reset": {}}}))
+        return {"configuration": resolved}
 
     def check_permissions(private, public, profiles):
-        publish, subscribe = device_permissions(profiles)
-        for topic in ("rt/right_arm/joint_state", "rt/head_camera/camera_info"):
-            assert (topic in subscribe) == (configuration != "restricted")
-        assert {"rt/right_arm/pose_target", "rt/right_hand/joint_target"} <= publish
-        assert "rt/right_arm/joint_target" not in publish
+        assert profiles == [{"name": "new_sensor", "operations": {"sample": operation}}]
+        assert "rt/new_sensor/sample" in device_permissions(profiles)[1]
+        return {}
+
+    def launch(selection, *, project, options):
+        assert options.get("configuration") == resolved
+        assert options["seed"] == 1 and options["execution_mode"] == "stepped"
         raise StopIteration
 
+    monkeypatch.setattr(robots, "setup", setup)
     monkeypatch.setattr(ros_security, "create", check_permissions)
+    monkeypatch.setattr(api, "launch", launch)
     with pytest.raises(StopIteration):
-        owner.start_next()
-    root = owner.public / "episode_01/.kinex"
-    for path in ("lib/bimanual.py", "skills/playbook/SKILL.md"):
-        assert (root / path).is_file() == (configuration == "v14")
-    assert launch_options(spec)["configuration"] == ("v14" if configuration == "v14" else "basic")
+        coordinator.main()
+    evidence = read_json(state / "private/sim.json")
+    assert evidence["options"] == options and evidence["episodes"][0]["configuration"] == resolved
 
 
-@pytest.mark.parametrize("configuration", [None, "default", "basic", "v14", "restricted"])
+@pytest.mark.parametrize("generated", ["future-workspace"], indirect=True)
+def test_manifest_configuration_and_run_override(generated, tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "offline")
+    args = dict(model="openai/test", gpu="0", jobs=tmp_path / "jobs", name="suite", dry_run=True)
+    assert runner.run(generated, **args)["sim_configuration"] == "future-workspace"
+    _, sim = cli.sim_arguments(["run", "task06", "--sim-config", "2027", "true", "null"])
+    plans = runner.run(generated, sim=sim, **args)["runs"]
+    assert [plan["sim_configuration"] for plan in plans] == ["2027", "true", "null"]
+    with pytest.raises(ValueError, match="requires a configuration name"):
+        cli.sim_arguments(["run", "task06", "--sim-config"])
+
+
+@pytest.mark.parametrize("configuration", [None, "future-workspace"])
 def test_ordered_launch_recovery_resume_and_report(generated, monkeypatch, tmp_path, configuration):
     monkeypatch.setenv("OPENAI_API_KEY", "offline")
     args = dict(model="openai/test", gpu="0", jobs=tmp_path / "jobs", name="suite")
     task = generated / "24-t24-place-ball-in-bowl"
-    for options in ({"seed": [9]}, {"config": ["v14"], "seed": [9]}, {"config": ["unknown"]}):
+    for options in ({"seed": [9]}, {"config": ["future-workspace"], "seed": [9]}, {"execution_mode": ["realtime"]}):
         with pytest.raises(ValueError, match="overrides"):
             runner.run(task, sim=options, dry_run=True, **args)
     if configuration:
         args["sim"] = {"config": [configuration]}
     plan = runner.run(generated, dry_run=True, **args)
-    selected = "basic" if configuration in (None, "default") else configuration
-    assert plan["planned"] == 660 and plan["sim_configuration"] == selected
-    assert plan["experimental"] is (selected != "restricted")
+    assert plan["planned"] == 660 and plan["sim_configuration"] == configuration
+    assert plan["experimental"] is True
     calls = []
 
     def launch(config, variables, unsets, extra):
-        assert json.loads(variables["KINEX_EVAL_SIM"]) == {"config": selected}
+        assert json.loads(variables.get("KINEX_EVAL_SIM", "{}")) == ({"config": configuration} if configuration else {})
         owner = Path(variables["KINEX_EVAL_HANDSON"])
         monkeypatch.setattr(handson, "OWNER", owner)
         settings = read_json(task / "environment/sim/coordinator.json")
@@ -202,12 +219,10 @@ def test_ordered_launch_recovery_resume_and_report(generated, monkeypatch, tmp_p
     calls.clear()
     assert runner.run(task, **args) == result and not calls
     assert summarize(args["jobs"])["handson"][0]["overall"] == result["overall"]
-    label = f"{selected} (experimental)" if selected != "restricted" else "restricted"
+    label = f"{configuration or 'simulator default'} (experimental)"
     assert f"| {label} |" in (args["jobs"] / "report.md").read_text()
-    if selected == "basic":
-        assert runner.run(task, **{**args, "sim": {"config": ["basic"]}}) == result and not calls
     with pytest.raises(ValueError, match="changed"):
-        runner.run(task, **{**args, "sim": None if selected != "basic" else {"config": ["restricted"]}})
+        runner.run(task, **{**args, "sim": {"config": ["another-workspace"]}})
     with pytest.raises(ValueError, match="changed"):
         runner.run(task, **{**args, "model": "openai/different"})
 

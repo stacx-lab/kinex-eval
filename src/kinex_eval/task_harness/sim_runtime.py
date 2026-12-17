@@ -150,14 +150,8 @@ def start(coordinator):
     public.mkdir()
     selection = spec.get("launch_task", spec["task"]["id"])
     is_handson = backend_name(spec) == "handson"
-    requested = handson.workspace_configuration(coordinator.options) if is_handson else spec.get("configuration")
-    # Restricted is an Eval observation filter over the simulator's basic devices.
-    restricted = is_handson and requested == "restricted"
-    configuration = "basic" if restricted else requested
     workspace = setup(selection, public, seed=spec["seed"], project=project, domain_id=DOMAIN,
-                      configuration=configuration)
-    if is_handson and workspace["configuration"] != configuration:
-        raise ValueError("HandsOn workspace differs from the selected configuration")
+                      configuration=spec.get("configuration"))
     # Launch and verify the configuration resolved by setup(), including aliases.
     if is_handson or coordinator.options or workspace["configuration"] != spec.get("configuration"):
         spec["configuration"] = workspace["configuration"]
@@ -167,8 +161,6 @@ def start(coordinator):
     for path in sorted((public / ".kinex/devices").glob("*/profile.yaml")):
         profile = yaml.safe_load(path.read_text())
         profile["operations"].pop("reset", None)
-        if restricted:
-            handson.policy_profile(profile)
         path.write_text(yaml.safe_dump(profile, sort_keys=False))
         profiles.append(profile)
     security = create(coordinator.private / f"security_{number:02d}",

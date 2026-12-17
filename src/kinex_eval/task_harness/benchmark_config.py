@@ -121,8 +121,8 @@ class Benchmark:
             raise ValueError("environment.hold_to_step_limit must be a boolean")
         if (backend == "handson") != (data["protocol"].version == handson.PROTOCOL):
             raise ValueError("HandsOn requires handson-eval-v1")
-        if backend == "handson" and (not env.get("hold_to_step_limit") or "configuration" in env):
-            raise ValueError("HandsOn requires the standard devices and the full native horizon")
+        if backend == "handson" and not env.get("hold_to_step_limit"):
+            raise ValueError("HandsOn requires the full native horizon")
         if "configuration" in env and (not isinstance(env["configuration"], str) or not env["configuration"].strip()):
             raise ValueError("environment.configuration must name a kinex-sim configuration")
         if "scene" in env:

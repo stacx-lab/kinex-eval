@@ -29,6 +29,11 @@ Results are published in the [Kinex Benchmark](https://huggingface.co/spaces/sta
 | [Kinex-Sim](https://github.com/stacx-lab/kinex-sim) | Simulators as ROS 2 graphs: devices, step limits and native verdicts |
 | Kinex-Eval | Protocols, Harbor tasks, isolation, verification and reports |
 
+Keep Kinex-Eval and Kinex-Sim loosely coupled through the
+[public Kinex-Sim API](docs/kinex-sim.md#integration-boundary). Changes behind that API,
+including new device configurations and workspace libraries, should require no Kinex-Eval
+code changes. Kinex-Sim selects its own default and resolves any `--sim-config NAME`.
+
 Kinex-Eval pins no Kinex or Kinex-Sim version and hashes none of their code: it builds from the checkouts beside it
 as they are and records each one's Git revision. `prepare-sim` builds a simulator image from the Kinex-Sim checkout. `prepare` freezes the
 Kinex checkout into the agent image and generates one Harbor task per episode. During `run`, an owner container launches the Kinex-Sim

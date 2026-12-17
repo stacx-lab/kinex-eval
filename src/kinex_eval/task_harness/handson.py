@@ -1,4 +1,4 @@
-"""HandsOn's candidate stream and the policy boundary of a Kinex-Sim launch."""
+"""HandsOn trial schedules, candidate selection and reset evidence."""
 
 import hashlib
 import json
@@ -13,12 +13,10 @@ TRACKS = {"zero_shot": (10, 10), "multi_task": (100, 50), "single_task": (100, 0
 OWNER = Path("/run/handson-attempt")
 
 
-def workspace_configuration(options):
-    """Use basic by default. Only an explicit restricted run filters the public profiles."""
-    name = options.get("config", "basic")
-    if set(options) - {"config"} or name not in ("default", "basic", "v14", "restricted"):
-        raise ValueError("HandsOn only accepts --sim-config default, basic, v14 or restricted as simulator overrides")
-    return "basic" if name == "default" else name
+def validate_overrides(options):
+    """Protect the trial schedule while leaving configuration resolution to Kinex-Sim."""
+    if set(options) - {"config"}:
+        raise ValueError("HandsOn fixes the trial seed and execution settings. Only --sim-config overrides are allowed")
 
 
 def validate_protocol(protocol):
@@ -74,24 +72,3 @@ def record_launch_error(spec, error):
     prefix = f"WorkerError: native ResetRejected: upstream rejects the reset of {spec['native_task']} seed {spec['seed']} ("
     write_json(OWNER / "launch-error.json", {"evaluation": spec["evaluation"], "error": message,
                                            "reset_rejected": message.startswith(prefix)})
-
-
-def policy_profile(profile):
-    """Restrict both the workspace and its signed DDS permissions to policy observations."""
-    name, operations = profile["name"], profile["operations"]
-    if name == "world":
-        allowed = {"now", "wait", "stop"}
-    elif name in ("left_hand", "right_hand"):
-        allowed = {"joint_state", "joint_target", "stop"}
-    elif name in ("left_arm", "right_arm"):
-        allowed = {"pose_state", "pose_target", "stop"}
-        operations["pose_state"]["description"] = (
-            f"Measured palm pose in {name}/base. Use this instead of arm link TF, which is unavailable.")
-    elif name in ("head_camera", "left_camera", "right_camera"):
-        allowed = {"image"}
-        # Even the drawn camera mount would reveal the candidate among the public seeds.
-        profile["frames"]["base"].update(translation_m="???", rotation_xyzw="???")
-        profile["color"] = {key: profile["color"][key] for key in ("width", "height", "fps")}
-    else:
-        raise ValueError(f"Unexpected HandsOn device {name}")
-    profile["operations"] = {key: op for key, op in operations.items() if key in allowed}

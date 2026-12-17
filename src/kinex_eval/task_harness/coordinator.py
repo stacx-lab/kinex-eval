@@ -59,8 +59,9 @@ def main():
     config = read_json(args.config)
     options = sim_options.load()
     if config["episodes"][0].get("evaluation", {}).get("protocol") == handson.PROTOCOL:
+        handson.validate_overrides(options)
         handson.select_candidate(config)
-    elif options:
+    if options:
         from kinex_sim.catalog import simulator
 
         if "seed" in options and len(config["episodes"]) != 1:

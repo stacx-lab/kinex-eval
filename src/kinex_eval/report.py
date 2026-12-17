@@ -195,11 +195,13 @@ def summarize(jobs, out=None):
         lines.extend(["", "## HandsOn", "",
                       "Task means use all planned trials. Missing outcomes count as failures. "
                       "Reset rejections do not occupy a trial. Subset rates cover only the selected tasks.", "",
-                      "| Run | Trial plan | Configuration | Scope | Scored / planned | Rejected | Core (%) | Transfer (%) | Overall (%) |",
+                      "| Run | Trial plan | Requested configuration | Scope | Scored / planned | Rejected | Core (%) | Transfer (%) | Overall (%) |",
                       "|---|---|---|---|---:|---:|---:|---:|---:|"])
         for group in handson:
             rates = [group["suites"].get(key) for key in ("core", "transfer")] + [group["overall"]]
-            configuration = f"{group['sim_configuration']} (experimental)" if group.get("experimental") else "restricted"
+            configuration = group.get("sim_configuration") or "simulator default"
+            if group.get("experimental"):
+                configuration += " (experimental)"
             lines.append(f"| {group['name']} | {group['track']} | {configuration} | "
                          f"{'full' if group['full_track'] else 'subset'} | "
                          f"{group['scored']}/{group['planned']} | {group['reset_rejected']} | "

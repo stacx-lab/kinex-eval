@@ -175,6 +175,12 @@ def sim_arguments(argv):
             index += 1
         if not re.fullmatch(r"[a-z][a-z0-9-]*", name) or name in options:
             raise ValueError(f"Invalid or repeated kinex-sim option {token}")
+        if name == "config":
+            # Configuration names are opaque strings, even when they look like JSON.
+            if not values or any(not value.strip() for value in values):
+                raise ValueError("--sim-config requires a configuration name")
+            options[name] = values
+            continue
         parsed = []
         for value in values:
             try:
