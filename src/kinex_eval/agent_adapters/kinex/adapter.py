@@ -23,7 +23,7 @@ class KinexAgent(BaseAgent):
     def __init__(self, logs_dir, model_name=None, *, effort=None, reasoning_effort=None, models=None,
                  subscription=False, service_tier=None, max_steps=None, pricing=None,
                  usage_accounting="reported-responses",
-                 episode_timeout_sec=None, **kwargs):
+                 episode_timeout_sec=None, max_model_calls_per_trial=None, **kwargs):
         super().__init__(logs_dir=logs_dir, model_name=model_name, **kwargs)
         # Host paths that locate the Codex login. Harbor overlays an agent's env on every container command, where
         # they would replace the episode's own data directory, so they serve only to read the login.
@@ -56,6 +56,10 @@ class KinexAgent(BaseAgent):
         self.usage_accounting = usage_accounting
         if episode_timeout_sec is not None and (type(episode_timeout_sec) is not int or episode_timeout_sec <= 0):
             raise ValueError("episode_timeout_sec must be a positive integer")
+        if max_model_calls_per_trial is not None and (
+                type(max_model_calls_per_trial) is not int or max_model_calls_per_trial < 1):
+            raise ValueError("max_model_calls_per_trial must be a positive integer")
+        self.max_model_calls_per_trial = max_model_calls_per_trial
         self.episode_timeout_sec = episode_timeout_sec
         self._auth_cache = {}
         if subscription and not model_name.startswith("openai-codex/"):
@@ -154,6 +158,7 @@ class KinexAgent(BaseAgent):
             **request_policy(),
             "usage_accounting": self.usage_accounting,
             "episode_timeout_sec": self.episode_timeout_sec,
+            "max_model_calls_per_trial": self.max_model_calls_per_trial,
         }, indent=2))
         await environment.upload_file(self.logs_dir / "effective-model.json", remote_config)
         try:

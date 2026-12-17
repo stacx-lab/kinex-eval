@@ -5,6 +5,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+from . import handson_run
 from .activity import load_activity
 from .io import read_json, write_json
 from .robocasa_report import summarize_robocasa
@@ -174,6 +175,9 @@ def summarize(jobs, out=None):
                     if valid and not duplicated else None,
                 "denominator": "Observed valid independent episodes; incomplete cohorts are partial results.",
             })
+    handson = [handson_run.summarize(path.parent) for path in sorted(Path(jobs).rglob(handson_run.MANIFEST))]
+    if handson:
+        report["handson"] = handson
     robodojo = summarize_robodojo(trials)
     if robodojo:
         report["robodojo"] = robodojo
@@ -187,6 +191,19 @@ def summarize(jobs, out=None):
     for trial in trials:
         lines.append(f"| {trial['task']} | {(trial['agent'] or {}).get('name', 'unknown')} | "
                      f"{trial['reward']} | {trial['valid']} |")
+    if handson:
+        lines.extend(["", "## HandsOn", "",
+                      "Task means use all planned trials. Missing outcomes count as failures. "
+                      "Reset rejections do not occupy a trial. Subset rates cover only the selected tasks.", "",
+                      "| Run | Trial plan | Configuration | Scope | Scored / planned | Rejected | Core (%) | Transfer (%) | Overall (%) |",
+                      "|---|---|---|---|---:|---:|---:|---:|---:|"])
+        for group in handson:
+            rates = [group["suites"].get(key) for key in ("core", "transfer")] + [group["overall"]]
+            configuration = f"{group['sim_configuration']} (experimental)" if group.get("experimental") else "restricted"
+            lines.append(f"| {group['name']} | {group['track']} | {configuration} | "
+                         f"{'full' if group['full_track'] else 'subset'} | "
+                         f"{group['scored']}/{group['planned']} | {group['reset_rejected']} | "
+                         + " | ".join(str(rate["percent"]) if rate else "–" for rate in rates) + " |")
     if independent:
         lines.extend(["", "## Independent evaluation", "",
                       "Rates cover observed valid episodes. Incomplete cohorts are partial results; "

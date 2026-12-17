@@ -59,10 +59,19 @@ def test_report_joins_episode_evidence_and_harbor_usage(tmp_path):
     assert (tmp_path / "job/report.md").is_file()
 
 
+def test_shipped_families_default_to_basic_devices():
+    from kinex_eval.family_loader import load
+
+    root = Path(__file__).resolve().parents[1]
+    for build in (root / "tasks").glob("task*/build.py"):
+        family = load(root, build.parent.name)
+        assert family.configuration().environment.get("configuration") in (None, "default", "basic"), build
+
+
 def test_cli_discovers_task_family(capsys):
     assert main(["--repo", str(Path(__file__).resolve().parents[1]), "list"]) == 0
     assert json.loads(capsys.readouterr().out)["families"] == [
-        "task01", "task02", "task03", "task04", "task05"]
+        "task01", "task02", "task03", "task04", "task05", "task06"]
 
 
 @pytest.mark.parametrize("models", [None, {"providers": {"openai": {"models": [{"id": "test", "contextWindow": 1000}]}}}])

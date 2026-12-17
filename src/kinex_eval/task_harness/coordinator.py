@@ -10,7 +10,7 @@ from pathlib import Path
 
 from kinex_eval.io import read_json
 
-from . import sim_options
+from . import handson, sim_options
 from .sim_runtime import finish, start
 
 
@@ -58,7 +58,9 @@ def main():
     args = parser.parse_args()
     config = read_json(args.config)
     options = sim_options.load()
-    if options:
+    if config["episodes"][0].get("evaluation", {}).get("protocol") == handson.PROTOCOL:
+        handson.select_candidate(config)
+    elif options:
         from kinex_sim.catalog import simulator
 
         if "seed" in options and len(config["episodes"]) != 1:

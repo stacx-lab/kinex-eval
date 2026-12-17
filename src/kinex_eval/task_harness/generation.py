@@ -11,7 +11,7 @@ import yaml
 
 from kinex_eval.io import write_json
 
-from . import RUNTIME_SCHEMA
+from . import RUNTIME_SCHEMA, handson
 from .backends import BACKENDS
 from .catalog import deployment
 from .instructions import MARKER
@@ -67,9 +67,18 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
         raise ValueError("Provide a prepared agent image")
     hold = benchmark.environment.get("hold_to_step_limit", False)
     backend = BACKENDS[benchmark.backend]
+    is_handson = benchmark.protocol.version == handson.PROTOCOL
+    verifier_timeout = 10800 if is_handson else VERIFIER_TIMEOUT[hold]
     tasks = []
     sessions = []
     for task, source_path in selected:
+        if is_handson:
+            # One reusable, single-episode Harbor task. Only the owner learns
+            # which candidate occupies this trial after earlier resets.
+            evaluation = handson.plan(benchmark.protocol, task["id"])
+            sessions.append((task, source_path, [{"seed": None, "native_task": evaluation["task"],
+                                                  "evaluation": evaluation}], ""))
+            continue
         plan = episode_plan(benchmark, task, natives)
         if benchmark.protocol.version == ROBODOJO:
             for episode in plan:
@@ -102,7 +111,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                       else "original_native")
             if benchmark.protocol.instruction_source != "catalog":
                 policy = benchmark.protocol.instruction_source
-            seeds = [item["seed"] for item in plan]
+            seeds = [] if is_handson else [item["seed"] for item in plan]
             # Each episode's step limit is its catalog task's in kinex-sim, upstream's evaluation horizon.
             limits = {step_limit(natives[item.get("launch_task", task["id"])]) for item in plan}
             if len(limits) != 1:
@@ -170,6 +179,8 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 **({"evaluation_source": benchmark.protocol.evaluation["source"]}
                    if benchmark.protocol.version == ROBODOJO else {}),
             }
+            if is_handson:
+                protocol["max_model_calls_per_trial"] = benchmark.protocol.evaluation.get("max_model_calls_per_trial")
             write_json(directory / "tests/protocol.json", protocol)
             toml = f'''schema_version = "1.4"
 multi_step_reward_strategy = "final"
@@ -189,7 +200,7 @@ user = "agent"
 timeout_sec = {agent_timeout}
 [verifier]
 user = "root"
-timeout_sec = {VERIFIER_TIMEOUT[hold]}
+timeout_sec = {verifier_timeout}
 [environment]
 cpus = 4
 memory_mb = 8192
@@ -201,7 +212,7 @@ build_timeout_sec = 1800
             for index in range(1, len(plan) + 1):
                 toml += f'\n[[steps]]\nname = "episode_{index:02d}"\nmin_reward = {{valid = 1.0}}\n'
                 # Harbor step defaults otherwise override the task's export budget.
-                toml += f'[steps.verifier]\nuser = "root"\ntimeout_sec = {VERIFIER_TIMEOUT[hold]}\n'
+                toml += f'[steps.verifier]\nuser = "root"\ntimeout_sec = {verifier_timeout}\n'
             (directory / "task.toml").write_text(toml)
             command = ["/opt/bootstrap/bin/python", "-m", "kinex_eval.task_harness.coordinator",
                        "/opt/benchmark/coordinator.json"]
@@ -225,6 +236,10 @@ build_timeout_sec = 1800
                             "device_ids": ["${KINEX_EVAL_GPU:?select GPU}"],
                         }]}}}},
             }, "volumes": {"state": {}}}
+            if is_handson:
+                compose["services"]["sim"]["volumes"].append({
+                    "type": "bind", "source": "${KINEX_EVAL_HANDSON:?use kinex-eval run}",
+                    "target": str(handson.OWNER), "bind": {"create_host_path": False}})
             if assets := spec.get("asset_directory"):
                 compose["services"]["sim"]["volumes"].append(asset_mount(assets, benchmark.backend))
             if benchmark.protocol.memory_retention == "reset":

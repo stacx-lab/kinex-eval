@@ -1,0 +1,18 @@
+name: handson-zero-shot
+version: handson-eval-v1
+backend: handson
+selection: all
+protocol:
+  version: handson-eval-v1
+  episodes: 10
+  safety_timeout_sec: 28800
+  memory_retention: reset
+  instruction_source: native
+  evaluation:
+    track: zero_shot
+    transfer_trials: 10
+    max_model_calls_per_trial: 100
+environment:
+  stop_on_success: true
+  hold_to_step_limit: true
+  recording: false

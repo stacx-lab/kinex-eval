@@ -17,13 +17,13 @@ DEADLINE_S = 2700.
 STALLED = 3
 
 
-def main(journal):
+def main(journal, deadline_s=DEADLINE_S):
     journal = Path(journal)
     rclpy.init()
     node = rclpy.create_node("kinex_eval_hold")
     clients = {"now": node.create_client(Now, "/world/now"), "wait": node.create_client(Wait, "/world/wait"),
                "stop": node.create_client(Trigger, "/world/stop")}
-    deadline = time.monotonic() + DEADLINE_S
+    deadline = time.monotonic() + deadline_s
 
     def call(name, request):
         if not clients[name].wait_for_service(timeout_sec=60.):
@@ -31,7 +31,7 @@ def main(journal):
         future = clients[name].call_async(request)
         rclpy.spin_until_future_complete(node, future, timeout_sec=max(deadline - time.monotonic(), 0.))
         if not future.done():
-            raise SystemExit(f"/world/{name} did not answer within {DEADLINE_S:.0f} s")
+            raise SystemExit(f"/world/{name} did not answer within {deadline_s:.0f} s")
         return future.result()
 
     call("stop", Trigger.Request())  # a wait the agent left pending would refuse this one
@@ -51,4 +51,4 @@ def main(journal):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else DEADLINE_S)

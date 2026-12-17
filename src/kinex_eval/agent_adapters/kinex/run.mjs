@@ -69,6 +69,8 @@ async function main() {
   const auditErrors = [];
   let lastStopReason;
   let sequence = 0;
+  let calls = 0;
+  let callLimitReached = false;
   const emit = event => appendFile(audit, JSON.stringify({ schema: 'kinex-eval/pi-provider-audit/1',
     timestamp: new Date().toISOString(), sequence: ++sequence, ...event }) + '\n', { mode: 0o600 });
   const agent = app.host.session.agent;
@@ -76,10 +78,15 @@ async function main() {
   // Usage is Pi's own: the session holds every message's counters. This log only says what each request was
   // (payload hash, effort, tier), how it ended and whether the session finished.
   await emit({ event: 'session.started', usage_source: 'pi-normalized', accounting: config.usage_accounting ?? null,
-    max_request_retries: config.max_request_retries });
+    max_request_retries: config.max_request_retries, max_model_calls_per_trial: config.max_model_calls_per_trial });
   agent.streamFunction = async (model, context, options = {}) => {
     if (deadlineReached) throw new Error('Episode wall-time budget exhausted');
     await Promise.all(pending.splice(0));
+    if (config.max_model_calls_per_trial != null && calls >= config.max_model_calls_per_trial) {
+      callLimitReached = true;
+      throw new Error('Episode model-call budget exhausted');
+    }
+    calls++;
     const request = randomUUID();
     let preparedCount = 0;
     const result = await stream(model, context, { ...options,
@@ -134,7 +141,7 @@ async function main() {
     });
     if (app.owner.failure) process.exitCode = 1;
   } catch (error) {
-    if (!deadlineReached) throw error;
+    if (!deadlineReached && !callLimitReached) throw error;
   } finally {
     clearTimeout(deadline);
     process.off('SIGINT', shutdown);
@@ -142,7 +149,10 @@ async function main() {
     await app.dispose();
     await Promise.all(pending.splice(0));
     if (auditErrors.length) throw auditErrors[0];
-    if (config.usage_accounting === 'successful-responses') {
+    if (callLimitReached) {
+      await emit({ event: 'session.completed', reason: 'model_call_limit', calls });
+      process.exitCode = 0;
+    } else if (config.usage_accounting === 'successful-responses') {
       if (app.owner.failure || (!deadlineReached && (process.exitCode || !lastStopReason
           || ['error', 'aborted', 'length'].includes(lastStopReason)))) {
         throw new Error('Kinex session did not finish normally; rerun this episode');

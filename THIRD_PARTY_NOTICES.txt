@@ -45,6 +45,12 @@ MIT License, Copyright (c) 2023 Stanford Vision and Learning Group
   (https://huggingface.co/datasets/behavior-1k/zipped-datasets at
   9f0d57d465726976ed98138d3f8b8ca3e2186775).
 
+HandsOn
+https://github.com/TsinghuaC3I/HandsOn
+MIT License, Copyright (c) 2026 HandsOn contributors
+  tasks/task06 lists the 66 tasks and trial counts. Kinex-Eval follows the public candidate
+  and scoring rules in handson/evaluation/leaderboard.py.
+
 BenchMend
 https://tianqi-zh.github.io/BenchMend/
   Reviewed revisions of LIBERO and RoboTwin task instructions, published in the BenchMend gallery
@@ -55,8 +61,8 @@ https://tianqi-zh.github.io/BenchMend/
 License texts
 -------------
 
-MIT License (RoboCasa, LIBERO, RoboTwin 2.0, RoboDojo and BEHAVIOR-1K, each under its copyright
-notice above)
+MIT License (RoboCasa, LIBERO, RoboTwin 2.0, RoboDojo, BEHAVIOR-1K and HandsOn, each under its
+copyright notice above)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

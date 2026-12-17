@@ -1,8 +1,6 @@
 # Fixed evaluation seeds
 
-Each family uses fixed seeds. RoboCasa has 50 independent episodes per task and
-RoboDojo two, one per sampled layout; the other families have one. Seed selection
-depends on the task, not the model.
+Each protocol fixes seeds or an ordered selection rule independent of the model.
 
 | Simulator | Tasks | Family | Seeds | Native initialization |
 |---|---:|---|---|---|
@@ -11,13 +9,19 @@ depends on the task, not the model.
 | RoboTwin | 50 | [task03](../tasks/task03/manifest.yaml) | 0 except the table below | `setup_demo` for the seed |
 | RoboDojo | 42 | [task04](../tasks/task04/manifest.yaml) | Evaluation seed 0, 50 layouts, separate sessions | Upstream's evaluation set of saved layouts |
 | BEHAVIOR | 10 | [task05](../tasks/task05/manifest.yaml) | 0 for every task | Public test instance `301 + seed % 20` |
+| HandsOn | 66 | [task06](../tasks/task06/README.md) | Candidates 0–19 for zero-shot | First ten accepted resets per task, each at the task-specific public seed |
 
 The [RoboDojo protocol](../tasks/task04/README.md#episodes) runs each task's first 50
 saved layouts of the native evaluation seed-0 bank, as upstream's evaluation does. The owner passes the
 selected layout index to Kinex-Sim as its seed and checks the loaded filename and
 SHA-256 against the frozen layout manifest.
 
-The manifests' `protocol.seeds` and `protocol.task_seeds` define the effective
+HandsOn passes the candidate index to Kinex-Sim. The public seed is the low 31 bits of
+the first four SHA-256 digest bytes, read big-endian, of the compact JSON array
+`["handson-eval-v1","public",native_task,index]`. Only a native pre-policy reset
+rejection advances to another candidate for the same trial.
+
+For fixed seeds, the manifests' `protocol.seeds` and `protocol.task_seeds` define the effective
 seeds. Task generation writes them into the private episode configuration and
 verifier protocol. Runs use these seeds directly, without a seed search or
 automatic substitution; an initialization failure is reported at its seed.
