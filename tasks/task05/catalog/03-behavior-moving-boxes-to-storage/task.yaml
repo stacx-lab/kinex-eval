@@ -1,3 +1,2 @@
 id: behavior/moving-boxes-to-storage
-robot: behavior/behavior-r1pro
 instruction: "Move the two storage containers from the living room to the garage. In the garage, place one container on the floor and stack the other container directly on top of it (either order is fine)."

@@ -1,3 +1,2 @@
 id: robotwin/lift-pot-aloha-agilex
-robot: robotwin/robotwin-aloha-agilex
 instruction: "grasp the round kitchenpot with handles and lift it well clear of the tabletop. Keep each gripper centered on its handle while holding the pot up"

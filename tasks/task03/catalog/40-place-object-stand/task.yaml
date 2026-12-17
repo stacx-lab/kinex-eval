@@ -1,3 +1,2 @@
 id: robotwin/place-object-stand-aloha-agilex
-robot: robotwin/robotwin-aloha-agilex
 instruction: "set the target object on the center of the display stand, leaving both grippers open"

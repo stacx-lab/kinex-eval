@@ -32,7 +32,7 @@ def parser():
     prep = commands.add_parser("prepare", help="Build task images using an existing simulator base")
     prep.add_argument("family")
     prep.add_argument("--kinex-sim", type=Path, default=Path("../kinex-sim"),
-                      help="Kinex-Sim checkout that third_party/kinex-sim links to")
+                      help="Accepted for compatibility. Select the checkout and assets at prepare-sim time.")
     prep.add_argument("--kinex", type=Path, default=Path("../kinex"), help="Kinex source to freeze")
     prep.add_argument("--variant", help="Isolate prepared directory, generated tasks, images and source")
     prep.add_argument("--kinex-ref", help="Freeze this Git revision; requires --variant; default freezes workspace")

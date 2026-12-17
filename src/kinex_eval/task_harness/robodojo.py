@@ -23,12 +23,10 @@ def validate_protocol(protocol):
                          "native detailed instructions and independent episodes")
 
 
-def saved_layouts(natives, task, launch_task, native, count):
+def saved_layouts(natives, launch_task, native, count):
     """A variant's first count saved layouts in native numeric order, as the prepared inventory lists them."""
     if launch_task not in natives or natives[launch_task]["native_task"] != native:
         raise ValueError(f"Prepared kinex-sim inventory lacks RoboDojo task: {launch_task}")
-    if natives[launch_task]["robot"] != task["robot"]:
-        raise ValueError(f"RoboDojo robot mismatch: {launch_task}")
     layouts = natives[launch_task].get("saved_layouts", [])
     if (len(layouts) < count
             or [entry.get("layout_id") for entry in layouts] != list(range(len(layouts)))
@@ -51,7 +49,7 @@ def episode_plan(benchmark, task, natives):
     for variant in variants:
         launch_task, native = ((task_id + "-random", metadata["native_task"] + "_random") if variant == "random"
                                else (task_id, metadata["native_task"]))
-        for selected in saved_layouts(natives, task, launch_task, native, per):
+        for selected in saved_layouts(natives, launch_task, native, per):
             plan.append({"seed": selected["layout_id"], "launch_task": launch_task, "native_task": native,
                          "evaluation": {"protocol": PROTOCOL, "task_id": task_id, "dimension": metadata["dimension"],
                                         "layout_sampling": NATIVE_ORDER, "native_eval_seed": 0,

@@ -7,12 +7,14 @@ verification; Kinex-Sim owns simulation, device endpoints, step limits and nativ
 
 ## Kinex-Sim runtime
 
-The coordinator uses Kinex-Sim's embedding API, `kinex_sim.runs.api.launch`,
-`describe`, `stop` and `judge`:
+The coordinator calls `kinex_sim.catalog.robots.setup()` for each episode.
+Kinex-Sim resolves the robot and configuration for that task and seed and exports
+the workspace. The coordinator then uses `kinex_sim.runs.api.launch`, `describe`,
+`stop` and `judge` to run and verify the episode.
 
 | Contract | Use |
 |---|---|
-| Catalog `max_steps` | Each task's step limit, upstream's evaluation horizon, in Kinex-Sim's `simulators/<sim>/tasks.toml`. Preparation copies the catalog into the inventory; generation writes each task's limit into its package, which agents read from `world.now()`, and a selected task without one fails preparation. Manifests state no limits. |
+| Catalog `max_steps` | Preparation reads each task's step limit from `kinex_sim.catalog.tasks()`. Generation writes it into the task package. Agents read it from `world.now()`. |
 | `execution_mode=stepped`, `early_stop=true` | Kinex-Sim ends a stepped episode at its catalog limit (a realtime one has none) and, with early stop, where the native evaluator ends it: the manifests' `stop_on_success` |
 | `seed`, `scene`, `configuration` | The episode; RoboCasa's split is its `scene` |
 | `record`, `record_size` | A recording at 720×720 for LIBERO and 960×720 otherwise; Kinex-Sim makes every stepped recording synchronous and ends it with the final state |
@@ -34,37 +36,45 @@ Instruction bindings read their values from the native instruction. The describe
 the RoboDojo layout, the RoboTwin native seed (equal to the requested one: no seed
 substitution), the BEHAVIOR public test instance and the RoboCasa kitchen within
 the split.
-Preparation fails if Kinex and Kinex-Sim differ on the `Now`, `Wait` or `Json` services or the `Json` action or if the
-prepared inventory lacks a curated task or robot.
+Preparation requires each selected task to have an entry and a step limit in the
+prepared inventory. Kinex-Sim validates configuration names during episode setup.
 
 ## Prepare
 
-Install the sibling Kinex-Sim CLI with `make install`, then prepare assets with
-Kinex-Sim and keep the same `KINEX_SIM_ASSET_ROOT` for the image build. The image
-copies the completed cache and runs Kinex-Sim's locked Pixi preparation:
+Install the sibling Kinex-Sim CLI with `make install` and activate the virtual
+environment. By default Kinex-Eval finds assets in the selected Kinex-Sim checkout
+under `.runtime/assets/<simulator>`. If that directory is already prepared, go
+straight to `prepare-sim`. For a fresh checkout, prepare the selected simulator once.
 
 ```sh
-export KINEX_SIM_ASSET_ROOT=/data/kinex-sim-assets
-kinex-sim prepare robocasa && kinex-eval prepare-sim task01 && kinex-eval prepare task01
-kinex-sim prepare libero   && kinex-eval prepare-sim task02 && kinex-eval prepare task02
-kinex-sim prepare robotwin && kinex-eval prepare-sim task03 && kinex-eval prepare task03
-kinex-sim prepare robodojo && kinex-eval prepare-sim task04 && kinex-eval prepare task04
-export KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES
-kinex-sim prepare behavior && kinex-eval prepare-sim task05 && kinex-eval prepare task05
+# From kinex-eval, for example with RoboDojo
+kinex-sim prepare robodojo --project ../kinex-sim
+kinex-eval prepare-sim task04
+kinex-eval prepare task04
 ```
 
-`--kinex-sim PATH` and `--kinex PATH` override the sibling checkouts. Preparation
-links `third_party/kinex-sim` to the Kinex-Sim checkout, and each preparation freezes
-Kinex under `.local/prepared/`. Neither step pins a version or hashes companion code:
-both build from the checkouts as they are, every time, so after Kinex-Sim changes
-run `prepare-sim` and then `prepare`. `prepare` refuses Kinex and Kinex-Sim ROS
-interface definitions that differ, and each episode records the upstream revision its
-simulator runs.
-Simulator receipts live in `.local/simulators/kinex-sim-BACKEND`, generated tasks in
-`generated/taskNN`.
+For other families use `robocasa` with `task01`, `libero` with `task02`, `robotwin`
+with `task03`, or `behavior` with `task05`. BEHAVIOR requires an operator who has
+accepted its license to set `KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES`.
 
-RoboDojo and BEHAVIOR use Isaac Sim images; a build reserves twice the
-asset size plus 40 GiB. Check the filesystem backing the actual Docker daemon.
+Use `prepare-sim --kinex-sim PATH` to select another checkout. If using a separate
+asset store, set `KINEX_SIM_ASSET_ROOT` to its parent directory containing the
+simulator subdirectories for both host preparation and `prepare-sim`. The selected
+path must be accessible to the Docker daemon. The image build sends only code and
+tools to Docker. A temporary offline container mounts the existing assets read-only
+to link them and check readiness. Missing or incomplete assets must be prepared on
+the host. The agent has no asset mount.
+
+The simulator deployment records the absolute host path. Keep that directory available
+while running tasks. After moving the assets, changing Kinex-Sim, or upgrading from
+images with embedded assets, rerun `prepare-sim` and then `prepare` to regenerate
+the image and Compose files. Changes to Kinex or Kinex-Eval only require `prepare`.
+Use `prepare --kinex PATH` to select a different agent checkout. Simulator receipts
+live in `.local/simulators/kinex-sim-BACKEND` and tasks in `generated/taskNN`.
+Cleaning these outputs leaves the host asset store intact.
+
+The Docker storage preflight allows 40 GiB for Isaac Sim runtime layers and dependencies
+or 8 GiB for the other backends. Shared assets occupy space only in their host store.
 When Docker runs inside a container, launch that outer container with
 `NVIDIA_DRIVER_CAPABILITIES=all`; otherwise EGL simulators may use Mesa.
 
@@ -88,11 +98,15 @@ kinex-eval run task01 -m openai/MODEL -e openai/codex --device cuda:0 \
 | any other `--sim-KEY` | the launch, as option `KEY` |
 
 Several values of a key run every combination, each as its own job named after the values (`NAME-seed-20`).
-Without an option an episode runs as generated: stepped, with the manifest's seeds and `environment`. The
-configuration needs no image of its own, only a simulator image whose Kinex-Sim declares it. Each episode's
-verifier keeps the options and the episodes they gave in `protocol.json` (`sim`, `episode_specs`), and
-`summarize` reports each configuration as a separate cohort. With a run's seed, RoboDojo's planned layout no
-longer applies: the result records the layout file and hash Kinex-Sim loaded.
+By default each episode runs in stepped mode with the manifest's seeds and
+`environment`. Configurations share the same simulator image. The verifier saves
+the requested options in `protocol.json` under `sim` and the effective episodes
+under `episode_specs`. Launch and verification use the configuration returned by
+`setup()`. The `summarize` command groups episodes by that configuration, so
+`--sim-config default` and an omitted configuration share a cohort when the
+manifest selects the default. When a run overrides the RoboDojo seed, the result
+records the actual layout file and hash Kinex-Sim loaded.
+
 
 ## Run
 

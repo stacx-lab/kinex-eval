@@ -18,6 +18,7 @@ from .instructions import MARKER
 from .robodojo import PROTOCOL as ROBODOJO
 from .robodojo import episode_plan
 from .ros_security import environment
+from .sim_images import asset_mount
 from .sim_runtime import step_limit, validate_catalog
 
 STEP_UNIT = "native control steps"
@@ -60,12 +61,6 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
     if not selected:
         raise ValueError("No tasks matched")
     spec = deployment(deployment_path, benchmark.backend)
-    configuration = benchmark.environment.get("configuration")
-    declared = spec.get("source_identities", {}).get("manifest", {}).get("configurations", {})
-    if configuration is not None and configuration not in declared:
-        raise ValueError(f"The prepared {benchmark.backend} simulator has no configuration {configuration!r} "
-                         f"(its configurations: {', '.join(declared) or 'none'}); rebuild it with prepare-sim "
-                         "after adding the configuration to kinex-sim")
     if spec.get("benchmark_runtime") != RUNTIME_SCHEMA:
         raise ValueError("Prepared images predate the shared task runtime; rerun kinex-eval prepare for this family")
     if not agent_image:
@@ -230,6 +225,8 @@ build_timeout_sec = 1800
                             "device_ids": ["${KINEX_EVAL_GPU:?select GPU}"],
                         }]}}}},
             }, "volumes": {"state": {}}}
+            if assets := spec.get("asset_directory"):
+                compose["services"]["sim"]["volumes"].append(asset_mount(assets, benchmark.backend))
             if benchmark.protocol.memory_retention == "reset":
                 write_json(env / "workspace-ownership.json", {
                     "schema": "kinex-eval/generated-workspace/1", "path": "/workspace"})

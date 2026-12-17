@@ -1,3 +1,2 @@
 id: robodojo/fill-egg-holder
-robot: robodojo/robodojo-arx-x5
 instruction: "Place the four eggs from the basket into the egg holder, then close the lid."

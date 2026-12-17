@@ -74,11 +74,14 @@ kinex-eval doctor --docker
 
 ## Quick start
 
-Prepare LIBERO's assets, its simulator image and its tasks, then run one task:
+Kinex-Sim keeps assets in its own checkout under `.runtime/assets/<simulator>`.
+If LIBERO's assets are already prepared, skip the first command. The simulator container
+mounts this directory read-only during preparation and evaluation. Keep it available
+at the same path on the Docker host. See [external assets](docs/kinex-sim.md#prepare)
+for custom paths and rebuilding existing tasks.
 
 ```bash
-export KINEX_SIM_ASSET_ROOT=/data/kinex-sim-assets
-kinex-sim prepare libero
+kinex-sim prepare libero --project ../kinex-sim
 make sim-libero                  # kinex-eval prepare-sim task02
 make task02                      # kinex-eval prepare task02
 kinex-eval run task02 --ids libero/libero-10-01 -m openai/MODEL -e openai/codex \

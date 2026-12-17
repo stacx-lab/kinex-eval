@@ -1,3 +1,2 @@
 id: robodojo/general-pickup
-robot: robodojo/robodojo-arx-x5
 instruction: "Pick up the given target object by 10 cm."

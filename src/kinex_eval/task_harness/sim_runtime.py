@@ -28,15 +28,15 @@ Improve existing tools, skills, and memos in place.
 
 
 def validate_catalog(source, benchmark, available, identifiers=None):
-    """Curated tasks and robots that the prepared kinex-sim inventory provides."""
+    """Curated tasks that the prepared kinex-sim inventory provides."""
     from .catalog import catalog
 
     entries = {entry["id"]: entry for entry in read_json(Path(available) / "tasks.json")}
     selected = catalog(source, benchmark, identifiers)
     for task, _ in selected:
         native = entries.get(task["id"])
-        if not native or native["robot"] != task["robot"]:
-            raise ValueError(f"kinex-sim does not provide the curated task/robot: {task['id']}")
+        if native is None:
+            raise ValueError(f"kinex-sim does not provide the curated task: {task['id']}")
         step_limit(native)
         if benchmark.protocol.version == "robodojo-v1":
             from .robodojo import episode_plan
@@ -141,8 +141,13 @@ def start(coordinator):
     public = coordinator.public / f"episode_{number:02d}"
     public.mkdir()
     selection = spec.get("launch_task", spec["task"]["id"])
-    setup(selection, public, seed=spec["seed"], project=project, domain_id=DOMAIN,
-          configuration=spec.get("configuration"))
+    workspace = setup(selection, public, seed=spec["seed"], project=project, domain_id=DOMAIN,
+                      configuration=spec.get("configuration"))
+    # Launch and verify the configuration resolved by setup(), including aliases.
+    if coordinator.options or workspace["configuration"] != spec.get("configuration"):
+        spec["configuration"] = workspace["configuration"]
+        write_json(coordinator.private / "sim.json", {"options": coordinator.options,
+                                                      "episodes": coordinator.config["episodes"]})
     profiles = []
     for path in sorted((public / ".kinex/devices").glob("*/profile.yaml")):
         profile = yaml.safe_load(path.read_text())

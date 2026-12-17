@@ -1,6 +1,7 @@
 """kinex-sim provider contracts without GPU simulators or paid model requests."""
 
 import copy
+import hashlib
 import json
 import os
 import shutil
@@ -32,9 +33,11 @@ PERIODS = {"robocasa": .05, "libero": .05, "robotwin": .04, "robodojo": .04, "be
 def test_robodojo_generates_upstreams_evaluation_set_with_native_budgets(tmp_path, monkeypatch):
     from collections import Counter
 
+    from kinex_sim.catalog import simulator, tasks
+
     from kinex_eval.task_harness.benchmark_config import Benchmark
     from kinex_eval.task_harness.instructions import resolve_instruction
-    from kinex_eval.task_harness.robodojo import DIMENSIONS, NATIVE_ORDER
+    from kinex_eval.task_harness.robodojo import DIMENSIONS, NATIVE_ORDER, episode_plan
 
     family = family_loader.load(ROOT, "task04")
     config = family.configuration()
@@ -42,17 +45,13 @@ def test_robodojo_generates_upstreams_evaluation_set_with_native_budgets(tmp_pat
     assert config.protocol.seeds == (0,) and config.protocol.episodes == 50
     assert config.protocol.memory_retention == "reset" and not config.protocol.previous_episode_feedback
     assert "configuration" not in config.environment
-    entries = tomllib.loads((ROS / "simulators/robodojo/tasks.toml").read_text())["tasks"]
-    import hashlib
-
-    from kinex_eval.task_harness.robodojo import episode_plan
-
+    entries = list(tasks(ROS, "robodojo").values())
     for entry in entries:
         entry["saved_layouts"] = [{"layout_id": i, "layout_file": f"{entry['native_task']}_{i}.json",
             "layout_sha256": hashlib.sha256(f"{entry['native_task']}:{i}".encode()).hexdigest()}
             for i in range(55)]
     write_json(tmp_path / "tasks.json", entries)
-    revision = tomllib.loads((ROS / "simulators/robodojo/simulator.toml").read_text())["source_revision"]
+    revision = simulator("robodojo", ROS)[2]["source_revision"]
     deployment = {"schema": "kinex-sim/deployment/1", "backend": "robodojo",
                "image": "sha256:" + "1" * 64,
                "benchmark_runtime": RUNTIME_SCHEMA, "source_identities": {"manifest": {"source_revision": revision}}}
@@ -184,20 +183,6 @@ def test_robodojo_initialization_rejects_layout_wrap():
         validate_initialization(spec, description)
 
 
-def test_robodojo_layout_inventory_matches_native_numeric_order(tmp_path):
-    import hashlib
-
-    from kinex_eval.task_harness.sim_images import freeze_robodojo_layouts
-
-    for name in ("task_10.json", "task_2.json", "task_random_0.json"):
-        (tmp_path / name).write_text(name)
-    entries = [{"native_task": "task"}]
-    freeze_robodojo_layouts(entries, tmp_path)
-    assert entries[0]["saved_layouts"] == [
-        {"layout_id": i, "layout_file": name, "layout_sha256": hashlib.sha256(name.encode()).hexdigest()}
-        for i, name in enumerate(("task_2.json", "task_10.json"))]
-
-
 def test_robodojo_verifier_requires_final_check(tmp_path):
     spec = {"task": {"id": "robodojo/press-by-number"}, "native_task": "press_by_number",
             "seed": 0, "max_steps": 700, "evaluation": {"protocol": "robodojo-v1"}}
@@ -222,7 +207,7 @@ def test_robodojo_verifier_requires_final_check(tmp_path):
 
 def inventory(tasks, path):
     """A prepared kinex-sim inventory: each catalog task with its step limit (max_steps)."""
-    entries = [{"id": task["id"], "robot": task["robot"], "native_task": task["id"].split("/", 1)[1],
+    entries = [{"id": task["id"], "native_task": task["id"].split("/", 1)[1],
                 "max_steps": 300 + index} for index, (task, _) in enumerate(tasks)]
     write_json(path / "tasks.json", entries)
     return {entry["id"]: entry for entry in entries}
@@ -312,7 +297,7 @@ def test_sim_arguments_are_split_from_a_runs_and_expand_into_one_job_per_combina
         for seed in (20, 21)]
 
 
-def test_episodes_launch_the_configuration_the_prepared_simulator_declares(tmp_path):
+def test_episodes_pass_configuration_through_without_a_simulator_manifest(tmp_path):
     family = family_loader.load(ROOT, "task01")
     value = family.configuration().as_dict()
     value["environment"]["configuration"] = "v3"
@@ -320,21 +305,15 @@ def test_episodes_launch_the_configuration_the_prepared_simulator_declares(tmp_p
     identifiers = [catalog(family.task_source(), benchmark)[0][0]["id"]]
     inventory(catalog(family.task_source(), benchmark), tmp_path)
     deployment = tmp_path / "deployment.json"
-    manifest = {"configurations": {"basic": {}, "v3": {}}}
     write_json(deployment, {"schema": "kinex-sim/deployment/1", "backend": "robocasa",
                            "image": "sha256:" + "1" * 64,
-                           "benchmark_runtime": RUNTIME_SCHEMA, "source_identities": {"manifest": manifest}})
+                           "benchmark_runtime": RUNTIME_SCHEMA})
     generated = generate(benchmark, family.task_source(), tmp_path, deployment, tmp_path / "tasks",
                          agent_image="sha256:" + "2" * 64, identifiers=identifiers)
     assert len(generated) == benchmark.protocol.episodes
     for task in generated:
         spec, = json.loads((tmp_path / "tasks" / task["path"] / "tests/protocol.json").read_text())["episode_specs"]
         assert spec["configuration"] == "v3" and launch_options(spec)["configuration"] == "v3"
-    manifest["configurations"].pop("v3")
-    write_json(deployment, {**json.loads(deployment.read_text()), "source_identities": {"manifest": manifest}})
-    with pytest.raises(ValueError, match="has no configuration 'v3'.*prepare-sim"):
-        generate(benchmark, family.task_source(), tmp_path, deployment, tmp_path / "other",
-                 agent_image="sha256:" + "2" * 64, identifiers=identifiers)
 
 
 @pytest.mark.parametrize(("name", "count"), FAMILIES.items())
@@ -347,8 +326,8 @@ def test_kinex_sim_generates_curated_families(tmp_path, name, count):
     deployment = tmp_path / "deployment.json"
     write_json(deployment, {"schema": "kinex-sim/deployment/1", "backend": benchmark.backend,
                            "image": "sha256:" + "1" * 64,
-                           "benchmark_runtime": RUNTIME_SCHEMA,
-                           "source_identities": {"manifest": {"configurations": {"basic": {}, "goals": {}}}}})
+                           "asset_directory": str(tmp_path / "assets" / benchmark.backend),
+                           "benchmark_runtime": RUNTIME_SCHEMA})
     output = tmp_path / "tasks"
     generated = generate(benchmark, family.task_source(), tmp_path, deployment,
                          output, agent_image="sha256:" + "2" * 64)
@@ -367,6 +346,11 @@ def test_kinex_sim_generates_curated_families(tmp_path, name, count):
         assert options.get("scene", {}) == benchmark.environment.get("scene", {})
         assert options["record_size"] == ("720x720" if name == "task02" else "960x720")
         compose = yaml.safe_load((directory / "environment/docker-compose.yaml").read_text())
+        mount, = [v for v in compose["services"]["sim"]["volumes"] if isinstance(v, dict)]
+        assert mount == {"source": str(tmp_path / "assets" / benchmark.backend),
+                         "target": f"/opt/kinex-assets/{benchmark.backend}", "type": "bind",
+                         "read_only": True, "bind": {"create_host_path": False}}
+        assert mount["source"] not in str(compose["services"]["main"])
         env = compose["services"]["main"]["environment"]
         assert env["ROS_SECURITY_STRATEGY"] == "Enforce"
         assert env["RMW_IMPLEMENTATION"] == "rmw_cyclonedds_cpp"
@@ -393,15 +377,15 @@ def test_kinex_sim_requires_a_catalog_step_limit(tmp_path):
         validate_catalog(family.task_source(), benchmark, tmp_path)
 
 
-def test_kinex_sim_requires_the_curated_robot(tmp_path):
+def test_kinex_sim_requires_the_selected_task(tmp_path):
     family = family_loader.load(ROOT, "task01")
     benchmark = family.configuration()
     tasks = catalog(family.task_source(), benchmark)
     inventory(tasks, tmp_path)
     entries = json.loads((tmp_path / "tasks.json").read_text())
-    entries[0]["robot"] = "robocasa/other"
+    entries.pop(0)
     write_json(tmp_path / "tasks.json", entries)
-    with pytest.raises(ValueError, match="curated task/robot"):
+    with pytest.raises(ValueError, match="curated task:"):
         validate_catalog(family.task_source(), benchmark, tmp_path)
 
 
@@ -604,11 +588,12 @@ def test_kinex_sim_security_signs_only_public_device_permissions(tmp_path):
 def test_kinex_sim_companion_catalog_covers_all_selected_tasks(tmp_path):
     if not (ROS / "pixi.lock").exists():
         pytest.skip("requires the kinex-sim companion")
+    from kinex_sim.catalog import tasks
+
     for name in FAMILIES:
         family = family_loader.load(ROOT, name)
         benchmark = family.configuration()
-        data = tomllib.loads((ROS / f"simulators/{benchmark.backend}/tasks.toml").read_text())
-        write_json(tmp_path / "tasks.json", data["tasks"])
+        write_json(tmp_path / "tasks.json", list(tasks(ROS, benchmark.backend).values()))
         selected, entries = validate_catalog(family.task_source(), benchmark, tmp_path)
         assert len(selected) == FAMILIES[name]
         # Each task's budget is its kinex-sim catalog step limit, upstream's evaluation horizon.
@@ -617,9 +602,10 @@ def test_kinex_sim_companion_catalog_covers_all_selected_tasks(tmp_path):
                                               "task05": (5868, 39091)}[name]
 
 
-@pytest.mark.parametrize(("family", "policy"), [("task02", "native"), ("task04", "native_detailed")])
-def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evidence(tmp_path, monkeypatch,
-                                                                                    family, policy):
+@pytest.mark.parametrize(("family", "policy", "configuration"), [
+    ("task02", "native", None), ("task04", "native_detailed", "default"), ("task04", "native_detailed", None)])
+def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evidence(
+        tmp_path, monkeypatch, family, policy, configuration):
     from types import SimpleNamespace
 
     pytest.importorskip("kinex_sim")
@@ -657,11 +643,19 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
         return managed, SimpleNamespace(wait=lambda **_: 0)
 
     original_setup = robots.setup
+    exported = {}
+    if configuration:
+        spec["configuration"] = configuration
 
     def setup(selection, directory, **kwargs):
         assert selection == spec["task"]["id"] and kwargs["seed"] == spec["seed"]
-        assert kwargs["configuration"] == spec.get("configuration")
-        return original_setup(selection, directory, **kwargs)
+        assert kwargs["configuration"] == configuration
+        result = original_setup(selection, directory, **kwargs)
+        for path in (directory / ".kinex/devices").glob("*/profile.yaml"):
+            profile = yaml.safe_load(path.read_text())
+            profile["operations"].pop("reset", None)
+            exported[path.relative_to(directory)] = profile
+        return result
 
     monkeypatch.setattr(robots, "setup", setup)
     monkeypatch.setattr(api, "launch", launch)
@@ -669,7 +663,8 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
     monkeypatch.setattr(api, "stop", lambda *_, **__: managed)
     monkeypatch.setattr(api, "judge", lambda *_, **__: record["terminal"])
     coordinator = Coordinator({"provider": "kinex-sim", "runtime_root": str(ROS),
-                               "episodes": [spec]}, tmp_path / "state")
+                               "episodes": [spec]}, tmp_path / "state",
+                              options={"config": configuration} if configuration else {})
     coordinator.start_next()
     workspace = tmp_path / "workspace"
     (workspace / ".kinex/python").mkdir(parents=True)
@@ -681,19 +676,15 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
     assert info["provider"] == "kinex-sim" and "seed" not in info
     assert (workspace / ".kinex/python/receipt").read_text() == "prepared"
     assert read_json(workspace / ".kinex/kinex.json")["python"]["provider"] == "ros-jazzy"
-    for path in (workspace / ".kinex/devices").glob("*/profile.yaml"):
-        assert "reset" not in yaml.safe_load(path.read_text())["operations"]
-    if family == "task04":
-        # kinex-sim's basic rig: joint and grip targets on topics, RGB cameras and no shipped library.
-        assert not (workspace / ".kinex/lib").exists()
-        arm = yaml.safe_load((workspace / ".kinex/devices/left_arm/profile.yaml").read_text())
-        assert arm["operations"]["joint_target"]["transport"] == "topic" and "move" not in arm["operations"]
-        grip = yaml.safe_load((workspace / ".kinex/devices/left_gripper/profile.yaml").read_text())
-        assert grip["operations"]["target"]["transport"] == "topic"
-        assert not {"grasp", "release"} & set(grip["operations"])
-        camera = yaml.safe_load((workspace / ".kinex/devices/head_camera/profile.yaml").read_text())
-        assert "depth" not in camera["operations"]
-        assert "configuration" not in calls[0][1]
+    projected = {path.relative_to(workspace): yaml.safe_load(path.read_text())
+                 for path in (workspace / ".kinex/devices").glob("*/profile.yaml")}
+    assert projected and projected == exported
+    assert "configuration" not in calls[0][1]
+    if configuration:
+        effective = read_json(coordinator.private / "sim.json")
+        assert effective["options"] == {"config": configuration}
+        spec, = effective["episodes"]
+        assert spec["configuration"] is None
     result = coordinator.finish(1)
     assert result["valid"] and "max_steps" not in calls[0][1] and calls[0][1]["early_stop"] is True
     retained = coordinator.private / "episode_01/evidence/episode-results.jsonl"

@@ -52,13 +52,14 @@ and the owner checks before model use that the running simulator describes the s
 The manifest selects no configuration, so episodes run Kinex-Sim's default `basic` rig: joint targets for each
 arm, grip targets for each gripper and three 640×480 RGB cameras (head and both wrists), with no shipped
 library. Other Kinex-Sim configurations run the same episodes with `--sim-config`, as separate cohorts:
-`goals` (move, grasp and release goals with `kinex.lib.perception`), `depth` (RGB-D cameras) and `v10` (the
-basic rig with a tool and skill library). See [Kinex-Sim options](../../docs/kinex-sim.md#kinex-sim-options).
+`hexashell` (arm motion and gripper actions with `kinex.lib.arms` and `kinex.lib.perception`),
+`depth` (RGB-D cameras) and `v10` (the basic rig with a tool and skill library).
+See [Kinex-Sim options](../../docs/kinex-sim.md#kinex-sim-options).
 
 ## Prepare and run
 
 ```sh
-kinex-sim prepare robodojo
+kinex-sim prepare robodojo --project ../kinex-sim  # skip if already prepared
 make sim-robodojo
 make task04
 kinex-eval list task04

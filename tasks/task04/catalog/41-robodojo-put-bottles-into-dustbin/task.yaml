@@ -1,3 +1,2 @@
 id: robodojo/put-bottles-into-dustbin
-robot: robodojo/robodojo-arx-x5
 instruction: "Pick up the bottles and throw them into the dustbin, using handover when needed."

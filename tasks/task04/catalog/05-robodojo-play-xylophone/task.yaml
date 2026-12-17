@@ -1,3 +1,2 @@
 id: robodojo/play-xylophone
-robot: robodojo/robodojo-arx-x5
 instruction: "Pick up the mallet and strike all xylophone keys from left to right."

@@ -1,3 +1,2 @@
 id: robodojo/sweep-blocks
-robot: robodojo/robodojo-arx-x5
 instruction: "Pick up the broom, hand it over to the right hand, then use the dustpan to sweep the blocks."

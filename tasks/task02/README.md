@@ -32,6 +32,6 @@ kinex-eval list task02
 kinex-eval run task02 -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
-Prepare assets first with `kinex-sim prepare libero`. Preparation generates Harbor
+If needed, prepare assets once with `kinex-sim prepare libero --project ../kinex-sim`. Preparation generates Harbor
 packages under `generated/task02/`. Owner recordings and native evidence follow the
 shared [retention contract](../../docs/architecture.md#evidence-and-storage).

@@ -1,3 +1,2 @@
 id: robodojo/deposit-coin
-robot: robodojo/robodojo-arx-x5
 instruction: "Pick up the coin from the holder and insert it precisely into the coin bank."

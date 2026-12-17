@@ -1,3 +1,2 @@
 id: robodojo/swap-t
-robot: robodojo/robodojo-arx-x5
 instruction: "Pick up the two T-shaped blocks, swap their positions, and place them back with the correct orientations."

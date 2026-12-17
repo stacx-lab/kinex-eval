@@ -10,7 +10,7 @@ from .io import revision, write_json
 
 KINEX_SIM_INPUTS = (
     "pyproject.toml", "VERSION", "README.md", "pixi.toml", "pixi.lock", "src", "ros2",
-    "simulators", "catalog", "patches",
+    "simulators", "patches",
 )
 
 KINEX_METADATA = ("LICENSE", "THIRD_PARTY_NOTICES.txt")
