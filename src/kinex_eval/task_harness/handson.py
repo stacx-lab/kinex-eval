@@ -28,11 +28,11 @@ def validate_protocol(protocol):
     if (not isinstance(track, str) or track not in TRACKS or (protocol.episodes, settings.get("transfer_trials")) != TRACKS[track]
             or type(settings.get("transfer_trials")) is not int
             or set(settings) - {"track", "transfer_trials", "max_model_calls_per_trial"}
-            or (track == "zero_shot" or calls is not None) and (type(calls) is not int or calls <= 0)
+            or calls is not None and (type(calls) is not int or calls <= 0)
             or protocol.seeds or protocol.task_seeds or protocol.previous_episode_feedback
             or protocol.memory_retention != "reset" or protocol.instruction_source != "native"):
         raise ValueError("HandsOn requires the track's trial counts, ordered candidates, independent native "
-                         "instructions and a positive model-call limit for zero_shot")
+                         "instructions and, if set, a positive model-call limit")
 
 
 def plan(protocol, task_id):
