@@ -53,6 +53,15 @@ def test_upstream_manifests_and_public_universe(track, size, total, digest):
     raw["protocol"]["seeds"] = [0]
     with pytest.raises(ValueError, match="HandsOn"):
         Benchmark.from_dict(raw)
+    # handson-eval-v1 has no model-call budget; a run may set one and must then give a positive integer.
+    assert "max_model_calls_per_trial" not in config.protocol.evaluation
+    raw = config.as_dict()
+    raw["protocol"]["evaluation"]["max_model_calls_per_trial"] = 100
+    assert Benchmark.from_dict(raw).protocol.evaluation["max_model_calls_per_trial"] == 100
+    for invalid in (0, 2.5, True):
+        raw["protocol"]["evaluation"]["max_model_calls_per_trial"] = invalid
+        with pytest.raises(ValueError, match="model-call limit"):
+            Benchmark.from_dict(raw)
 
 
 @pytest.fixture
@@ -64,8 +73,11 @@ def generated(tmp_path, request):
                             "benchmark_runtime": RUNTIME_SCHEMA, "image": "sha256:" + "a"*64})
     out = tmp_path / "generated"
     config = FAMILY.configuration().as_dict()
-    if hasattr(request, "param"):
-        config["environment"]["configuration"] = request.param
+    param = getattr(request, "param", None)
+    if isinstance(param, dict):
+        config["protocol"]["evaluation"].update(param)
+    elif param:
+        config["environment"]["configuration"] = param
     result = FAMILY.generate(Benchmark.from_dict(config), FAMILY.task_source(), tmp_path, deployment,
                              out, agent_image="sha256:" + "b"*64)
     assert len(entries) == len(result) == 66
@@ -158,6 +170,16 @@ def test_owner_uses_simulator_configuration_and_export(generated, tmp_path, monk
     assert evidence["options"] == options and evidence["episodes"][0]["configuration"] == resolved
 
 
+@pytest.mark.parametrize("generated", [{"max_model_calls_per_trial": 100}], indirect=True)
+def test_explicit_model_call_budget_reaches_kinex(generated, tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "offline")
+    args = dict(model="openai/test", gpu="0", jobs=tmp_path / "jobs", name="suite", dry_run=True)
+    assert runner.run(generated, **args)["max_model_calls_per_trial"] == 100
+    del args["dry_run"]
+    config, _, _ = runner.job_config(generated, **args)
+    assert config["agents"][0]["kwargs"]["max_model_calls_per_trial"] == 100
+
+
 @pytest.mark.parametrize("generated", ["future-workspace"], indirect=True)
 def test_manifest_configuration_and_run_override(generated, tmp_path, monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "offline")
@@ -194,7 +216,7 @@ def test_ordered_launch_recovery_resume_and_report(generated, monkeypatch, tmp_p
         spec, = settings["episodes"]
         candidate = spec["seed"]
         calls.append(candidate)
-        assert config["agents"][0]["kwargs"]["max_model_calls_per_trial"] == 100
+        assert config["agents"][0]["kwargs"]["max_model_calls_per_trial"] is None
         if candidate == 1:
             handson.record_launch_error(spec, RuntimeError(
                 "WorkerError: native ResetRejected: upstream rejects the reset of t24_place_ball_in_bowl seed 1 (drift)"))

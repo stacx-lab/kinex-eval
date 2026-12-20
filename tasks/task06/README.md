@@ -29,10 +29,16 @@ or `--config tasks/task06/single_task.yaml`. The plans change trial allocation. 
 uses the model selected for the run. For distinct single-task checkpoints, run each
 Core task separately with `--ids` and its model. Reports keep separate runs separate.
 Use one frozen system across zero-shot or multi-task trials. Zero-shot excludes
-HandsOn training data. Its default of 100 Pi model calls per trial is a Kinex-Eval
-choice. Change `evaluation.max_model_calls_per_trial` in a copy of the manifest before
-preparation. Each request through Pi's agent stream, including retries, uses a call.
-The session's `provider-requests.jsonl` records the budget and request events.
+HandsOn training data.
+
+The plans set no model-call budget. handson-eval-v1 fixes none: it only asks zero-shot
+submissions to report theirs. The HandsOn team's 100-call budget for its own prompted
+controllers counts `move_eef` calls, each planning up to 300 actions. That count is not
+comparable to Kinex's, where every file read, skill load and command is a model call. To
+set a budget, add a positive `evaluation.max_model_calls_per_trial` to a copy of the
+manifest before preparation. Each request through Pi's agent stream then uses a call,
+including retries. The run plan and each session's `provider-requests.jsonl` record the
+budget, or `null` for none.
 
 ## Simulator configuration
 

@@ -11,7 +11,6 @@ protocol:
   evaluation:
     track: zero_shot
     transfer_trials: 10
-    max_model_calls_per_trial: 100
 environment:
   stop_on_success: true
   hold_to_step_limit: true
