@@ -53,6 +53,6 @@ kinex-eval run task07 --instructions native -m openai/MODEL -e openai/codex --de
 
 kinex-eval verifies the requested seed, terminal budget, control period and native
 completion, as for task03. A [runtime extension](../../docs/kinex-sim.md#runtime-extensions)
-can add model devices such as kinex-sys1's (formerly programVLA) to every episode.
+can add model devices such as kinex-sys1's to every episode.
 These Hard scenes come from kinex-sim's screened seed table, so results are not
 paired with earlier rosbridge Hard runs, which used native seeds directly.

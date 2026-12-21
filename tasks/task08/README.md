@@ -13,7 +13,7 @@ execution and an eight-hour wall limit. Seed k is upstream Plus evaluation's k-t
 screened scene under the task's configuration, from kinex-sim's
 `simulators/robotwin-plus/seeds-CONFIG.json` (`environment.screened_seeds`); kinex-sim refuses
 a launch until that configuration's table is screened, and its
-[RoboTwin 2.0-Plus page](https://github.com/stacx-lab/kinex-sim/blob/robotwin-hard/docs/robotwin-plus.md#seeds)
+[RoboTwin 2.0-Plus page](https://github.com/stacx-lab/kinex-sim/blob/programmable-sys1/docs/robotwin-plus.md#seeds)
 lists the tables it ships.
 
 ## Instructions
