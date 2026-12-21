@@ -46,7 +46,7 @@ the native verdict from the owner's evidence. `summarize` joins verdicts, usage 
 | --- | --- | ---: | ---: | ---: | ---: |
 | [task01](tasks/task01/README.md) | RoboCasa | 50 | 2,500 (seeds 1000–1049) | 450–4,350 | 20 Hz |
 | [task02](tasks/task02/README.md) | LIBERO | 40 | 40 | 600 | 20 Hz |
-| [task03](tasks/task03/README.md) | RoboTwin 2.0 | 50 | 50 | 400–1,700 | 25 Hz |
+| [task03](tasks/task03/README.md) | RoboTwin 2.0 | 50 | 50 | 400–1,700 (Hard plan: 600–2,550) | 25 Hz |
 | [task04](tasks/task04/README.md) | RoboDojo | 42 | 2,100 (50 layouts each) | 200–1,900 | 25 Hz |
 | [task05](tasks/task05/README.md) | BEHAVIOR | 10 | 10 | 5,868–39,091 | 30 Hz |
 | [task06](tasks/task06/README.md) | HandsOn | 66 | 660 (zero-shot default) | 222–7,200 | 30 Hz |
@@ -105,6 +105,8 @@ directories or directories of Harbor tasks. `--device cuda:0 cuda:1` spreads epi
 ([Kinex-Sim options](docs/kinex-sim.md#kinex-sim-options)).
 
 [HandsOn](tasks/task06/README.md) bundles its assets. Run `make sim-handson` and `make task06` directly.
+[RoboTwin](tasks/task03/README.md) also runs its tasks in upstream's domain-randomized Hard configuration:
+`make task03 ARGS="--config tasks/task03/hard.yaml --variant hard"`.
 The other families follow the same steps with `sim-robocasa`/`task01`, `sim-robotwin`/`task03`,
 `sim-robodojo`/`task04` and `sim-behavior`/`task05`; BEHAVIOR also requires
 `KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES`. Both steps build from the checkouts as they are, every time: after

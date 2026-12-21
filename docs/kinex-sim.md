@@ -49,10 +49,13 @@ before its step limit, Kinex-Sim makes RoboDojo's native final check at once, as
 `final_checked`. Wait replies say only that the episode ended, never why; the agent can no
 longer act once it has.
 
-Instruction bindings read their values from the native instruction. The described
+Instruction bindings read their values from the public `context` Kinex-Sim states
+beside its instructions, such as RoboTwin's object descriptions, or, for a binding
+that names itself, from the native instruction the simulator bound. A goal that binds
+scene facts fails before the agent starts when the simulator states no context. The described
 `initialization` is checked per backend: LIBERO's initial state and frame count,
-the RoboDojo layout, the RoboTwin native seed (equal to the requested one: no seed
-substitution), the BEHAVIOR public test instance and the RoboCasa kitchen within
+the RoboDojo layout, the RoboTwin native seed (seed k is upstream evaluation's k-th
+screened scene, from Kinex-Sim's seed table), the BEHAVIOR public test instance and the RoboCasa kitchen within
 the split.
 Preparation requires each selected task to have an entry and a step limit in the
 prepared inventory. Kinex-Sim validates configuration names during episode setup.
@@ -82,7 +85,7 @@ kinex-eval prepare task04
 ```
 
 For other families use `robocasa` with `task01`, `libero` with `task02`, `robotwin`
-with `task03`, or `behavior` with `task05`. BEHAVIOR requires an operator who has
+with `task03` (both its Clean and Hard plans), or `behavior` with `task05`. BEHAVIOR requires an operator who has
 accepted its license to set `KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES`.
 
 Use `prepare-sim --kinex-sim PATH` to select another checkout. If using a separate
