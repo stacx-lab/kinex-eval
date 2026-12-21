@@ -17,6 +17,8 @@ from .instructions import adapt_instruction
 from .trace import trajectory
 
 HOST_PATHS = ("KINEX_AUTH_JSON_PATH", "KINEX_DATA_DIR", "XDG_DATA_HOME")
+# What a closed-book family's agent goes without: Kinex's bundled tools that consult the web through the provider.
+WEB_TOOLS = ("web_search", "url_context")
 
 
 class KinexAgent(BaseAgent):
@@ -107,6 +109,10 @@ class KinexAgent(BaseAgent):
         # Harbor's per-step setup restores the default files after agent setup.
         # Apply our hook again before each episode, using its fresh connection.
         await self._setup_workspace(environment)
+        # A closed-book family's environment says so (task_harness.generation): the session then follows the
+        # environment's proxy and goes without the web tools.
+        closed = await environment.exec("printenv KINEX_EVAL_CLOSED_BOOK", timeout_sec=10)
+        closed_book = (getattr(closed, "stdout", None) or "").strip() == "1"
         run_id = uuid.uuid4().hex
         output = str(self.environment_logs_dir)
         self.logs_dir.mkdir(parents=True, exist_ok=True)
@@ -143,7 +149,7 @@ class KinexAgent(BaseAgent):
         context.metadata = {"kinex_revision": self.revision, "fresh_session": True,
                             "usage_source": "Pi native session", "effort": self.effort,
                             "service_tier": tier, "max_steps": None,
-                            "model_recording": False, "compaction": "native"}
+                            "model_recording": False, "compaction": "native", "closed_book": closed_book}
         (self.logs_dir / "effective-model.json").write_text(json.dumps({
             "kinex_revision": self.revision, "kinex_version": self.installation.get("version"),
             "kinex_source": self.installation.get("source"),
@@ -154,6 +160,7 @@ class KinexAgent(BaseAgent):
             **request_policy(),
             "usage_accounting": self.usage_accounting,
             "episode_timeout_sec": self.episode_timeout_sec,
+            **({"closed_book": True, "denied_tools": list(WEB_TOOLS)} if closed_book else {}),
         }, indent=2))
         await environment.upload_file(self.logs_dir / "effective-model.json", remote_config)
         try:

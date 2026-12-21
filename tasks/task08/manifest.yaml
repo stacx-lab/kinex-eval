@@ -6,7 +6,7 @@
 # rosbridge Plus family (bound to kinex-sim's public context), or native, upstream Plus's own (the R1/R2/R3 pools
 # under demo_language_plus).
 name: robotwin-plus-benchmark
-version: 0.15.0-kinex-sim
+version: 0.20.0-kinex-sim
 backend: robotwin-plus
 selection: all
 protocol:
@@ -497,3 +497,5 @@ environment:
   stop_on_success: true
   recording: true
   screened_seeds: true
+  announce_stop_on_success: true
+  closed_book: true

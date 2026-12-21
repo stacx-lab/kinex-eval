@@ -1,11 +1,18 @@
 // kinex-eval's headless entrypoint; Kinex and Pi retain application and loop ownership.
 import { createHash, randomUUID } from 'node:crypto';
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const digest = value => createHash('sha256').update(JSON.stringify(value) ?? 'null').digest('hex');
 const count = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
+// A request payload without the tools named in denied, whichever layout declares them.
+export function withoutTools(payload, denied) {
+  if (!denied.size || !Array.isArray(payload.tools)) return payload;
+  const tools = payload.tools.filter(tool => !denied.has(tool.name ?? tool.function?.name));
+  return tools.length === payload.tools.length ? payload : { ...payload, tools };
+}
 
 export function imageInputs(payload) {
   return (Array.isArray(payload.input) ? payload.input : []).flatMap(item => {
@@ -49,6 +56,13 @@ async function main() {
   const tier = config.service_tier;
   if (tier != null && !['default', 'priority'].includes(tier)) throw new Error('Invalid service tier');
   const pi = path.join(runtime, 'node_modules/@earendil-works/pi-coding-agent');
+  // A closed-book episode's one route out is its egress proxy (HTTPS_PROXY): fetch and WebSocket follow the
+  // proxy environment through undici, as they do under Pi's own CLI, which Kinex does not start.
+  if (config.closed_book) {
+    const undici = createRequire(path.join(pi, 'package.json'))('undici');
+    undici.setGlobalDispatcher(new undici.EnvHttpProxyAgent({ allowH2: false, proxyTunnel: true }));
+    undici.install?.();
+  }
   const metadata = JSON.parse(await readFile(path.join(pi, 'package.json'), 'utf8'));
   const { runPrintMode } = await import(pathToFileURL(path.join(pi, metadata.exports['.'].import)));
   const { createApplication } = await import(pathToFileURL(path.join(runtime, 'dist/application.js')));
@@ -61,10 +75,31 @@ async function main() {
   const app = await createApplication({ cwd: process.cwd(), model: config.model,
     thinkingLevel: config.effort ?? undefined, mode: 'auto', enableRecording: false,
     report: text => console.log(text) });
+  // What such a session goes without: its tool set holds none of these tools from before its first turn, and no
+  // request declares one, whatever activates it again.
+  const denied = new Set(config.denied_tools ?? []);
+  const deny = () => {
+    const active = app.host.session.getActiveToolNames();
+    if (active.some(name => denied.has(name))) {
+      app.host.session.setActiveToolsByName(active.filter(name => !denied.has(name)));
+    }
+  };
+  deny();
   // Let Pi retry in the same session; avoid multiplying retries in the provider.
   app.host.services.settingsManager.applyOverrides({
     retry: { enabled: true, maxRetries: config.max_request_retries, provider: { maxRetries: 0 } },
   });
+  // Devices that start loaded are ready before the agent's first turn, as before Kinex's own /exec: a program
+  // run in the session's first seconds otherwise finds a slow device's operations missing. One that cannot
+  // start fails the session.
+  try {
+    if (app.owner.runtime) {
+      await Promise.all((await app.owner.runtime.devices.warmLoaded()).map(activation => activation.ready));
+    }
+  } catch (error) {
+    await app.dispose();
+    throw new Error(`A device that starts loaded did not become ready: ${error?.message ?? error}`);
+  }
   const pending = [];
   const auditErrors = [];
   let lastStopReason;
@@ -76,10 +111,12 @@ async function main() {
   // Usage is Pi's own: the session holds every message's counters. This log only says what each request was
   // (payload hash, effort, tier), how it ended and whether the session finished.
   await emit({ event: 'session.started', usage_source: 'pi-normalized', accounting: config.usage_accounting ?? null,
-    max_request_retries: config.max_request_retries });
+    max_request_retries: config.max_request_retries,
+    ...(config.closed_book ? { closed_book: true, denied_tools: [...denied] } : {}) });
   agent.streamFunction = async (model, context, options = {}) => {
     if (deadlineReached) throw new Error('Episode wall-time budget exhausted');
     await Promise.all(pending.splice(0));
+    deny();
     const request = randomUUID();
     let preparedCount = 0;
     const result = await stream(model, context, { ...options,
@@ -91,6 +128,7 @@ async function main() {
         if (!['openai', 'openai-codex'].includes(model.provider)) throw new Error('Service tier requires OpenAI');
         effective = { ...effective, service_tier: tier };
       }
+      effective = withoutTools(effective, denied);
       preparedCount++;
       await emit({ event: 'request.prepared', request_id: request, observation: 'pi-on-payload',
         provider: model.provider, model: model.id, service_tier: effective.service_tier ?? null,

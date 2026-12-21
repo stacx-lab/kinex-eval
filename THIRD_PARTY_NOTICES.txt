@@ -27,8 +27,15 @@ MIT License, Copyright (c) 2023 Lifelong Robot Learning
 RoboTwin 2.0
 https://github.com/RoboTwin-Platform/RoboTwin at ea8b21121ebb3cd201ff5b3fe361944ac94eda3f
 MIT License, Copyright (c) 2025 Tianxing Chen (陈天行)
-  tasks/task03 lists the 50 tasks of env_cfg/eval/all_tasks.yml and their instructions;
+  tasks/task03 lists the 50 tasks of env_cfg/eval/all_tasks.yml and their instructions, and
+  tasks/task07 lists the same tasks for its demo_randomized configuration;
   docs/task-budgets.md cites their step limits.
+
+RoboTwin 2.0-Plus
+https://github.com/Robot-Robustness/RoboTwin2.0-Plus at 8f077616e5c3c1cb29b88db2323212d51243438a
+MIT License, Copyright (c) 2025 The RoboTwin 2.0-Plus authors (Huawei Technologies) and
+Copyright (c) 2025 Tianxing Chen (陈天行) and the RoboTwin authors; a derivative work of RoboTwin 2.0
+  tasks/task08 lists the same 50 tasks under the names of its eight evaluation configurations.
 
 RoboDojo
 https://github.com/RoboDojo-Benchmark/RoboDojo at a2bf7a7e640eea2d9df9e8d8b967c809d079ad13
@@ -55,8 +62,8 @@ https://tianqi-zh.github.io/BenchMend/
 License texts
 -------------
 
-MIT License (RoboCasa, LIBERO, RoboTwin 2.0, RoboDojo and BEHAVIOR-1K, each under its copyright
-notice above)
+MIT License (RoboCasa, LIBERO, RoboTwin 2.0, RoboTwin 2.0-Plus, RoboDojo and BEHAVIOR-1K, each under
+its copyright notice above)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

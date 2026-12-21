@@ -10,7 +10,7 @@ from harbor.utils.env import resolve_env_vars
 from kinex_eval import runner
 from kinex_eval.agent_adapters.request_policy import request_policy
 from kinex_eval.cli import main, parser
-from kinex_eval.providers import AGENT, ENDPOINTS, resolve
+from kinex_eval.providers import AGENT, ENDPOINTS, egress_hosts, resolve
 
 
 @pytest.mark.parametrize("endpoint,credential,provider", [
@@ -96,6 +96,30 @@ def test_endpoint_configuration_survives_harbor_serialization(tasks, tmp_path, m
     assert variables == {"KINEX_EVAL_GPU": "0"} and unsets == []
     assert "anthropic-secret" not in json.dumps(config)
     assert resolve_env_vars(agent["env"])["ANTHROPIC_API_KEY"] == "anthropic-secret"
+
+
+def test_a_closed_book_run_names_its_endpoints_hosts_for_the_egress(tasks, tmp_path, monkeypatch):
+    assert egress_hosts(resolve("openai/gpt", "openai/codex", environ={})) == ["chatgpt.com", "auth.openai.com"]
+    assert egress_hosts(resolve("anthropic/test", environ={"ANTHROPIC_API_KEY": "k"})) == ["api.anthropic.com"]
+    served = {"OPENAI_API_KEY": "k", "OPENAI_BASE_URL": "https://models.example:8443/v1"}
+    assert egress_hosts(resolve("openai/test", environ=served)) == ["models.example:8443"]
+    with pytest.raises(ValueError, match="HTTPS"):
+        egress_hosts(resolve("openai/test", environ={**served, "OPENAI_BASE_URL": "http://10.0.0.2:8000/v1"}))
+    with pytest.raises(ValueError, match="whose hosts"):
+        egress_hosts(resolve("xai/grok", environ={"XAI_API_KEY": "k"}))
+    # Only a job with a closed-book task carries the variable its proxy needs.
+    assert "KINEX_EVAL_EGRESS_HOSTS" not in runner.job_config(tasks, **options(tmp_path))[1]
+    (tasks / "01-task/tests").mkdir()
+    (tasks / "01-task/tests/protocol.json").write_text(json.dumps({"closed_book": True}))
+    variables = runner.job_config(tasks, **options(tmp_path))[1]
+    assert variables["KINEX_EVAL_EGRESS_HOSTS"] == "api.openai.com"
+    monkeypatch.setenv("XAI_API_KEY", "k")
+    with pytest.raises(ValueError, match="whose hosts"):
+        runner.job_config(tasks, **options(tmp_path, model="xai/grok"))
+    made = []
+    monkeypatch.setattr(runner, "egress_network", lambda: made.append(True))
+    assert runner.run(tasks, dry_run=True, **options(tmp_path))["environment"]["KINEX_EVAL_EGRESS_HOSTS"]
+    assert not made
 
 
 @pytest.mark.parametrize("tier", ["default", "priority"])

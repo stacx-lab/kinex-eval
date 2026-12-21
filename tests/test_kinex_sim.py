@@ -699,7 +699,7 @@ def test_kinex_sim_companion_catalog_covers_all_selected_tasks(tmp_path):
         # Each task's budget is its kinex-sim catalog step limit, upstream's evaluation horizon.
         limits = [entries[task["id"]]["max_steps"] for task, _ in selected]
         assert (min(limits), max(limits)) == {"task01": (450, 4350), "task02": (600, 600), "task03": (400, 1700),
-                                              "task05": (5868, 39091), "task07": (400, 1700),
+                                              "task05": (5868, 39091), "task07": (600, 2550),
                                               "task08": (400, 1700)}[name]
 
 

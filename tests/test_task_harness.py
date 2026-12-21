@@ -12,7 +12,7 @@ from kinex_eval.family_loader import load
 from kinex_eval.io import read_json, write_json
 from kinex_eval.task_harness import RUNTIME_SCHEMA
 from kinex_eval.task_harness.catalog import catalog, load_catalog
-from kinex_eval.task_harness.generation import FINAL_RESPONSE
+from kinex_eval.task_harness.generation import ANNOUNCED_STOP, FINAL_RESPONSE
 from kinex_eval.task_harness.instructions import MARKER
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -248,6 +248,24 @@ def test_task01_runs_v10_episodes_in_the_pretraining_kitchens(family, tmp_path):
     assert {key: value for key, value in ran.items() if key != "launch"} == spec
 
 
+def test_a_family_can_announce_the_stepped_clock_and_the_stop_on_success(family, tmp_path):
+    value = family.configuration().as_dict()
+    value["environment"]["announce_stop_on_success"] = True
+    with pytest.raises(ValueError, match="announce_stop_on_success"):
+        family.configuration().from_dict(value, "robocasa")
+    del value["environment"]["hold_to_step_limit"]
+    benchmark = family.configuration().from_dict(value, "robocasa")
+    out = tmp_path / "tasks"
+    generated = family.generate(benchmark, family.task_source(), prepared_inventory(family, tmp_path),
+                                deployment(tmp_path / "deployment.json", "robocasa"), out,
+                                agent_image="sha256:" + "b" * 64, identifiers=["robocasa/close-fridge"])
+    text = (out / generated[0]["path"] / "steps/episode_01/instruction.md").read_text()
+    assert ANNOUNCED_STOP in text and FINAL_RESPONSE[False] not in text
+    value["environment"]["announce_stop_on_success"] = "yes"
+    with pytest.raises(ValueError, match="announce_stop_on_success"):
+        family.configuration().from_dict(value, "robocasa")
+
+
 def test_an_episode_that_is_not_held_ends_with_its_agent(family, tmp_path):
     value = family.configuration().as_dict()
     del value["environment"]["hold_to_step_limit"]
@@ -260,6 +278,40 @@ def test_an_episode_that_is_not_held_ends_with_its_agent(family, tmp_path):
     assert FINAL_RESPONSE[False] in (task / "steps/episode_01/instruction.md").read_text()
     assert "hold_to_step_limit" not in read_json(task / "tests/protocol.json")["episode_specs"][0]
     assert family.validate_task(task).config.verifier.timeout_sec == 1800
+
+
+def test_a_closed_book_familys_agent_reaches_its_model_alone(family, tmp_path):
+    import yaml
+
+    value = family.configuration().as_dict()
+    value["environment"]["closed_book"] = "yes"
+    with pytest.raises(ValueError, match="closed_book"):
+        family.configuration().from_dict(value, "robocasa")
+    out, composes = tmp_path / "tasks", {}
+    for closed in (False, True):
+        value["environment"]["closed_book"] = closed
+        benchmark = family.configuration().from_dict(value, "robocasa")
+        generated = family.generate(benchmark, family.task_source(), prepared_inventory(family, tmp_path),
+                                    deployment(tmp_path / "deployment.json", "robocasa"), out / str(closed),
+                                    agent_image="sha256:" + "b" * 64, identifiers=["robocasa/close-fridge"])
+        task = out / str(closed) / generated[0]["path"]
+        composes[closed] = yaml.safe_load((task / "environment/docker-compose.yaml").read_text())
+        assert read_json(task / "tests/protocol.json").get("closed_book", False) is closed
+    assert set(composes[False]["services"]) == {"main", "sim"} and "networks" not in composes[False]
+    assert "HTTPS_PROXY" not in composes[False]["services"]["main"]["environment"]
+    services = composes[True]["services"]
+    # The episode's network has no way out but the proxy, whose hosts each run names.
+    assert composes[True]["networks"] == {"default": {"internal": True},
+                                          "egress": {"external": True, "name": "kinex-eval-egress"}}
+    assert services["egress"]["networks"] == ["default", "egress"] and services["egress"]["image"] == "sha256:" + "b" * 64
+    assert services["egress"]["command"][-1] == "kinex_eval.task_harness.egress"
+    assert services["egress"]["environment"]["KINEX_EVAL_EGRESS_HOSTS"].startswith("${KINEX_EVAL_EGRESS_HOSTS:?")
+    assert all("networks" not in services[name] for name in ("main", "sim"))
+    assert services["main"]["depends_on"]["egress"] == {"condition": "service_healthy"}
+    assert "healthcheck" in services["egress"]
+    environment = services["main"]["environment"]
+    assert environment["KINEX_EVAL_CLOSED_BOOK"] == "1"
+    assert environment["HTTPS_PROXY"] == environment["HTTP_PROXY"] == "http://egress:3128"
 
 
 def owner_record(spec, *, success=False):

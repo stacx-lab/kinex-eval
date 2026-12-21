@@ -31,8 +31,8 @@ def test_formal_catalog(name):
     tasks = load_catalog(family.task_source())
     assert len(tasks) == FAMILIES[name]
     assert config.version == {"task01": "0.18.0-kinex-sim", "task04": "0.16.0-kinex-sim",
-                              "task05": "0.15.0-kinex-sim", "task07": "0.15.0-kinex-sim",
-                              "task08": "0.15.0-kinex-sim"}.get(name, "0.14.0-kinex-sim")
+                              "task05": "0.15.0-kinex-sim", "task07": "0.20.0-kinex-sim",
+                              "task08": "0.20.0-kinex-sim"}.get(name, "0.14.0-kinex-sim")
     # task01 runs 50 seeds; task04 upstream's 50 saved layouts at its one seed.
     assert config.protocol.episodes == {"task01": 50, "task04": 50}.get(name, 1)
     assert config.protocol.seeds == (tuple(range(1000, 1050)) if name == "task01" else (0,))
@@ -40,7 +40,8 @@ def test_formal_catalog(name):
     scene = config.environment.get("scene")
     assert scene == ({"split": "pretrain"} if name == "task01" else None)
     assert config.environment == {"stop_on_success": True, "recording": True,
-                                  **({"screened_seeds": True} if name in ("task07", "task08") else {}),
+                                  **({"screened_seeds": True, "announce_stop_on_success": True, "closed_book": True}
+                                     if name in ("task07", "task08") else {}),
                                   **({"scene": scene, "hold_to_step_limit": True} if name == "task01" else {})}
     assert all(set(task) == {"id", "instruction"} for task, _ in tasks.values())
     selected = [task["id"] for task, _ in catalog(family.task_source(), config)]

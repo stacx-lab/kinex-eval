@@ -44,8 +44,9 @@ Instruction bindings read their values from the public `context` kinex-sim state
 beside its instructions, such as RoboTwin's object descriptions, or, for a binding
 that names itself, from the native instruction the simulator bound. The described
 `initialization` is checked per backend: LIBERO's initial state and frame count,
-the RoboDojo layout, the RoboTwin native seed (seed k is upstream evaluation's k-th
-screened scene, from kinex-sim's seed table), the BEHAVIOR public test instance and the RoboCasa kitchen within
+the RoboDojo layout, the RoboTwin native seed (the requested seed for task03; for a family that sets
+`environment.screened_seeds`, as task07 and task08 do, the native seed kinex-sim's seed table names: seed k is
+upstream evaluation's k-th screened scene), the BEHAVIOR public test instance and the RoboCasa kitchen within
 the split.
 Preparation requires each selected task to have an entry and a step limit in the
 prepared inventory. Kinex-Sim validates configuration names during episode setup.
@@ -65,7 +66,8 @@ kinex-eval prepare task04
 ```
 
 For other families use `robocasa` with `task01`, `libero` with `task02`, `robotwin`
-with `task03`, or `behavior` with `task05`. BEHAVIOR requires an operator who has
+with `task03` (and `task07`, which shares its simulator), `robotwin-plus` with `task08` (its assets are the
+`robotwin` store), or `behavior` with `task05`. BEHAVIOR requires an operator who has
 accepted its license to set `KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES`.
 
 Use `prepare-sim --kinex-sim PATH` to select another checkout. If using a separate
@@ -172,6 +174,9 @@ The private signing key and owner credentials never enter the agent export.
 defines this enforcement; both owner and agent use Cyclone DDS with the same
 signed permissions, and an unsupported security runtime fails startup.
 
+The Kinex session starts once every device the workspace starts loaded is ready, a model device included, so
+the agent's first program finds their operations; a device that cannot start fails the session, not the task.
+
 Spectator views are recorded at 10 Hz with 720-pixel height. Kinex-Sim holds a stepped
 world until the recorder has every frame and ends each recording with the final state;
 this changes wall time, not native simulation time or step limits. Kinex-Eval validates
@@ -187,3 +192,14 @@ for the arm and torso, grip targets, base velocity and RGB-D cameras. The manife
 supplies the RoboCasa365 leaderboard's pretraining scene split and seeds 1000–1049, Kinex-Sim's catalog the
 per-task horizon; the verifier checks the recorded split, kitchen IDs and 20 Hz control clock. See
 [task01](../tasks/task01/README.md) and [task04](../tasks/task04/README.md).
+
+### Closed-book families
+
+A family that sets `environment.closed_book` evaluates what the agent does with the robot and its model, not what
+it can look up: a public simulator's task sources hold each success check and a scripted solution. Such an
+episode's Compose network is internal. Its one route out is a proxy on the host's `kinex-eval-egress` network
+(made on first use) that tunnels to the hosts of the run's model endpoint alone (`KINEX_EVAL_EGRESS_HOSTS`, set by
+`kinex-eval run` from `-m`/`-e` or an HTTPS API base URL) and refuses every other request; the simulator has no
+route out either. The Kinex session follows the proxy and goes without Kinex's bundled web tools (`web_search`,
+`url_context`), which search through the provider itself. `tests/protocol.json` and each session's
+`effective-model.json` and request log record `closed_book`.

@@ -1,12 +1,12 @@
 # RoboTwin 2.0 Hard: the 50 evaluation tasks of task03 under upstream's domain-randomized demo_randomized
 # configuration, on kinex-sim's `-hard` catalog entries. Each task's step limit is its kinex-sim catalog
-# max_steps (upstream's evaluation horizon, as in task03). Seed k is upstream evaluation's k-th screened Hard
-# scene (kinex-sim's seeds-demo_randomized.json).
+# max_steps: upstream's evaluation step_lim at the demonstrations' 0.06 s row period, 1.5 times task03's.
+# Seed k is upstream evaluation's k-th screened Hard scene (kinex-sim's seeds-demo_randomized.json).
 # Each run chooses its instructions (kinex-eval run --instructions): catalog, the goals reviewed for the earlier
 # rosbridge Hard family with object descriptions and adjust_bottle's arm bound from the public context kinex-sim
 # states, or native, the instruction upstream's evaluation draws from its unseen pool.
 name: robotwin-hard-benchmark
-version: 0.15.0-kinex-sim
+version: 0.20.0-kinex-sim
 backend: robotwin
 selection: all
 protocol:
@@ -91,3 +91,5 @@ environment:
   stop_on_success: true
   recording: true
   screened_seeds: true
+  announce_stop_on_success: true
+  closed_book: true

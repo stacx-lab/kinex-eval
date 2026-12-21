@@ -121,9 +121,17 @@ class Benchmark:
         env = data["environment"]
         # Step limits are kinex-sim's: each catalog task's max_steps, upstream's evaluation horizon.
         if (not isinstance(env, dict) or set(env) - {"recording", "required_recording_views", "scene", "configuration",
-                                                     "hold_to_step_limit", "screened_seeds"}
+                                                     "hold_to_step_limit", "screened_seeds", "announce_stop_on_success",
+                                                     "closed_book"}
                 != {"stop_on_success"} or env["stop_on_success"] is not True):
             raise ValueError("Use native stop-on-success; kinex-sim's catalog supplies the step limits")
+        # The episode prompt states the stepped clock and the stop on success (a family's choice; see generation).
+        if type(env.get("announce_stop_on_success", False)) is not bool or (
+                env.get("announce_stop_on_success") and env.get("hold_to_step_limit")):
+            raise ValueError("environment.announce_stop_on_success is a boolean of a family that does not hold")
+        # The agent reaches its model provider alone and has no web tools (a family's choice; see generation).
+        if type(env.get("closed_book", False)) is not bool:
+            raise ValueError("environment.closed_book must be a boolean")
         if type(env.get("hold_to_step_limit", False)) is not bool:
             raise ValueError("environment.hold_to_step_limit must be a boolean")
         # A family whose seed k is kinex-sim's k-th screened scene of its task, whose native seed kinex-sim names.

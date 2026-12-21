@@ -309,6 +309,29 @@ def test_high_effort_uses_native_model_catalog_with_offline_endpoint(responses_s
     assert [event["reasoning_effort"] for event in events if event["event"] == "request.prepared"] == ["high"]
 
 
+def tool_names(call):
+    return {tool.get("name") or tool["function"]["name"] for tool in call["tools"]}
+
+
+def test_a_closed_book_session_declares_no_web_tool(responses_session, tmp_path):
+    result, calls = responses_session([{}])
+    assert result.returncode == 0, result.stderr
+    # Kinex bundles a tool that searches the web through the provider.
+    assert "web_search" in tool_names(calls[0]) and "read" in tool_names(calls[0])
+    events = [json.loads(line) for line in (tmp_path / "provider-requests.jsonl").read_text().splitlines()]
+    assert "closed_book" not in events[0]
+    config = tmp_path / "run.json"
+    config.write_text(json.dumps({**json.loads(config.read_text()), "closed_book": True,
+                                  "denied_tools": ["web_search", "url_context"]}))
+    result, calls = responses_session([{"tool": "read", "args": {"path": "prompt.txt"}}, {}])
+    assert result.returncode == 0, result.stderr
+    for call in calls[1:]:
+        assert not tool_names(call) & {"web_search", "url_context"} and "read" in tool_names(call)
+    events = [json.loads(line) for line in (tmp_path / "provider-requests.jsonl").read_text().splitlines()]
+    started = [event for event in events if event["event"] == "session.started"][-1]
+    assert started["closed_book"] is True and started["denied_tools"] == ["web_search", "url_context"]
+
+
 @pytest.mark.parametrize("ending", ["finished", "wall_time_limit"])
 def test_robodojo_clean_session_after_http_failure_or_budget_stop(responses_session, tmp_path, ending):
     sequence = [{"status": 503, "error": "service unavailable"}, {}]

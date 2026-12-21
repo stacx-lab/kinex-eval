@@ -8,6 +8,10 @@ from urllib.parse import urlsplit
 AGENT = "kinex_eval.agent_adapters.kinex.adapter:KinexAgent"
 # Endpoint recipes for Kinex's native providers; -e selects the transport and credentials.
 ENDPOINTS = ("openai/api", "openai/codex", "anthropic/api", "kimi/api", "kimi/api-cn")
+# The hosts an endpoint's requests go to unless an API base URL replaces them: a closed-book run's whole egress.
+# openai/codex also refreshes its login.
+HOSTS = {"openai/api": ("api.openai.com",), "openai/codex": ("chatgpt.com", "auth.openai.com"),
+         "anthropic/api": ("api.anthropic.com",), "kimi/api": ("api.moonshot.ai",), "kimi/api-cn": ("api.moonshot.cn",)}
 
 
 @dataclass
@@ -17,6 +21,7 @@ class Resolved:
     env: dict[str, str] = field(default_factory=dict)
     kwargs: dict[str, object] = field(default_factory=dict)
     unsets: list[str] = field(default_factory=list)
+    base_url: str | None = None
 
 
 def validate_url(value):
@@ -30,6 +35,19 @@ def validate_url(value):
     except ValueError:
         pass
     raise ValueError("API base URL must be http(s), without credentials, query, or fragment")
+
+
+def egress_hosts(resolved):
+    """The host[:port] entries a closed-book run of this resolution tunnels to: its API base URL's, else its
+    endpoint's own."""
+    if resolved.base_url:
+        url = urlsplit(resolved.base_url)
+        if url.scheme != "https":
+            raise ValueError("A closed-book run reaches its model over HTTPS; the API base URL is not")
+        return [url.hostname + (f":{url.port}" if url.port else "")]
+    if resolved.endpoint not in HOSTS:
+        raise ValueError("A closed-book run needs an endpoint whose hosts kinex-eval knows: " + ", ".join(HOSTS))
+    return list(HOSTS[resolved.endpoint])
 
 
 def kinex_key(provider):
@@ -71,7 +89,7 @@ def resolve(model, endpoint=None, *, environ=None):
     def base(target, *names):
         value = next((env[key] for key in names if env.get(key)), None)
         if value:
-            result.env[target] = validate_url(value)
+            result.env[target] = result.base_url = validate_url(value)
         return value
 
     bare_allowed = ((endpoint == "openai/api" and (env.get("OPENAI_BASE_URL") or env.get("OPENAI_API_BASE")))

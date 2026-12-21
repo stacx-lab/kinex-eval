@@ -47,10 +47,11 @@ the native verdict from the owner's evidence. `summarize` joins verdicts, usage 
 
 This branch adds two RoboTwin families that upstream's main does not carry:
 [task07](tasks/task07/README.md) runs task03's 50 tasks in upstream's domain-randomized Hard configuration
-(400–1,700 steps, 25 Hz), and [task08](tasks/task08/README.md) runs them under RoboTwin 2.0-Plus's eight perturbation
-configurations (400 tasks). Each of their runs chooses the reviewed goals or the native instructions with
-`kinex-eval run --instructions catalog|native`, and a [runtime extension](docs/kinex-sim.md#runtime-extensions)
-can add model devices to their episodes.
+(600–2,550 steps, 1.5 times task03's, 25 Hz), and [task08](tasks/task08/README.md) runs them under RoboTwin
+2.0-Plus's eight perturbation configurations (400 tasks, 400–1,700 steps). Each of their runs chooses the reviewed
+goals or the native instructions with `kinex-eval run --instructions catalog|native`, both families are
+[closed-book](docs/kinex-sim.md#closed-book-families), and a
+[runtime extension](docs/kinex-sim.md#runtime-extensions) can add model devices to their episodes.
 
 Episodes run stepped: the world advances only while the agent waits on it, so thinking costs no simulation time.
 Agents have eight hours of wall time per episode, three for RoboDojo. See

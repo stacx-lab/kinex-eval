@@ -15,6 +15,8 @@ from kinex_eval.io import write_json
 from . import RUNTIME_SCHEMA
 from .backends import BACKENDS
 from .catalog import deployment
+from .egress import PORT as EGRESS_PORT
+from .egress import VARIABLE as EGRESS_VARIABLE
 from .instructions import MARKER
 from .robodojo import PROTOCOL as ROBODOJO
 from .robodojo import episode_plan
@@ -25,6 +27,11 @@ from .sim_runtime import step_limit, validate_catalog
 STEP_UNIT = "native control steps"
 # A launch-selected family's run names its instructions; compose refuses to start without them.
 INSTRUCTIONS_VARIABLE = "${KINEX_EVAL_INSTRUCTIONS:?select kinex-eval run --instructions catalog or native}"
+# A closed-book family (environment.closed_book): the agent consults nothing but its model. Its container's network
+# is internal; the one route out is a proxy (egress.py) that tunnels to the hosts of the run's model endpoint, which
+# kinex-eval run names and without which compose refuses to start; the Kinex adapter withholds the web tools.
+EGRESS_NETWORK = "kinex-eval-egress"
+EGRESS_HOSTS = "${%s:?launch closed-book tasks with kinex-eval run}" % EGRESS_VARIABLE
 # Every family's episode prompt: its goal and one paragraph on time and the final response. It is self-contained,
 # so harness.md stays empty.
 TEMPLATE = Template((Path(__file__).parent / "templates" / "episode-instruction.md").read_text())
@@ -36,6 +43,13 @@ FINAL_RESPONSE = {
           "until `used_s` reaches `max_s`, and the scene is evaluated until then. Give it only when public evidence "
           "supports every requirement or after the episode has ended.",
 }
+# What it says instead for a family that opts in with environment.announce_stop_on_success: the stepped episode's
+# clock and its native stop on success, under which a final response while the episode runs is a failure.
+ANNOUNCED_STOP = ("The simulation advances only while you await a device goal or `world.wait(seconds)`; reading "
+                  "cameras or device feedback takes no simulation time. The episode ends by itself as soon as the "
+                  "task's success check passes, so while it is still running some requirement is unmet, even if your "
+                  "observations suggest the task is done: find what is missing and keep trying. A final response "
+                  "given while the episode is still running ends it as a failure.")
 # Harbor's verifier budget (s): its owner finish runs a held episode on to its step limit first.
 VERIFIER_TIMEOUT = {False: 1800, True: 3600}
 
@@ -71,6 +85,8 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
     extension = load(benchmark.extension)
     extended = {"extension": benchmark.extension} if extension else {}
     hold = benchmark.environment.get("hold_to_step_limit", False)
+    final_response = (ANNOUNCED_STOP if benchmark.environment.get("announce_stop_on_success") and not hold
+                      else FINAL_RESPONSE[hold])
     backend = BACKENDS[benchmark.backend]
     tasks = []
     sessions = []
@@ -129,7 +145,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 step = directory / "steps" / episode
                 (step / "workdir").mkdir(parents=True)
                 (step / "tests").mkdir()
-                instruction = TEMPLATE.substitute(goal=task["instruction"], final_response=FINAL_RESPONSE[hold])
+                instruction = TEMPLATE.substitute(goal=task["instruction"], final_response=final_response)
                 if benchmark.protocol.previous_episode_feedback and index > 1:
                     instruction += ("\n## Previous episode feedback\n\n"
                         "Before acting, read the owner-verified result at "
@@ -176,6 +192,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 "previous_episode_feedback": benchmark.protocol.previous_episode_feedback,
                 "memory_retention": benchmark.protocol.memory_retention,
                 "instruction_policy": policy,
+                **({"closed_book": True} if benchmark.environment.get("closed_book") else {}),
                 **({"evaluation_source": benchmark.protocol.evaluation["source"]}
                    if benchmark.protocol.version == ROBODOJO else {}),
                 **extended,
@@ -244,6 +261,23 @@ build_timeout_sec = 1800
                     "schema": "kinex-eval/generated-workspace/1", "path": "/workspace"})
                 compose["services"]["main"]["volumes"].append(
                     "./workspace-ownership.json:/etc/kinex-eval/generated-workspace.json:ro")
+            if benchmark.environment.get("closed_book"):
+                main, proxy = compose["services"]["main"], f"http://egress:{EGRESS_PORT}"
+                main["environment"].update({"KINEX_EVAL_CLOSED_BOOK": "1", "HTTPS_PROXY": proxy, "HTTP_PROXY": proxy,
+                                            "NO_PROXY": "localhost,127.0.0.1,::1"})
+                main["depends_on"]["egress"] = {"condition": "service_healthy"}
+                python = "/opt/agent-python/bin/python"
+                compose["services"]["egress"] = {
+                    "image": agent_image, "pull_policy": "never", "user": "0:0",
+                    "command": [python, "-m", "kinex_eval.task_harness.egress"],
+                    "environment": {EGRESS_VARIABLE: EGRESS_HOSTS}, "networks": ["default", "egress"],
+                    "security_opt": ["no-new-privileges:true"],
+                    # An agent image prepared before the proxy existed fails here, not in the session.
+                    "healthcheck": {"test": ["CMD", python, "-c", "import socket; socket.create_connection("
+                                                                  f"('127.0.0.1', {EGRESS_PORT}), 2)"],
+                                    "interval": "2s", "timeout": "5s", "retries": 15}}
+                compose["networks"] = {"default": {"internal": True},
+                                       "egress": {"external": True, "name": EGRESS_NETWORK}}
             if extension:
                 extension.configure_task(compose)
             (env / "docker-compose.yaml").write_text(yaml.safe_dump(compose, sort_keys=False))

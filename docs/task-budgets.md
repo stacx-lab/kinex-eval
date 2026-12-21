@@ -76,6 +76,11 @@ Positions cover all 50 tasks; names are in the [manifest](../tasks/task03/manife
 | 1,500 | 1,500 | 24 |
 | 1,700 | 1,700 | 03 |
 
+[task07](../tasks/task07/README.md) (RoboTwin Hard) runs the same tasks with **`max_steps = 1.5 H`**, 600–2,550
+control steps or 24–102 seconds: Kinex-Sim's Hard catalog counts `H` at the demonstrations' 0.06 s row period,
+one demonstrated row per native policy action. [task08](../tasks/task08/README.md) (RoboTwin Plus) uses `H`,
+which upstream Plus's `_eval_step_limit.yml` repeats.
+
 ## RoboDojo
 
 Each task uses its native `step_lim` (`task/RoboDojo/tasks/<task>.py` at

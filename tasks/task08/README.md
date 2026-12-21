@@ -11,8 +11,10 @@ images carry the configuration's perturbations.
 The [manifest](manifest.yaml) uses one episode, seed 0 for every task, stepped
 execution and an eight-hour wall limit. Seed k is upstream Plus evaluation's k-th
 screened scene under the task's configuration, from kinex-sim's
-`simulators/robotwin-plus/seeds-CONFIG.json`; kinex-sim refuses a launch until that
-configuration's table is screened.
+`simulators/robotwin-plus/seeds-CONFIG.json` (`environment.screened_seeds`); kinex-sim refuses
+a launch until that configuration's table is screened, and its
+[RoboTwin 2.0-Plus page](https://github.com/stacx-lab/kinex-sim/blob/robotwin-hard/docs/robotwin-plus.md#seeds)
+lists the tables it ships.
 
 ## Instructions
 
@@ -25,6 +27,10 @@ Each run chooses with `kinex-eval run --instructions`, as for
   condition then measures the other perturbations under normalized language.
 - `native`: upstream Plus's instruction for the episode, from the `seen`
   descriptions or, under `demo_language_plus`, from the R1/R2/R3 pools.
+
+Either choice is given in Kinex-Eval's minimal episode prompt, as task07's, with the
+same announcement of the stepped clock and the stop on success (0.19.0). Like task07, the
+family is [closed-book](../../docs/kinex-sim.md#closed-book-families) (0.20.0).
 
 ```sh
 kinex-sim prepare robotwin-plus

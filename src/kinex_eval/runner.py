@@ -14,7 +14,9 @@ from threading import Event
 import yaml
 
 from .io import read_json, write_json
-from .providers import AGENT, resolve
+from .providers import AGENT, egress_hosts, resolve
+from .task_harness.egress import VARIABLE as EGRESS_VARIABLE
+from .task_harness.generation import EGRESS_NETWORK
 from .task_harness.robodojo import PROTOCOL as ROBODOJO
 from .tasksets import discover
 
@@ -84,7 +86,10 @@ def job_config(taskset, *, model, gpu, jobs, name,
             "retry": {"max_retries": 0}, "environment": {"type": "docker"}}
     validated = JobConfig.model_validate(data)
     env = {"KINEX_EVAL_GPU": str(gpu),
-           **({"KINEX_EVAL_INSTRUCTIONS": instructions} if instructions else {})}
+           **({"KINEX_EVAL_INSTRUCTIONS": instructions} if instructions else {}),
+           # A closed-book task's proxy tunnels to this run's model endpoint alone.
+           **({EGRESS_VARIABLE: ",".join(egress_hosts(resolved))}
+              if any(protocol.get("closed_book") for protocol in protocols) else {})}
     # Credentials are already host-variable references; retain literal auth switches.
     return validated.model_dump(mode="json", exclude_none=True,
                                 context={"redact_sensitive_env": False}), env, resolved.unsets
@@ -126,6 +131,8 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, sim=None, **kwargs):
                 if any(s.get("deploy", {}).get("resources", {}).get("reservations", {}).get("devices")
                        for s in services.values()):
                     raise ValueError(f"{task['path']} requires a GPU; use --device cuda:N")
+    if EGRESS_VARIABLE in variables and not dry_run:
+        egress_network()
     slots = config["n_concurrent_trials"]
     if robodojo and (len(selected) > 1 or slots > 1):
         return _episode_pool(config, variables, unsets, extra, selected, slots=slots, dry_run=dry_run)
@@ -153,6 +160,15 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, sim=None, **kwargs):
         results = list(pool.map(lambda plan: launch(*plan, unsets, extra), plans))
     return results[0] if len(results) == 1 else {
         "returncode": next((r["returncode"] for r in results if r["returncode"]), 0), "runs": results}
+
+
+def egress_network():
+    """The outside network every closed-book episode's proxy joins: one on the host, made on first use."""
+    if subprocess.run(["docker", "network", "inspect", EGRESS_NETWORK], capture_output=True).returncode:
+        created = subprocess.run(["docker", "network", "create", EGRESS_NETWORK], capture_output=True, text=True)
+        # Another run may have made it meanwhile.
+        if created.returncode and "already exists" not in created.stderr:
+            raise RuntimeError(f"Cannot create the {EGRESS_NETWORK} network: {created.stderr.strip()}")
 
 
 def _episode_pool(config, variables, unsets, extra, devices, *, slots=1, dry_run=False):
