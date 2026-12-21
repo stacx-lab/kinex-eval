@@ -75,6 +75,16 @@ def launch_options(spec, *, recording=None):
             **spec.get("launch", {})}
 
 
+def public_task(spec, described):
+    """What an episode's instruction may draw on: the instructions kinex-sim described and the public scene context
+    it states, if any."""
+    task = {"id": spec["task"]["id"], "native_instruction": described.get("instruction", ""),
+            "detailed_instruction": described.get("detailed_instruction")}
+    if "context" in described:
+        task["context"] = described["context"]
+    return task
+
+
 def validate_description(spec, description):
     """The episode kinex-sim describes is the one the spec asks for: its task, seed and catalog task, a stepped
     episode at the backend's control period with the spec's step limit and native termination, the launch's
@@ -185,9 +195,7 @@ def start(coordinator):
         if bool(described["episode"].get("recording")) != bool(recording) or recording and stepped and (
                 described["episode"]["recording"].get("sync") is not True):
             raise ValueError("kinex-sim's recording is missing, unexpected, or not synchronous")
-        description = {"task": {"id": spec["task"]["id"], "native_instruction": described.get("instruction", ""),
-                                "detailed_instruction": described.get("detailed_instruction")}}
-        instruction = resolve_instruction(spec, description)
+        instruction = resolve_instruction(spec, {"task": public_task(spec, described)})
         if is_handson:
             instruction.pop("task_id")
         write_json(public / "instruction.json", instruction)
@@ -286,8 +294,10 @@ def validate_initialization(spec, description):
                          and all(initialization.get(key) == expected[key]
                                  for key in ("native_eval_seed", "layout_file", "layout_sha256")))
     elif backend == "robotwin":
-        # Seed substitution is disabled: the native seed is the requested one.
-        valid = initialization == {"native_seed": spec["seed"]}
+        # Seed k is upstream evaluation's k-th screened scene of the task, whose native seed kinex-sim names from
+        # its seed table.
+        native = initialization.get("native_seed")
+        valid = set(initialization) == {"native_seed"} and type(native) is int and native >= 0
     elif backend == "handson":
         candidate = spec["seed"]
         native = handson.public_seed(spec["native_task"], candidate)

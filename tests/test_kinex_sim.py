@@ -25,6 +25,7 @@ from kinex_eval.task_harness.sim_runtime import launch_options, validate_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 ROS = Path(os.environ.get("KINEX_SIM_PROJECT", ROOT.parent / "kinex-sim"))
+TWIN_HARD = ROOT / "tasks/task03/hard.yaml"
 # task04's RoboDojo protocol runs upstream's saved layouts; its own tests below cover it.
 FAMILIES = {"task01": 50, "task02": 40, "task03": 50, "task05": 10}
 PERIODS = {"robocasa": .05, "libero": .05, "robotwin": .04, "robodojo": .04, "behavior": 1 / 30}
@@ -364,6 +365,29 @@ def test_kinex_sim_generates_curated_families(tmp_path, name, count):
         assert tomllib.loads((directory / "task.toml").read_text())["metadata"]["provider"] == "kinex-sim"
 
 
+def test_task03_hard_plan_generates_the_hard_catalog_tasks(tmp_path):
+    """The Hard plan's episodes launch kinex-sim's -hard entries at seed 0, with their step limits and goals."""
+    family = family_loader.load(ROOT, "task03")
+    benchmark = family.configuration(TWIN_HARD)
+    tasks = catalog(family.task_source(), benchmark)
+    natives = inventory(tasks, tmp_path)
+    deployment = tmp_path / "deployment.json"
+    write_json(deployment, {"schema": "kinex-sim/deployment/1", "backend": "robotwin",
+                           "image": "sha256:" + "1" * 64, "benchmark_runtime": RUNTIME_SCHEMA})
+    identifiers = ["robotwin/handover-block-aloha-agilex-hard", "robotwin/adjust-bottle-aloha-agilex-hard"]
+    generated = generate(benchmark, family.task_source(), tmp_path, deployment, tmp_path / "tasks",
+                         identifiers=identifiers, agent_image="sha256:" + "2" * 64)
+    assert [task["id"] for task in generated] == identifiers
+    for identifier, slug in zip(identifiers, ("01-handover-block-hard", "11-adjust-bottle-hard")):
+        protocol = json.loads((tmp_path / "tasks" / slug / "tests/protocol.json").read_text())
+        spec, = protocol["episode_specs"]
+        assert (spec["task"]["id"], spec["launch_task"], spec["seed"]) == (identifier, identifier, 0)
+        assert spec["max_steps"] == natives[identifier]["max_steps"]
+        assert spec["instruction_template"]["policy"] == protocol["instruction_policy"] == "modified"
+        assert spec["instruction_template"]["bindings"] == benchmark.protocol.instruction_bindings.get(identifier, {})
+    assert set(spec["instruction_template"]["bindings"]) == {"bottle_description", "side"}
+
+
 def test_kinex_sim_requires_a_catalog_step_limit(tmp_path):
     """A stepped evaluation needs each task's kinex-sim step limit; one the catalog lacks fails preparation."""
     family = family_loader.load(ROOT, "task02")
@@ -392,7 +416,7 @@ def test_kinex_sim_requires_the_selected_task(tmp_path):
 # What each backend resolves at reset, as kinex-sim describes it (RoboCasa's kitchen follows the split).
 INITIALIZATION = {
     "libero": {"init_state_index": 0, "initialization_frames": 5},
-    "robotwin": {"native_seed": 0},
+    "robotwin": {"native_seed": 100000},
     "robodojo": {"layout_id": 7, "layouts": 2},
     "behavior": {"instance": 3},
 }
@@ -407,10 +431,10 @@ def described(spec, period, initialization):
                         "run": "native", "task_id": spec["task"]["id"], "source_revision": "a" * 40}}
 
 
-def native_record(tmp_path, name="task02"):
+def native_record(tmp_path, name="task02", task_id=None):
     family = family_loader.load(ROOT, name)
     benchmark = family.configuration()
-    task = catalog(family.task_source(), benchmark)[0][0]
+    task = next(task for task, _ in catalog(family.task_source(), benchmark) if task_id in (None, task["id"]))
     native = task["id"].split("/", 1)[1]
     maximum, period = 600, PERIODS[benchmark.backend]
     spec = {"task": task, "native_task": native, "seed": 0, "max_steps": maximum, "provider": "kinex-sim",
@@ -499,7 +523,8 @@ def test_a_held_episode_must_reach_its_end(tmp_path):
 
 
 @pytest.mark.parametrize(("name", "change"), [
-    ("task02", {"init_state_index": 1}), ("task03", {"native_seed": 100000}), ("task03", {"extra": 1}),
+    ("task02", {"init_state_index": 1}), ("task03", {"native_seed": None}), ("task03", {"native_seed": -1}),
+    ("task03", {"extra": 1}),
     ("task05", {"instance": None}), ("task01", {"layout_id": 3}), ("task01", {"split": "target"}),
 ])
 def test_kinex_sim_rejects_a_different_initialization(tmp_path, name, change):
@@ -600,10 +625,18 @@ def test_kinex_sim_companion_catalog_covers_all_selected_tasks(tmp_path):
         limits = [entries[task["id"]]["max_steps"] for task, _ in selected]
         assert (min(limits), max(limits)) == {"task01": (450, 4350), "task02": (600, 600), "task03": (400, 1700),
                                               "task05": (5868, 39091)}[name]
+    # task03's Hard plan runs kinex-sim's -hard entries, whose step limits are their own.
+    family = family_loader.load(ROOT, "task03")
+    hard = family.configuration(TWIN_HARD)
+    write_json(tmp_path / "tasks.json", list(tasks(ROS, hard.backend).values()))
+    selected, entries = validate_catalog(family.task_source(), hard, tmp_path)
+    limits = [entries[task["id"]]["max_steps"] for task, _ in selected]
+    assert len(selected) == 50 and (min(limits), max(limits)) == (600, 2550)
 
 
 @pytest.mark.parametrize(("family", "policy", "configuration"), [
-    ("task02", "native", None), ("task04", "native_detailed", "default"), ("task04", "native_detailed", None)])
+    ("task02", "native", None), ("task04", "native_detailed", "default"), ("task04", "native_detailed", None),
+    ("task03", "modified", None)])
 def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evidence(
         tmp_path, monkeypatch, family, policy, configuration):
     from types import SimpleNamespace
@@ -620,13 +653,20 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
     from kinex_eval.task_harness.instructions import MARKER
     from kinex_eval.workspace import prepare as prepare_workspace
 
-    record, spec, journal = native_record(tmp_path, family)
+    bound = "robotwin/adjust-bottle-aloha-agilex" if policy == "modified" else None
+    record, spec, journal = native_record(tmp_path, family, bound)
     goal = spec["task"]["instruction"]
-    spec["instruction_template"] = {"policy": policy, "bindings": {}, "prompt": MARKER + goal}
+    bindings = family_loader.load(ROOT, family).configuration().protocol.instruction_bindings.get(bound, {})
+    spec["instruction_template"] = {"policy": policy, "bindings": bindings, "prompt": MARKER + goal}
     description = record["description"]
     native = "Complete the specified motion."
     description["instruction"] = native
     expected = native
+    if policy == "modified":
+        # A reviewed goal binds the public scene facts kinex-sim states beside its instruction.
+        description["context"] = {"assigned_arm": "left", "target_side": "left",
+                                  "bottle": {"name": "bottle", "description": "green bottle with a white cap"}}
+        expected = goal.format(bottle_description="green bottle with a white cap", side="left")
     if policy == "native_detailed":
         revision = "a" * 40
         spec["source_identities"] = {"manifest": {"source_revision": revision}}

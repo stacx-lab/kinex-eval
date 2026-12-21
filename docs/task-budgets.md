@@ -8,7 +8,7 @@ Model turns, tool calls and physics substeps are counted separately.
 |---|---:|---:|---:|
 | RoboCasa | 50 | 450–4,350 | 20 Hz |
 | LIBERO | 40 | 600 | 20 Hz |
-| RoboTwin | 50 | 400–1,700 | 25 Hz |
+| RoboTwin | 50 | 400–1,700 (Hard plan: 600–2,550) | 25 Hz |
 | RoboDojo | 42 | 200–1,900 | 25 Hz |
 | BEHAVIOR | 10 | 5,868–39,091 | 30 Hz |
 | [HandsOn](../tasks/task06/README.md) | 66 | 222–7,200 | 30 Hz |
@@ -63,8 +63,13 @@ counts one control step per ten physics substeps: 0.04 seconds at 25 Hz. The
 benchmark limits therefore allow **16–68 seconds** of simulation time. The same
 numeric limit does not imply the same duration as native policy actions.
 
-Seed substitution is disabled. The native expert prepass is initialization,
-outside the agent's control budget and measured result.
+The native expert prepass is initialization, outside the agent's control budget
+and measured result.
+
+The Hard plan (`tasks/task03/hard.yaml`) runs Kinex-Sim's `-hard` catalog tasks,
+whose limits are Kinex-Sim's own for upstream's `demo_randomized` configuration:
+**1.5 × `H`**, 600–2,550 control steps (24–102 seconds), the time of `H` rows at
+the demonstrations' 0.06-second row period.
 
 Positions cover all 50 tasks; names are in the [manifest](../tasks/task03/manifest.yaml).
 

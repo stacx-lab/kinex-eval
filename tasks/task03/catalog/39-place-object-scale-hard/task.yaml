@@ -1,0 +1,2 @@
+id: robotwin/place-object-scale-aloha-agilex-hard
+instruction: "Place the {object_description} in the center of the scale's weighing platform. Leave the gripper on the object's starting side open."
