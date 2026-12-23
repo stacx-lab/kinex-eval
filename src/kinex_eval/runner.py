@@ -108,6 +108,13 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, sim=None, **kwargs):
     """sim: the run's kinex-sim options, {key: [values]} (kinex-eval run --sim-KEY VALUE...), passed through to
     kinex-sim by the episode's owner. Several values of a key run every combination, each as its own job."""
     combinations = [dict(zip(sim, values)) for values in itertools.product(*sim.values())] if sim else [{}]
+    config, variables, unsets, protocols = _job_config(taskset, **kwargs)
+    # Every value is checked before the first of several jobs starts; kinex-sim reads booleans in any case.
+    if sim and any(protocol.get("announce_stop_on_success") for protocol in protocols) and (
+            any(value != "stepped" for value in sim.get("execution_mode", ()))
+            or any(str(value).lower() != "true" for value in sim.get("early_stop", ()))):
+        raise ValueError("These tasks' prompt announces the stepped clock and the stop on success: "
+                         "run them stepped and with early stop")
     if len(combinations) > 1:
         results = [run(taskset, dry_run=dry_run, extra=extra, devices=devices,
                        sim={key: [value] for key, value in combination.items()},
@@ -118,13 +125,7 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, sim=None, **kwargs):
         if dry_run:
             return {"runs": results}
         return {"returncode": next((r["returncode"] for r in results if r["returncode"]), 0), "runs": results}
-    config, variables, unsets, protocols = _job_config(taskset, **kwargs)
     if combinations[0]:
-        if any(protocol.get("announce_stop_on_success") for protocol in protocols) and (
-                combinations[0].get("execution_mode", "stepped") != "stepped"
-                or combinations[0].get("early_stop", True) is not True):
-            raise ValueError("These tasks' prompt announces the stepped clock and the stop on success: "
-                             "run them stepped and with early stop")
         variables["KINEX_EVAL_SIM"] = json.dumps(combinations[0], sort_keys=True)
     robodojo = config["agents"][0]["kwargs"].get("usage_accounting") == "successful-responses"
     if robodojo and extra:

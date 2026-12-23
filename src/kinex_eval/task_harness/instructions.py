@@ -6,13 +6,13 @@ from string import Formatter
 from kinex_eval.agent_adapters.instructions import MARKER, template_digest
 
 
-def validate_instruction(value, *, resolved=False, native=False):
+def validate_instruction(value, *, resolved=False, braces=False):
     if not isinstance(value, str) or not value.strip():
         raise ValueError("Task instruction must be nonempty text")
     if value.strip().startswith(("Complete the benchmark task", "Complete the episode's pickup instruction")):
         raise ValueError("Task instruction cannot be a task-name placeholder")
-    # Native text keeps upstream's punctuation: some RoboTwin 2.0-Plus instructions hold a lone brace.
-    if resolved and re.search((r"\{[^{}]*\}" if native else r"[{}]") + r"|<[A-Za-z_][\w -]*>", value):
+    # With braces, stray and doubled ones are text; a single pair around a name is still an unfilled field.
+    if resolved and re.search((r"(?<!\{)\{[^{}]*\}(?!\})" if braces else r"[{}]") + r"|<[A-Za-z_][\w -]*>", value):
         raise ValueError("Episode instruction contains unresolved scene fields")
     return value
 
@@ -73,7 +73,9 @@ def resolve_instruction(spec, description):
 
     policy = template["policy"]
     if policy in {"native", "native_detailed"}:
-        native = validate_instruction(task.get("native_instruction"), resolved=True, native=True)
+        # Some RoboTwin 2.0-Plus language entries state such braces; the agent gets upstream's sentence as it is.
+        native = validate_instruction(task.get("native_instruction"), resolved=True,
+                                      braces=task["id"].startswith("robotwin-plus/"))
         evidence = {"source": "native", "native_instruction": native}
         effective = native
         if policy == "native_detailed":

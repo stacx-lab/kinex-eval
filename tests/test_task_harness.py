@@ -34,13 +34,20 @@ def test_catalog_goal_is_bound_before_model_call_without_native_appendix(policy,
     assert resolved["instruction"] == resolved["prompt"] == f"Lift the {object_name} and return home."
     assert resolved["native_instruction"] == native
     assert resolved["source"] == "catalog"
-    # A native instruction keeps upstream's punctuation, but never states an unfilled placeholder.
+    # RoboTwin 2.0-Plus keeps upstream's stray braces, but no native instruction states an unfilled placeholder.
     spec["instruction_template"]["policy"] = "native"
-    public["task"]["native_instruction"] = "Stack the first bowl} on the second."
-    assert resolve_instruction(spec, public)["prompt"] == "Stack the first bowl} on the second."
-    public["task"]["native_instruction"] = "Stack {A} on the second bowl."
-    with pytest.raises(ValueError, match="unresolved"):
-        resolve_instruction(spec, public)
+    original = public["task"]["id"]
+    for task_id, stray in ((original, False), ("robotwin-plus/stack-bowls-two", True)):
+        spec["task"]["id"] = public["task"]["id"] = task_id
+        for text, allowed in (("Stack the first bowl} on the second.", stray), ("Use the cushioning {{surface}}.", stray),
+                              ("Stack {A} on the second bowl.", False)):
+            public["task"]["native_instruction"] = text
+            if allowed:
+                assert resolve_instruction(spec, public)["prompt"] == text
+            else:
+                with pytest.raises(ValueError, match="unresolved"):
+                    resolve_instruction(spec, public)
+    spec["task"]["id"] = original
     public["task"]["id"] = "robodojo/other"
     with pytest.raises(ValueError, match="different task"):
         resolve_instruction(spec, public)
