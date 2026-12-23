@@ -2,7 +2,9 @@
 
 The 50 [task03](../task03/README.md) RoboTwin tasks under upstream's
 domain-randomized `demo_randomized` configuration: cluttered table, random
-backgrounds, lighting and table height. Episodes run on kinex-sim's
+backgrounds, lighting and table height. These are the tasks and seeds of task03's
+Hard plan; this family also lets each run choose its instructions, announces the stop
+on success, is closed-book and takes runtime extensions. Episodes run on kinex-sim's
 `robotwin/...-aloha-agilex-hard` catalog entries with the same Aloha-AgileX rig,
 absolute joint control at 25 Hz. Each step limit is kinex-sim's catalog `max_steps` for the Hard
 entry: task03's `step_lim` at the demonstrations' 0.06 s row period, upstream's allowance of one demonstrated row
@@ -10,8 +12,8 @@ per policy action (**600–2,550 control steps** of 0.04 s, 1.5 × task03's).
 
 The [manifest](manifest.yaml) uses one episode, seed 0 for every task, stepped
 execution and an eight-hour wall limit. Seed k is upstream evaluation's k-th
-screened Hard scene, from kinex-sim's `seeds-demo_randomized.json`
-(`environment.screened_seeds`); the described initialization names its native seed. The table holds each task's
+screened Hard scene, from kinex-sim's `seeds-demo_randomized.json`; the described initialization names its
+native seed. The table holds each task's
 first ten screened seeds, and kinex-sim refuses a seed past it until the table is extended
 (`tools/robotwin_seeds.py --task-config demo_randomized --count N`).
 

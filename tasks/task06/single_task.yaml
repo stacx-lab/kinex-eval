@@ -1,0 +1,17 @@
+name: handson-single-task
+version: handson-eval-v1
+backend: handson
+selection: all
+protocol:
+  version: handson-eval-v1
+  episodes: 100
+  safety_timeout_sec: 28800
+  memory_retention: reset
+  instruction_source: native
+  evaluation:
+    track: single_task
+    transfer_trials: 0
+environment:
+  stop_on_success: true
+  hold_to_step_limit: true
+  recording: false

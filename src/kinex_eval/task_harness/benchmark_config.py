@@ -7,6 +7,7 @@ from pathlib import Path
 
 import yaml
 
+from . import handson
 from .backends import BACKENDS
 
 
@@ -35,8 +36,8 @@ class Protocol:
         ):
             raise ValueError("task_seeds must map native task IDs to seed lists")
         for values in (self.seeds, *self.task_seeds.values()):
-            # RoboDojo plans 50 episodes at its one seed: robodojo.validate_protocol checks them.
-            expected = len(values) if self.version == "robodojo-v1" else self.episodes
+            # RoboDojo uses one layout seed. HandsOn chooses candidates at launch.
+            expected = len(values) if self.version in {"robodojo-v1", handson.PROTOCOL} else self.episodes
             if (len(values) != expected or len(set(values)) != len(values)
                     or any(type(v) is not int or v < 0 for v in values)):
                 raise ValueError("Provide one distinct nonnegative seed per episode")
@@ -55,7 +56,7 @@ class Protocol:
         ):
             raise ValueError("instruction_bindings must map task IDs to public context fields")
         if self.version not in {"episodic-learning-v1", "episodic-learning-v2", "robodojo-v1",
-                                "independent-evaluation-v1"}:
+                                "independent-evaluation-v1", handson.PROTOCOL}:
             raise ValueError("Unknown learning protocol version")
         if type(self.previous_episode_feedback) is not bool or self.memory_retention not in {"retain", "reset"}:
             raise ValueError("Invalid episode feedback or memory retention policy")
@@ -77,8 +78,10 @@ class Protocol:
             from .robodojo import validate_protocol
 
             validate_protocol(self)
+        elif self.version == handson.PROTOCOL:
+            handson.validate_protocol(self)
         elif self.evaluation:
-            raise ValueError("evaluation settings require robodojo-v1")
+            raise ValueError("evaluation settings require RoboDojo or HandsOn")
 
 
 @dataclass(frozen=True)
@@ -121,8 +124,7 @@ class Benchmark:
         env = data["environment"]
         # Step limits are kinex-sim's: each catalog task's max_steps, upstream's evaluation horizon.
         if (not isinstance(env, dict) or set(env) - {"recording", "required_recording_views", "scene", "configuration",
-                                                     "hold_to_step_limit", "screened_seeds", "announce_stop_on_success",
-                                                     "closed_book"}
+                                                     "hold_to_step_limit", "announce_stop_on_success", "closed_book"}
                 != {"stop_on_success"} or env["stop_on_success"] is not True):
             raise ValueError("Use native stop-on-success; kinex-sim's catalog supplies the step limits")
         # The episode prompt states the stepped clock and the stop on success (a family's choice; see generation).
@@ -134,10 +136,10 @@ class Benchmark:
             raise ValueError("environment.closed_book must be a boolean")
         if type(env.get("hold_to_step_limit", False)) is not bool:
             raise ValueError("environment.hold_to_step_limit must be a boolean")
-        # A family whose seed k is kinex-sim's k-th screened scene of its task, whose native seed kinex-sim names.
-        if type(env.get("screened_seeds", False)) is not bool or env.get("screened_seeds") and backend not in (
-                "robotwin", "robotwin-plus"):
-            raise ValueError("environment.screened_seeds is a boolean of a RoboTwin family")
+        if (backend == "handson") != (data["protocol"].version == handson.PROTOCOL):
+            raise ValueError("HandsOn requires handson-eval-v1")
+        if backend == "handson" and not env.get("hold_to_step_limit"):
+            raise ValueError("HandsOn requires the full native horizon")
         if "configuration" in env and (not isinstance(env["configuration"], str) or not env["configuration"].strip()):
             raise ValueError("environment.configuration must name a kinex-sim configuration")
         if "scene" in env:

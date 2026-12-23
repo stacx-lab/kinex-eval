@@ -1,6 +1,6 @@
 # Control budgets
 
-Five simulator families (192 tasks) use native control-step budgets. A **control
+Six simulator families (258 tasks) use native control-step budgets. A **control
 step** is one counted advance of simulation at the family's control frequency.
 Model turns, tool calls and physics substeps are counted separately.
 
@@ -8,20 +8,24 @@ Model turns, tool calls and physics substeps are counted separately.
 |---|---:|---:|---:|
 | RoboCasa | 50 | 450–4,350 | 20 Hz |
 | LIBERO | 40 | 600 | 20 Hz |
-| RoboTwin | 50 | 400–1,700 | 25 Hz |
+| RoboTwin | 50 | 400–1,700 (Hard plan: 600–2,550) | 25 Hz |
 | RoboDojo | 42 | 200–1,900 | 25 Hz |
 | BEHAVIOR | 10 | 5,868–39,091 | 30 Hz |
+| [HandsOn](../tasks/task06/README.md) | 66 | 222–7,200 | 30 Hz |
 
 Each row shows the native limit that Kinex-Sim enforces. LIBERO's five
 initialization intervals are outside its budget.
 
-RoboCasa uses 50 independent episodes per task, seeds **1000–1049** in the
-pretraining kitchens, each run to its step limit or first success, and RoboDojo fifty, on upstream's saved evaluation layouts at seed **0**. The other families use one
-episode per task, default seed **0** with per-task exceptions in the manifests. All
-use stepped execution, stop on native success and spectator recording, with an
-**eight-hour** agent wall limit (**three hours** for RoboDojo). LIBERO uses
-initial-state index **0**; a BEHAVIOR seed selects a public test instance.
-See [fixed evaluation seeds](task-seeds.md).
+RoboCasa runs 50 independent episodes per task at seeds **1000–1049** in the
+pretraining kitchens. RoboDojo runs 50 saved layouts per task at evaluation seed **0**.
+HandsOn runs ten trials per task in its default zero-shot plan. The other families
+run one episode per task, with seed **0** unless the manifest specifies otherwise.
+LIBERO uses initial-state index **0** and BEHAVIOR selects a public test instance
+by seed. See [evaluation seeds](task-seeds.md).
+
+All families use stepped execution and stop on native success. The agent wall limit
+is **eight hours** per episode (**three hours** for RoboDojo). Spectator recording
+defaults to off for HandsOn and on elsewhere.
 
 Preparation reads each task's `max_steps` from `kinex_sim.catalog.tasks()` and includes
 the effective limit in the task package. Agents read it from `world.now()`, Kinex-Sim
@@ -59,8 +63,13 @@ counts one control step per ten physics substeps: 0.04 seconds at 25 Hz. The
 benchmark limits therefore allow **16–68 seconds** of simulation time. The same
 numeric limit does not imply the same duration as native policy actions.
 
-Seed substitution is disabled. The native expert prepass is initialization,
-outside the agent's control budget and measured result.
+The native expert prepass is initialization, outside the agent's control budget
+and measured result.
+
+The Hard plan (`tasks/task03/hard.yaml`) runs Kinex-Sim's `-hard` catalog tasks,
+whose limits are Kinex-Sim's own for upstream's `demo_randomized` configuration:
+**1.5 × `H`**, 600–2,550 control steps (24–102 seconds), the time of `H` rows at
+the demonstrations' 0.06-second row period.
 
 Positions cover all 50 tasks; names are in the [manifest](../tasks/task03/manifest.yaml).
 

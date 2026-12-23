@@ -322,7 +322,7 @@ def test_kinex_sim_link_tracks_local_edits(pipeline):
     assert (third_party / "kinex-sim/pixi.lock").read_text() == "changed"
 
 
-@pytest.mark.parametrize("backend", ["libero", "robodojo", "behavior"])
+@pytest.mark.parametrize("backend", ["libero", "robodojo", "behavior", "handson"])
 def test_kinex_sim_simulator_image_uses_backend_base_and_operator_assets(tmp_path, monkeypatch, backend):
     project, assets = tmp_path / "kinex-sim", tmp_path / "assets"
     (project / "src/kinex_sim").mkdir(parents=True)
@@ -336,8 +336,9 @@ def test_kinex_sim_simulator_image_uses_backend_base_and_operator_assets(tmp_pat
     (project / "pixi.lock").write_text("lock")
     if backend == "libero":
         assets = project / ".runtime/assets"
-    (assets / backend).mkdir(parents=True)
-    (assets / backend / "large-asset").write_bytes(b"external")
+    if backend != "handson":
+        (assets / backend).mkdir(parents=True)
+        (assets / backend / "large-asset").write_bytes(b"external")
     if backend == "robodojo":
         monkeypatch.setattr("kinex_sim.catalog.instances", lambda name, source: {
             f"{name}/fixture": [{"layout_id": 0, "layout_file": "fixture_0.json",
@@ -379,6 +380,13 @@ def test_kinex_sim_simulator_image_uses_backend_base_and_operator_assets(tmp_pat
         "nvidia/cuda:12.8.1-devel-ubuntu24.04" if isaac else "ubuntu:24.04"))
     assert ("KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES" in recipe) is (backend == "behavior")
     assert not list((output / "context").rglob("large-asset"))
+    if backend == "handson":
+        assert "--runtime-only" not in recipe and "--assets-only" not in recipe
+        assert len(calls) == 1 and "--tag" in calls[0]
+        deployment = read_json(value["deployment"])
+        assert "asset_directory" not in deployment and deployment["image"] == "sha256:" + "a" * 64
+        assert deployment["source_identities"]["manifest"]["source_revision"] == "upstream"
+        return
     assert "--runtime-only" in recipe and "COPY --from=assets" not in recipe
     assert "--build-context" not in calls[0] and str(assets) not in recipe
     assert [call[1] for call in calls] == ["build", "create", "start", "commit", "rm"]

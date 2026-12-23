@@ -12,6 +12,11 @@ Kinex-Eval evaluates [Kinex](https://github.com/stacx-lab/kinex) on the simulato
   their build, CLI, Pi session and auth contracts and Kinex-Sim's embedding API on main
   ([Kinex with Kinex-Sim](docs/kinex-sim.md)). Check contracts, not versions; when a companion changes one,
   change the code that uses it.
+- Keep Kinex-Eval independent of Kinex-Sim internals. Changes that preserve the public API should
+  require no Eval changes. Pass configuration names through unchanged, let Kinex-Sim select defaults
+  and resolve aliases, and use the exported profiles. Never maintain a local list of configuration
+  names or branch on them. Test the [integration boundary](docs/kinex-sim.md#integration-boundary)
+  with arbitrary names and public API responses.
 - **Task families:** each family keeps its manifest, curated catalog, build entry point and README under
   `tasks/taskNN/`, and all of them share `src/kinex_eval/task_harness/` for configuration, generation, images,
   coordinator and verifier; declare backend differences there, without duplicating harnesses. A simulator

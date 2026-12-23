@@ -11,7 +11,8 @@ Each family curates task IDs and instructions. `prepare-sim` reads task IDs, nat
 names and step limits through `kinex_sim.catalog.tasks()`. For RoboDojo it records
 the saved layouts returned by `kinex_sim.catalog.instances()` and the upstream revision.
 
-The Docker build installs Kinex-Sim and runs `prepare --runtime-only`. A temporary
+HandsOn bundles its assets and runs full preparation in the simulator image.
+For external assets the Docker build installs Kinex-Sim and runs `prepare --runtime-only`. A temporary
 container runs `prepare --assets-only` offline with a read-only bind mount of the
 simulator's asset directory. Docker commits the resulting links and readiness
 records to the image. The mounted files stay on the host. Generated Compose files
@@ -43,7 +44,7 @@ exports its workspace, including any task-specific or seed-specific changes.
 The coordinator removes reset operations and derives ROS permissions from the
 exported profiles. Kinex receives the device profiles and robot specification in
 `.kinex/devices/` and `.kinex/workspace.yaml`. The manifest controls whether
-tools, skills and memos persist. Task01 and task04 start each episode with a
+tools, skills and memos persist. Task01, task04 and task06 start each episode with a
 fresh workspace and conversation. Every family's `instruction.md` is the task
 goal followed by one paragraph of the shared [episode template](../src/kinex_eval/task_harness/templates/episode-instruction.md):
 `world.now()` reports the time used and allowed, the episode runs until a reply

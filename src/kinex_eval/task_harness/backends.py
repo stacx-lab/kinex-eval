@@ -18,6 +18,7 @@ BACKENDS = {
     "libero": Backend(1 / 20, 720),
     "robotwin": Backend(1 / 25, 960),
     "robotwin-plus": Backend(1 / 25, 960, assets="robotwin"),
+    "handson": Backend(1 / 30, 960, isaac_sim=True, healthcheck_retries=420),
     "robodojo": Backend(1 / 25, 960, isaac_sim=True),
     # Complete scenes can exceed 15 minutes during concurrent cold starts.
     "behavior": Backend(1 / 30, 960, isaac_sim=True, licenses=("KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE",),

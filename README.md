@@ -29,6 +29,11 @@ Results are published in the [Kinex Benchmark](https://huggingface.co/spaces/sta
 | [Kinex-Sim](https://github.com/stacx-lab/kinex-sim) | Simulators as ROS 2 graphs: devices, step limits and native verdicts |
 | Kinex-Eval | Protocols, Harbor tasks, isolation, verification and reports |
 
+Keep Kinex-Eval and Kinex-Sim loosely coupled through the
+[public Kinex-Sim API](docs/kinex-sim.md#integration-boundary). Changes behind that API,
+including new device configurations and workspace libraries, should require no Kinex-Eval
+code changes. Kinex-Sim selects its own default and resolves any `--sim-config NAME`.
+
 Kinex-Eval pins no Kinex or Kinex-Sim version and hashes none of their code: it builds from the checkouts beside it
 as they are and records each one's Git revision. `prepare-sim` builds a simulator image from the Kinex-Sim checkout. `prepare` freezes the
 Kinex checkout into the agent image and generates one Harbor task per episode. During `run`, an owner container launches the Kinex-Sim
@@ -41,15 +46,16 @@ the native verdict from the owner's evidence. `summarize` joins verdicts, usage 
 | --- | --- | ---: | ---: | ---: | ---: |
 | [task01](tasks/task01/README.md) | RoboCasa | 50 | 2,500 (seeds 1000–1049) | 450–4,350 | 20 Hz |
 | [task02](tasks/task02/README.md) | LIBERO | 40 | 40 | 600 | 20 Hz |
-| [task03](tasks/task03/README.md) | RoboTwin 2.0 | 50 | 50 | 400–1,700 | 25 Hz |
+| [task03](tasks/task03/README.md) | RoboTwin 2.0 | 50 | 50 | 400–1,700 (Hard plan: 600–2,550) | 25 Hz |
 | [task04](tasks/task04/README.md) | RoboDojo | 42 | 2,100 (50 layouts each) | 200–1,900 | 25 Hz |
 | [task05](tasks/task05/README.md) | BEHAVIOR | 10 | 10 | 5,868–39,091 | 30 Hz |
+| [task06](tasks/task06/README.md) | HandsOn | 66 | 660 (zero-shot default) | 222–7,200 | 30 Hz |
 
 This branch adds two RoboTwin families that upstream's main does not carry:
-[task07](tasks/task07/README.md) runs task03's 50 tasks in upstream's domain-randomized Hard configuration
-(600–2,550 steps, 1.5 times task03's, 25 Hz), and [task08](tasks/task08/README.md) runs them under RoboTwin
-2.0-Plus's eight perturbation configurations (400 tasks, 400–1,700 steps). Each of their runs chooses the reviewed
-goals or the native instructions with `kinex-eval run --instructions catalog|native`, both families are
+[task07](tasks/task07/README.md) runs the 50 tasks of task03's Hard plan (600–2,550 steps), and
+[task08](tasks/task08/README.md) runs task03's tasks under RoboTwin 2.0-Plus's eight perturbation configurations
+(400 tasks, 400–1,700 steps). Each of their runs chooses the reviewed goals or the native instructions with
+`kinex-eval run --instructions catalog|native`, both families are
 [closed-book](docs/kinex-sim.md#closed-book-families), and a
 [runtime extension](docs/kinex-sim.md#runtime-extensions) can add model devices to their episodes.
 
@@ -59,7 +65,7 @@ Agents have eight hours of wall time per episode, three for RoboDojo. See
 
 ## Requirements
 
-- Linux x86-64 with an NVIDIA GPU; RoboDojo and BEHAVIOR need one that Isaac Sim 5.1 supports
+- Linux x86-64 with an NVIDIA GPU; RoboDojo, BEHAVIOR and HandsOn need one that Isaac Sim 5.1 supports
 - Python 3.12, [uv](https://docs.astral.sh/uv/) and [Pixi](https://pixi.sh)
 - Docker with Compose and the NVIDIA Container Toolkit
 - Simulator assets, prepared by Kinex-Sim: up to tens of gigabytes per simulator
@@ -106,6 +112,9 @@ directories or directories of Harbor tasks. `--device cuda:0 cuda:1` spreads epi
 `--sim-config NAME` runs another Kinex-Sim configuration, such as a tool and skill library
 ([Kinex-Sim options](docs/kinex-sim.md#kinex-sim-options)).
 
+[HandsOn](tasks/task06/README.md) bundles its assets. Run `make sim-handson` and `make task06` directly.
+[RoboTwin](tasks/task03/README.md) also runs its tasks in upstream's domain-randomized Hard configuration:
+`make task03 ARGS="--config tasks/task03/hard.yaml --variant hard"`.
 The other families follow the same steps with `sim-robocasa`/`task01`, `sim-robotwin`/`task03` (and `task07`),
 `sim-robotwin-plus`/`task08`, `sim-robodojo`/`task04` and `sim-behavior`/`task05`; BEHAVIOR also requires
 `KINEX_SIM_BEHAVIOR_ACCEPT_LICENSE=YES`. Both steps build from the checkouts as they are, every time: after
@@ -136,7 +145,8 @@ outputs and images that Kinex-Eval owns; companion sources, assets and job evide
 - [Control budgets](docs/task-budgets.md): step limits, counting conventions and sources
 - [Evaluation seeds](docs/task-seeds.md): fixed seeds and native initialization
 - Families: [RoboCasa](tasks/task01/README.md), [LIBERO](tasks/task02/README.md),
-  [RoboTwin](tasks/task03/README.md), [RoboDojo](tasks/task04/README.md), [BEHAVIOR](tasks/task05/README.md)
+  [RoboTwin](tasks/task03/README.md), [RoboDojo](tasks/task04/README.md), [BEHAVIOR](tasks/task05/README.md),
+  [HandsOn](tasks/task06/README.md)
 
 ## Contributing
 
@@ -154,7 +164,7 @@ validation run.
 
 ## Acknowledgements
 
-Kinex-Eval runs the benchmarks of the RoboCasa, LIBERO, RoboTwin, RoboDojo and BEHAVIOR teams through Kinex-Sim,
+Kinex-Eval runs the benchmarks of the RoboCasa, LIBERO, RoboTwin, RoboDojo, BEHAVIOR and HandsOn teams through Kinex-Sim,
 uses reviewed task instructions from [BenchMend](https://tianqi-zh.github.io/BenchMend/), and schedules episodes
 with [Harbor](https://github.com/harbor-framework/harbor). Thanks to their authors and maintainers.
 
