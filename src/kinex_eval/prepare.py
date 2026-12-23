@@ -199,10 +199,11 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
             # The extension's images add its wheel, kept beside the prepared sources, to the owner and agent
             # images; like every other stage they are built from the inputs as they are now.
             frozen_wheel = out / "extension" / Path(extension_wheel).name
+            content = Path(extension_wheel).read_bytes()  # which may be the wheel an earlier prepare kept there
             if frozen_wheel.parent.exists():
                 shutil.rmtree(frozen_wheel.parent)
             frozen_wheel.parent.mkdir()
-            shutil.copy2(extension_wheel, frozen_wheel)
+            frozen_wheel.write_bytes(content)
             extended = build(builds, "extension-images",
                 lambda directory: extension.prepare_images(directory,
                     deployment=value["deployment"], agent_image=value["agent_image"],

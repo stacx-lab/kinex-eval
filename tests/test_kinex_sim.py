@@ -393,6 +393,12 @@ def test_sim_arguments_are_split_from_a_runs_and_expand_into_one_job_per_combina
     assert [(r["job"]["job_name"], json.loads(r["environment"]["KINEX_EVAL_SIM"])) for r in preview["runs"]] == [
         (f"run-seed-{seed}", {"config": "v10", "seed": seed, "execution_mode": "realtime", "early_stop": True})
         for seed in (20, 21)]
+    # A prompt that announces the stepped clock and the stop on success holds for no other episode.
+    write_json(tasks / "01-task/tests/protocol.json", {"announce_stop_on_success": True})
+    for changed in ({"execution_mode": ["realtime"]}, {"early_stop": [False]}):
+        with pytest.raises(ValueError, match="announces the stepped clock"):
+            runner.run(tasks, dry_run=True, sim=changed, **options)
+    assert runner.run(tasks, dry_run=True, sim={"seed": [20], "execution_mode": ["stepped"]}, **options)
 
 
 def test_episodes_pass_configuration_through_without_a_simulator_manifest(tmp_path):

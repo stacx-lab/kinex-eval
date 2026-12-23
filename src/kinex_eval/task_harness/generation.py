@@ -202,6 +202,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 "memory_retention": benchmark.protocol.memory_retention,
                 "instruction_policy": policy,
                 **({"closed_book": True} if benchmark.environment.get("closed_book") else {}),
+                **({"announce_stop_on_success": True} if final_response == ANNOUNCED_STOP else {}),
                 **({"evaluation_source": benchmark.protocol.evaluation["source"]}
                    if benchmark.protocol.version == ROBODOJO else {}),
                 **extended,

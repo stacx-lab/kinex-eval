@@ -114,8 +114,10 @@ class KinexAgent(BaseAgent):
         # Apply our hook again before each episode, using its fresh connection.
         await self._setup_workspace(environment)
         # A closed-book family's environment says so (task_harness.generation): the session then follows the
-        # environment's proxy and goes without the web tools.
-        closed = await environment.exec("printenv KINEX_EVAL_CLOSED_BOOK", timeout_sec=10)
+        # environment's proxy and goes without the web tools. An environment that does not answer runs no session.
+        closed = await environment.exec("printenv KINEX_EVAL_CLOSED_BOOK || true", timeout_sec=10)
+        if closed.return_code:
+            raise RuntimeError(getattr(closed, "stderr", None) or "Cannot read whether the episode is closed-book")
         closed_book = (getattr(closed, "stdout", None) or "").strip() == "1"
         run_id = uuid.uuid4().hex
         output = str(self.environment_logs_dir)

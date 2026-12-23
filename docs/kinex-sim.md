@@ -133,7 +133,7 @@ kinex-eval run task01 -m openai/MODEL -e openai/codex --device cuda:0 \
 |---|---|
 | `--sim-config NAME` | Kinex-Sim's launch and setup: a configuration its simulator declares, such as a library version (basic's devices with that version's `.kinex/lib` and `.kinex/skills`) |
 | `--sim-seed N` | Kinex-Sim's launch and setup, as Kinex-Sim's own seed (RoboDojo: the saved layout). Single-episode protocols only |
-| `--sim-execution-mode stepped\|realtime` | the launch. A realtime world has no step budget: the episode is described and judged without one |
+| `--sim-execution-mode stepped\|realtime` | the launch. A realtime world has no step budget: the episode is described and judged without one. A family whose prompt announces the stepped clock and the stop on success (task07, task08) runs stepped with early stop |
 | a scene option the simulator declares, such as `--sim-split`, `--sim-layout-id`, `--sim-style-id` | the launch's scene |
 | any other `--sim-KEY` | the launch, as option `KEY` |
 

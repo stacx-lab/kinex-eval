@@ -6,12 +6,13 @@ from string import Formatter
 from kinex_eval.agent_adapters.instructions import MARKER, template_digest
 
 
-def validate_instruction(value, *, resolved=False):
+def validate_instruction(value, *, resolved=False, native=False):
     if not isinstance(value, str) or not value.strip():
         raise ValueError("Task instruction must be nonempty text")
     if value.strip().startswith(("Complete the benchmark task", "Complete the episode's pickup instruction")):
         raise ValueError("Task instruction cannot be a task-name placeholder")
-    if resolved and re.search(r"[{}]|<[A-Za-z_][\w -]*>", value):
+    # Native text keeps upstream's punctuation: some RoboTwin 2.0-Plus instructions hold a lone brace.
+    if resolved and re.search((r"\{[^{}]*\}" if native else r"[{}]") + r"|<[A-Za-z_][\w -]*>", value):
         raise ValueError("Episode instruction contains unresolved scene fields")
     return value
 
@@ -72,7 +73,7 @@ def resolve_instruction(spec, description):
 
     policy = template["policy"]
     if policy in {"native", "native_detailed"}:
-        native = validate_instruction(task.get("native_instruction"), resolved=True)
+        native = validate_instruction(task.get("native_instruction"), resolved=True, native=True)
         evidence = {"source": "native", "native_instruction": native}
         effective = native
         if policy == "native_detailed":

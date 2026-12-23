@@ -120,6 +120,11 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, sim=None, **kwargs):
         return {"returncode": next((r["returncode"] for r in results if r["returncode"]), 0), "runs": results}
     config, variables, unsets, protocols = _job_config(taskset, **kwargs)
     if combinations[0]:
+        if any(protocol.get("announce_stop_on_success") for protocol in protocols) and (
+                combinations[0].get("execution_mode", "stepped") != "stepped"
+                or combinations[0].get("early_stop", True) is not True):
+            raise ValueError("These tasks' prompt announces the stepped clock and the stop on success: "
+                             "run them stepped and with early stop")
         variables["KINEX_EVAL_SIM"] = json.dumps(combinations[0], sort_keys=True)
     robodojo = config["agents"][0]["kwargs"].get("usage_accounting") == "successful-responses"
     if robodojo and extra:

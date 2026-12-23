@@ -34,6 +34,13 @@ def test_catalog_goal_is_bound_before_model_call_without_native_appendix(policy,
     assert resolved["instruction"] == resolved["prompt"] == f"Lift the {object_name} and return home."
     assert resolved["native_instruction"] == native
     assert resolved["source"] == "catalog"
+    # A native instruction keeps upstream's punctuation, but never states an unfilled placeholder.
+    spec["instruction_template"]["policy"] = "native"
+    public["task"]["native_instruction"] = "Stack the first bowl} on the second."
+    assert resolve_instruction(spec, public)["prompt"] == "Stack the first bowl} on the second."
+    public["task"]["native_instruction"] = "Stack {A} on the second bowl."
+    with pytest.raises(ValueError, match="unresolved"):
+        resolve_instruction(spec, public)
     public["task"]["id"] = "robodojo/other"
     with pytest.raises(ValueError, match="different task"):
         resolve_instruction(spec, public)
