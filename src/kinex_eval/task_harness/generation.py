@@ -150,7 +150,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 (step / "workdir/instruction.md").write_text(instruction)
                 setup = step / "workdir/setup.sh"
                 setup.write_text("#!/bin/sh\nset -eu\n"
-                                 "python -m kinex_eval.workspace\n"
+                                 "/opt/agent-python/bin/python -m kinex_eval.workspace\n"
                                  "rm -- \"$0\"\n")
                 setup.chmod(0o755)
                 test = step / "tests/test.sh"
@@ -236,6 +236,10 @@ build_timeout_sec = 1800
                             "device_ids": ["${KINEX_EVAL_GPU:?select GPU}"],
                         }]}}}},
             }, "volumes": {"state": {}}}
+            # Optional driver workaround from Kinex-Sim's Isaac Sim setup notes.
+            if benchmark.backend in ("robodojo", "handson", "behavior"):
+                key = "OMNI_KIT_rtx-transient_resourcemanager_maxCommittedResourceAllocationSize"
+                compose["services"]["sim"]["environment"][key] = "${KINEX_EVAL_RTX_MAX_ALLOCATION:-}"
             if is_handson:
                 compose["services"]["sim"]["volumes"].append({
                     "type": "bind", "source": "${KINEX_EVAL_HANDSON:?use kinex-eval run}",

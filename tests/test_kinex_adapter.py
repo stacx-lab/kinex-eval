@@ -19,6 +19,7 @@ from kinex_eval.agent_adapters.kinex.adapter import KinexAgent
 from kinex_eval.agent_adapters.kinex.instructions import adapt_instruction
 from kinex_eval.agent_adapters.request_policy import request_policy
 from kinex_eval.usage import require_complete_usage
+from kinex_eval.vendor import python_kinex
 
 
 def session_values(directory):
@@ -33,17 +34,29 @@ def session_values(directory):
 
 
 @pytest.fixture
-def responses_session(tmp_path, request):
-    kinex = Path(
-        os.environ.get(
-            "KINEX_EVAL_TEST_KINEX",
-            Path(__file__).resolve().parents[2] / "kinex",
-        )
-    )
-    kinex = kinex.resolve()
+def kinex_runtime(monkeypatch):
+    """Use the same Pi entry point and isolated bridge as the agent image."""
+    default = Path(__file__).resolve().parents[2] / "kinex"
+    kinex = Path(os.environ.get("KINEX_EVAL_TEST_KINEX", default)).resolve()
     node = shutil.which("node")
-    if not node or not (kinex / "dist/cli.js").is_file():
-        pytest.skip("requires Node and a built Kinex companion")
+    for key in ("KINEX_PI_ROOT", "KINEX_AUTH_JSON_PATH", "PI_CODING_AGENT_DIR"):
+        monkeypatch.delenv(key, raising=False)
+    if python_kinex(kinex):
+        pi = kinex / "src/kinex_cli/pi"
+        required = (kinex / ".venv/bin/python", pi / "node_modules/@earendil-works/pi-coding-agent/package.json")
+        monkeypatch.setenv("KINEX_PI_ROOT", str(pi))
+    else:
+        required = (kinex / "dist/cli.js",)
+    if not node or not all(path.is_file() for path in required):
+        if os.environ.get("KINEX_EVAL_TEST_KINEX"):
+            pytest.fail(f"Prepare Node and the Kinex checkout at {kinex} for adapter tests (see README)")
+        pytest.skip("requires Node and a prepared Kinex checkout")
+    return kinex, node
+
+
+@pytest.fixture
+def responses_session(tmp_path, request, kinex_runtime):
+    kinex, node = kinex_runtime
     calls, steps = [], []
 
     class Provider(BaseHTTPRequestHandler):
@@ -465,14 +478,10 @@ def test_permanent_errors_are_not_retried(responses_session, failure):
     assert len(calls) == 1
 
 
-def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp_path, request):
+def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp_path, request, kinex_runtime):
     from kinex_eval.task_harness.instructions import MARKER, resolve_instruction
 
-    kinex = Path(os.environ.get("KINEX_EVAL_TEST_KINEX", Path(__file__).resolve().parents[2] / "kinex"))
-    kinex = kinex.resolve()
-    node = shutil.which("node")
-    if not node or not (kinex / "dist/cli.js").is_file():
-        pytest.skip("requires Node and a built Kinex companion (npm ci && npm run build)")
+    kinex, node = kinex_runtime
     workspace, remote_logs = tmp_path / "workspace", tmp_path / "remote-logs"
     workspace.mkdir()
     remote_logs.mkdir()

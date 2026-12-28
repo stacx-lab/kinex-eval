@@ -1,7 +1,7 @@
 # Models and endpoints
 
 ```sh
-kinex-eval run TARGET... -m PROVIDER/MODEL [-e VENDOR/LANE] --device cuda:0
+kinex-eval run TARGET... --host pi -m PROVIDER/MODEL [-e VENDOR/LANE] --device cuda:0
 ```
 
 Kinex-Eval runs [Kinex](https://github.com/stacx-lab/kinex) on every episode. `-m` names the model and `-e`
@@ -16,6 +16,39 @@ model's provider.
 | `kimi/api`, `kimi/api-cn` | `moonshotai`, `moonshotai-cn` | `MOONSHOT_API_KEY`; China also accepts `MOONSHOT_CN_API_KEY` |
 | none | any other `provider/model` Pi knows, such as `deepseek/deepseek-flash` | `<PROVIDER>_API_KEY`, as Pi names it (`DEEPSEEK_API_KEY`) |
 
+## Native hosts in Python Kinex
+
+Prepare with `kinex-eval prepare FAMILY --kinex /path/to/kinex-standalone --variant python`.
+The snapshot includes local runtime edits, the locked Python dependencies and the private Pi SDK package. An older
+Node checkout still builds its original application and supports only Pi.
+
+`--host` overrides `host` in the agent JSON. It selects the application that runs the model loop.
+`-e` selects the endpoint. In particular, `--host pi -e openai/codex` runs Pi with a Codex subscription.
+
+| Host | Model and authentication | Evidence |
+| --- | --- | --- |
+| `pi` (default) | The provider recipes below | Native session, Pi request audit, Harbor trajectory and cost audit |
+| `codex` | `openai/MODEL` with `-e openai/api` or `-e openai/codex` for the Codex CLI login | Native JSONL events and a job result |
+| `claude` | `anthropic/MODEL -e anthropic/api` | Native JSONL events and a job result |
+| `antigravity` | `google/MODEL` and a local Antigravity login. Install `agy` before preparing the image | Native JSONL events and a job result |
+
+Pi runs the same standalone application factory as `kinex` with an isolated agent directory.
+The Python image installs Kinex from the frozen checkout and runs Pi from the installed wheel.
+Node follows the minimum declared by the bundled Pi package. The SDK uses its npm lockfile.
+Pi calls the Python session through private pipes. The other hosts use `kinex run` and stdio MCP in private homes.
+The Pi audit launcher observes provider requests. Set `capture_initial_request` to true in the local agent JSON
+to record the first Responses request's developer and user text and tool schemas.
+Treat logs as private. The default leaves this capture off.
+
+Only Pi has the per-request accounting required by RoboDojo. Other hosts can run
+diagnostic trials and retain native evidence. They cannot produce accepted RoboDojo
+scores. Only Pi supports a HandsOn model-call cap. The following sections describe Pi.
+
+For unattended trials, Claude Code gets permission to call the Kinex MCP tools.
+Codex runs only in the disposable agent container. It relies on Docker for
+isolation and disables its nested sandbox and approval prompts in a temporary
+profile. The adapter leaves your interactive settings untouched.
+
 ## Subscription login
 
 ```sh
@@ -24,7 +57,9 @@ kinex-eval run task01/01-close-blender-lid-seed-0 -m openai/MODEL -e openai/code
 ```
 
 The adapter reads `agent/auth.json` from Kinex's data directory (`KINEX_DATA_DIR`, otherwise
-`${XDG_DATA_HOME:-~/.local/share}/kinex`); `KINEX_AUTH_JSON_PATH` overrides the file. Only the `openai-codex`
+`${XDG_DATA_HOME:-~/.local/share}/kinex`); `KINEX_AUTH_JSON_PATH` overrides the file. With Python Kinex, Pi can also use
+`${PI_CODING_AGENT_DIR:-~/.pi/agent}/auth.json`. An explicit `PI_CODING_AGENT_DIR` takes precedence
+over the legacy fallback when neither Kinex variable is set. Only the `openai-codex`
 OAuth record enters the container, and the endpoint selects Pi's `openai-codex/MODEL` provider; API-key runs use
 `openai/MODEL`. Refreshed credentials stay in memory for later episodes; the host login file is read-only.
 Sessions remain fresh for every episode.

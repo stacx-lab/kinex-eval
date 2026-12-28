@@ -16,11 +16,11 @@ from .auth import subscription_auth
 from .instructions import adapt_instruction
 from .trace import trajectory
 
-HOST_PATHS = ("KINEX_AUTH_JSON_PATH", "KINEX_DATA_DIR", "XDG_DATA_HOME")
+HOST_PATHS = ("KINEX_AUTH_JSON_PATH", "KINEX_DATA_DIR", "XDG_DATA_HOME", "PI_CODING_AGENT_DIR")
 
 
 class KinexAgent(BaseAgent):
-    def __init__(self, logs_dir, model_name=None, *, effort=None, reasoning_effort=None, models=None,
+    def __init__(self, logs_dir, model_name=None, *, host="pi", capture_initial_request=False, effort=None, reasoning_effort=None, models=None,
                  subscription=False, service_tier=None, max_steps=None, pricing=None,
                  usage_accounting="reported-responses",
                  episode_timeout_sec=None, max_model_calls_per_trial=None, **kwargs):
@@ -30,6 +30,10 @@ class KinexAgent(BaseAgent):
         self._host_env = {key: self._extra_env.pop(key) for key in HOST_PATHS if key in self._extra_env}
         if not model_name:
             raise ValueError("Kinex requires an explicit model")
+        if host not in ("pi", "codex", "claude", "antigravity"):
+            raise ValueError("Unsupported Kinex host")
+        self.host = host
+        self.capture_initial_request = capture_initial_request
         self.revision = None
         self.installation = {}
         if effort is not None and reasoning_effort is not None and effort != reasoning_effort:
@@ -81,10 +85,14 @@ class KinexAgent(BaseAgent):
         return self.logs_dir
 
     def _convert_events_to_trajectory(self, session_dir):
+        if self.host != "pi":
+            return None
         return trajectory(session_dir, self.model_name, self.revision,
                           successful_only=self.usage_accounting == "successful-responses")
 
     def populate_context_post_run(self, context):
+        if self.host != "pi":
+            return None
         return populate_usage(self, context)
 
     async def setup(self, environment):
@@ -120,6 +128,12 @@ class KinexAgent(BaseAgent):
         await environment.upload_file(local, remote)
         launcher = f"/tmp/kinex-{run_id}.mjs"
         remote_config = f"/tmp/kinex-{run_id}.json"
+        python = self.installation.get("runtime") == "python"
+        if self.host != "pi":
+            if not python:
+                raise ValueError("Native host selection requires Python Kinex")
+            from .native import run_native
+            return await run_native(self, environment, context, remote, output, run_id)
         await environment.upload_file(Path(__file__).with_name("run.mjs"), launcher)
         command = ["node", launcher, self.runtime, remote_config, remote]
         from kinex_eval.providers import kinex_key
@@ -144,12 +158,13 @@ class KinexAgent(BaseAgent):
                 variables[variable] = ""
             variables.pop("KINEX_AUTH_JSON_PATH", None)
         tier = "priority" if self.service_tier == "fast" else self.service_tier
-        context.metadata = {"kinex_revision": self.revision, "fresh_session": True,
+        context.metadata = {"host": self.host, "kinex_revision": self.revision, "fresh_session": True,
                             "usage_source": "Pi native session", "effort": self.effort,
                             "service_tier": tier, "max_steps": None,
                             "model_recording": False, "compaction": "native"}
         (self.logs_dir / "effective-model.json").write_text(json.dumps({
-            "kinex_revision": self.revision, "kinex_version": self.installation.get("version"),
+            "capture_initial_request": self.capture_initial_request,
+            "host": self.host, "kinex_revision": self.revision, "kinex_version": self.installation.get("version"),
             "kinex_source": self.installation.get("source"),
             "model": self.model_name, "effort": self.effort, "service_tier": tier,
             "fresh_session": True, "max_steps": None,
@@ -161,19 +176,21 @@ class KinexAgent(BaseAgent):
             "max_model_calls_per_trial": self.max_model_calls_per_trial,
         }, indent=2))
         await environment.upload_file(self.logs_dir / "effective-model.json", remote_config)
+        inputs = [remote, launcher, remote_config]
         try:
             provider = self.model_name.split("/", 1)[0]
             models = copy.deepcopy(self.models or {"providers": {}})
             if endpoint and credentials.get(endpoint):
                 models["providers"].setdefault(provider, {})["baseUrl"] = credentials[endpoint]
             if models["providers"]:
-                directory = variables["KINEX_CONFIG_DIR"] + "/agent"
+                directory = variables.get("PI_CODING_AGENT_DIR", variables["KINEX_CONFIG_DIR"] + "/agent")
                 result = await environment.exec(f"mkdir -p {directory}", timeout_sec=10)
                 if result.return_code:
                     raise RuntimeError("Cannot create Kinex configuration directory")
                 config = self.logs_dir / "models.json"
                 config.write_text(json.dumps(models))
                 await environment.upload_file(config, directory + "/models.json")
+                inputs.append(directory + "/models.json")
             auth = (subscription_auth(self._get_env, self._auth_cache)
                     if self.subscription else contextlib.nullcontext())
             with auth as local_auth:
@@ -184,13 +201,18 @@ class KinexAgent(BaseAgent):
                     if result.return_code:
                         raise RuntimeError("Cannot create Kinex credentials directory")
                     await environment.upload_file(local_auth, remote_auth)
-                    owner = getattr(environment, "default_user", None)
-                    protection = f"chmod 600 {remote_auth}"
+                    inputs.append(remote_auth)
+                # Docker copies uploads as root and preserves the host's file modes.
+                # A private host umask must still allow the episode's user to read them.
+                owner = getattr(environment, "default_user", None)
+                if owner is not None or local_auth:
+                    paths = shlex.join(inputs)
+                    protection = f"chmod 600 {paths}"
                     if owner is not None:
-                        protection = f"chown {shlex.quote(str(owner))} {remote_auth} && " + protection
+                        protection = f"chown {shlex.quote(str(owner))} {paths} && " + protection
                     result = await environment.exec(protection, user="root", timeout_sec=10)
                     if result.return_code:
-                        raise RuntimeError("Cannot protect Kinex credentials file")
+                        raise RuntimeError("Cannot protect the Kinex launcher inputs")
                 try:
                     result = await environment.exec(
                         f'{shlex.join(command)} '

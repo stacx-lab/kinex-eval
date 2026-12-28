@@ -5,7 +5,7 @@ from collections import Counter, defaultdict
 from statistics import mean
 
 from .io import read_json
-from .task_harness.robodojo import AGENT_TRACK, DIMENSIONS, NATIVE_EPISODES, PROTOCOL
+from .task_harness.robodojo import AGENT_TRACK, DIMENSIONS, NATIVE_EPISODES, PROTOCOL, SEEDED_PAIR
 from .usage import load_usage, require_complete_usage
 
 USAGE_FIELDS = ("n_input_tokens", "n_output_tokens", "n_fresh_input_tokens",
@@ -67,6 +67,12 @@ def resources(rows):
     return result
 
 
+def native_layout(row):
+    """Read the simulator's actual layout. Older evidence called this effective_layout."""
+    init = row.get("initialization") or {}
+    return row.get("native_task"), init.get("layout_id", init.get("effective_layout"))
+
+
 def summarize_robodojo(trials):
     groups = defaultdict(list)
     for trial in trials:
@@ -80,7 +86,7 @@ def summarize_robodojo(trials):
     reports = []
     for group, rows in groups.items():
         key = json.loads(group)
-        planned = set(range(NATIVE_EPISODES))
+        planned = set(range(2 if key["layout_sampling"] == SEEDED_PAIR else NATIVE_EPISODES))
         by_task = defaultdict(list)
         for row in rows:
             by_task[row["evaluation"]["task_id"]].append(row)
@@ -89,7 +95,7 @@ def summarize_robodojo(trials):
             valid = [e for e in episodes if accepted_episode(e)]
             keys = [e["evaluation"]["layout_slot"] for e in valid]
             duplicates = any(n > 1 for n in Counter(keys).values())
-            layouts = [(e.get("native_task"), e.get("initialization", {}).get("effective_layout")) for e in valid]
+            layouts = [native_layout(e) for e in valid]
             distinct_layouts = len(set(layouts)) == len(planned) and all(None not in key for key in layouts)
             complete = len(valid) == len(planned) and set(keys) == planned and not duplicates and distinct_layouts
             if complete:

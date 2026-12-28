@@ -26,7 +26,7 @@ def job_config(taskset, **kwargs):
 
 def _job_config(taskset, *, model, gpu, jobs, name,
                agent_config=None, identifiers=None, endpoint=None, concurrency=1,
-               reasoning_effort=None, service_tier=None):
+               reasoning_effort=None, service_tier=None, host=None):
     from harbor.models.job.config import JobConfig
 
     targets = taskset if isinstance(taskset, (list, tuple)) else [taskset]
@@ -44,7 +44,24 @@ def _job_config(taskset, *, model, gpu, jobs, name,
     options = read_json(agent_config) if agent_config else {}
     if not isinstance(options, dict):
         raise ValueError("Agent configuration must be a JSON object of Harbor kwargs")
-    resolved = resolve(model, endpoint)
+    if host is not None:
+        options["host"] = host
+    host = options.get("host", "pi")
+    if host not in ("pi", "codex", "claude", "antigravity"):
+        raise ValueError("Unsupported Kinex host")
+    if host == "antigravity":
+        from .providers import Resolved
+        if endpoint or not model.startswith("google/"):
+            raise ValueError("Use google/MODEL without -e for Antigravity's own login")
+        resolved = Resolved(model)
+    else:
+        resolved = resolve(model, endpoint)
+    if host == "codex" and resolved.endpoint not in {"openai/api", "openai/codex"}:
+        raise ValueError("Codex requires an OpenAI endpoint")
+    if host == "claude" and resolved.endpoint != "anthropic/api":
+        raise ValueError("Claude Code requires an Anthropic endpoint")
+    if host != "pi" and (service_tier or options.get("service_tier") or options.get("models")):
+        raise ValueError("Pi service tier and custom model registries require --host pi")
     if reasoning_effort is not None:
         options["reasoning_effort"] = reasoning_effort
         options.pop("effort", None)
@@ -59,6 +76,8 @@ def _job_config(taskset, *, model, gpu, jobs, name,
     if any(protocol.get("version") == HANDSON for protocol in protocols):
         if any(protocol.get("version") != HANDSON for protocol in protocols):
             raise ValueError("Run HandsOn separately from other protocols")
+        if host != "pi" and protocols[0]["max_model_calls_per_trial"] is not None:
+            raise ValueError("Only Pi can enforce a HandsOn model call budget")
         options["max_model_calls_per_trial"] = protocols[0]["max_model_calls_per_trial"]
     robodojo = any(protocol.get("version") == ROBODOJO for protocol in protocols)
     if robodojo:
@@ -68,11 +87,17 @@ def _job_config(taskset, *, model, gpu, jobs, name,
             raise ValueError("Run task04 separately from other protocols")
         if any(protocol.get("episodes") != 1 for protocol in protocols):
             raise ValueError("Regenerate task04 as independent single-episode trials")
-        validate_pricing(options.get("pricing"), resolved.model, options.get("service_tier"))
+        if host == "pi":
+            validate_pricing(options.get("pricing"), resolved.model, options.get("service_tier"))
         timeouts = {protocol["safety_timeout_sec"] for protocol in protocols}
         if len(timeouts) != 1:
             raise ValueError("task04 episodes must share one wall-time budget")
-        options.update(usage_accounting="successful-responses", episode_timeout_sec=timeouts.pop())
+        options["episode_timeout_sec"] = timeouts.pop()
+        if host == "pi":
+            options["usage_accounting"] = "successful-responses"
+        else:
+            # Unpriced native traces can run as diagnostics but cannot be accepted as official results.
+            options["usage_accounting"] = "reported-responses"
     # Harbor supplies extra_env from AgentConfig.env. Leaving it in kwargs
     # passes the constructor argument twice, before the agent can start.
     agent_env = {**options.pop("extra_env", {}), **resolved.env}

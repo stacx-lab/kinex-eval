@@ -129,6 +129,14 @@ def test_robodojo_macro_average_requires_all_tasks_and_unique_episode_keys():
         return summarize_robodojo([{"agent": {"name": "kinex"}, "episodes": rows}])[0]
     assert result()["complete"] and result()["score"] == result()["sr"] == 20
     assert result()["expected_episodes"] == 2100
+    paired = [{**r, "initialization": {"layout_id": r["evaluation"]["layout_slot"] + 5},
+               "evaluation": {**r["evaluation"], "layout_sampling": "seeded-native-layouts-v1"}}
+              for r in rows if r["evaluation"]["layout_slot"] < 2]
+    def small():
+        return summarize_robodojo([{"agent": {"name": "kinex"}, "episodes": paired}])[0]
+    assert small()["complete"] and small()["expected_episodes"] == 84 and small()["sr"] == 20
+    paired[1]["initialization"]["layout_id"] = 5
+    assert not small()["complete"]
     # The Agent Track averages four dimensions; it needs no Open task.
     track = {"dimensions": ["generalization", "precision", "long_horizon", "memory"], "complete": True,
              "sr": 25, "score": 25}

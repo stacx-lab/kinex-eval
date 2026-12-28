@@ -119,3 +119,18 @@ in both scores and resource totals; discarded sessions count in neither, though 
 CPU tests cover generation, layout sampling, instruction resolution, the final check, feedback privacy, session
 recovery, aggregation and cost accounting. They do not establish Isaac Sim execution, asset initialization or
 task success; validate prepared images with a native run.
+
+## Reproduce the 84 sampled layouts
+
+For a smaller comparison, copy `tasks/task04/manifest.yaml` under `.local/`, give
+the copy a distinct version, set `protocol.episodes` to 2 and set
+`protocol.evaluation.layout_sampling` to `seeded-native-layouts-v1`. Keep seed 0.
+Pass the copy to `prepare --config .local/pair.yaml --variant py84`. This restores
+the historical layout sampler. It uses the current instructions and native step limits.
+The 12 generalization tasks have one standard and one random layout each.
+Each of the other 30 tasks has two different standard layouts. Reports group
+these runs separately from the upstream 2,100 episodes.
+
+On machines affected by the Isaac Sim allocation issue documented by Kinex-Sim,
+set `KINEX_EVAL_RTX_MAX_ALLOCATION=3221225472` for the run. The generated Compose
+file passes the value to the simulator only.

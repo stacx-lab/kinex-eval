@@ -11,7 +11,7 @@ from .agent_adapters.image import prepare_agent
 from .artifacts import image_labels, image_prefix, operation_lock, track_output
 from .io import command, read_json, revision, write_json
 from .tasksets import publish
-from .vendor import copy_inputs, freeze_kinex, link_source
+from .vendor import copy_inputs, freeze_kinex, kinex_version, link_source
 
 KINEX_SIM_REQUIRED = ("pyproject.toml", "VERSION", "pixi.lock", "src/kinex_sim/__init__.py")
 
@@ -183,7 +183,7 @@ def prepare(root, family, project, kinex, out=None, *, config=None, identifiers=
                  "benchmark_config": benchmark.as_dict(), "selected_ids": identifiers,
                  "kinex_revision": revision(kinex),
                  "kinex_source": read_json(kinex / ".kinex-eval-source.json"),
-                 "kinex_version": read_json(kinex / "package.json").get("version"),
+                 "kinex_version": kinex_version(kinex),
                  "simulator_image": read_json(base["deployment"])["image"],
                  "simulator_revision": base["source_revision"],
                  "source": base["source"], **task, **wheels, **agent}
