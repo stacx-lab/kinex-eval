@@ -55,9 +55,11 @@ This branch adds two RoboTwin families that upstream's main does not carry:
 [task07](tasks/task07/README.md) runs the 50 tasks of task03's Hard plan (600–2,550 steps), and
 [task08](tasks/task08/README.md) runs task03's tasks under RoboTwin 2.0-Plus's eight perturbation configurations
 (400 tasks, 400–1,700 steps). Each of their runs chooses the reviewed goals or the native instructions with
-`kinex-eval run --instructions catalog|native`, both families are
-[closed-book](docs/kinex-sim.md#closed-book-families), and a
-[runtime extension](docs/kinex-sim.md#runtime-extensions) can add model devices to their episodes.
+`kinex-eval run --instructions catalog|native`, and both families are
+[closed-book](docs/kinex-sim.md#closed-book-families). A
+[runtime extension](docs/kinex-sim.md#runtime-extensions) can add model devices to a family's episodes, as
+[Programmable Sys 1](tasks/task07/README.md#programmable-sys-1) does. The branch goes with Kinex-Sim's branch of
+the same name, `programmable-sys1`, which adds RoboTwin 2.0-Plus.
 
 Episodes run stepped: the world advances only while the agent waits on it, so thinking costs no simulation time.
 Agents have eight hours of wall time per episode, three for RoboDojo. See
@@ -78,8 +80,8 @@ preparation records.
 ```bash
 mkdir kinex-workspace && cd kinex-workspace
 git clone https://github.com/stacx-lab/kinex.git
-git clone https://github.com/stacx-lab/kinex-sim.git
-git clone https://github.com/stacx-lab/kinex-eval.git
+git clone --branch programmable-sys1 https://github.com/stacx-lab/kinex-sim.git
+git clone --branch programmable-sys1 https://github.com/stacx-lab/kinex-eval.git
 cd kinex-eval
 make install                     # .venv with kinex-eval and the sibling kinex-sim CLI
 source .venv/bin/activate
@@ -146,7 +148,8 @@ outputs and images that Kinex-Eval owns; companion sources, assets and job evide
 - [Evaluation seeds](docs/task-seeds.md): fixed seeds and native initialization
 - Families: [RoboCasa](tasks/task01/README.md), [LIBERO](tasks/task02/README.md),
   [RoboTwin](tasks/task03/README.md), [RoboDojo](tasks/task04/README.md), [BEHAVIOR](tasks/task05/README.md),
-  [HandsOn](tasks/task06/README.md)
+  [HandsOn](tasks/task06/README.md), [RoboTwin Hard](tasks/task07/README.md),
+  [RoboTwin 2.0-Plus](tasks/task08/README.md)
 
 ## Contributing
 

@@ -21,19 +21,19 @@ lists the tables it ships.
 Each run chooses with `kinex-eval run --instructions`, as for
 [task07](../task07/README.md):
 
-- `catalog`: the goals reviewed for the earlier rosbridge Plus family
-  (`plus-rle-instructions-v2`), with the same scene bindings as task07's. Under
-  `demo_language_plus` they replace the R1/R2/R3 robustness wording, so that
-  condition then measures the other perturbations under normalized language.
+- `catalog`: the reviewed [catalog](catalog/) goals, the same as task07's, with the
+  same scene bindings. Under `demo_language_plus` they replace the R1/R2/R3
+  robustness wording, so that condition then measures the other perturbations
+  under normalized language.
 - `native`: upstream Plus's instruction for the episode, from the `seen`
   descriptions or, under `demo_language_plus`, from the R1/R2/R3 pools.
 
 Either choice is given in Kinex-Eval's minimal episode prompt, as task07's, with the
-same announcement of the stepped clock and the stop on success (0.19.0). Like task07, the
-family is [closed-book](../../docs/kinex-sim.md#closed-book-families) (0.20.0).
+same announcement of the stepped clock and the stop on success. Like task07, the
+family is [closed-book](../../docs/kinex-sim.md#closed-book-families).
 
 ```sh
-kinex-sim prepare robotwin-plus
+kinex-sim prepare robotwin-plus --project ../kinex-sim
 make sim-robotwin-plus
 make task08
 kinex-eval run task08 --instructions native --ids robotwin-plus/handover-block-aloha-agilex-light \

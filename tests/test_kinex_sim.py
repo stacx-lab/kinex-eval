@@ -844,7 +844,7 @@ def test_kinex_sim_coordinator_projects_public_devices_and_preserves_native_evid
     if bound:
         # A reviewed goal binds the public scene facts kinex-sim states beside its instruction.
         description["context"] = {"assigned_arm": "left", "target_side": "left",
-                                   "bottle": {"name": "bottle", "description": "green bottle with a white cap"}}
+                                  "bottle": {"name": "bottle", "description": "green bottle with a white cap"}}
         expected = goal.format(bottle_description="green bottle with a white cap", side="left")
     if policy == "native_detailed":
         revision = "a" * 40

@@ -2,9 +2,8 @@
 # lighting, camera, robot state, background, objects, language), 400 tasks on kinex-sim's robotwin-plus catalog.
 # Each task's step limit is its kinex-sim catalog max_steps. Seed k is upstream Plus evaluation's k-th screened
 # scene under the task's configuration (kinex-sim's simulators/robotwin-plus/seeds-CONFIG.json).
-# Each run chooses its instructions (kinex-eval run --instructions): catalog, the goals reviewed for the earlier
-# rosbridge Plus family (bound to kinex-sim's public context), or native, upstream Plus's own (the R1/R2/R3 pools
-# under demo_language_plus).
+# Each run chooses its instructions (kinex-eval run --instructions): catalog, the reviewed goals (bound to
+# kinex-sim's public context), or native, upstream Plus's own (the R1/R2/R3 pools under demo_language_plus).
 name: robotwin-plus-benchmark
 version: 0.20.0-kinex-sim
 backend: robotwin-plus

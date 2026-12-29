@@ -153,12 +153,15 @@ file and hash Kinex-Sim loaded.
 A config may add `extension: {adapter: "module:Class", options: {...}}` beside the manifest's fields. The adapter
 is a class installed in the host environment and, through its wheel, in the owner and agent images. It adds
 model devices to a family's episodes; the protocol, seeds, step limits and grading stay as they are.
+[Programmable Sys 1](../tasks/task07/README.md#programmable-sys-1) is such an extension.
 
 ```sh
 kinex-eval prepare task07 --config CONFIG.yaml --variant NAME --extension-wheel WHEEL
+kinex-eval run generated/task07-NAME --instructions native -m openai/MODEL -e openai/codex --device cuda:0 --dry-run
 ```
 
-An extension needs an isolated `--variant` and its wheel; ordinary jobs take neither.
+An extension needs an isolated `--variant` and its wheel; ordinary jobs take neither. Run the variant by its
+directory: a family's name stands for its ordinary tasks.
 
 | Hook | Called | Use |
 |---|---|---|
@@ -242,6 +245,7 @@ it can look up: a public simulator's task sources hold each success check and a 
 episode's Compose network is internal. Its one route out is a proxy on the host's `kinex-eval-egress` network
 (made on first use) that tunnels to the hosts of the run's model endpoint alone (`KINEX_EVAL_EGRESS_HOSTS`, set by
 `kinex-eval run` from `-m`/`-e` or an HTTPS API base URL) and refuses every other request; the simulator has no
-route out either. The Kinex session follows the proxy and goes without Kinex's bundled web tools (`web_search`,
-`url_context`), which search through the provider itself. `tests/protocol.json` and each session's
-`effective-model.json` and request log record `closed_book`.
+route out either. A run is refused when its endpoint's hosts are unknown or its base URL is plain HTTP. The Kinex
+session follows the proxy and goes without Kinex's bundled web tools (`web_search`, `url_context`), which search
+through the provider itself. `tests/protocol.json` and each session's `effective-model.json` and request log record
+`closed_book`.

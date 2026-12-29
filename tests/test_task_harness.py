@@ -78,7 +78,7 @@ def test_a_launch_selected_episode_needs_the_runs_instructions(monkeypatch):
     monkeypatch.delenv("KINEX_EVAL_INSTRUCTIONS", raising=False)
     with pytest.raises(ValueError, match="--instructions catalog or native"):
         episode_spec(spec)
-    monkeypatch.setenv("KINEX_EVAL_INSTRUCTIONS", "rle")
+    monkeypatch.setenv("KINEX_EVAL_INSTRUCTIONS", "other")
     with pytest.raises(ValueError, match="--instructions"):
         episode_spec(spec)
     monkeypatch.setenv("KINEX_EVAL_INSTRUCTIONS", "native")

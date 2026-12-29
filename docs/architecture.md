@@ -27,7 +27,8 @@ use. Run `kinex-eval prepare-sim` after updating Kinex-Sim, and `kinex-eval prep
 after updating Kinex, Kinex-Sim or the harness.
 
 Each task has two Compose services: `main` runs the agent as UID 1000; `sim`
-runs the owner coordinator. The shared volume separates public device exports
+runs the owner coordinator. A [closed-book](kinex-sim.md#closed-book-families) task adds
+`egress`, the agent's one way out. The shared volume separates public device exports
 from root-only owner state. Only the root verifier can access the owner socket
 and retained evidence. Agent files cannot determine scores.
 
