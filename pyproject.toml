@@ -30,7 +30,7 @@ where = ["src"]
 namespaces = false
 
 [tool.setuptools.package-data]
-"kinex_eval.agent_adapters" = ["Dockerfile", "Dockerfile.ros"]
+"kinex_eval.agent_adapters" = ["Dockerfile", "Dockerfile.node", "Dockerfile.python"]
 "kinex_eval.agent_adapters.kinex" = ["run.mjs"]
 "kinex_eval.task_harness" = [
     "templates/*.md",

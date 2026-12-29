@@ -6,10 +6,23 @@ import subprocess
 from pathlib import Path
 
 from kinex_eval.io import read_json, revision, write_json
-from kinex_eval.vendor import KINEX_INPUTS, KINEX_METADATA, copy_inputs
+from kinex_eval.vendor import (
+    KINEX_METADATA,
+    copy_inputs,
+    kinex_inputs,
+    kinex_version,
+    python_kinex,
+)
 
 
 def node_version(source):
+    if python_kinex(source):
+        package = Path(source) / "src/kinex_cli/pi/package.json"
+        engine = read_json(package).get("engines", {}).get("node", "")
+        match = re.fullmatch(r">=(\d+\.\d+\.\d+)", engine)
+        if not match:
+            raise ValueError("Kinex Pi must declare its minimum Node version as >=X.Y.Z")
+        return match[1]
     version = (Path(source) / ".nvmrc").read_text().strip().removeprefix("v")
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise ValueError("Kinex must pin an exact Node version in .nvmrc")
@@ -18,19 +31,20 @@ def node_version(source):
 
 def stage_kinex(source, directory, *, uv):
     source, directory = Path(source), Path(directory)
-    for name in KINEX_INPUTS:
+    inputs = kinex_inputs(source)
+    for name in inputs:
         if name not in KINEX_METADATA and not (source / name).exists():
             raise ValueError(f"Missing Kinex source input: {name}")
     node_version(source)
     target = directory / "kinex"
-    copy_inputs(source, target, KINEX_INPUTS)
+    copy_inputs(source, target, inputs)
     binaries = directory / "bin"
     binaries.mkdir()
     shutil.copy2(uv, binaries / "uv")
     provenance = source / ".kinex-eval-source.json"
     write_json(target / "installation.json", {"revision": revision(source),
                                               "source": read_json(provenance) if provenance.is_file() else None,
-                                              "version": read_json(source / "package.json").get("version")})
+                                              "version": kinex_version(source)})
 
 
 def prepare_agent(directory, *, bench_wheel, kinex, uv, tag=None, labels=None):
@@ -44,7 +58,14 @@ def prepare_agent(directory, *, bench_wheel, kinex, uv, tag=None, labels=None):
         raise ValueError("Install Pixi before building the Kinex ROS environment")
     shutil.copy2(pixi, directory / "bin/pixi")
     resources = Path(__file__).with_name("Dockerfile")
-    recipe = resources.read_text() + "\n" + resources.with_name("Dockerfile.ros").read_text()
+    suffix = "python" if python_kinex(kinex) else "node"
+    recipe = resources.read_text() + "\n" + resources.with_name(f"Dockerfile.{suffix}").read_text()
+    recipe += """
+COPY wheels/ /opt/wheels/
+RUN /opt/agent-python/bin/pip install --no-deps /opt/wheels/*.whl \
+    && chmod -R go-rwx /opt/agent-python/lib/python*/site-packages/kinex_eval/task_harness \
+    && rm -rf /opt/wheels
+"""
     (directory / "Dockerfile").write_text(recipe)
     image_file = directory / "image.id"
     options = [item for key, value in (labels or {}).items() for item in ("--label", f"{key}={value}")]

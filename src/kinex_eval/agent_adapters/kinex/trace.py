@@ -70,6 +70,8 @@ def trace(rows):
                 known = type(value) is int and value >= 0
                 projected[subset] = value if known else None
                 projected[coverage] = denominator if known else None
+            if isinstance(usage.get("cost"), dict):
+                projected["cost_usd"] = usage["cost"].get("total")
             message["usage"] = projected
         for key in ("provider", "model", "stopReason", "errorMessage"):
             if key in native:
@@ -87,11 +89,11 @@ def collect(data, output):
         raise ValueError(f"Expected one fresh Kinex session, found {len(sessions)}")
     output = Path(output)
     shutil.copy2(sessions[0], output / "session.jsonl")
-    audit = Path(data) / "provider-requests.jsonl"
-    if audit.is_file():
-        shutil.copy2(audit, output / "provider-requests.jsonl")
+    events = Path(data) / "session-events.jsonl"
+    if events.is_file():
+        shutil.copy2(events, output / events.name)
     else:
-        (output / "provider-requests.jsonl").write_text("")
+        (output / events.name).unlink(missing_ok=True)
     rows = [json.loads(line) for line in sessions[0].read_text().splitlines() if line.strip()]
     (output / "trace.json").write_text(json.dumps(trace(rows), ensure_ascii=False) + "\n")
 

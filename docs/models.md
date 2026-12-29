@@ -16,7 +16,21 @@ model's provider.
 | `kimi/api`, `kimi/api-cn` | `moonshotai`, `moonshotai-cn` | `MOONSHOT_API_KEY`; China also accepts `MOONSHOT_CN_API_KEY` |
 | none | any other `provider/model` Pi knows, such as `deepseek/deepseek-flash` | `<PROVIDER>_API_KEY`, as Pi names it (`DEEPSEEK_API_KEY`) |
 
-## Subscription login
+## Standalone Pi
+
+Kinex-Eval supports only Pi. `-e openai/codex` selects Pi's subscription provider.
+To prepare a Python Kinex checkout, run
+`kinex-eval prepare FAMILY --kinex /path/to/kinex --variant python`.
+The image installs the frozen Python source, the wheel's Pi application and its locked
+npm dependencies. The Node version comes from the bundled Pi package.
+An older Node checkout still builds its original Pi application.
+
+Each episode runs the same application factory as `kinex` with an isolated agent directory.
+Pi communicates with the Python session over private pipes. Set `"capture_initial_request": true`
+in the local agent JSON to save the first Responses prompt and tool schemas for debugging.
+This is off by default. Treat session logs as private.
+
+## Pi subscription login
 
 ```sh
 kinex  # In the TUI: /login, then select OpenAI Codex
@@ -24,7 +38,9 @@ kinex-eval run task01/01-close-blender-lid-seed-0 -m openai/MODEL -e openai/code
 ```
 
 The adapter reads `agent/auth.json` from Kinex's data directory (`KINEX_DATA_DIR`, otherwise
-`${XDG_DATA_HOME:-~/.local/share}/kinex`); `KINEX_AUTH_JSON_PATH` overrides the file. Only the `openai-codex`
+`${XDG_DATA_HOME:-~/.local/share}/kinex`); `KINEX_AUTH_JSON_PATH` overrides the file. With Python Kinex, Pi can also use
+`${PI_CODING_AGENT_DIR:-~/.pi/agent}/auth.json`. An explicit `PI_CODING_AGENT_DIR` takes precedence
+over the legacy fallback when neither Kinex variable is set. Only the `openai-codex`
 OAuth record enters the container, and the endpoint selects Pi's `openai-codex/MODEL` provider; API-key runs use
 `openai/MODEL`. Refreshed credentials stay in memory for later episodes; the host login file is read-only.
 Sessions remain fresh for every episode.
@@ -72,12 +88,13 @@ whole-task retries are disabled. Kinex has no outer model-loop cap: finite `max_
 native control limits and the wall timeout apply. Compaction uses Kinex's native threshold, and model-controlled
 recording is disabled; owner recordings are separate.
 
-Usage is Pi's own: the counters of the session's messages (`usage_source: pi-normalized`). Under the default
-`reported-responses` accounting, failed requests count when they returned usage; RoboDojo's
-`successful-responses` accounting excludes messages that ended in an error, an abort or a length stop. Session
-entries do not identify provider responses, so `response_count` stays null and `usage_message_count` counts
-messages. Usage is sealed in `agent/usage-audit.json` and Harbor's `AgentContext.metadata.token_usage`, and
-reports read that record. Conflicting totals and missing usage remain visible as validation failures.
+## Usage and cost
+
+Kinex-Eval reconciles Pi's session counters with the Harbor trajectory and writes
+`agent/usage-audit.json` and Harbor context metrics. RoboDojo excludes failed, aborted
+and length-limited messages from Pi usage. The summary groups completed, valid episodes
+by model, reasoning effort and service tier in `usage_by_model`. Each metric records its
+coverage. Missing measurements stay null and do not change task outcomes or trigger retries.
 
 | Counter | Meaning |
 |---|---|
@@ -88,19 +105,17 @@ reports read that record. Conflicting totals and missing usage remain visible as
 | `output_tokens` | Returned output tokens, reasoning included |
 | `total_tokens` | Inclusive input + output |
 
-Missing counters remain null. `known_fresh_input_tokens` is a partial subtotal when coverage is incomplete;
-strict validation requires the full input breakdown. `uncached_input_tokens` is fresh input plus cache writes.
-Unreported reasoning counts remain unknown. With a `pricing` table, `agent/cost-audit.json` prices fresh input,
-cache reads, cache writes and output separately per request; these are API-equivalent estimates, not account
-charges.
+`cost-audit.json` records the source and estimated USD amount when available. A frozen
+[`pricing` table](../tasks/task04/README.md#prepare-and-run) overrides the defaults.
+Without a pricing table, the evaluator uses Pi's SDK estimate when available.
+Provide explicit rates for model aliases or nonstandard pricing. Estimates describe
+API-equivalent usage. They exclude subscription fees.
 
 ## Session evidence
 
-Each episode keeps Kinex's native `session.jsonl`, `trace.json` (messages, tools and usage), a compact
-`trajectory.json` of usage-bearing entries for Harbor, and `effective-model.json` with the model, effort, tier,
-Kinex revision and request policy. `provider-requests.jsonl` is the launcher's log of each request's payload
-hash, effort and tier, how Pi reported it ended, and whether the session finished. The trace includes the
-initial system prompt sections and later section updates or removals.
+Each episode retains `effective-model.json` with the model settings, Pi's `session.jsonl`,
+`trace.json`, the Harbor `trajectory.json` and a short `session-events.jsonl` with session
+boundaries and optional first-prompt capture. The launcher skips per-request logging.
 
 The agent image contains the frozen Kinex source and its dependencies; run `kinex-eval prepare` after updating
 Kinex to rebuild it. Kinex receives Kinex-Sim's ROS device profiles in a `.kinex` workspace, its robotics Python

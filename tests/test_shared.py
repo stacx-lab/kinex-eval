@@ -49,7 +49,11 @@ def test_report_joins_episode_evidence_and_harbor_usage(tmp_path):
     write_json(trial / "steps/episode_01/verifier/episode.json", {
         "episode": 1, "planned_episodes": 5, "valid": True, "success": True, "steps": 30,
     })
+    write_json(trial / "steps/episode_01/agent/effective-model.json", {"model": "openai/test"})
     report = summarize(tmp_path / "job")
+    usage, = report["usage_by_model"]
+    assert usage["model"] == "openai/test" and usage["n_input_tokens"]["total"] == 42
+    assert usage["cost_usd"]["total"] is None
     episode = report["trials"][0]["episodes"][0]
     assert report["trials"][0]["complete"] is False
     assert report["valid_trials"] == 0
@@ -102,7 +106,7 @@ def test_kinex_invocations_use_fresh_sessions_and_collect_usage(tmp_path, monkey
             return SimpleNamespace(return_code=0, stdout='{"revision": "fixture"}')
 
         async def download_file(self, _, destination):
-            if destination.name == "provider-requests.jsonl":
+            if destination.name == "session-events.jsonl":
                 destination.write_text("")
                 return
             from kinex_eval.agent_adapters.kinex.trace import trace
@@ -301,11 +305,6 @@ def test_session_recovery_preserves_logs_and_does_not_retry_valid_task_failure(
     from kinex_eval import runner
 
     calls = []
-    usage = {"accounting": "successful-responses", "audit_complete": True,
-             "response_ids_complete": True, "input_tokens": 1, "output_tokens": 1,
-             "cached_input_tokens": 0, "cache_write_input_tokens": 0,
-             "fresh_input_tokens": 1, "reasoning_output_tokens": 0,
-             "session_complete": True, "cost_usd": .00006, "cost": {"complete": True}}
     def launch(config, *args):
         calls.append(config)
         destination = tmp_path / config["job_name"]
@@ -315,12 +314,13 @@ def test_session_recovery_preserves_logs_and_does_not_retry_valid_task_failure(
             name = Path(task["path"]).name
             trial = destination / name
             step = trial / "steps/episode_01"
-            write_json(trial / "result.json", {"task_name": name, "step_results": [{
-                "step_name": "episode_01", "agent_execution": {"finished_at": "2026-11-18T00:00:00Z"}}]})
-            write_json(step / "verifier/episode.json", {"valid": True, "success": False})
             complete = name == "valid" or recovers and len(calls) > 1
-            write_json(step / "agent/usage-audit.json", usage if complete else {
-                **usage, "input_tokens": None, "authorization_failed": authorization_failed})
+            write_json(trial / "result.json", {"task_name": name, "step_results": [{
+                "step_name": "episode_01", "agent_execution": {"finished_at": "2026-11-18T00:00:00Z"},
+                "exception_info": None if complete else {"exception_type": "AgentError"}}]})
+            write_json(step / "verifier/episode.json", {"valid": True, "success": False})
+            write_json(step / "agent/usage-audit.json", {
+                "input_tokens": None, "authorization_failed": not complete and authorization_failed})
             # Recovery must only read sealed receipts, never parse raw sessions.
             (step / "agent/session.jsonl").write_text("Not a session; deliberately unparsable")
         return {"jobs": str(destination), "returncode": 0}

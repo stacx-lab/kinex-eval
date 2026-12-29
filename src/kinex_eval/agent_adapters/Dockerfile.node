@@ -1,0 +1,4 @@
+COPY kinex/ /opt/kinex/
+COPY --from=kinex-build /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && cd /opt/kinex && npm ci --no-audit --no-fund && npm run build && ln -s /opt/kinex/bin/kinex.mjs /opt/kinex/bin/kinex
+RUN node --input-type=module -e 'import {createKinexRuntime} from "/opt/kinex/packages/core/dist/index.js"; const r = createKinexRuntime({directory:"/workspace"}); try { await r.python.prepare(); } finally { await r.dispose(); }' && chown -R agent:agent /workspace/.kinex

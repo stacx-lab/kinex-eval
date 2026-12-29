@@ -82,18 +82,21 @@ def test_kinex_seals_session_cost_into_harbor_context_and_report(tmp_path):
     session.write_text("\n".join(json.dumps(row) for row in [
         {"type": "session", "id": "fresh"},
         {"type": "message", "id": "a", "message": {"role": "assistant", "content": [],
-         "usage": {"input": 10, "output": 5, "cacheRead": 20, "cacheWrite": 0, "reasoning": 2}}}
+         "usage": {"input": 10, "output": 5, "cacheRead": 20, "cacheWrite": 0, "reasoning": 2,
+                   "cost": {"total": .001}}}}
     ]) + "\n")
-    # The launcher's log says what each request was and how it ended; the usage is the session's.
+    # Older logs can also include per-request events.
     events = [{"event": "session.started", "usage_source": "pi-normalized", "accounting": "reported-responses"},
               {"event": "response.completed", "request_id": "a", "usage_source": "pi-normalized"},
               {"event": "response.failed", "request_id": "b", "usage_source": "pi-normalized"}]
-    (data / "provider-requests.jsonl").write_text("\n".join(json.dumps(e) for e in events) + "\n")
+    (data / "session-events.jsonl").write_text("\n".join(json.dumps(e) for e in events) + "\n")
     collect(data, output)
     pricing = {"model": "openai/test", "service_tier": "default", "as_of": "2026-11-18",
                "source": "https://example.org/fixture-only", "tiers": [{"above_input_tokens": 0,
                    "input": 10, "cache_read": 1, "cache_write": 12, "output": 50}]}
     context = AgentContext()
+    KinexAgent(output, model_name="openai/test").populate_context_post_run(context)
+    assert context.cost_usd == .001 and load_usage(output)["cost"]["kind"] == "pi_sdk_estimate"
     KinexAgent(output, model_name="openai/test", pricing=pricing).populate_context_post_run(context)
     sealed = load_usage(output)
     cost = json.loads((output / "cost-audit.json").read_text())
@@ -104,8 +107,9 @@ def test_kinex_seals_session_cost_into_harbor_context_and_report(tmp_path):
 
 
 def test_robodojo_macro_average_requires_all_tasks_and_unique_episode_keys():
-    from kinex_eval.robodojo_report import USAGE_FIELDS, summarize_robodojo
+    from kinex_eval.robodojo_report import summarize_robodojo
     from kinex_eval.task_harness.robodojo import DIMENSIONS, NATIVE_ORDER
+    from kinex_eval.usage import USAGE_FIELDS
 
     rows = []
     for dimension, count in DIMENSIONS.items():
@@ -129,6 +133,14 @@ def test_robodojo_macro_average_requires_all_tasks_and_unique_episode_keys():
         return summarize_robodojo([{"agent": {"name": "kinex"}, "episodes": rows}])[0]
     assert result()["complete"] and result()["score"] == result()["sr"] == 20
     assert result()["expected_episodes"] == 2100
+    paired = [{**r, "initialization": {"layout_id": r["evaluation"]["layout_slot"] + 5},
+               "evaluation": {**r["evaluation"], "layout_sampling": "seeded-native-layouts-v1"}}
+              for r in rows if r["evaluation"]["layout_slot"] < 2]
+    def small():
+        return summarize_robodojo([{"agent": {"name": "kinex"}, "episodes": paired}])[0]
+    assert small()["complete"] and small()["expected_episodes"] == 84 and small()["sr"] == 20
+    paired[1]["initialization"]["layout_id"] = 5
+    assert not small()["complete"]
     # The Agent Track averages four dimensions; it needs no Open task.
     track = {"dimensions": ["generalization", "precision", "long_horizon", "memory"], "complete": True,
              "sr": 25, "score": 25}
@@ -138,7 +150,11 @@ def test_robodojo_macro_average_requires_all_tasks_and_unique_episode_keys():
     assert not result()["complete"] and result()["agent_track"] == track
     rows[:] = kept
     rows[0]["usage_details"]["audit_complete"] = False
-    assert not result()["complete"] and result()["resources"] is None
+    assert result()["complete"]
+    counts = rows[0].pop("usage")
+    assert result()["complete"] and result()["sr"] == 20
+    assert result()["resources"]["n_total_tokens"] == {"total": None, "mean": None, "reported_episodes": 2099}
+    rows[0]["usage"] = counts
     rows[0]["usage_details"]["audit_complete"] = True
     rows[0]["initialization"]["effective_layout"] = 1
     assert not result()["complete"]
@@ -183,8 +199,6 @@ def test_successful_response_accounting_excludes_failed_message_usage(tmp_path):
     pricing = {"model": "openai/test", "service_tier": "default", "as_of": "2026-11-18",
                "source": "https://example.org/fixture-only", "tiers": [{"above_input_tokens": 0,
                     "input": 10, "cache_read": 1, "cache_write": 12, "output": 50}]}
-    with pytest.raises(ValueError, match="requires pricing"):
-        KinexAgent(tmp_path, model_name="openai/test", usage_accounting="successful-responses")
     context = AgentContext()
     values = KinexAgent(tmp_path, model_name="openai/test", pricing=pricing,
                         usage_accounting="successful-responses").populate_context_post_run(context)
@@ -443,10 +457,10 @@ def test_pi_collection_keeps_native_evidence_and_normalized_audit_distinct(tmp_p
                  "input_tokens_details": {"cached_tokens": None, "cache_write_tokens": None},
                  "output_tokens_details": {"reasoning_tokens": 3}}}}
     audit = json.dumps(event) + "\n"
-    (data / "provider-requests.jsonl").write_text(audit)
+    (data / "session-events.jsonl").write_text(audit)
     collect(data, output)
     assert (output / "session.jsonl").read_bytes() == native.encode()
-    assert (output / "provider-requests.jsonl").read_bytes() == audit.encode()
+    assert (output / "session-events.jsonl").read_bytes() == audit.encode()
     values = audit_usage(output)
     assert values["source"] == "Pi normalized session usage"
     assert values["response_count"] is None and values["usage_message_count"] == 2
@@ -464,7 +478,7 @@ def test_pi_collection_keeps_native_evidence_and_normalized_audit_distinct(tmp_p
     assert sealed["fresh_input_tokens"] == 45 and sealed["input_breakdown_complete"]
     assert context.cost_usd is None
     assert len(json.loads((output / "trajectory.json").read_text())["steps"]) == 2
-    (data / "provider-requests.jsonl").unlink()
+    (data / "session-events.jsonl").unlink()
     collect(data, output)
-    assert (output / "provider-requests.jsonl").read_text() == ""
+    assert not (output / "session-events.jsonl").exists()
     assert audit_usage(output)["input_tokens"] == 45

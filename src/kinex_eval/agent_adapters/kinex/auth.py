@@ -28,6 +28,11 @@ def subscription_auth(get_env, cache):
         data_dir = get_env("KINEX_DATA_DIR") or str(
             Path(get_env("XDG_DATA_HOME") or Path.home() / ".local/share") / "kinex")
         source = Path(get_env("KINEX_AUTH_JSON_PATH") or Path(data_dir) / "agent/auth.json").expanduser()
+        if not get_env("KINEX_AUTH_JSON_PATH") and not get_env("KINEX_DATA_DIR"):
+            agent_dir = get_env("PI_CODING_AGENT_DIR")
+            native = Path(agent_dir or Path.home() / ".pi/agent").expanduser() / "auth.json"
+            if agent_dir or not source.is_file():
+                source = native
         if not source.is_file():
             raise ValueError(f"Kinex auth.json not found: {source}; run `kinex` and use `/login`")
         cache.update(oauth(json.loads(source.read_text())))

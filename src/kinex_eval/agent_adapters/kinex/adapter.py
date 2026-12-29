@@ -10,26 +10,29 @@ from pathlib import Path
 from harbor.agents.base import BaseAgent
 
 from kinex_eval.agent_adapters.request_policy import request_policy
-from kinex_eval.usage import populate_usage, require_complete_usage
+from kinex_eval.usage import populate_usage
 
 from .auth import subscription_auth
 from .instructions import adapt_instruction
 from .trace import trajectory
 
-HOST_PATHS = ("KINEX_AUTH_JSON_PATH", "KINEX_DATA_DIR", "XDG_DATA_HOME")
+HOST_PATHS = ("KINEX_AUTH_JSON_PATH", "KINEX_DATA_DIR", "XDG_DATA_HOME", "PI_CODING_AGENT_DIR")
 
 
 class KinexAgent(BaseAgent):
     def __init__(self, logs_dir, model_name=None, *, effort=None, reasoning_effort=None, models=None,
                  subscription=False, service_tier=None, max_steps=None, pricing=None,
-                 usage_accounting="reported-responses",
-                 episode_timeout_sec=None, max_model_calls_per_trial=None, **kwargs):
+                 usage_accounting="reported-responses", capture_initial_request=False,
+                 episode_timeout_sec=None, **kwargs):
+        if kwargs.pop("host", "pi") != "pi":
+            raise ValueError("Kinex-Eval only supports Pi")
         super().__init__(logs_dir=logs_dir, model_name=model_name, **kwargs)
         # Host paths that locate the Codex login. Harbor overlays an agent's env on every container command, where
         # they would replace the episode's own data directory, so they serve only to read the login.
         self._host_env = {key: self._extra_env.pop(key) for key in HOST_PATHS if key in self._extra_env}
         if not model_name:
             raise ValueError("Kinex requires an explicit model")
+        self.capture_initial_request = capture_initial_request
         self.revision = None
         self.installation = {}
         if effort is not None and reasoning_effort is not None and effort != reasoning_effort:
@@ -51,15 +54,9 @@ class KinexAgent(BaseAgent):
                         if pricing is not None else None)
         if usage_accounting not in {"reported-responses", "successful-responses"}:
             raise ValueError("Unsupported usage accounting")
-        if usage_accounting == "successful-responses" and not self.pricing:
-            raise ValueError("Successful-response accounting requires pricing")
         self.usage_accounting = usage_accounting
         if episode_timeout_sec is not None and (type(episode_timeout_sec) is not int or episode_timeout_sec <= 0):
             raise ValueError("episode_timeout_sec must be a positive integer")
-        if max_model_calls_per_trial is not None and (
-                type(max_model_calls_per_trial) is not int or max_model_calls_per_trial < 1):
-            raise ValueError("max_model_calls_per_trial must be a positive integer")
-        self.max_model_calls_per_trial = max_model_calls_per_trial
         self.episode_timeout_sec = episode_timeout_sec
         self._auth_cache = {}
         if subscription and not model_name.startswith("openai-codex/"):
@@ -117,9 +114,9 @@ class KinexAgent(BaseAgent):
         local = self.logs_dir / "instruction.txt"
         local.write_text(adapt_instruction(instruction))
         remote = f"/tmp/kinex-{run_id}.txt"
-        await environment.upload_file(local, remote)
         launcher = f"/tmp/kinex-{run_id}.mjs"
         remote_config = f"/tmp/kinex-{run_id}.json"
+        await environment.upload_file(local, remote)
         await environment.upload_file(Path(__file__).with_name("run.mjs"), launcher)
         command = ["node", launcher, self.runtime, remote_config, remote]
         from kinex_eval.providers import kinex_key
@@ -134,7 +131,6 @@ class KinexAgent(BaseAgent):
         variables = {**credentials, **self._extra_env,
                      "KINEX_CONFIG_DIR": f"/tmp/kinex-{run_id}/config",
                      "KINEX_DATA_DIR": f"/tmp/kinex-{run_id}/data",
-                     "KINEX_EVAL_PROVIDER_AUDIT": f"/tmp/kinex-{run_id}/data/provider-requests.jsonl",
                      "PATH": "/opt/kinex/bin:/opt/agent-python/bin:/usr/local/bin:/usr/bin:/bin",
                      "UV_PYTHON_DOWNLOADS": "never",
                      "UV_PYTHON": "/opt/agent-python/bin/python",
@@ -149,6 +145,7 @@ class KinexAgent(BaseAgent):
                             "service_tier": tier, "max_steps": None,
                             "model_recording": False, "compaction": "native"}
         (self.logs_dir / "effective-model.json").write_text(json.dumps({
+            "capture_initial_request": self.capture_initial_request,
             "kinex_revision": self.revision, "kinex_version": self.installation.get("version"),
             "kinex_source": self.installation.get("source"),
             "model": self.model_name, "effort": self.effort, "service_tier": tier,
@@ -158,22 +155,23 @@ class KinexAgent(BaseAgent):
             **request_policy(),
             "usage_accounting": self.usage_accounting,
             "episode_timeout_sec": self.episode_timeout_sec,
-            "max_model_calls_per_trial": self.max_model_calls_per_trial,
         }, indent=2))
         await environment.upload_file(self.logs_dir / "effective-model.json", remote_config)
+        inputs = [remote, launcher, remote_config]
         try:
             provider = self.model_name.split("/", 1)[0]
             models = copy.deepcopy(self.models or {"providers": {}})
             if endpoint and credentials.get(endpoint):
                 models["providers"].setdefault(provider, {})["baseUrl"] = credentials[endpoint]
             if models["providers"]:
-                directory = variables["KINEX_CONFIG_DIR"] + "/agent"
+                directory = variables.get("PI_CODING_AGENT_DIR", variables["KINEX_CONFIG_DIR"] + "/agent")
                 result = await environment.exec(f"mkdir -p {directory}", timeout_sec=10)
                 if result.return_code:
                     raise RuntimeError("Cannot create Kinex configuration directory")
                 config = self.logs_dir / "models.json"
                 config.write_text(json.dumps(models))
                 await environment.upload_file(config, directory + "/models.json")
+                inputs.append(directory + "/models.json")
             auth = (subscription_auth(self._get_env, self._auth_cache)
                     if self.subscription else contextlib.nullcontext())
             with auth as local_auth:
@@ -184,13 +182,18 @@ class KinexAgent(BaseAgent):
                     if result.return_code:
                         raise RuntimeError("Cannot create Kinex credentials directory")
                     await environment.upload_file(local_auth, remote_auth)
-                    owner = getattr(environment, "default_user", None)
-                    protection = f"chmod 600 {remote_auth}"
+                    inputs.append(remote_auth)
+                # Docker copies uploads as root and preserves the host's file modes.
+                # A private host umask must still allow the episode's user to read them.
+                owner = getattr(environment, "default_user", None)
+                if owner is not None or local_auth:
+                    paths = shlex.join(inputs)
+                    protection = f"chmod 600 {paths}"
                     if owner is not None:
-                        protection = f"chown {shlex.quote(str(owner))} {remote_auth} && " + protection
+                        protection = f"chown {shlex.quote(str(owner))} {paths} && " + protection
                     result = await environment.exec(protection, user="root", timeout_sec=10)
                     if result.return_code:
-                        raise RuntimeError("Cannot protect Kinex credentials file")
+                        raise RuntimeError("Cannot protect the Kinex launcher inputs")
                 try:
                     result = await environment.exec(
                         f'{shlex.join(command)} '
@@ -216,14 +219,14 @@ class KinexAgent(BaseAgent):
                     raise RuntimeError("Kinex trace export failed; inspect kinex.log")
                 await environment.download_file(output + "/session.jsonl", self.logs_dir / "session.jsonl")
                 await environment.download_file(output + "/trace.json", self.logs_dir / "trace.json")
-                await environment.download_file(output + "/provider-requests.jsonl",
-                                                self.logs_dir / "provider-requests.jsonl")
+                await environment.download_file(output + "/session-events.jsonl",
+                                                self.logs_dir / "session-events.jsonl")
                 # Kinex sets identity metadata before running, so Harbor's
                 # empty-context hook does not call post-run population for us.
                 values = self.populate_context_post_run(context)
                 context.metadata["usage_source"] = values["source"]
                 receipt = {"complete": True, "trace": "trace.json", "native": "session.jsonl",
-                           "provider_audit": "provider-requests.jsonl"}
+                           "session_events": "session-events.jsonl"}
             (self.logs_dir / "session-export.json").write_text(json.dumps(receipt))
             if receipt["complete"]:
                 with contextlib.suppress(Exception):
@@ -231,7 +234,3 @@ class KinexAgent(BaseAgent):
                         f"rm -rf /tmp/kinex-{run_id} {remote} {launcher} {remote_config}", timeout_sec=10)
         if not receipt["complete"]:
             raise RuntimeError("Kinex session collection failed; temporary session data was retained")
-        if self.usage_accounting == "successful-responses":
-            require_complete_usage(values)
-            if self.pricing and not values["cost"]["complete"]:
-                raise RuntimeError("Request costs are incomplete; rerun this session")

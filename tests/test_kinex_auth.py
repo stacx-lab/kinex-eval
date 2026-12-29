@@ -51,7 +51,7 @@ def test_subscription_refresh_survives_episode_and_failure(tmp_path, monkeypatch
                 auth_paths.append(local)
 
         async def download_file(self, remote, local):
-            if local.name == "provider-requests.jsonl":
+            if local.name == "session-events.jsonl":
                 local.write_text("")
                 return
             write_json(local, remote_files[remote] if remote.endswith("/auth.json") else {"messages": []})
@@ -63,6 +63,13 @@ def test_subscription_refresh_survives_episode_and_failure(tmp_path, monkeypatch
             if command.startswith("node "):
                 env = kwargs["env"]
                 assert not env["OPENAI_API_KEY"] and not env["OPENAI_BASE_URL"]
+                protected, options = calls[-2]
+                assert options["user"] == "root" and "chmod 600" in protected
+                # All three launcher inputs and any model/login files may arrive as root:0600.
+                for filename in command.split(" >")[0].split():
+                    if filename.startswith("/tmp/kinex-"):
+                        assert filename in protected
+                assert env["KINEX_DATA_DIR"] + "/agent/auth.json" in protected
                 assert "KINEX_AUTH_JSON_PATH" not in env and env["KINEX_DATA_DIR"].startswith("/tmp/kinex-")
                 remote_files[env["KINEX_DATA_DIR"] + "/agent/auth.json"] = {"openai-codex": REFRESHED}
                 return SimpleNamespace(return_code=int(failed))
@@ -133,3 +140,10 @@ def test_access_only_native_login_requires_unexpired_token(tmp_path, monkeypatch
             with subscription_auth({"KINEX_AUTH_JSON_PATH": str(source)}.get, {}):
                 pytest.fail("expired access-only login accepted")
     assert source.read_bytes() == before
+
+
+def test_python_native_pi_login(tmp_path):
+    source = tmp_path / "auth.json"
+    write_json(source, {"openai-codex": ORIGINAL, "another": {"secret": "never export"}})
+    with subscription_auth({"PI_CODING_AGENT_DIR": str(tmp_path)}.get, {}) as local:
+        assert json.loads(local.read_text()) == {"openai-codex": ORIGINAL}

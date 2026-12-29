@@ -44,6 +44,8 @@ def _job_config(taskset, *, model, gpu, jobs, name,
     options = read_json(agent_config) if agent_config else {}
     if not isinstance(options, dict):
         raise ValueError("Agent configuration must be a JSON object of Harbor kwargs")
+    if options.pop("host", "pi") != "pi":
+        raise ValueError("Kinex-Eval only supports Pi")
     resolved = resolve(model, endpoint)
     if reasoning_effort is not None:
         options["reasoning_effort"] = reasoning_effort
@@ -59,16 +61,15 @@ def _job_config(taskset, *, model, gpu, jobs, name,
     if any(protocol.get("version") == HANDSON for protocol in protocols):
         if any(protocol.get("version") != HANDSON for protocol in protocols):
             raise ValueError("Run HandsOn separately from other protocols")
-        options["max_model_calls_per_trial"] = protocols[0]["max_model_calls_per_trial"]
-    robodojo = any(protocol.get("version") == ROBODOJO for protocol in protocols)
-    if robodojo:
+    if options.get("pricing") is not None:
         from .pricing import validate_pricing
 
+        validate_pricing(options["pricing"], resolved.model, options.get("service_tier"))
+    if any(protocol.get("version") == ROBODOJO for protocol in protocols):
         if any(protocol.get("version") != ROBODOJO for protocol in protocols):
             raise ValueError("Run task04 separately from other protocols")
         if any(protocol.get("episodes") != 1 for protocol in protocols):
             raise ValueError("Regenerate task04 as independent single-episode trials")
-        validate_pricing(options.get("pricing"), resolved.model, options.get("service_tier"))
         timeouts = {protocol["safety_timeout_sec"] for protocol in protocols}
         if len(timeouts) != 1:
             raise ValueError("task04 episodes must share one wall-time budget")
@@ -106,7 +107,7 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, sim=None, **kwargs):
     config, variables, unsets, protocols = _job_config(taskset, **kwargs)
     if combinations[0]:
         variables["KINEX_EVAL_SIM"] = json.dumps(combinations[0], sort_keys=True)
-    robodojo = config["agents"][0]["kwargs"].get("usage_accounting") == "successful-responses"
+    robodojo = bool(protocols and protocols[0].get("version") == ROBODOJO)
     if robodojo and extra:
         raise ValueError("task04 does not accept Harbor overrides; use the frozen protocol settings")
     selected = devices or [f"cuda:{variables['KINEX_EVAL_GPU']}"]
@@ -211,8 +212,8 @@ def _launch_with_recovery(config, variables, unsets, extra):
         runs.append(result)
         accepted = {accepted_trial(path) for path in Path(result["jobs"]).glob("*/result.json")}
         pending = [task for task in pending if Path(task["path"]).name not in accepted]
-        if any((load_usage(directory) or {}).get("authorization_failed")
-               for directory in Path(result["jobs"]).glob("*/steps/*/agent")):
+        if pending and any((load_usage(directory) or {}).get("authorization_failed")
+                           for directory in Path(result["jobs"]).glob("*/steps/*/agent")):
             blocked = "provider_authentication"
         write_json(receipt, {"schema": "kinex-eval/session-recovery/1", "runs": runs,
                             "pending": pending, "complete": not pending, "blocked": blocked,

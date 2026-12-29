@@ -9,6 +9,7 @@ from queue import Empty, Queue
 
 from .io import identity, read_json, write_json
 from .task_harness.handson import PROTOCOL, TRACKS, public_seed, validate_overrides
+from .usage import counters, load_usage, resources
 
 ATTEMPTS = 3
 MANIFEST = "handson-plan.json"
@@ -17,14 +18,13 @@ MANIFEST = "handson-plan.json"
 def run(config, protocols, variables, unsets, devices, launch, dry_run, *, options):
     validate_overrides(options)
     tracks = {p["episode_specs"][0]["evaluation"]["track"] for p in protocols}
-    limits = {p["max_model_calls_per_trial"] for p in protocols}
-    if len(tracks) != 1 or len(limits) != 1 or any(p["episodes"] != 1 for p in protocols):
-        raise ValueError("Run one HandsOn track and model-call budget at a time")
+    if len(tracks) != 1 or any(p["episodes"] != 1 for p in protocols):
+        raise ValueError("Run one HandsOn track at a time")
     # Only the owner can resolve aliases against the prepared simulator. Bind resume to the request.
     configurations = {options.get("config", p["episode_specs"][0].get("configuration")) for p in protocols}
     if len(configurations) != 1:
         raise ValueError("Run one HandsOn simulator configuration at a time")
-    track, limit = tracks.pop(), limits.pop()
+    track = tracks.pop()
     tasks = {}
     plans = []
     for task, protocol in zip(config["tasks"], protocols, strict=True):
@@ -40,7 +40,7 @@ def run(config, protocols, variables, unsets, devices, launch, dry_run, *, optio
     if len(set(images)) != 1:
         raise ValueError("HandsOn tasks must share one prepared environment")
     manifest = {"protocol": PROTOCOL, "track": track, "model": agent["model_name"],
-                "max_model_calls_per_trial": limit, "attempt_limit": ATTEMPTS,
+                "attempt_limit": ATTEMPTS,
                 "source_identities": protocols[0]["episode_specs"][0].get("source_identities", {}),
                 "settings_sha256": identity([agent, images[0], protocols]), "tasks": plans,
                 "sim_configuration": configurations.pop(), "experimental": True}
@@ -107,7 +107,7 @@ def decision(directory, evaluation):
         return None
     result = read_json(results[0])
     steps = result.get("step_results") or []
-    if (len(steps) != 1 or steps[0].get("exception_info")
+    if (result.get("exception_info") or len(steps) != 1 or steps[0].get("exception_info")
             or not (steps[0].get("agent_execution") or {}).get("finished_at")):
         return None
     path = results[0].parent / "steps/episode_01/verifier/episode.json"
@@ -116,7 +116,10 @@ def decision(directory, evaluation):
     episode = read_json(path)
     if (episode.get("valid") is True and episode.get("evaluation") == evaluation
             and type(episode.get("success")) is bool):
+        usage = load_usage(path.parent.parent / "agent")
         return {"status": "scored", "success": episode["success"], "steps": episode["steps"],
+                "usage": counters(usage, steps[0].get("agent_result") or {}),
+                "cost_kind": ((usage or {}).get("cost") or {}).get("kind"),
                 "reason": episode["reason"]}
     return None
 
@@ -183,7 +186,9 @@ def summarize(root):
     suites = {suite: macro([t for t in tasks if t["suite"] == suite])
               for suite in ("core", "transfer") if any(t["suite"] == suite for t in tasks)}
     counts = {key: sum(t[key] for t in tasks) for key in ("planned", "scored", "successes", "reset_rejected")}
+    scored = [r for r in records if r["status"] == "scored"]
     return {**manifest, **counts, "name": root.name, "tasks": tasks, "suites": suites,
+            "resources": resources(scored) if scored else None,
             "missing": counts["planned"] - counts["scored"],
             "full_track": counts["planned"] == sum(n * k for n, k in zip(TRACKS[track], (50, 16))),
             "overall": macro(tasks) if track != "single_task" else None, "results": records}

@@ -87,7 +87,7 @@ def resolve(model, endpoint=None, *, environ=None):
     result.model = provider + "/" + model.split("/", 1)[-1]
     if endpoint == "openai/codex":
         result.kwargs["subscription"] = True
-        for variable in ("KINEX_AUTH_JSON_PATH", "KINEX_DATA_DIR", "XDG_DATA_HOME"):
+        for variable in ("KINEX_AUTH_JSON_PATH", "KINEX_DATA_DIR", "XDG_DATA_HOME", "PI_CODING_AGENT_DIR"):
             if env.get(variable):
                 result.env[variable] = env[variable]
         result.unsets = ["OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_API_BASE"]

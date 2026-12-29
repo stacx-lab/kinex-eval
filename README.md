@@ -97,8 +97,11 @@ kinex-eval run task02 --ids libero/libero-10-01 -m openai/MODEL -e openai/codex 
 kinex-eval summarize jobs
 ```
 
-`-e openai/codex` uses Kinex's own OpenAI Codex login (run `kinex`, then `/login`); API keys and other providers
-are described in [models and endpoints](docs/models.md). `--dry-run` shows the Harbor job without starting
+Kinex-Eval runs the standalone Pi application. Use `-e openai/codex` to access an OpenAI
+Codex subscription through Pi (run `kinex`, then `/login`). Reports show token usage and
+estimated costs separately from simulator scores. HandsOn has no model-call cap.
+
+See [models and endpoints](docs/models.md) for supported combinations. `--dry-run` shows the Harbor job without starting
 containers or models. Targets accept family names, single tasks such as `task02/01-libero-10-01`, prepared
 directories or directories of Harbor tasks. `--device cuda:0 cuda:1` spreads episodes over a GPU pool, and
 `--sim-config NAME` runs another Kinex-Sim configuration, such as a tool and skill library
@@ -142,15 +145,17 @@ outputs and images that Kinex-Eval owns; companion sources, assets and job evide
 
 ## Contributing
 
-Issues and pull requests are welcome; read [AGENTS.md](AGENTS.md) first. With the sibling checkouts, run the
-CPU tests and lint:
+Issues and pull requests are welcome; read [AGENTS.md](AGENTS.md) first.
+To run CPU tests and lint, prepare the sibling Kinex checkout with its Python environment
+and pinned Pi SDK. The adapter tests run the actual application against a local provider.
 
 ```bash
+(cd ../kinex && uv sync --locked --no-dev && npm ci --prefix src/kinex_cli/pi --ignore-scripts)
 KINEX_SIM_PROJECT=../kinex-sim KINEX_EVAL_TEST_KINEX=../kinex make test
 make lint
 ```
 
-`KINEX_EVAL_TEST_KINEX` points at a built Kinex checkout (`npm ci && npm run build`) for the adapter tests.
+For a legacy Node checkout, use `(cd ../kinex && npm ci && npm run build)` for the first step.
 These checks cover protocols, generation and accounting; simulator boot and model-backed runs need a native
 validation run.
 

@@ -29,14 +29,30 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Resolve Node from the selected Kinex checkout
+        id: runtime
+        env:
+          PYTHONPATH: kinex-eval/src
+        run: |
+          version=$(python -c 'from kinex_eval.agent_adapters.image import node_version; print(node_version("kinex"))')
+          echo "node=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v5
         with:
-          node-version-file: kinex/.nvmrc
+          node-version: ${{ steps.runtime.outputs.node }}
+      - uses: astral-sh/setup-uv@v7
+        if: hashFiles('kinex/src/kinex_cli/cli.py') != ''
       - name: Install ffmpeg, which the recording tests encode and decode with
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Build Kinex for the adapter tests
         working-directory: kinex
-        run: npm ci --no-audit --no-fund && npm run build
+        run: |
+          if [ -d src/kinex_cli ]; then
+            uv sync --locked --no-dev --python 3.12
+            npm ci --prefix src/kinex_cli/pi --ignore-scripts --engine-strict --no-audit --no-fund
+          else
+            npm ci --no-audit --no-fund
+            npm run build
+          fi
       - run: python -m pip install -e "./kinex-eval[dev,harbor]" -e "./kinex-sim[cli]"
       - name: Check the installed version and CLI
         run: |

@@ -21,6 +21,30 @@ KINEX_INPUTS = (
 )
 
 
+PYTHON_INPUTS = ("pyproject.toml", "uv.lock", "README.md", "VERSION", "src", *KINEX_METADATA)
+
+
+def python_kinex(source):
+    return (Path(source) / "src/kinex_cli").is_dir()
+
+
+def kinex_inputs(source):
+    if not python_kinex(source):
+        return KINEX_INPUTS
+    if (Path(source) / "src/kinex").is_dir():
+        return PYTHON_INPUTS
+    # Earlier Python snapshots shipped the program and calibration in two asset trees.
+    return (*PYTHON_INPUTS, "packages/core/assets", "packages/setup/assets")
+
+
+def kinex_version(source):
+    if python_kinex(source):
+        import tomllib
+        return tomllib.loads((source / "pyproject.toml").read_text())["project"]["version"]
+    from .io import read_json
+    return read_json(source / "package.json").get("version")
+
+
 def copy_inputs(source, destination, names, *, dereference=False):
     """Copy explicit source inputs, including local edits, excluding generated state."""
     source, destination = Path(source).resolve(), Path(destination)
@@ -87,7 +111,7 @@ def freeze_kinex(source, directory, *, ref=None):
             with tarfile.open(archive) as stream:
                 stream.extractall(origin, filter="data")
         snapshot = temporary / "snapshot"
-        copy_inputs(origin, snapshot, KINEX_INPUTS)
+        copy_inputs(origin, snapshot, kinex_inputs(origin))
         write_json(snapshot / ".kinex-eval-source.json",
                    {"revision": commit, "ref": ref, "mode": "git" if ref else "workspace"})
         target = directory / "kinex"
