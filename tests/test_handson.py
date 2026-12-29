@@ -53,15 +53,7 @@ def test_upstream_manifests_and_public_universe(track, size, total, digest):
     raw["protocol"]["seeds"] = [0]
     with pytest.raises(ValueError, match="HandsOn"):
         Benchmark.from_dict(raw)
-    # handson-eval-v1 has no model-call budget; a run may set one and must then give a positive integer.
     assert "max_model_calls_per_trial" not in config.protocol.evaluation
-    raw = config.as_dict()
-    raw["protocol"]["evaluation"]["max_model_calls_per_trial"] = 100
-    assert Benchmark.from_dict(raw).protocol.evaluation["max_model_calls_per_trial"] == 100
-    for invalid in (0, 2.5, True):
-        raw["protocol"]["evaluation"]["max_model_calls_per_trial"] = invalid
-        with pytest.raises(ValueError, match="model-call limit"):
-            Benchmark.from_dict(raw)
 
 
 @pytest.fixture
@@ -170,14 +162,16 @@ def test_owner_uses_simulator_configuration_and_export(generated, tmp_path, monk
     assert evidence["options"] == options and evidence["episodes"][0]["configuration"] == resolved
 
 
-@pytest.mark.parametrize("generated", [{"max_model_calls_per_trial": 100}], indirect=True)
-def test_explicit_model_call_budget_reaches_kinex(generated, tmp_path, monkeypatch):
-    monkeypatch.setenv("OPENAI_API_KEY", "offline")
-    args = dict(model="openai/test", gpu="0", jobs=tmp_path / "jobs", name="suite", dry_run=True)
-    assert runner.run(generated, **args)["max_model_calls_per_trial"] == 100
-    del args["dry_run"]
+@pytest.mark.parametrize("host,model,endpoint", [
+    ("codex", "openai/test", "openai/codex"), ("claude", "anthropic/test", "anthropic/claude"),
+    ("antigravity", "google/test", None), ("pi", "openai/test", "openai/codex"),
+])
+def test_all_hosts_run_without_model_call_limit(generated, tmp_path, host, model, endpoint):
+    args = dict(host=host, model=model, endpoint=endpoint, gpu="0", jobs=tmp_path / "jobs", name="suite")
+    plan = runner.run(generated, dry_run=True, **args)
+    assert plan["host"] == host and "max_model_calls_per_trial" not in plan
     config, _, _ = runner.job_config(generated, **args)
-    assert config["agents"][0]["kwargs"]["max_model_calls_per_trial"] == 100
+    assert "max_model_calls_per_trial" not in config["agents"][0]["kwargs"]
 
 
 @pytest.mark.parametrize("generated", ["future-workspace"], indirect=True)
@@ -216,7 +210,7 @@ def test_ordered_launch_recovery_resume_and_report(generated, monkeypatch, tmp_p
         spec, = settings["episodes"]
         candidate = spec["seed"]
         calls.append(candidate)
-        assert config["agents"][0]["kwargs"]["max_model_calls_per_trial"] is None
+        assert "max_model_calls_per_trial" not in config["agents"][0]["kwargs"]
         if candidate == 1:
             handson.record_launch_error(spec, RuntimeError(
                 "WorkerError: native ResetRejected: upstream rejects the reset of t24_place_ball_in_bowl seed 1 (drift)"))
@@ -226,6 +220,8 @@ def test_ordered_launch_recovery_resume_and_report(generated, monkeypatch, tmp_p
             result = Path(config["jobs_dir"]) / config["job_name"] / "trial"
             write_json(result / "result.json", {"task_name": "t24", "trial_name": "test", "step_results": [
                 {"step_name": "episode_01", "agent_execution": {"finished_at": "now"}}]})
+            write_json(result / "steps/episode_01/agent/usage-audit.json", {
+                "input_tokens": 8, "output_tokens": 2, "total_tokens": 10, "cost_usd": .01})
             write_json(result / "steps/episode_01/verifier/episode.json", {
                 "episode": 1, "planned_episodes": 1, "evaluation": spec["evaluation"], "valid": True,
                 "success": candidate != 0, "steps": 1, "reason": "failure" if not candidate else "success"})
@@ -236,6 +232,8 @@ def test_ordered_launch_recovery_resume_and_report(generated, monkeypatch, tmp_p
     result = runner.run(task, **args)
     assert calls == [0, 1, 2, 2, 3, 4, 5, 5, 5, 6, 7, 8, 9, 10]
     assert result["scored"] == 9 and result["reset_rejected"] == result["missing"] == 1
+    assert result["resources"]["n_total_tokens"]["total"] == 90
+    assert result["resources"]["cost_usd"]["total"] == pytest.approx(.09)
     assert result["results"][2]["trial"] == 1 and result["results"][2]["attempts"] == 2
     assert result["overall"]["rate"] == .8 and not result["full_track"]
     calls.clear()

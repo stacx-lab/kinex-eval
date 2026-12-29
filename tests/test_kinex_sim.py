@@ -138,8 +138,8 @@ def test_robodojo_generates_upstreams_evaluation_set_with_native_budgets(tmp_pat
     monkeypatch.setenv("OPENAI_API_KEY", "offline-test-key")
     kwargs = {"model": "openai/test", "endpoint": "openai/api",
               "gpu": "0", "jobs": tmp_path / "jobs", "name": "offline"}
-    with pytest.raises(ValueError, match="pricing.model"):
-        job_config(output, **kwargs)
+    unpriced, _, _ = job_config(output, **kwargs)
+    assert "pricing" not in unpriced["agents"][0]["kwargs"]
     pricing = {"model": "openai/test", "service_tier": "default", "as_of": "2026-11-18",
                "source": "https://example.org/fixture-only", "tiers": [{"above_input_tokens": 0,
                     "input": 10, "cache_read": 1, "cache_write": 12, "output": 50}]}

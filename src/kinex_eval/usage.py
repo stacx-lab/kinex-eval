@@ -1,9 +1,11 @@
 """Token accounting with explicit coverage; cache and reasoning are subsets."""
 
 import json
+import math
 import re
 from importlib.metadata import version
 from pathlib import Path
+from statistics import mean
 
 from .io import read_json, write_json
 
@@ -80,7 +82,7 @@ def aggregate(records, source):
 def native_usage(trace, *, accounting=None):
     """Pi's own usage: the counters of the session's messages. With successful-responses accounting, messages
     that ended in an error, an abort or a length stop are left out."""
-    records, excluded = [], []
+    records, excluded, costs = [], [], []
     for message in trace.get("messages", []):
         if message.get("stopReason") in {"error", "aborted"} and not any(
                 (message.get("usage") or {}).get(key) for key in ("inputTokens", "outputTokens")):
@@ -110,7 +112,10 @@ def native_usage(trace, *, accounting=None):
         if message.get("model"):
             record["model"] = message["model"]
         records.append(record)
+        costs.append(usage.get("cost_usd"))
     result = aggregate(records, "Kinex native trace")
+    if costs and all(type(c) in (int, float) and math.isfinite(c) and c >= 0 for c in costs):
+        result["sdk_cost_usd"] = math.fsum(costs) or None
     if trace.get("usage_source") == "pi-normalized":
         result.update(source="Pi normalized session usage", usage_source="pi-normalized",
                       cache_coverage=trace.get("cache_coverage"),
@@ -138,16 +143,20 @@ def session_usage(trace, events):
     accounting = next((e.get("accounting") for e in events if e.get("event") == "session.started"), None)
     result = native_usage(trace, accounting=accounting)
     ended = [e for e in events if e.get("event") in {"response.completed", "response.failed", "response.incomplete"}]
-    result["request_attempts"] = len(ended) if events else None
+    terminal = next((e for e in reversed(events) if e.get("event") in ("session.completed", "session.failed")), {})
+    result["request_attempts"] = terminal.get("attempts", len(ended) if ended else None)
     result["unresolved_attempts"] = []
     if accounting == "successful-responses":
         # The failed requests, as the launcher saw them end; a failed message without usage leaves no other trace.
-        result["excluded_failed_attempts"] = [e.get("request_id") for e in ended if e["event"] != "response.completed"]
+        if ended:  # Legacy provider logs.
+            result["excluded_failed_attempts"] = [e.get("request_id") for e in ended if e["event"] != "response.completed"]
         result["session_complete"] = any(e.get("event") == "session.completed" for e in events)
         result["session_end_reason"] = next((e.get("reason") for e in reversed(events)
                                              if e.get("event") == "session.completed"), None)
         refused = any(e.get("event") == "response.failed" and AUTHORIZATION.search(e.get("error") or "")
                       for e in events)
+        refused = refused or any(AUTHORIZATION.search(m.get("errorMessage") or "")
+                                 for m in trace.get("messages", []))
         result["authorization_failed"] = refused and not result["session_complete"]
         result["audit_complete"] = result["audit_complete"] and result["session_complete"]
     return result
@@ -170,7 +179,9 @@ def audit_usage(directory):
     """Pi's session usage, with the launcher's record of the session."""
     directory = Path(directory)
     trace = directory / "trace.json"
-    audit = directory / "provider-requests.jsonl"
+    audit = directory / "session-events.jsonl"
+    if not audit.exists():
+        audit = directory / "provider-requests.jsonl"
     session = directory / "session.jsonl"
     if not (trace.is_file() or session.is_file()):
         return None
@@ -187,7 +198,13 @@ def audit_usage(directory):
 def load_usage(directory):
     """Read the adapter's sealed accounting result; never recount raw logs."""
     path = Path(directory) / "usage-audit.json"
-    return read_json(path) if path.is_file() else None
+    if not path.is_file():
+        return None
+    try:
+        data = read_json(path)
+        return data if isinstance(data, dict) else None
+    except (OSError, ValueError):
+        return None
 
 
 def populate_usage(agent, context):
@@ -240,17 +257,66 @@ def populate_usage(agent, context):
                           and audit.get("audit_complete") is True}
     if errors:
         values["errors"] = errors
+    return save_usage(agent, context, values, pricing=getattr(agent, "pricing", None),
+                      reported_cost=values.get("sdk_cost_usd"))
+
+
+def save_usage(agent, context, values, *, pricing=None, reported_cost=None):
+    """Export the same accounting fields to Harbor and the offline report for every host."""
     context.n_input_tokens = values["input_tokens"]
     context.n_output_tokens = values["output_tokens"]
     context.n_cache_tokens = values["cached_input_tokens"]
-    pricing = getattr(agent, "pricing", None)
     if pricing:
         from .pricing import estimate_usage
 
         values["cost"] = estimate_usage(values, pricing)
-        values["cost_usd"] = values["cost"]["cost_usd"]
-        write_json(agent.logs_dir / "cost-audit.json", values["cost"])
+    if (type(reported_cost) in (int, float) and math.isfinite(reported_cost) and reported_cost >= 0
+            and not (values.get("cost") or {}).get("complete")):
+        values["cost"] = {"kind": "host_reported_estimate", "currency": "USD", "complete": True,
+                          "cost_usd": reported_cost, "actual_billed_cost_usd": None}
+    if cost := values.get("cost"):
+        values["cost_usd"] = cost["cost_usd"]
+        write_json(agent.logs_dir / "cost-audit.json", cost)
     context.cost_usd = values.get("cost_usd")
     context.metadata = {**(context.metadata or {}), "token_usage": values}
     write_json(agent.logs_dir / "usage-audit.json", values)
     return values
+
+
+COUNTERS = {
+    "n_input_tokens": "input_tokens",
+    "n_output_tokens": "output_tokens",
+    "n_fresh_input_tokens": "fresh_input_tokens",
+    "n_cache_read_tokens": "cached_input_tokens",
+    "n_cache_write_tokens": "cache_write_input_tokens",
+    "n_reasoning_tokens": "reasoning_output_tokens",
+    "n_total_tokens": "total_tokens",
+    "cost_usd": "cost_usd",
+}
+USAGE_FIELDS = tuple(COUNTERS)
+
+
+def counters(details, harbor):
+    if details is not None:
+        counts = {key: details.get(field) for key, field in COUNTERS.items()}
+        counts["n_cache_tokens"] = counts["n_cache_read_tokens"]
+    else:
+        counts = {key: harbor.get(key) for key in (*USAGE_FIELDS, "n_cache_tokens")}
+        counts["n_cache_read_tokens"] = counts["n_cache_tokens"]
+    return counts
+
+
+def resources(rows):
+    """Never replace missing token or cost measurements with zero."""
+    result = {"episodes": len(rows)}
+    for field in (*USAGE_FIELDS, "wall_time_sec", "steps", "simulation_time_s"):
+        values = [(r.get("usage") or {}).get(field) if field in USAGE_FIELDS else r.get(field)
+                  for r in rows]
+        known = [v for v in values if v is not None]
+        complete = len(known) == len(rows)
+        result[field] = {"total": sum(known) if complete else None,
+                         "mean": mean(known) if complete else None, "reported_episodes": len(known)}
+    kinds = {r.get("cost_kind") or ((r.get("usage_details") or {}).get("cost") or {}).get("kind")
+             for r in rows}
+    result["cost_kind"] = kinds.pop() if len(kinds) == 1 else "mixed"
+    return result

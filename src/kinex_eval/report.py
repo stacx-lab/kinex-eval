@@ -10,7 +10,7 @@ from .activity import load_activity
 from .io import read_json, write_json
 from .robocasa_report import summarize_robocasa
 from .robodojo_report import summarize_robodojo
-from .usage import load_usage
+from .usage import counters, load_usage, resources
 
 
 def duration(timing):
@@ -48,6 +48,15 @@ def execution_status(step, directory):
     return {"status": "interrupted", "reason": reason}
 
 
+def agent_label(agent):
+    info = agent or {}
+    return info.get("host") or info.get("name", "unknown")
+
+
+def score_text(value):
+    return "–" if value is None else f"{value:.2f}"
+
+
 def summarize(jobs, out=None):
     trials = []
     for path in sorted(Path(jobs).rglob("result.json")):
@@ -55,9 +64,14 @@ def summarize(jobs, out=None):
         if not isinstance(result, dict) or "trial_name" not in result:
             continue
         steps = []
+        agent = result.get("agent_info")
         for step in result.get("step_results") or []:
             name = step["step_name"]
             directory = path.parent / "steps" / name
+            model_path = directory / "agent/effective-model.json"
+            config = read_json(model_path) if model_path.is_file() else {}
+            if config.get("host"):
+                agent = {**(agent or {}), "host": config["host"]}
             episode = directory / "verifier/episode.json"
             measured = read_json(episode) if episode.exists() else {"valid": False, "success": None}
             protocol_path = directory / "verifier/protocol.json"
@@ -85,20 +99,7 @@ def summarize(jobs, out=None):
             details = load_usage(directory / "agent")
             if details is None:
                 details = (usage.get("metadata") or {}).get("token_usage")
-            counts = {key: usage.get(key) for key in (
-                "n_input_tokens", "n_output_tokens", "n_cache_tokens", "cost_usd")}
-            counts.update(n_fresh_input_tokens=None, n_cache_read_tokens=None,
-                          n_cache_write_tokens=None, n_reasoning_tokens=None, n_total_tokens=None)
-            if details is not None:
-                counts.update(n_input_tokens=details["input_tokens"],
-                              n_output_tokens=details["output_tokens"],
-                              n_cache_tokens=details["cached_input_tokens"],
-                              n_fresh_input_tokens=details.get("fresh_input_tokens"),
-                              n_cache_read_tokens=details["cached_input_tokens"],
-                              n_cache_write_tokens=details.get("cache_write_input_tokens"),
-                              n_reasoning_tokens=details.get("reasoning_output_tokens"),
-                              n_total_tokens=details.get("total_tokens"),
-                              cost_usd=details.get("cost_usd"))
+            counts = counters(details, usage)
             native = {"evidence_valid": measured.get("valid") is True,
                       "success": measured.get("success") if measured.get("valid") is True else None,
                       "termination": measured.get("reason"), "steps": measured.get("steps")}
@@ -107,9 +108,7 @@ def summarize(jobs, out=None):
                            "execution_interruption" if execution["status"] == "interrupted" else
                            "native_success" if native["success"] else "native_unsuccessful")
             steps.append({**measured, "step": name,
-                          **({"evaluation_config": read_json(directory / "agent/effective-model.json")}
-                             if "evaluation" in measured and (directory / "agent/effective-model.json").is_file()
-                             else {}),
+                          **({"evaluation_config": config} if config else {}),
                           "evidence_valid": measured["valid"],
                           "valid": measured["valid"] and measured.get("transition_valid", True)
                                    and not step.get("exception_info"),
@@ -117,7 +116,7 @@ def summarize(jobs, out=None):
                           "usage": counts, "usage_details": details,
                           "call_activity": load_activity(directory / "agent"),
                           "model_response_count": details.get("response_count") if details else None,
-                          "usage_source": details["source"] if details else "Harbor agent_result",
+                          "usage_source": details.get("source") if details else "Harbor agent_result",
                           "execution": execution, "native": native,
                           "failure_attribution": {"classification": attribution,
                               "physical_cause": None,
@@ -127,7 +126,7 @@ def summarize(jobs, out=None):
         planned = {s.get("planned_episodes") for s in steps}
         complete = len(planned) == 1 and next(iter(planned), None) == len(steps)
         trials.append({"task": result["task_name"], "trial": result["trial_name"],
-                       "agent": result.get("agent_info"), "reward": rewards.get("reward"),
+                       "agent": agent, "reward": rewards.get("reward"),
                        "complete": complete,
                        "valid": bool(steps) and complete and all(s["valid"] for s in steps)
                                 and not result.get("exception_info"),
@@ -161,6 +160,17 @@ def summarize(jobs, out=None):
     report = {"schema": "kinex-eval/report/1", "trials": trials, "learning_curve": curve,
               "learning_curve_interpretation": "Descriptive; changing initial states and retained resources can both affect episode order.",
               "valid_trials": sum(t["valid"] for t in trials), "total_trials": len(trials)}
+    by_host = {}
+    for trial in trials:
+        for episode in trial["episodes"]:
+            config = episode.get("evaluation_config", {})
+            if (episode["valid"] and not trial["exception"] and episode["execution"]["status"] == "finished"
+                    and config.get("host")):
+                key = config["host"], config.get("model"), config.get("effort"), config.get("service_tier")
+                by_host.setdefault(key, []).append(episode)
+    report["usage_by_host"] = [
+        {"host": host, "model": model, "effort": effort, "service_tier": tier, **resources(rows)}
+        for (host, model, effort, tier), rows in by_host.items()]
     if independent:
         report["independent_evaluation"] = []
         for (key, configuration), episodes in independent.items():
@@ -189,8 +199,21 @@ def summarize(jobs, out=None):
     lines = ["# Evaluation report", "", f"Valid trials: {report['valid_trials']}/{len(trials)}", "",
              "| Task | Agent | Reward | Valid |", "|---|---|---:|---|"]
     for trial in trials:
-        lines.append(f"| {trial['task']} | {(trial['agent'] or {}).get('name', 'unknown')} | "
+        lines.append(f"| {trial['task']} | {agent_label(trial['agent'])} | "
                      f"{trial['reward']} | {trial['valid']} |")
+    if by_host:
+        lines.extend(["", "## Usage in completed, valid episodes", "",
+                      "Input includes cache reads and writes. Output includes reasoning. "
+                      "Missing totals indicate incomplete coverage. USD estimates exclude subscription fees.", "",
+                      "| Host | Model | Effort | Episodes | Fresh | Cache read | Cache write | Output | Reasoning | Total | USD |",
+                      "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"])
+        for group in report["usage_by_host"]:
+            totals = [group[k]["total"] for k in (
+                "n_fresh_input_tokens", "n_cache_read_tokens", "n_cache_write_tokens",
+                "n_output_tokens", "n_reasoning_tokens", "n_total_tokens", "cost_usd")]
+            cells = ["–" if v is None else f"{v:.6f}" if isinstance(v, float) else str(v) for v in totals]
+            lines.append(f"| {group['host']} | {group['model']} | {group['effort'] or 'default'} | "
+                         f"{group['episodes']} | " + " | ".join(cells) + " |")
     if handson:
         lines.extend(["", "## HandsOn", "",
                       "Task means use all planned trials. Missing outcomes count as failures. "
@@ -213,7 +236,7 @@ def summarize(jobs, out=None):
                       "| Agent | Configuration | Distinct tasks | Valid / observed | Success rate |",
                       "|---|---|---:|---:|---:|"])
         for group in report["independent_evaluation"]:
-            lines.append(f"| {(group['agent'] or {}).get('name', 'unknown')} | "
+            lines.append(f"| {agent_label(group['agent'])} | "
                          f"{group['sim_configuration'] or 'standard'} | {group['distinct_tasks']} | "
                          f"{group['valid']}/{group['observed']} | {group['success_rate']} |")
     if robodojo:
@@ -221,20 +244,30 @@ def summarize(jobs, out=None):
                       "SR and Score are task means, then unweighted means over the five dimensions; the Agent "
                       "Track's are over Generalization, Precision, Long-Horizon and Memory, without Open. "
                       "Incomplete or duplicated cohorts remain unscored. Interrupted sessions must be rerun. "
-                      "Resource totals require complete usage and exclude failed requests and discarded sessions.", "",
+                      "Missing resource measurements do not invalidate scores.", "",
                       "| Agent | Configuration | Dimension | Complete tasks | SR (%) | Score |",
                       "|---|---|---|---:|---:|---:|"])
         for group in robodojo:
+            host = agent_label(group["agent"])
             for dimension in group["dimensions"]:
-                lines.append(f"| {(group['agent'] or {}).get('name', 'unknown')} | "
+                lines.append(f"| {host} | "
                              f"{group.get('sim_configuration') or 'standard'} | {dimension['dimension']} | "
                              f"{dimension['complete_tasks']}/{dimension['expected_tasks']} | "
-                             f"{dimension['sr']} | {dimension['score']} |")
+                             f"{score_text(dimension['sr'])} | {score_text(dimension['score'])} |")
             track = group["agent_track"]
-            lines.append(f"| {(group['agent'] or {}).get('name', 'unknown')} | "
+            lines.append(f"| {host} | "
                          f"{group.get('sim_configuration') or 'standard'} | Agent Track | "
                          f"{sum(d['complete'] for d in group['dimensions'] if d['dimension'] in track['dimensions'])}"
-                         f"/{len(track['dimensions'])} dimensions | {track['sr']} | {track['score']} |")
+                         f"/{len(track['dimensions'])} dimensions | {score_text(track['sr'])} | {score_text(track['score'])} |")
+        lines.extend(["", "### RoboDojo tasks", "",
+                      "| Host | Model | Task | Valid / observed | SR (%) | Score |",
+                      "|---|---|---|---:|---:|---:|"])
+        for group in robodojo:
+            model = (group.get("configuration") or {}).get("model", "unknown")
+            for task in group["tasks"]:
+                lines.append(f"| {agent_label(group['agent'])} | {model} | {task['task_id']} | "
+                             f"{task['valid']}/{task['observed']} | {score_text(task['sr'])} | "
+                             f"{score_text(task['score'])} |")
     if robocasa:
         lines.extend(["", "## RoboCasa365 leaderboard", "",
                       "Success (%) per split is the mean of its target tasks' rates over valid episodes; Overall "
@@ -246,7 +279,7 @@ def summarize(jobs, out=None):
         for group in robocasa:
             rates = [group["splits"][split]["success"] for split in ("atomic_seen", "composite_seen",
                                                                      "composite_unseen")]
-            lines.append(f"| {(group['agent'] or {}).get('name', 'unknown')} | "
+            lines.append(f"| {agent_label(group['agent'])} | "
                          f"{group['sim_configuration'] or 'standard'} | {group['kitchens']} | "
                          f"{', '.join(map(str, group['episodes_per_task']))} | {group['valid']}/{group['observed']} | "
                          + " | ".join("–" if rate is None else f"{rate:.1f}" for rate in rates)

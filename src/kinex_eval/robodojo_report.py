@@ -1,4 +1,4 @@
-"""RoboDojo means and complete usage from independent, normally completed sessions."""
+"""Score completed RoboDojo episodes from simulator evidence. Report resources independently."""
 
 import json
 from collections import Counter, defaultdict
@@ -6,22 +6,7 @@ from statistics import mean
 
 from .io import read_json
 from .task_harness.robodojo import AGENT_TRACK, DIMENSIONS, NATIVE_EPISODES, PROTOCOL, SEEDED_PAIR
-from .usage import load_usage, require_complete_usage
-
-USAGE_FIELDS = ("n_input_tokens", "n_output_tokens", "n_fresh_input_tokens",
-                "n_cache_read_tokens", "n_cache_write_tokens", "n_reasoning_tokens",
-                "n_total_tokens", "cost_usd")
-
-
-def complete_accounting(usage):
-    try:
-        require_complete_usage(usage)
-    except RuntimeError:
-        return False
-    return (usage.get("accounting") == "successful-responses"
-            and usage.get("session_complete") is True
-            and (usage.get("cost") or {}).get("complete") is True
-            and usage.get("cost_usd") is not None)
+from .usage import resources
 
 
 def accepted_trial(path):
@@ -36,8 +21,7 @@ def accepted_trial(path):
             return None
         directory = path.parent / "steps" / step["step_name"]
         evidence = read_json(directory / "verifier/episode.json")
-        if (evidence.get("valid") is True and evidence.get("transition_valid", True)
-                and complete_accounting(load_usage(directory / "agent"))):
+        if evidence.get("valid") is True and evidence.get("transition_valid", True):
             return result["task_name"].rsplit("/", 1)[-1]
     except (OSError, ValueError, KeyError, TypeError):
         return None
@@ -45,26 +29,10 @@ def accepted_trial(path):
 
 
 def accepted_episode(row):
-    """Task failure is valid; a broken session or incomplete accounting is not."""
-    usage = row.get("usage_details") or {}
+    """A simulator failure still counts. An interrupted session must be repeated."""
     return (row.get("evidence_valid") is True and row.get("transition_valid", True)
             and row.get("execution", {}).get("status") == "finished"
-            and not row.get("trial_exception")
-            and complete_accounting(usage)
-            and all(row.get("usage", {}).get(field) is not None for field in USAGE_FIELDS))
-
-
-def resources(rows):
-    result = {field: {"total": sum(r["usage"][field] for r in rows),
-                      "mean": mean(r["usage"][field] for r in rows)} for field in USAGE_FIELDS}
-    for field in ("wall_time_sec", "steps", "simulation_time_s"):
-        values = [r.get(field) for r in rows]
-        complete = all(value is not None for value in values)
-        result[field] = {"total": sum(values) if complete else None,
-                         "mean": mean(values) if complete else None}
-    result["episodes"] = len(rows)
-    result["cost_kind"] = "api_equivalent_estimate"
-    return result
+            and not row.get("trial_exception") and not row.get("exception"))
 
 
 def native_layout(row):
@@ -125,7 +93,7 @@ def summarize_robodojo(trials):
         track = [d for d in dimensions if d["dimension"] in AGENT_TRACK]
         scored = all(d["complete"] for d in track)
         reports.append({**key, "complete": complete,
-                        "accounting": "successful-responses-in-accepted-sessions",
+                        "accounting": "host-reported-usage-in-accepted-sessions",
                         "expected_episodes": sum(DIMENSIONS.values()) * len(planned),
                         "observed_episodes": len(rows),
                         "accepted_episodes": sum(accepted_episode(r) for r in rows),

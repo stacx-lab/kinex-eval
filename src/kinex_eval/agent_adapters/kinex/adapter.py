@@ -10,7 +10,7 @@ from pathlib import Path
 from harbor.agents.base import BaseAgent
 
 from kinex_eval.agent_adapters.request_policy import request_policy
-from kinex_eval.usage import populate_usage, require_complete_usage
+from kinex_eval.usage import populate_usage
 
 from .auth import subscription_auth
 from .instructions import adapt_instruction
@@ -23,7 +23,7 @@ class KinexAgent(BaseAgent):
     def __init__(self, logs_dir, model_name=None, *, host="pi", capture_initial_request=False, effort=None, reasoning_effort=None, models=None,
                  subscription=False, service_tier=None, max_steps=None, pricing=None,
                  usage_accounting="reported-responses",
-                 episode_timeout_sec=None, max_model_calls_per_trial=None, **kwargs):
+                 episode_timeout_sec=None, **kwargs):
         super().__init__(logs_dir=logs_dir, model_name=model_name, **kwargs)
         # Host paths that locate the Codex login. Harbor overlays an agent's env on every container command, where
         # they would replace the episode's own data directory, so they serve only to read the login.
@@ -55,18 +55,12 @@ class KinexAgent(BaseAgent):
                         if pricing is not None else None)
         if usage_accounting not in {"reported-responses", "successful-responses"}:
             raise ValueError("Unsupported usage accounting")
-        if usage_accounting == "successful-responses" and not self.pricing:
-            raise ValueError("Successful-response accounting requires pricing")
         self.usage_accounting = usage_accounting
         if episode_timeout_sec is not None and (type(episode_timeout_sec) is not int or episode_timeout_sec <= 0):
             raise ValueError("episode_timeout_sec must be a positive integer")
-        if max_model_calls_per_trial is not None and (
-                type(max_model_calls_per_trial) is not int or max_model_calls_per_trial < 1):
-            raise ValueError("max_model_calls_per_trial must be a positive integer")
-        self.max_model_calls_per_trial = max_model_calls_per_trial
         self.episode_timeout_sec = episode_timeout_sec
         self._auth_cache = {}
-        if subscription and not model_name.startswith("openai-codex/"):
+        if subscription and host != "claude" and not model_name.startswith("openai-codex/"):
             raise ValueError("Kinex Codex subscription requires an openai-codex model")
         self.runtime = "/opt/kinex"
 
@@ -125,7 +119,6 @@ class KinexAgent(BaseAgent):
         local = self.logs_dir / "instruction.txt"
         local.write_text(adapt_instruction(instruction))
         remote = f"/tmp/kinex-{run_id}.txt"
-        await environment.upload_file(local, remote)
         launcher = f"/tmp/kinex-{run_id}.mjs"
         remote_config = f"/tmp/kinex-{run_id}.json"
         python = self.installation.get("runtime") == "python"
@@ -133,7 +126,8 @@ class KinexAgent(BaseAgent):
             if not python:
                 raise ValueError("Native host selection requires Python Kinex")
             from .native import run_native
-            return await run_native(self, environment, context, remote, output, run_id)
+            return await run_native(self, environment, context, output, local.read_text(), run_id)
+        await environment.upload_file(local, remote)
         await environment.upload_file(Path(__file__).with_name("run.mjs"), launcher)
         command = ["node", launcher, self.runtime, remote_config, remote]
         from kinex_eval.providers import kinex_key
@@ -148,7 +142,6 @@ class KinexAgent(BaseAgent):
         variables = {**credentials, **self._extra_env,
                      "KINEX_CONFIG_DIR": f"/tmp/kinex-{run_id}/config",
                      "KINEX_DATA_DIR": f"/tmp/kinex-{run_id}/data",
-                     "KINEX_EVAL_PROVIDER_AUDIT": f"/tmp/kinex-{run_id}/data/provider-requests.jsonl",
                      "PATH": "/opt/kinex/bin:/opt/agent-python/bin:/usr/local/bin:/usr/bin:/bin",
                      "UV_PYTHON_DOWNLOADS": "never",
                      "UV_PYTHON": "/opt/agent-python/bin/python",
@@ -173,7 +166,6 @@ class KinexAgent(BaseAgent):
             **request_policy(),
             "usage_accounting": self.usage_accounting,
             "episode_timeout_sec": self.episode_timeout_sec,
-            "max_model_calls_per_trial": self.max_model_calls_per_trial,
         }, indent=2))
         await environment.upload_file(self.logs_dir / "effective-model.json", remote_config)
         inputs = [remote, launcher, remote_config]
@@ -238,14 +230,14 @@ class KinexAgent(BaseAgent):
                     raise RuntimeError("Kinex trace export failed; inspect kinex.log")
                 await environment.download_file(output + "/session.jsonl", self.logs_dir / "session.jsonl")
                 await environment.download_file(output + "/trace.json", self.logs_dir / "trace.json")
-                await environment.download_file(output + "/provider-requests.jsonl",
-                                                self.logs_dir / "provider-requests.jsonl")
+                await environment.download_file(output + "/session-events.jsonl",
+                                                self.logs_dir / "session-events.jsonl")
                 # Kinex sets identity metadata before running, so Harbor's
                 # empty-context hook does not call post-run population for us.
                 values = self.populate_context_post_run(context)
                 context.metadata["usage_source"] = values["source"]
                 receipt = {"complete": True, "trace": "trace.json", "native": "session.jsonl",
-                           "provider_audit": "provider-requests.jsonl"}
+                           "session_events": "session-events.jsonl"}
             (self.logs_dir / "session-export.json").write_text(json.dumps(receipt))
             if receipt["complete"]:
                 with contextlib.suppress(Exception):
@@ -253,7 +245,3 @@ class KinexAgent(BaseAgent):
                         f"rm -rf /tmp/kinex-{run_id} {remote} {launcher} {remote_config}", timeout_sec=10)
         if not receipt["complete"]:
             raise RuntimeError("Kinex session collection failed; temporary session data was retained")
-        if self.usage_accounting == "successful-responses":
-            require_complete_usage(values)
-            if self.pricing and not values["cost"]["complete"]:
-                raise RuntimeError("Request costs are incomplete; rerun this session")

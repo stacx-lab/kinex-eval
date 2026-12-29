@@ -56,7 +56,7 @@ def parser():
         + "; or none, for any other provider/model Pi knows.")
     run.add_argument("taskset", type=Path, nargs="+", help="Families, task directories, or prepared directories")
     run.add_argument("-m", "--model", required=True, help="provider/model")
-    run.add_argument("-e", "--endpoint", help="Model endpoint and credentials, e.g. openai/codex")
+    run.add_argument("-e", "--endpoint", help="Model endpoint and credentials, e.g. openai/codex or anthropic/claude")
     run.add_argument("--agent-config", type=Path)
     run.add_argument("--host", choices=("pi", "codex", "claude", "antigravity"),
                      help="Kinex native host (default: pi), independent of the model endpoint")

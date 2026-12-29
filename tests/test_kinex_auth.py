@@ -51,7 +51,7 @@ def test_subscription_refresh_survives_episode_and_failure(tmp_path, monkeypatch
                 auth_paths.append(local)
 
         async def download_file(self, remote, local):
-            if local.name == "provider-requests.jsonl":
+            if local.name == "session-events.jsonl":
                 local.write_text("")
                 return
             write_json(local, remote_files[remote] if remote.endswith("/auth.json") else {"messages": []})

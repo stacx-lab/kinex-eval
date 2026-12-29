@@ -179,8 +179,6 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 **({"evaluation_source": benchmark.protocol.evaluation["source"]}
                    if benchmark.protocol.version == ROBODOJO else {}),
             }
-            if is_handson:
-                protocol["max_model_calls_per_trial"] = benchmark.protocol.evaluation.get("max_model_calls_per_trial")
             write_json(directory / "tests/protocol.json", protocol)
             toml = f'''schema_version = "1.4"
 multi_step_reward_strategy = "final"

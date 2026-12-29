@@ -67,8 +67,9 @@ kinex-eval run task04 -m openai/MODEL -e openai/codex --agent-config .local/task
   --reasoning-effort high --device cuda:0 cuda:1 --jobs 2 --dry-run
 ```
 
-The agent configuration must include a frozen `pricing` object in **USD per million tokens**, with the
-provider's actual rates for the run:
+Each host can run the same protocol without a pricing file. To override the default
+[host estimates](../../docs/models.md#usage-and-cost), supply a frozen `pricing` object
+in USD per million tokens in the local agent configuration.
 
 ```text
 pricing:
@@ -88,8 +89,7 @@ pricing:
 ```
 
 Thresholds apply to each request's inclusive input count; a higher tier applies strictly above its threshold.
-Convert non-USD rates explicitly in the source and configuration; time-of-day rates are not supported. Usage is Pi's own, so any
-provider that Kinex's [endpoint recipes](../../docs/models.md) cover can run the family.
+Convert non-USD rates before the run. The same scoring rules apply to all four hosts.
 
 Device pools share one episode queue, and `--jobs N` runs N trials at once on each GPU. Incomplete sessions are
 rerun automatically, up to three times, in new job directories that preserve the original evidence; Harbor's
@@ -104,17 +104,15 @@ new assignments until authentication is restored.
 Agent Track's: the mean over Generalization, Precision, Long-Horizon and Memory, without Open, so a run of the 34
 other tasks completes it. Summarize the campaign's
 jobs directory so that accepted reruns are included. A task is complete only with every planned episode accepted
-and distinct layouts; missing or duplicated episodes leave the affected aggregates unavailable. A normal budget
-stop is an evaluated attempt; abnormal interruptions, hard timeouts and incomplete usage or cost records need a
-fresh session on the same seed and layout.
+and distinct layouts. Missing or duplicated episodes leave the affected aggregates unavailable.
+A normal budget stop is an evaluated attempt. Abnormal interruptions and hard timeouts
+need a fresh session on the same seed and layout.
 
-Each agent directory keeps `session.jsonl`, `provider-requests.jsonl`, `effective-model.json`,
-`usage-audit.json` and `cost-audit.json`. Accounting counts the messages of accepted sessions that completed,
-including recovery requests and compaction calls; messages that ended in an error, an abort or a length stop are
-excluded even when they carry usage. Input includes fresh, cache-read and cache-write tokens, and output includes
-reasoning. The cost audit records per-request charges, the price table and its hash, coverage and excluded
-requests. Costs are API-equivalent estimates, not subscription charges or invoices. Unsuccessful episodes count
-in both scores and resource totals; discarded sessions count in neither, though their raw logs are kept.
+A valid simulator outcome counts regardless of host usage coverage. The report tracks fresh input,
+cache reads, cache writes, output, reasoning, total tokens and estimated USD independently.
+Each metric includes `reported_episodes`. Its total and mean stay null if any measurement is
+missing. Failed tasks count in the results. Interrupted sessions are excluded.
+See [host-specific usage and cost](../../docs/models.md#usage-and-cost).
 
 CPU tests cover generation, layout sampling, instruction resolution, the final check, feedback privacy, session
 recovery, aggregation and cost accounting. They do not establish Isaac Sim execution, asset initialization or

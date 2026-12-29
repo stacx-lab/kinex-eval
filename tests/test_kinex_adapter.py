@@ -29,7 +29,7 @@ def session_values(directory):
 
     session, = (directory / "data/agent/sessions").glob("*/*.jsonl")
     rows = [json.loads(line) for line in session.read_text().splitlines() if line.strip()]
-    events = [json.loads(line) for line in (directory / "provider-requests.jsonl").read_text().splitlines()]
+    events = [json.loads(line) for line in (directory / "data/session-events.jsonl").read_text().splitlines()]
     return session_usage(trace(rows), events)
 
 
@@ -249,18 +249,17 @@ def responses_session(tmp_path, request, kinex_runtime):
         "KINEX_CONFIG_DIR": str(config_dir.parent),
         "KINEX_DATA_DIR": str(tmp_path / "data"),
         "OPENAI_API_KEY": "offline",
-        "KINEX_EVAL_PROVIDER_AUDIT": str(tmp_path / "provider-requests.jsonl"),
     }
 
     def run(sequence, provider_retries=0, api="openai-responses", *, model=None, effort=None,
-            accounting=None, deadline=None, call_limit=None):
+            accounting=None, deadline=None, capture=False):
         steps.extend(sequence)
-        if accounting or deadline or call_limit:
+        if accounting or deadline or capture:
             settings = json.loads(config.read_text())
             if accounting:
                 settings["usage_accounting"] = accounting
-            if call_limit:
-                settings["max_model_calls_per_trial"] = call_limit
+            if capture:
+                settings["capture_initial_request"] = True
             if deadline:
                 settings["episode_timeout_sec"] = deadline
             config.write_text(json.dumps(settings))
@@ -312,14 +311,6 @@ def responses_session(tmp_path, request, kinex_runtime):
     return run
 
 
-def test_handson_call_budget_stops_before_another_request(responses_session, tmp_path):
-    result, calls = responses_session([{"tool": "bash", "args": {"command": "true"}}, {}], call_limit=1)
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert len(calls) == 1
-    events = [json.loads(line) for line in (tmp_path / "provider-requests.jsonl").read_text().splitlines()]
-    assert events[-1]["reason"] == "model_call_limit"
-
-
 def test_high_effort_uses_native_model_catalog_with_offline_endpoint(responses_session, tmp_path):
     result, calls = responses_session([{}], model="openai/gpt-6-astra", effort="high")
     assert result.returncode == 0, result.stderr
@@ -328,8 +319,7 @@ def test_high_effort_uses_native_model_catalog_with_offline_endpoint(responses_s
     updates = [item["reasoning"]["effort"] for item in calls[0]["input"]
                if item.get("type") == "configuration_update" and "effort" in item.get("reasoning", {})]
     assert (updates[-1] if updates else calls[0]["reasoning"]["effort"]) == "high"
-    events = [json.loads(line) for line in (tmp_path / "provider-requests.jsonl").read_text().splitlines()]
-    assert [event["reasoning_effort"] for event in events if event["event"] == "request.prepared"] == ["high"]
+    assert not (tmp_path / "data/provider-requests.jsonl").exists()
 
 
 @pytest.mark.parametrize("ending", ["finished", "wall_time_limit"])
@@ -346,8 +336,8 @@ def test_robodojo_clean_session_after_http_failure_or_budget_stop(responses_sess
     assert values["input_tokens"] == 10 and values["output_tokens"] == 2
     assert values["session_complete"] is True
     if ending == "finished":
-        assert len(values["excluded_failed_attempts"]) == 1
-    events = [json.loads(line) for line in (tmp_path / "provider-requests.jsonl").read_text().splitlines()]
+        assert values["request_attempts"] == 2
+    events = [json.loads(line) for line in (tmp_path / "data/session-events.jsonl").read_text().splitlines()]
     assert events[-1] == {**events[-1], "event": "session.completed", "reason": ending}
 
 
@@ -385,17 +375,12 @@ def test_retry_preserves_session_and_completed_tool(
     assert values["known_input_tokens"] == 20
     assert values["accounting"] == "reported-responses"
     require_complete_usage(values)
-    events = [json.loads(line) for line in (tmp_path / "provider-requests.jsonl").read_text().splitlines()]
-    normalized = [event["response"]["usage"] for event in events
-                  if event.get("usage_source") == "pi-normalized" and event["event"] == "response.completed"]
-    assert len(normalized) == 2
-    assert all(usage["input_tokens_details"] == {"cached_tokens": 0, "cache_write_tokens": 0}
-               and usage["output_tokens_details"] == {"reasoning_tokens": 0} for usage in normalized)
+    events = [json.loads(line) for line in (tmp_path / "data/session-events.jsonl").read_text().splitlines()]
+    assert [e["event"] for e in events] == ["session.started", "session.completed"]
 
 
 @pytest.mark.parametrize("api", ["openai-responses", "openai-codex-responses"])
-def test_image_audit_matches_provider_input_without_copying_image(responses_session, tmp_path, api):
-    import hashlib
+def test_image_reaches_provider_without_logging_payloads(responses_session, tmp_path, api):
 
     models_file = tmp_path / "config/agent/models.json"
     models = json.loads(models_file.read_text())
@@ -404,20 +389,15 @@ def test_image_audit_matches_provider_input_without_copying_image(responses_sess
     (tmp_path / "sensor.png").write_bytes(base64.b64decode(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
     ))
-    result, calls = responses_session([{"tool": "read", "args": {"path": "sensor.png"}}, {}], api=api)
+    result, calls = responses_session([{"tool": "read", "args": {"path": "sensor.png"}}, {}], api=api, capture=True)
     assert result.returncode == 0, result.stdout + result.stderr
     image, = [part for item in calls[-1]["input"]
               for field in ["content", "output"] if isinstance(item.get(field), list)
               for part in item[field]
               if part.get("type") == "input_image"]
-    events = [json.loads(line) for line in (tmp_path / "provider-requests.jsonl").read_text().splitlines()]
-    prepared = [event for event in events if event["event"] == "request.prepared"]
-    assert prepared[0]["input_images"] == []
-    observed, = prepared[-1]["input_images"]
-    assert observed["source"] == "inline"
-    assert observed["image_sha256"] == hashlib.sha256(
-        json.dumps(image["image_url"], separators=(",", ":")).encode()
-    ).hexdigest()
+    events = [json.loads(line) for line in (tmp_path / "data/session-events.jsonl").read_text().splitlines()]
+    assert [e["event"] for e in events] == ["session.started", "session.initial_request", "session.completed"]
+    assert events[1]["input"] and events[1]["tools"]
     assert image["image_url"] not in json.dumps(events)
 
 
@@ -598,8 +578,8 @@ def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp
         assert context.metadata["token_usage"]["fresh_input_tokens"] == 306
         assert context.metadata["usage_source"] == "Harbor session metrics"
         assert (agent.logs_dir / "session.jsonl").is_file()
-        audit = [json.loads(line) for line in (agent.logs_dir / "provider-requests.jsonl").read_text().splitlines()]
-        assert sum(row["event"] == "response.completed" for row in audit) == 102
+        audit = [json.loads(line) for line in (agent.logs_dir / "session-events.jsonl").read_text().splitlines()]
+        assert audit[-1] == {"event": "session.completed", "attempts": 102, "reason": "finished"}
     assert len(sessions) == 2
     assert not marker.exists()
     assert all("--enable-recording" not in command and "--record " not in command
@@ -617,5 +597,5 @@ def test_adapter_runs_native_cli_with_literal_prompt_and_model_configuration(tmp
     trace = json.loads((agent.logs_dir / "trace.json").read_text())
     assert any(message.get("stopReason") == "error" for message in trace["messages"])
     assert json.loads((agent.logs_dir / "session-export.json").read_text())["complete"]
-    audit = [json.loads(line) for line in (agent.logs_dir / "provider-requests.jsonl").read_text().splitlines()]
-    assert any(row["event"] == "response.failed" for row in audit)
+    audit = [json.loads(line) for line in (agent.logs_dir / "session-events.jsonl").read_text().splitlines()]
+    assert audit[-1]["event"] == "session.failed"
