@@ -46,7 +46,8 @@ exported profiles. Kinex receives the device profiles and robot specification in
 `.kinex/devices/` and `.kinex/workspace.yaml`. The manifest controls whether
 tools, skills and memos persist. Task01, task04 and task06 start each episode with a
 fresh workspace and conversation. Every family's `instruction.md` is the task
-goal followed by one paragraph of the shared [episode template](../src/kinex_eval/task_harness/templates/episode-instruction.md):
+goal, the manifest's `supplement` if it has one, and one paragraph of the shared
+[episode template](../src/kinex_eval/task_harness/templates/episode-instruction.md):
 `world.now()` reports the time used and allowed, the episode runs until a reply
 says it ended, and the paragraph says what the final response does. It is the
 whole prompt, so `harness.md` stays empty; Kinex's device profiles describe the

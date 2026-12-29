@@ -124,9 +124,17 @@ class Benchmark:
         env = data["environment"]
         # Step limits are kinex-sim's: each catalog task's max_steps, upstream's evaluation horizon.
         if (not isinstance(env, dict) or set(env) - {"recording", "required_recording_views", "scene", "configuration",
-                                                     "hold_to_step_limit", "announce_stop_on_success", "closed_book"}
+                                                     "hold_to_step_limit", "announce_stop_on_success", "closed_book",
+                                                     "extra_steps", "supplement"}
                 != {"stop_on_success"} or env["stop_on_success"] is not True):
             raise ValueError("Use native stop-on-success; kinex-sim's catalog supplies the step limits")
+        # The steps kinex-sim adds to the catalog's limit in a scene that changes on the way.
+        if "extra_steps" in env and (type(env["extra_steps"]) is not int or env["extra_steps"] < 1):
+            raise ValueError("environment.extra_steps must be a positive integer")
+        # A paragraph after the goal, whichever instructions a run chooses.
+        if "supplement" in env and (not isinstance(env["supplement"], str) or not env["supplement"].strip()
+                                    or any(c in env["supplement"] for c in "{}<>\n\r")):
+            raise ValueError("environment.supplement must be one line of plain text")
         # The episode prompt states the stepped clock and the stop on success (a family's choice; see generation).
         if type(env.get("announce_stop_on_success", False)) is not bool or (
                 env.get("announce_stop_on_success") and env.get("hold_to_step_limit")):
@@ -144,7 +152,12 @@ class Benchmark:
             raise ValueError("environment.configuration must name a kinex-sim configuration")
         if "scene" in env:
             scene = env["scene"]
-            if (backend != "robocasa" or not isinstance(scene, dict) or set(scene) != {"split"}
+            if backend in {"robotwin", "robotwin-plus"}:
+                # kinex-sim knows the changes on the way, and which of them each scene has.
+                if (not isinstance(scene, dict) or set(scene) != {"event"} or not isinstance(scene["event"], str)
+                        or not scene["event"] or "extra_steps" not in env):
+                    raise ValueError("A RoboTwin environment.scene names its event, whose steps extra_steps adds")
+            elif (backend != "robocasa" or not isinstance(scene, dict) or set(scene) != {"split"}
                     or scene["split"] not in {"pretrain", "target", "all"}):
                 raise ValueError("environment.scene requires an explicit RoboCasa split")
         if (backend == "robocasa" and data["protocol"].version == "independent-evaluation-v1"

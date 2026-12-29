@@ -85,6 +85,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
     extension = load(benchmark.extension)
     extended = {"extension": benchmark.extension} if extension else {}
     hold = benchmark.environment.get("hold_to_step_limit", False)
+    supplement = benchmark.environment.get("supplement")
     final_response = (ANNOUNCED_STOP if benchmark.environment.get("announce_stop_on_success") and not hold
                       else FINAL_RESPONSE[hold])
     backend = BACKENDS[benchmark.backend]
@@ -137,7 +138,7 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
             limits = {step_limit(natives[item.get("launch_task", task["id"])]) for item in plan}
             if len(limits) != 1:
                 raise ValueError(f"{task['id']}'s episodes have different kinex-sim step limits")
-            maximum, = limits
+            maximum = limits.pop() + benchmark.environment.get("extra_steps", 0)
             # Kinex stops at the protocol deadline; allow only accounting/export
             # cleanup before Harbor's hard cancellation of a RoboDojo session.
             agent_timeout = benchmark.protocol.safety_timeout_sec + (
@@ -154,7 +155,10 @@ def generate(benchmark, source, inventory, deployment_path, out, *, agent_image,
                 step = directory / "steps" / episode
                 (step / "workdir").mkdir(parents=True)
                 (step / "tests").mkdir()
-                instruction = TEMPLATE.substitute(goal=task["instruction"], final_response=final_response)
+                # The supplement stays outside the goal, which a run's native instruction, often one without a full
+                # stop, replaces.
+                goal = "\n\n".join(filter(None, (task["instruction"], supplement)))
+                instruction = TEMPLATE.substitute(goal=goal, final_response=final_response)
                 if benchmark.protocol.previous_episode_feedback and index > 1:
                     instruction += ("\n## Previous episode feedback\n\n"
                         "Before acting, read the owner-verified result at "

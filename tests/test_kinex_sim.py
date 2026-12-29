@@ -498,6 +498,44 @@ def test_task03_hard_plan_generates_the_hard_catalog_tasks(tmp_path):
     assert set(spec["instruction_template"]["bindings"]) == {"bottle_description", "side"}
 
 
+def test_a_scene_that_changes_on_the_way_has_more_steps_and_a_supplement(tmp_path, monkeypatch):
+    """A family may name kinex-sim's event (or leave it to the run), the steps that kinex-sim adds for it and a
+    paragraph after the goal, which stays when a run chooses the native instruction."""
+    from kinex_eval.task_harness import sim_options
+    from kinex_eval.task_harness.instructions import resolve_instruction
+    from kinex_eval.task_harness.sim_runtime import episode_spec, public_task
+
+    family = family_loader.load(ROOT, "task07")
+    supplement = "If the destination is occupied, put the object on the empty table beside it."
+    value = family.configuration().as_dict()
+    value["environment"].update(scene={"event": "occupied"}, extra_steps=750, supplement=supplement)
+    benchmark = family.configuration().from_dict(value, "robotwin")
+    natives = inventory(catalog(family.task_source(), benchmark), tmp_path)
+    deployment = tmp_path / "deployment.json"
+    write_json(deployment, {"schema": "kinex-sim/deployment/1", "backend": "robotwin",
+                           "image": "sha256:" + "1" * 64, "benchmark_runtime": RUNTIME_SCHEMA})
+    identifier = "robotwin/handover-block-aloha-agilex-hard"
+    generated, = generate(benchmark, family.task_source(), tmp_path, deployment, tmp_path / "tasks",
+                          identifiers=[identifier], agent_image="sha256:" + "2" * 64)
+    spec, = json.loads((tmp_path / "tasks" / generated["path"] / "tests/protocol.json").read_text())["episode_specs"]
+    assert spec["max_steps"] == natives[identifier]["max_steps"] + 750
+    assert launch_options(spec)["scene"] == {"event": "occupied"}
+    run = sim_options.apply({**spec, "scene": {}}, {"event": "target"}, scene_options=["event"])
+    assert run["scene"] == {"event": "target"} and run["max_steps"] == spec["max_steps"]
+    for choice, goal in (("catalog", spec["task"]["instruction"]), ("native", "Pass the block over")):
+        monkeypatch.setenv("KINEX_EVAL_INSTRUCTIONS", choice)
+        chosen = episode_spec(spec)
+        resolved = resolve_instruction(chosen, {"task": public_task(chosen, {"instruction": "Pass the block over"})})
+        assert resolved["instruction"] == goal
+        assert resolved["prompt"].startswith(f"{goal}\n\n{supplement}\n\n`await world.now()`")
+    for change in ({"extra_steps": 0}, {"extra_steps": True}, {"supplement": " "}, {"supplement": "Two\nlines."},
+                   {"supplement": "Use {side}."}, {"scene": {"event": ""}}, {"scene": {"split": "target"}},
+                   {"extra_steps": None}):
+        environment = {key: item for key, item in {**value["environment"], **change}.items() if item is not None}
+        with pytest.raises(ValueError, match="environment"):
+            family.configuration().from_dict({**value, "environment": environment}, "robotwin")
+
+
 def test_kinex_sim_requires_a_catalog_step_limit(tmp_path):
     """A stepped evaluation needs each task's kinex-sim step limit; one the catalog lacks fails preparation."""
     family = family_loader.load(ROOT, "task02")
@@ -607,6 +645,24 @@ def test_kinex_sim_reports_behavior_partial_credit(tmp_path):
     outcome["q_score"] = .25
     journal.write_text(json.dumps(outcome) + "\n")
     assert validate_episode(record, spec=spec, journal=journal)["q_score"] == .25
+
+
+def test_an_events_verdict_comes_with_the_change_and_the_native_one(tmp_path):
+    record, spec, journal = native_record(tmp_path, "task07")
+    spec["scene"] = record["description"]["episode"]["scene"] = {"event": "dropped"}
+    event = {"kind": "dropped", "fired": {"step": 210}, "solved_step": None, "waits": None, "solved_after_s": None}
+
+    def verify(**change):
+        outcome = {**record["terminal"]["episodes"][0], "event": event, "native_success": True, **change}
+        journal.write_text(json.dumps(outcome) + "\n")
+        return validate_episode({**record, "terminal": {"id": "native", "episodes": [outcome]}}, spec=spec,
+                                journal=journal)
+
+    result = verify()
+    assert (result["success"], result["native_success"], result["event"]) == (False, True, event)
+    for change in ({"event": None}, {"event": {**event, "kind": "target"}}, {"native_success": None}):
+        with pytest.raises(ValueError, match="lacks the scene's event"):
+            verify(**change)
 
 
 @pytest.mark.parametrize("field,value", [("seed", 1),

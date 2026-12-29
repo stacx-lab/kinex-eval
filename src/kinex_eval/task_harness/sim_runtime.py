@@ -398,6 +398,11 @@ def validate_episode(record, *, spec, journal):
         if reason == "stopped" and result.get("final_checked") is not True:
             raise ValueError("Missing RoboDojo final check")
         report.update(evaluation=spec["evaluation"], score=100 * reward, native_task=spec["native_task"])
+    if event := (spec.get("scene") or {}).get("event"):
+        # The verdict is the event's; the episode record also says what became of the change and of the native check.
+        if (result.get("event") or {}).get("kind") != event or type(result.get("native_success")) is not bool:
+            raise ValueError("kinex-sim's episode record lacks the scene's event")
+        report.update(event=result["event"], native_success=result["native_success"])
     if "q_score" in result:
         report["q_score"] = result["q_score"]
     return report

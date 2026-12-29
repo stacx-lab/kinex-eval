@@ -220,6 +220,21 @@ supplies the RoboCasa365 leaderboard's pretraining scene split and seeds 1000–
 per-task horizon; the verifier checks the recorded split, kitchen IDs and 20 Hz control clock. See
 [task01](../tasks/task01/README.md) and [task04](../tasks/task04/README.md).
 
+### Scenes that change on the way
+
+Kinex-Sim's RoboTwin scenes can change once while the robot works (`--event`, see its
+[RoboTwin guide](https://github.com/stacx-lab/kinex-sim/blob/programmable-sys1/docs/robotwin.md#changes-on-the-way)): the episode then has more
+steps, and the event decides its success and its end. Three fields of a family's `environment` state this:
+
+| Field | Meaning |
+|---|---|
+| `scene: {event: KIND}` | The change. A family without it leaves the choice to its runs: `--sim-event KIND` |
+| `extra_steps` | The steps that Kinex-Sim adds to the catalog's limit. A run whose episode has another limit stops before the first model call |
+| `supplement` | One paragraph after the goal, the same for reviewed goals and native instructions |
+
+Each verified result carries `event`, what changed, when and how long the task took afterwards, and
+`native_success`, the simulator's own check. The agent is told of neither.
+
 ### Closed-book families
 
 A family that sets `environment.closed_book` evaluates what the agent does with the robot and its model, not what
