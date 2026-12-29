@@ -162,14 +162,10 @@ def test_owner_uses_simulator_configuration_and_export(generated, tmp_path, monk
     assert evidence["options"] == options and evidence["episodes"][0]["configuration"] == resolved
 
 
-@pytest.mark.parametrize("host,model,endpoint", [
-    ("codex", "openai/test", "openai/codex"), ("claude", "anthropic/test", "anthropic/claude"),
-    ("antigravity", "google/test", None), ("pi", "openai/test", "openai/codex"),
-])
-def test_all_hosts_run_without_model_call_limit(generated, tmp_path, host, model, endpoint):
-    args = dict(host=host, model=model, endpoint=endpoint, gpu="0", jobs=tmp_path / "jobs", name="suite")
+def test_runs_without_model_call_limit(generated, tmp_path):
+    args = dict(model="openai/test", endpoint="openai/codex", gpu="0", jobs=tmp_path / "jobs", name="suite")
     plan = runner.run(generated, dry_run=True, **args)
-    assert plan["host"] == host and "max_model_calls_per_trial" not in plan
+    assert "max_model_calls_per_trial" not in plan
     config, _, _ = runner.job_config(generated, **args)
     assert "max_model_calls_per_trial" not in config["agents"][0]["kwargs"]
 

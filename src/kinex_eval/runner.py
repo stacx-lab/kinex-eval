@@ -14,7 +14,7 @@ from threading import Event
 import yaml
 
 from .io import read_json, write_json
-from .providers import AGENT, Resolved, resolve
+from .providers import AGENT, resolve
 from .task_harness.handson import PROTOCOL as HANDSON
 from .task_harness.robodojo import PROTOCOL as ROBODOJO
 from .tasksets import discover
@@ -26,7 +26,7 @@ def job_config(taskset, **kwargs):
 
 def _job_config(taskset, *, model, gpu, jobs, name,
                agent_config=None, identifiers=None, endpoint=None, concurrency=1,
-               reasoning_effort=None, service_tier=None, host=None):
+               reasoning_effort=None, service_tier=None):
     from harbor.models.job.config import JobConfig
 
     targets = taskset if isinstance(taskset, (list, tuple)) else [taskset]
@@ -44,27 +44,9 @@ def _job_config(taskset, *, model, gpu, jobs, name,
     options = read_json(agent_config) if agent_config else {}
     if not isinstance(options, dict):
         raise ValueError("Agent configuration must be a JSON object of Harbor kwargs")
-    if host is not None:
-        options["host"] = host
-    host = options.get("host", "pi")
-    if host not in ("pi", "codex", "claude", "antigravity"):
-        raise ValueError("Unsupported Kinex host")
-    if host == "antigravity":
-        if endpoint or not model.startswith("google/"):
-            raise ValueError("Use google/MODEL without -e for Antigravity's own login")
-        resolved = Resolved(model)
-    elif host == "claude" and endpoint == "anthropic/claude":
-        if not model.startswith("anthropic/"):
-            raise ValueError("Use anthropic/MODEL for the Claude Code login")
-        resolved = Resolved(model, endpoint, kwargs={"subscription": True})
-    else:
-        resolved = resolve(model, endpoint)
-    if host == "codex" and resolved.endpoint not in {"openai/api", "openai/codex"}:
-        raise ValueError("Codex requires an OpenAI endpoint")
-    if host == "claude" and resolved.endpoint not in {"anthropic/api", "anthropic/claude"}:
-        raise ValueError("Claude Code requires an Anthropic endpoint")
-    if host != "pi" and (service_tier or options.get("service_tier") or options.get("models")):
-        raise ValueError("Pi service tier and custom model registries require --host pi")
+    if options.pop("host", "pi") != "pi":
+        raise ValueError("Kinex-Eval only supports Pi")
+    resolved = resolve(model, endpoint)
     if reasoning_effort is not None:
         options["reasoning_effort"] = reasoning_effort
         options.pop("effort", None)
@@ -91,9 +73,7 @@ def _job_config(taskset, *, model, gpu, jobs, name,
         timeouts = {protocol["safety_timeout_sec"] for protocol in protocols}
         if len(timeouts) != 1:
             raise ValueError("task04 episodes must share one wall-time budget")
-        options["episode_timeout_sec"] = timeouts.pop()
-        if host == "pi":
-            options["usage_accounting"] = "successful-responses"
+        options.update(usage_accounting="successful-responses", episode_timeout_sec=timeouts.pop())
     # Harbor supplies extra_env from AgentConfig.env. Leaving it in kwargs
     # passes the constructor argument twice, before the agent can start.
     agent_env = {**options.pop("extra_env", {}), **resolved.env}
@@ -125,11 +105,6 @@ def run(taskset, *, dry_run=False, extra=(), devices=None, sim=None, **kwargs):
             return {"runs": results}
         return {"returncode": next((r["returncode"] for r in results if r["returncode"]), 0), "runs": results}
     config, variables, unsets, protocols = _job_config(taskset, **kwargs)
-    if not dry_run:
-        from .agent_adapters.kinex.native import check_login
-
-        options = config["agents"][0]["kwargs"]
-        check_login(options.get("host", "pi"), options.get("subscription", False))
     if combinations[0]:
         variables["KINEX_EVAL_SIM"] = json.dumps(combinations[0], sort_keys=True)
     robodojo = bool(protocols and protocols[0].get("version") == ROBODOJO)
@@ -242,7 +217,7 @@ def _launch_with_recovery(config, variables, unsets, extra):
             blocked = "provider_authentication"
         write_json(receipt, {"schema": "kinex-eval/session-recovery/1", "runs": runs,
                             "pending": pending, "complete": not pending, "blocked": blocked,
-                            "accounting": "host-reported-usage-in-accepted-sessions"})
+                            "accounting": "successful-responses-in-accepted-sessions"})
         if not pending or blocked:
             break
     return {"returncode": 1 if pending else 0, "runs": runs, "pending": pending,

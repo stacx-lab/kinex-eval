@@ -31,9 +31,9 @@ Core task separately with `--ids` and its model. Reports keep separate runs sepa
 Use one frozen system across zero-shot or multi-task trials. Zero-shot excludes
 HandsOn training data.
 
-All four hosts run without a model-call limit. The simulator step limits, wall time,
+HandsOn has no model-call limit. The simulator step limits, wall time,
 ordered candidate schedule and retries for interrupted trials still apply.
-Use `kinex-eval summarize` for usage and estimated cost by host.
+Use `kinex-eval summarize` for usage and estimated cost by model.
 
 ## Simulator configuration
 

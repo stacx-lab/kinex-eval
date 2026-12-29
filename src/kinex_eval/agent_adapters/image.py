@@ -44,7 +44,6 @@ def stage_kinex(source, directory, *, uv):
     provenance = source / ".kinex-eval-source.json"
     write_json(target / "installation.json", {"revision": revision(source),
                                               "source": read_json(provenance) if provenance.is_file() else None,
-                                              **({"runtime": "python"} if python_kinex(source) else {}),
                                               "version": kinex_version(source)})
 
 
@@ -60,8 +59,6 @@ def prepare_agent(directory, *, bench_wheel, kinex, uv, tag=None, labels=None):
     shutil.copy2(pixi, directory / "bin/pixi")
     resources = Path(__file__).with_name("Dockerfile")
     suffix = "python" if python_kinex(kinex) else "node"
-    if suffix == "python" and (agy := shutil.which("agy")):
-        shutil.copy2(agy, directory / "bin/agy")
     recipe = resources.read_text() + "\n" + resources.with_name(f"Dockerfile.{suffix}").read_text()
     recipe += """
 COPY wheels/ /opt/wheels/

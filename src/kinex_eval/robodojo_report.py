@@ -93,7 +93,7 @@ def summarize_robodojo(trials):
         track = [d for d in dimensions if d["dimension"] in AGENT_TRACK]
         scored = all(d["complete"] for d in track)
         reports.append({**key, "complete": complete,
-                        "accounting": "host-reported-usage-in-accepted-sessions",
+                        "accounting": "successful-responses-in-accepted-sessions",
                         "expected_episodes": sum(DIMENSIONS.values()) * len(planned),
                         "observed_episodes": len(rows),
                         "accepted_episodes": sum(accepted_episode(r) for r in rows),

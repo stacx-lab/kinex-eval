@@ -47,10 +47,6 @@ def estimate_usage(usage, pricing):
             error = "missing_token_breakdown"
         elif values[1] + values[2] > values[0]:
             error = "invalid_token_breakdown"
-        elif (usage.get("granularity") == "session" and len(pricing["tiers"]) > 1
-              and values[0] > pricing["tiers"][1]["above_input_tokens"]):
-            # A session can exceed the long-context threshold with only short prompts.
-            error = "missing_per_prompt_usage"
         elif record.get("model") and record["model"] not in aliases:
             error = "unpriced_response_model"
         elif record.get("service_tier") and record["service_tier"] != pricing["service_tier"]:

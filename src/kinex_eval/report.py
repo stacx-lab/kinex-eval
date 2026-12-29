@@ -49,8 +49,7 @@ def execution_status(step, directory):
 
 
 def agent_label(agent):
-    info = agent or {}
-    return info.get("host") or info.get("name", "unknown")
+    return (agent or {}).get("name", "unknown")
 
 
 def score_text(value):
@@ -64,14 +63,11 @@ def summarize(jobs, out=None):
         if not isinstance(result, dict) or "trial_name" not in result:
             continue
         steps = []
-        agent = result.get("agent_info")
         for step in result.get("step_results") or []:
             name = step["step_name"]
             directory = path.parent / "steps" / name
             model_path = directory / "agent/effective-model.json"
             config = read_json(model_path) if model_path.is_file() else {}
-            if config.get("host"):
-                agent = {**(agent or {}), "host": config["host"]}
             episode = directory / "verifier/episode.json"
             measured = read_json(episode) if episode.exists() else {"valid": False, "success": None}
             protocol_path = directory / "verifier/protocol.json"
@@ -126,7 +122,7 @@ def summarize(jobs, out=None):
         planned = {s.get("planned_episodes") for s in steps}
         complete = len(planned) == 1 and next(iter(planned), None) == len(steps)
         trials.append({"task": result["task_name"], "trial": result["trial_name"],
-                       "agent": agent, "reward": rewards.get("reward"),
+                       "agent": result.get("agent_info"), "reward": rewards.get("reward"),
                        "complete": complete,
                        "valid": bool(steps) and complete and all(s["valid"] for s in steps)
                                 and not result.get("exception_info"),
@@ -160,17 +156,17 @@ def summarize(jobs, out=None):
     report = {"schema": "kinex-eval/report/1", "trials": trials, "learning_curve": curve,
               "learning_curve_interpretation": "Descriptive; changing initial states and retained resources can both affect episode order.",
               "valid_trials": sum(t["valid"] for t in trials), "total_trials": len(trials)}
-    by_host = {}
+    by_model = {}
     for trial in trials:
         for episode in trial["episodes"]:
             config = episode.get("evaluation_config", {})
             if (episode["valid"] and not trial["exception"] and episode["execution"]["status"] == "finished"
-                    and config.get("host")):
-                key = config["host"], config.get("model"), config.get("effort"), config.get("service_tier")
-                by_host.setdefault(key, []).append(episode)
-    report["usage_by_host"] = [
-        {"host": host, "model": model, "effort": effort, "service_tier": tier, **resources(rows)}
-        for (host, model, effort, tier), rows in by_host.items()]
+                    and config.get("model")):
+                key = config["model"], config.get("effort"), config.get("service_tier")
+                by_model.setdefault(key, []).append(episode)
+    report["usage_by_model"] = [
+        {"model": model, "effort": effort, "service_tier": tier, **resources(rows)}
+        for (model, effort, tier), rows in by_model.items()]
     if independent:
         report["independent_evaluation"] = []
         for (key, configuration), episodes in independent.items():
@@ -201,18 +197,18 @@ def summarize(jobs, out=None):
     for trial in trials:
         lines.append(f"| {trial['task']} | {agent_label(trial['agent'])} | "
                      f"{trial['reward']} | {trial['valid']} |")
-    if by_host:
+    if by_model:
         lines.extend(["", "## Usage in completed, valid episodes", "",
                       "Input includes cache reads and writes. Output includes reasoning. "
                       "Missing totals indicate incomplete coverage. USD estimates exclude subscription fees.", "",
-                      "| Host | Model | Effort | Episodes | Fresh | Cache read | Cache write | Output | Reasoning | Total | USD |",
+                      "| Model | Effort | Tier | Episodes | Fresh | Cache read | Cache write | Output | Reasoning | Total | USD |",
                       "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"])
-        for group in report["usage_by_host"]:
+        for group in report["usage_by_model"]:
             totals = [group[k]["total"] for k in (
                 "n_fresh_input_tokens", "n_cache_read_tokens", "n_cache_write_tokens",
                 "n_output_tokens", "n_reasoning_tokens", "n_total_tokens", "cost_usd")]
             cells = ["–" if v is None else f"{v:.6f}" if isinstance(v, float) else str(v) for v in totals]
-            lines.append(f"| {group['host']} | {group['model']} | {group['effort'] or 'default'} | "
+            lines.append(f"| {group['model']} | {group['effort'] or 'default'} | {group['service_tier'] or 'default'} | "
                          f"{group['episodes']} | " + " | ".join(cells) + " |")
     if handson:
         lines.extend(["", "## HandsOn", "",
@@ -248,19 +244,19 @@ def summarize(jobs, out=None):
                       "| Agent | Configuration | Dimension | Complete tasks | SR (%) | Score |",
                       "|---|---|---|---:|---:|---:|"])
         for group in robodojo:
-            host = agent_label(group["agent"])
+            label = agent_label(group["agent"])
             for dimension in group["dimensions"]:
-                lines.append(f"| {host} | "
+                lines.append(f"| {label} | "
                              f"{group.get('sim_configuration') or 'standard'} | {dimension['dimension']} | "
                              f"{dimension['complete_tasks']}/{dimension['expected_tasks']} | "
                              f"{score_text(dimension['sr'])} | {score_text(dimension['score'])} |")
             track = group["agent_track"]
-            lines.append(f"| {host} | "
+            lines.append(f"| {label} | "
                          f"{group.get('sim_configuration') or 'standard'} | Agent Track | "
                          f"{sum(d['complete'] for d in group['dimensions'] if d['dimension'] in track['dimensions'])}"
                          f"/{len(track['dimensions'])} dimensions | {score_text(track['sr'])} | {score_text(track['score'])} |")
         lines.extend(["", "### RoboDojo tasks", "",
-                      "| Host | Model | Task | Valid / observed | SR (%) | Score |",
+                      "| Agent | Model | Task | Valid / observed | SR (%) | Score |",
                       "|---|---|---|---:|---:|---:|"])
         for group in robodojo:
             model = (group.get("configuration") or {}).get("model", "unknown")

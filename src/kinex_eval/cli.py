@@ -56,10 +56,8 @@ def parser():
         + "; or none, for any other provider/model Pi knows.")
     run.add_argument("taskset", type=Path, nargs="+", help="Families, task directories, or prepared directories")
     run.add_argument("-m", "--model", required=True, help="provider/model")
-    run.add_argument("-e", "--endpoint", help="Model endpoint and credentials, e.g. openai/codex or anthropic/claude")
+    run.add_argument("-e", "--endpoint", help="Model endpoint and credentials, e.g. openai/codex")
     run.add_argument("--agent-config", type=Path)
-    run.add_argument("--host", choices=("pi", "codex", "claude", "antigravity"),
-                     help="Kinex native host (default: pi), independent of the model endpoint")
     run.add_argument("--reasoning-effort", help="Override the agent's reasoning effort")
     run.add_argument("--service-tier", choices=("default", "priority"),
                      help="OpenAI service tier; priority is OpenAI's fast mode")
@@ -100,7 +98,7 @@ def execute(args):
         root = family_loader.repository(args.repo)
         taskset = [resolve_target(root, target) for target in args.taskset]
         return run(taskset, model=args.model,
-                   agent_config=args.agent_config, endpoint=args.endpoint, host=args.host,
+                   agent_config=args.agent_config, endpoint=args.endpoint,
                    reasoning_effort=args.reasoning_effort, service_tier=args.service_tier,
                    gpu=args.gpu or "0", devices=args.device, concurrency=args.jobs, jobs=args.jobs_dir,
                    name=args.name or datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S"),

@@ -20,19 +20,18 @@ HOST_PATHS = ("KINEX_AUTH_JSON_PATH", "KINEX_DATA_DIR", "XDG_DATA_HOME", "PI_COD
 
 
 class KinexAgent(BaseAgent):
-    def __init__(self, logs_dir, model_name=None, *, host="pi", capture_initial_request=False, effort=None, reasoning_effort=None, models=None,
+    def __init__(self, logs_dir, model_name=None, *, effort=None, reasoning_effort=None, models=None,
                  subscription=False, service_tier=None, max_steps=None, pricing=None,
-                 usage_accounting="reported-responses",
+                 usage_accounting="reported-responses", capture_initial_request=False,
                  episode_timeout_sec=None, **kwargs):
+        if kwargs.pop("host", "pi") != "pi":
+            raise ValueError("Kinex-Eval only supports Pi")
         super().__init__(logs_dir=logs_dir, model_name=model_name, **kwargs)
         # Host paths that locate the Codex login. Harbor overlays an agent's env on every container command, where
         # they would replace the episode's own data directory, so they serve only to read the login.
         self._host_env = {key: self._extra_env.pop(key) for key in HOST_PATHS if key in self._extra_env}
         if not model_name:
             raise ValueError("Kinex requires an explicit model")
-        if host not in ("pi", "codex", "claude", "antigravity"):
-            raise ValueError("Unsupported Kinex host")
-        self.host = host
         self.capture_initial_request = capture_initial_request
         self.revision = None
         self.installation = {}
@@ -60,7 +59,7 @@ class KinexAgent(BaseAgent):
             raise ValueError("episode_timeout_sec must be a positive integer")
         self.episode_timeout_sec = episode_timeout_sec
         self._auth_cache = {}
-        if subscription and host != "claude" and not model_name.startswith("openai-codex/"):
+        if subscription and not model_name.startswith("openai-codex/"):
             raise ValueError("Kinex Codex subscription requires an openai-codex model")
         self.runtime = "/opt/kinex"
 
@@ -79,14 +78,10 @@ class KinexAgent(BaseAgent):
         return self.logs_dir
 
     def _convert_events_to_trajectory(self, session_dir):
-        if self.host != "pi":
-            return None
         return trajectory(session_dir, self.model_name, self.revision,
                           successful_only=self.usage_accounting == "successful-responses")
 
     def populate_context_post_run(self, context):
-        if self.host != "pi":
-            return None
         return populate_usage(self, context)
 
     async def setup(self, environment):
@@ -121,12 +116,6 @@ class KinexAgent(BaseAgent):
         remote = f"/tmp/kinex-{run_id}.txt"
         launcher = f"/tmp/kinex-{run_id}.mjs"
         remote_config = f"/tmp/kinex-{run_id}.json"
-        python = self.installation.get("runtime") == "python"
-        if self.host != "pi":
-            if not python:
-                raise ValueError("Native host selection requires Python Kinex")
-            from .native import run_native
-            return await run_native(self, environment, context, output, local.read_text(), run_id)
         await environment.upload_file(local, remote)
         await environment.upload_file(Path(__file__).with_name("run.mjs"), launcher)
         command = ["node", launcher, self.runtime, remote_config, remote]
@@ -151,13 +140,13 @@ class KinexAgent(BaseAgent):
                 variables[variable] = ""
             variables.pop("KINEX_AUTH_JSON_PATH", None)
         tier = "priority" if self.service_tier == "fast" else self.service_tier
-        context.metadata = {"host": self.host, "kinex_revision": self.revision, "fresh_session": True,
+        context.metadata = {"kinex_revision": self.revision, "fresh_session": True,
                             "usage_source": "Pi native session", "effort": self.effort,
                             "service_tier": tier, "max_steps": None,
                             "model_recording": False, "compaction": "native"}
         (self.logs_dir / "effective-model.json").write_text(json.dumps({
             "capture_initial_request": self.capture_initial_request,
-            "host": self.host, "kinex_revision": self.revision, "kinex_version": self.installation.get("version"),
+            "kinex_revision": self.revision, "kinex_version": self.installation.get("version"),
             "kinex_source": self.installation.get("source"),
             "model": self.model_name, "effort": self.effort, "service_tier": tier,
             "fresh_session": True, "max_steps": None,

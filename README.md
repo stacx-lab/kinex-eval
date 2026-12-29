@@ -97,11 +97,10 @@ kinex-eval run task02 --ids libero/libero-10-01 -m openai/MODEL -e openai/codex 
 kinex-eval summarize jobs
 ```
 
-The default host is Pi. With Python Kinex, `--host pi -e openai/codex` uses the standalone
-Pi application and its OpenAI Codex subscription login (run `kinex`, then `/login`).
-Select another client with `--host codex`, `--host claude` or `--host antigravity`.
-All four hosts use the same simulator scoring rules. Reports list token and cost coverage separately.
-HandsOn has no model-call cap.
+Kinex-Eval runs the standalone Pi application. Use `-e openai/codex` to access an OpenAI
+Codex subscription through Pi (run `kinex`, then `/login`). Reports show token usage and
+estimated costs separately from simulator scores. HandsOn has no model-call cap.
+
 See [models and endpoints](docs/models.md) for supported combinations. `--dry-run` shows the Harbor job without starting
 containers or models. Targets accept family names, single tasks such as `task02/01-libero-10-01`, prepared
 directories or directories of Harbor tasks. `--device cuda:0 cuda:1` spreads episodes over a GPU pool, and

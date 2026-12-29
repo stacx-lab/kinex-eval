@@ -49,7 +49,11 @@ def test_report_joins_episode_evidence_and_harbor_usage(tmp_path):
     write_json(trial / "steps/episode_01/verifier/episode.json", {
         "episode": 1, "planned_episodes": 5, "valid": True, "success": True, "steps": 30,
     })
+    write_json(trial / "steps/episode_01/agent/effective-model.json", {"model": "openai/test"})
     report = summarize(tmp_path / "job")
+    usage, = report["usage_by_model"]
+    assert usage["model"] == "openai/test" and usage["n_input_tokens"]["total"] == 42
+    assert usage["cost_usd"]["total"] is None
     episode = report["trials"][0]["episodes"][0]
     assert report["trials"][0]["complete"] is False
     assert report["valid_trials"] == 0

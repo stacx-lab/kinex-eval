@@ -257,23 +257,16 @@ def populate_usage(agent, context):
                           and audit.get("audit_complete") is True}
     if errors:
         values["errors"] = errors
-    return save_usage(agent, context, values, pricing=getattr(agent, "pricing", None),
-                      reported_cost=values.get("sdk_cost_usd"))
-
-
-def save_usage(agent, context, values, *, pricing=None, reported_cost=None):
-    """Export the same accounting fields to Harbor and the offline report for every host."""
     context.n_input_tokens = values["input_tokens"]
     context.n_output_tokens = values["output_tokens"]
     context.n_cache_tokens = values["cached_input_tokens"]
-    if pricing:
+    if pricing := getattr(agent, "pricing", None):
         from .pricing import estimate_usage
 
         values["cost"] = estimate_usage(values, pricing)
-    if (type(reported_cost) in (int, float) and math.isfinite(reported_cost) and reported_cost >= 0
-            and not (values.get("cost") or {}).get("complete")):
-        values["cost"] = {"kind": "host_reported_estimate", "currency": "USD", "complete": True,
-                          "cost_usd": reported_cost, "actual_billed_cost_usd": None}
+    elif (sdk_cost := values.get("sdk_cost_usd")) is not None:
+        values["cost"] = {"kind": "pi_sdk_estimate", "currency": "USD", "complete": True,
+                          "cost_usd": sdk_cost, "actual_billed_cost_usd": None}
     if cost := values.get("cost"):
         values["cost_usd"] = cost["cost_usd"]
         write_json(agent.logs_dir / "cost-audit.json", cost)

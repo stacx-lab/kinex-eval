@@ -67,8 +67,7 @@ kinex-eval run task04 -m openai/MODEL -e openai/codex --agent-config .local/task
   --reasoning-effort high --device cuda:0 cuda:1 --jobs 2 --dry-run
 ```
 
-Each host can run the same protocol without a pricing file. To override the default
-[host estimates](../../docs/models.md#usage-and-cost), supply a frozen `pricing` object
+Pricing is optional. To override the [Pi SDK estimate](../../docs/models.md#usage-and-cost), supply a frozen `pricing` object
 in USD per million tokens in the local agent configuration.
 
 ```text
@@ -89,7 +88,7 @@ pricing:
 ```
 
 Thresholds apply to each request's inclusive input count; a higher tier applies strictly above its threshold.
-Convert non-USD rates before the run. The same scoring rules apply to all four hosts.
+Convert non-USD rates before the run.
 
 Device pools share one episode queue, and `--jobs N` runs N trials at once on each GPU. Incomplete sessions are
 rerun automatically, up to three times, in new job directories that preserve the original evidence; Harbor's
@@ -108,11 +107,11 @@ and distinct layouts. Missing or duplicated episodes leave the affected aggregat
 A normal budget stop is an evaluated attempt. Abnormal interruptions and hard timeouts
 need a fresh session on the same seed and layout.
 
-A valid simulator outcome counts regardless of host usage coverage. The report tracks fresh input,
+A valid simulator outcome counts even when usage data is incomplete. The report tracks fresh input,
 cache reads, cache writes, output, reasoning, total tokens and estimated USD independently.
 Each metric includes `reported_episodes`. Its total and mean stay null if any measurement is
 missing. Failed tasks count in the results. Interrupted sessions are excluded.
-See [host-specific usage and cost](../../docs/models.md#usage-and-cost).
+See [usage and cost](../../docs/models.md#usage-and-cost).
 
 CPU tests cover generation, layout sampling, instruction resolution, the final check, feedback privacy, session
 recovery, aggregation and cost accounting. They do not establish Isaac Sim execution, asset initialization or

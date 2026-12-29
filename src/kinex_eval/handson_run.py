@@ -40,7 +40,7 @@ def run(config, protocols, variables, unsets, devices, launch, dry_run, *, optio
     if len(set(images)) != 1:
         raise ValueError("HandsOn tasks must share one prepared environment")
     manifest = {"protocol": PROTOCOL, "track": track, "model": agent["model_name"],
-                "host": agent["kwargs"].get("host", "pi"), "attempt_limit": ATTEMPTS,
+                "attempt_limit": ATTEMPTS,
                 "source_identities": protocols[0]["episode_specs"][0].get("source_identities", {}),
                 "settings_sha256": identity([agent, images[0], protocols]), "tasks": plans,
                 "sim_configuration": configurations.pop(), "experimental": True}

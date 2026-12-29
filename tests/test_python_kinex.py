@@ -31,7 +31,6 @@ def test_python_snapshot_has_runtime_and_no_user_state(tmp_path, assets):
     (src / ".kinex-eval-source.json").write_text(json.dumps({"revision": "fixture"}))
     stage_kinex(src, out, uv=src / "VERSION")
     installed = json.loads((out / "kinex/installation.json").read_text())
-    assert installed["runtime"] == "python"
     assert installed["version"] == "1.3.0"
     assert node_version(out / "kinex") == "22.21.0"
     assert not (out / "kinex/src/kinex_cli/pi/node_modules").exists()
@@ -40,18 +39,16 @@ def test_python_snapshot_has_runtime_and_no_user_state(tmp_path, assets):
     assert not (out / "kinex/.env").exists()
 
 
-@pytest.mark.parametrize(("host", "model", "endpoint"), [
-    ("codex", "openai/test", "openai/codex"), ("claude", "anthropic/test", "anthropic/api"),
-    ("antigravity", "google/test", None), ("pi", "openai/test", "openai/codex"),
-])
-def test_host_independent_of_endpoint(tmp_path, monkeypatch, host, model, endpoint):
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "offline")
+def test_pi_subscription_and_unsupported_host(tmp_path):
     (tmp_path / "task.toml").write_text('[metadata]\ntask_id="fixture"')
+    options = dict(model="openai/test", endpoint="openai/codex", gpu="0", jobs=tmp_path / "jobs", name="test")
+    result, _, _ = job_config(tmp_path, **options)
+    agent, = result["agents"]
+    assert agent["model_name"] == "openai-codex/test" and agent["kwargs"]["subscription"]
     config = tmp_path / "agent.json"
-    config.write_text(json.dumps({"host": "codex" if host == "pi" else "pi"}))
-    result, _, _ = job_config(tmp_path, model=model, endpoint=endpoint, host=host, agent_config=config,
-                              gpu="0", jobs=tmp_path / "jobs", name="test")
-    assert result["agents"][0]["kwargs"]["host"] == host
+    config.write_text(json.dumps({"host": "codex"}))
+    with pytest.raises(ValueError, match="only supports Pi"):
+        job_config(tmp_path, agent_config=config, **options)
 
 
 def test_pair_explicit_and_deterministic():

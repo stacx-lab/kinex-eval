@@ -82,9 +82,10 @@ def test_kinex_seals_session_cost_into_harbor_context_and_report(tmp_path):
     session.write_text("\n".join(json.dumps(row) for row in [
         {"type": "session", "id": "fresh"},
         {"type": "message", "id": "a", "message": {"role": "assistant", "content": [],
-         "usage": {"input": 10, "output": 5, "cacheRead": 20, "cacheWrite": 0, "reasoning": 2}}}
+         "usage": {"input": 10, "output": 5, "cacheRead": 20, "cacheWrite": 0, "reasoning": 2,
+                   "cost": {"total": .001}}}}
     ]) + "\n")
-    # The launcher's log says what each request was and how it ended; the usage is the session's.
+    # Older logs can also include per-request events.
     events = [{"event": "session.started", "usage_source": "pi-normalized", "accounting": "reported-responses"},
               {"event": "response.completed", "request_id": "a", "usage_source": "pi-normalized"},
               {"event": "response.failed", "request_id": "b", "usage_source": "pi-normalized"}]
@@ -94,6 +95,8 @@ def test_kinex_seals_session_cost_into_harbor_context_and_report(tmp_path):
                "source": "https://example.org/fixture-only", "tiers": [{"above_input_tokens": 0,
                    "input": 10, "cache_read": 1, "cache_write": 12, "output": 50}]}
     context = AgentContext()
+    KinexAgent(output, model_name="openai/test").populate_context_post_run(context)
+    assert context.cost_usd == .001 and load_usage(output)["cost"]["kind"] == "pi_sdk_estimate"
     KinexAgent(output, model_name="openai/test", pricing=pricing).populate_context_post_run(context)
     sealed = load_usage(output)
     cost = json.loads((output / "cost-audit.json").read_text())
